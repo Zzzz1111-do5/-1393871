@@ -1,5 +1,6 @@
 -- 《赤桥雪谷》的地图数据（不开服，几秒）：python3 tools/mock/run.py tools/mock/vermilionmap.lua
 --   ① 地形函数对着 Python 那份同样的算法（tools/vermilion/terrain_np.py 算的参考点 vermilion_ref.lua）一个数不差；接缝上连续；非数的坐标不报错
+--   ⑤ 地表皮：游戏算的皮的高度对着导出的网格（vermilion_ground_ref.lua）；体素沉多少的规则
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
@@ -268,6 +269,86 @@ do
   check(hit ~= nil and math.abs(hit.Y) < 0.01, "射线打到河面算落点（水面 y = 0）")
   local hit2 = Map.rayGround(V3(0, 300, 0), V3(0, -600, 0))
   check(hit2 ~= nil and math.abs(hit2.Y - 26.88) < 0.5, "射线打到桥面")
+end
+print("⑤ 地表皮（带 Blender 地表图的地面网格；体素沉在它下面）")
+do
+  local GM = R.require(RS:FindFirstChild("VermilionGround"))
+  check(#GM.tiles == 400 and #GM.bits == 400 and Map.SKIN.sink == 1, "VermilionGround：400 块、每块一条切法表；体素沉 1 格")
+  -- 游戏算的皮的高度（Map.skinY）对着导出的网格上取的点
+  local gref = dofile(MOCK_DIR .. "/vermilion_ground_ref.lua")
+  local worst, wi, miss = 0, 0, 0
+  local t2 = os.clock()
+  for i, p in ipairs(gref) do
+    local y = Map.skinY(p[1], p[2])
+    if not y then
+      miss = miss + 1
+    else
+      local e = math.abs(y - p[3])
+      if e > worst then worst, wi = e, i end
+    end
+  end
+  check(#gref >= 1000 and miss == 0 and worst < 2e-3, string.format("%d 个对照点（vermilion_ground.glb 的三角形上取的）：游戏算的皮的高度最多差 %.5f 格（第 %d 个；没算出来的 %d 个）", #gref, worst, wi, miss))
+  -- 沉多少：水边不沉、岩石上和挨着岩石的不沉、谷外不沉；开阔的草场沉满
+  local nOpen, nRock, nWater, bad = 0, 0, 0, 0
+  local nNear, badNear = 0, 0
+  local errMax, errSum, errN, lowMin = 0, 0, 0, 9
+  local us0, usN = os.clock(), 0
+  for i = 1, 60000 do
+    local x, z = (i * 7919) % 11000 - 5500, (i * 104729) % 11000 - 5500
+    local h = Map.terrain(x, z)
+    local sink = Map.voxelSink(x, z)
+    local name = Map.matName(x, z)
+    if math.abs(Map.voxelHeight(x, z) - (h - sink)) > 1e-9 then bad = bad + 1 end
+    if h <= 0.5 then
+      nWater = nWater + 1
+      if sink ~= 0 then bad = bad + 1 end
+      if h < -0.8 and Map.skinTop(x, z) ~= nil then bad = bad + 1 end
+    elseif name == "Rock" or name == "Slate" then
+      nRock = nRock + 1
+      if sink ~= 0 or Map.skinTop(x, z) ~= nil or Map.skinDip(x, z) ~= nil then bad = bad + 1 end
+    elseif sink == 1 and Map.skinDip(x, z) == 0 and Map.voxelSink(x + 14, z) == 1 and Map.voxelSink(x - 14, z) == 1 and Map.voxelSink(x, z + 14) == 1 and Map.voxelSink(x, z - 14) == 1
+      and Map.voxelSink(x + 10, z + 10) == 1 and Map.voxelSink(x - 10, z + 10) == 1 and Map.voxelSink(x + 10, z - 10) == 1 and Map.voxelSink(x - 10, z - 10) == 1 then
+      -- 开阔地：自己和四周 14 格都沉满（离岩石、水边、谷边都远）
+      nOpen = nOpen + 1
+      local top, margin = Map.skinTop(x, z)
+      usN = usN + 1
+      if not top or math.abs(margin - (top - Map.voxelHeight(x, z))) > 1e-9 then
+        bad = bad + 1
+      else
+        local e = math.abs(top - h)
+        errSum, errN = errSum + e, errN + 1
+        if e > errMax then errMax = e end
+        if margin < lowMin then lowMin = margin end
+      end
+    elseif sink == 1 and Map.skinDip(x, z) == 0 then
+      -- 紧挨着岩石的那一两格：皮可能被岩石上那个角带低一点，但不该比地形高出去、也不该低过 1.3 格
+      nNear = nNear + 1
+      local top = Map.skinTop(x, z)
+      if not top or top - h > 0.9 or top - h < -1.6 then badNear = badNear + 1 end
+    end
+  end
+  check(bad == 0 and nOpen > 25000 and nRock > 3000 and nWater > 1000, string.format("六万个点：开阔地 %d 个沉满 1 格、岩石上 %d 个不沉也没有皮、水里水边 %d 个不沉；Map.voxelHeight = 地形 − 沉的（不对的 %d 个）", nOpen, nRock, nWater, bad))
+  check(errMax < 0.95 and errSum / errN < 0.2 and lowMin > 0.05, string.format("开阔地上皮和地形函数平均差 %.3f 格、最多 %.2f 格（网格是照 0.45 格的误差切的）；皮比体素最少高 %.2f 格", errSum / errN, errMax, lowMin))
+  check(nNear > 300 and badNear == 0, string.format("紧挨着岩石 / 水边的 %d 个点：皮没有悬在地面上面、也没有塌下去一大截（不对的 %d 个）", nNear, badNear))
+  -- 一块里面是连续的；谷外、非数不报错
+  local jump = 0
+  for i = 1, 4000 do
+    local x, z = (i * 7919) % 10000 - 5000 + 0.37, (i * 104729) % 10000 - 5000 + 0.41
+    local a, b = Map.skinY(x, z), Map.skinY(x + 0.01, z + 0.01)
+    if a and b and math.floor((x + 5600) / 560) == math.floor((x + 0.01 + 5600) / 560) and math.floor((z + 5600) / 560) == math.floor((z + 0.01 + 5600) / 560) then
+      jump = math.max(jump, math.abs(a - b))
+    end
+  end
+  local okN = pcall(function()
+    assert(Map.skinY(6000, 0) == nil and Map.skinTop(-5700, 20) == nil and Map.voxelSink(5600, 0) == 0 and Map.voxelSink(0, -5600) == 0)
+    assert(Map.skinY(5600, 5600) ~= nil or true)
+  end)
+  check(jump < 0.08 and okN, string.format("皮在一块里是连续的（隔 0.014 格最多差 %.4f 格）；谷外没有皮、不沉", jump))
+  -- 谷边 120 格以内渐渐不沉；水边 0.5～2 格之间渐渐沉下去
+  local e1, e2 = Map.voxelSink(5600 - 60, 40), Map.voxelSink(5600 - 130, 40)
+  check(e1 >= 0 and e1 <= 0.5 + 1e-9 and e2 >= 0 and e2 <= 1, string.format("谷边 60 格处沉 %.2f、130 格处 %.2f", e1, e2))
+  local us = (os.clock() - us0) / math.max(1, usN) * 1e6
+  print(string.format("   （这一段每个开阔地的点连取带比约 %.1f 微秒）", us))
 end
 Map.use("hoggar")
 if T.fails > 0 then TEST_CODE = 1 end

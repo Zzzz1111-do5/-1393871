@@ -193,7 +193,8 @@ do
 	-- 沙盘建国：不长草叶——草叶是固定的真实尺寸，沙盘上的车、楼都缩到四分之一，长出来的草比坦克还高
 	t.Decoration = not rtsBuild
 	t.GrassLength = medBuild and 0.7 or 1   -- 铁冠：草没过脚踝（人高 6.3 格）
-	if mapBuild == "vermilion" then t.GrassLength = 0.45 end   -- 赤桥雪谷：高山草场的草短（一格多高：不盖住履带、不挡瞄准镜）
+	-- 赤桥雪谷：地面是另铺的一层带 Blender 地表图的网格（地表皮，12-19），体素地形沉在它下面——地形上的草叶不要（草尖会从皮里扎出来）
+	if mapBuild == "vermilion" then t.Decoration = false t.GrassLength = 0.45 end
 	-- SmoothVoxelsUpgraded 关着（用户 11-24 晚：沙海卡在「正在生成地图……%」）：Roblox 员工在论坛说这是没做完的功能，开着时 FillBlock 等地形操作慢几千到几万倍，
 	--   「Please keep it as False」；地点文件里不写的话由 Studio 定默认值。Lune 不认这个属性时 build 末尾直接往 XML 里补
 	terrainSV = pcall(function() t.SmoothVoxelsUpgraded = false end)

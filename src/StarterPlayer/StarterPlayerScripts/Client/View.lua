@@ -923,6 +923,21 @@ function View.init(G)
   end)
   -- 这一点脚下的真实地面：位置、法线、材质（打不到返回 nil）
   local function markGround(x, y, z)
+    -- 地表皮盖着的地方（赤桥雪谷：G.groundSkin，Map.skinTop 给皮的高度）：看得见的地面是那层带图的网格，体素沉在下面——
+    --   印子摆在皮上（照体素摆就压在皮底下看不见了）；法线照地形函数的坡，材质照材质图
+    if G.groundSkin and Map.skinTop then
+      local top, margin = Map.skinTop(x, z)
+      if top then
+        if top > y + 5 or top < y - 7 then return nil end   -- 同下面那条射线够得着的范围（桥面上的车：地面在桥下老远，不留印）
+        if margin < 0.75 then   -- 水边、谷边、紧挨着岩石：体素可能比皮高，高的话印子落在体素上
+          local r = workspace:Raycast(V(x, y + 5, z), V(0, -12, 0), markRay)
+          if r and r.Position.Y > top then return r.Position, r.Normal, r.Material end
+        end
+        local e = 2
+        local nrm = V(Map.terrain(x - e, z) - Map.terrain(x + e, z), 2 * e, Map.terrain(x, z - e) - Map.terrain(x, z + e)).Unit
+        return V(x, top + 0.04, z), nrm, Map.material(x, z, top, 0)
+      end
+    end
     local r = workspace:Raycast(V(x, y + 5, z), V(0, -12, 0), markRay)
     if r then return r.Position, r.Normal, r.Material end
     return nil

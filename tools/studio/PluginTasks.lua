@@ -117,7 +117,7 @@ return function(ctx)
 			for _, d in ipairs(root:GetDescendants()) do
 				if d:IsA("MeshPart") then
 					local nm = d.Name
-					local vis = string.match(nm, "^B_vp[ts]__") or string.match(nm, "^P_vp[fm]__") or (string.match(nm, "^N_vp") and not string.match(nm, "^N_vprk"))
+					local vis = string.match(nm, "^B_vp[ts]__") or string.match(nm, "^P_vp[fmg]__") or (string.match(nm, "^N_vp") and not string.match(nm, "^N_vprk"))
 					if vis then
 						local ok, cur = pcall(function() return d.CollisionFidelity end)
 						if ok and cur ~= Enum.CollisionFidelity.Box and pcall(function() d.CollisionFidelity = Enum.CollisionFidelity.Box end) then nb += 1 end
@@ -217,7 +217,16 @@ return function(ctx)
 				{ "^B_vpt__", "镇上的房子 vermilion_town.glb" }, { "^B_vps__", "桥、采石场、农庄、掩体、车场 vermilion_sites.glb" },
 				{ "^N_vp[slmpue]%d", "树、灌木、岩石、电线杆的原型 vermilion_flora.glb" }, { "^P_vpf__", "远景的林子 vermilion_forest.glb" },
 				{ "^P_vpm__", "四周的雪山 vermilion_far.glb" }, { "^N_vpsat", "小地图 vermilion_map.glb" },
+				{ "^P_vpg__", "带地表图的地面 vermilion_ground.glb" },   -- 12-19：原地面一比一（地表皮）
 			}
+			-- 地面是那层带图的网格，体素地形沉在它下面：地形上的草叶关掉（不然草尖从皮里扎出来）
+			pcall(function()
+				local t = workspace:FindFirstChildOfClass("Terrain")
+				if t and t.Decoration == true then
+					t.Decoration = false
+					print("[全面大战场] 《赤桥雪谷》：地形的草叶关掉了（地面换成带地表图的网格）。记得保存")
+				end
+			end)
 			local have = {}
 			for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
 				for _, d in ipairs(root:GetDescendants()) do
@@ -231,7 +240,7 @@ return function(ctx)
 			local miss = {}
 			for i, f in ipairs(FILES) do if not have[i] then table.insert(miss, f[2]) end end
 			if #miss == 0 then
-				print("[全面大战场] 《赤桥雪谷》的六个模型文件都导入了")
+				print("[全面大战场] 《赤桥雪谷》的七个模型文件都导入了")
 				return
 			end
 			warn("[全面大战场] 《赤桥雪谷》还没导入：" .. table.concat(miss, "；") .. "。首页「导入 3D」选 models/vermilion/ 下的文件、点导入（导进 Workspace 就行，位置大小不用管），然后保存")

@@ -646,15 +646,31 @@ function Drive.init(G)
     local face = V(-math.sin(yaw), 0, -math.cos(yaw))
     local right = V(-face.Z, 0, face.X)
     local sum, n = 0, 0
+    local skin = G.groundSkin and Map.skinTop ~= nil
     for _, o in ipairs(LIFT_PTS) do
       local p = pos + face * (o[1] * d.L) + right * (o[2] * d.W)
       local h = Map.height(p.X, p.Z)
       if h > 0.5 then
-        local r = workspace:Raycast(V(p.X, h + 8, p.Z), V(0, -16, 0), groundParams)
-        -- 比算的地面高出 2.5 格以上的不算地面（用户 11-29「坦克走到一些位置会跳起来」）：打到的是地形做的石头、土坎顶上，
-        --   原来照它整车抬上去（最多 4 格），开过去一下抬起来、一下落回去，落回去那一下被当成冲坡顶腾空，整车弹起来
-        if r and r.Position.Y - h <= 2.5 then
-          sum += r.Position.Y - h
+        -- 地表皮（赤桥雪谷，Client/VermilionView.lua 铺上了 G.groundSkin）：看得见的地面是那层带图的网格，体素是故意沉在它下面的
+        --   （Map.voxelSink）——车落在皮上（Map.skinTop：照导出的网格算的精确高度），不然照体素摆就陷进皮里一格。
+        --   皮稳稳高出体素的地方不用打射线；水边、谷边两个差不多高的地方取高的那个
+        local top, margin = nil, nil
+        if skin then
+          top, margin = Map.skinTop(p.X, p.Z)
+          if top and h - top >= 3 then top = nil end   -- 在桥面上：地面在底下老远
+        end
+        local dy = nil
+        if top and margin >= 0.75 then
+          dy = top - h
+        else
+          local r = workspace:Raycast(V(p.X, h + 8, p.Z), V(0, -16, 0), groundParams)
+          -- 比算的地面高出 2.5 格以上的不算地面（用户 11-29「坦克走到一些位置会跳起来」）：打到的是地形做的石头、土坎顶上，
+          --   原来照它整车抬上去（最多 4 格），开过去一下抬起来、一下落回去，落回去那一下被当成冲坡顶腾空，整车弹起来
+          if r and r.Position.Y - h <= 2.5 then dy = r.Position.Y - h end
+          if top and (dy == nil or top - h > dy) then dy = top - h end
+        end
+        if dy then
+          sum += dy
           n += 1
         end
       end

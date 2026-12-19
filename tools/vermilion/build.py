@@ -1,5 +1,5 @@
 # 《赤桥雪谷》：从 codex 的 Blender 源文件（先用 dump.py 取成中间文件）生成游戏里的数据模块和模型文件。
-#   python3 -I tools/vermilion/build.py <中间文件目录> [heights] [mat] [struct] [flora] [far] [minimap] [data]（不写步骤 = 全做）
+#   python3 -I tools/vermilion/build.py <中间文件目录> [heights] [mat] [struct] [flora] [far] [ground] [minimap] [data]（不写步骤 = 全做）
 #   · heights → src/ReplicatedStorage/VermilionH1..H5.lua（高程：谷地 4 米一格 + 河两岸 / 镇上 2 米一格，谷外的山 16 米、50 米两档）
 #   · mat     → VermilionMat.lua（地表材质，2 米一格，按行做游程）
 #   · struct  → models/vermilion/vermilion_town.glb、vermilion_sites.glb + VermilionMeta.lua（建筑、桥、掩体：每件一块网格 + 碰撞盒）
@@ -18,7 +18,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 RS = os.path.join(ROOT, 'src', 'ReplicatedStorage')
 MODELS = os.path.join(ROOT, 'models', 'vermilion')
 CACHE = sys.argv[1]
-STEPS = set(sys.argv[2:]) or {'heights', 'mat', 'struct', 'flora', 'far', 'minimap', 'data'}
+STEPS = set(sys.argv[2:]) or {'heights', 'mat', 'struct', 'flora', 'far', 'ground', 'minimap', 'data'}
 os.makedirs(MODELS, exist_ok=True)
 HEAD = '--!optimize 2\n-- 自动生成（tools/vermilion/build.py），别手改：《赤桥雪谷》'
 
@@ -957,6 +957,206 @@ def step_far():
     print('   VermilionFar.lua：%d 块' % len(meta))
 
 # ---------------------------------------------------------------- 小地图：Blender 里那张地表图
+# ---------------------------------------------------------------- 地表皮：原地面一比一（12-19 用户「为什么不能把原地面一比一放进来」）
+#   Roblox 的体素地形贴不了自己的图（一种材质一个颜色），原来只能拿十种材质去仿 Blender 那张地表图。这里把谷地的地面另做成带那张图的网格：
+#   · 形状：照游戏的地形函数切（车、树、房子都是照这个函数摆的，贴得严丝合缝）。按 200 米一块（560 格，同远景林块的 20 × 20 块）；
+#     每块按地形的起伏挑一档格距——22.4 / 11.2 / 5.6 格，挑误差不超过 SKIN_TOL 格的最粗一档（草场平，粗的就够；河岸、田埂要细的）；
+#     5.6 格那一档一块切成四片（一片不超过 50 × 50 格 = 5000 个三角形）。每片四周带一圈往下的裙边（相邻两片格距不一样也不露缝）
+#   · 贴图：那张 4096² 的图切成 4 × 4 张 1024²（同小地图那 16 张），一张管 5 × 5 块；UV 往里收半个像素（不串到隔壁那张）
+#   · 和体素地形的上下关系（游戏里体素沉在皮下面 Map.SKIN.sink 格，只管物理）：水边（地面离水面不到 1.2 格）皮往下收、让体素露出来
+#     （水线那一条是体素的泥 / 沙）；谷边 120 格以内皮也往下收（外面是体素的岩壁、导入的雪山）。整格都在水下 0.8 格以下的不要
+SKIN_TOL, SKIN_SKIRT, SKIN_N = 0.45, 3.0, 128
+#   三角形怎么切：一块 128 × 128 格（4.375 格一格），按「直角三角形逐级对半分」的办法自适应地切（RTIN，同 Mapbox 的 martini）——
+#   一个三角形斜边中点的地形和两头连线差得多（连同它下面所有更小的三角形的差）超过 SKIN_TOL 格就对半分，否则就用这一个大三角形。
+#   草场上一个三角形几十米，河岸、田埂、岩坡上细到四五格；一块里没有 T 形接头（不裂缝），块和块之间靠裙边
+def _rtin_coords(n):
+    """n = 2^k：每个三角形（按 martini 的编号）的斜边两端 (ax, ay, bx, by)"""
+    nt = n * n * 2 - 2
+    co = np.zeros((nt, 4), dtype=np.int32)
+    for i in range(nt):
+        tid = i + 2
+        ax = ay = bx = by = cx = cy = 0
+        if tid & 1: bx = by = cx = n
+        else: ax = ay = cy = n
+        tid >>= 1
+        while tid > 1:
+            mx, my = (ax + bx) >> 1, (ay + by) >> 1
+            if tid & 1: bx, by = ax, ay; ax, ay = cx, cy
+            else: ax, ay = bx, by; bx, by = cx, cy
+            cx, cy = mx, my
+            tid >>= 1
+        co[i] = (ax, ay, bx, by)
+    return co
+_RTIN = {}
+def rtin_errors(F, W=None):
+    """F：(n+1) × (n+1) 的高度（[行 y, 列 x]）。返回每个节点的误差表（那个节点当斜边中点时，不分下去最多差多少）。
+    W：同样大小的权重（0 = 这个节点差多少都不算：岩壁里不铺皮，不用为它细分）"""
+    n = F.shape[0] - 1; size = n + 1
+    if n not in _RTIN: _RTIN[n] = _rtin_coords(n)
+    co = _RTIN[n]
+    nt = len(co); npar = nt - n * n
+    E = np.zeros(size * size, dtype=np.float64)
+    T = F.reshape(-1).tolist(); El = E.tolist()
+    Wl = W.reshape(-1).tolist() if W is not None else None
+    col = co.tolist()
+    for i in range(nt - 1, -1, -1):
+        ax, ay, bx, by = col[i]
+        mx, my = (ax + bx) >> 1, (ay + by) >> 1
+        cx, cy = mx + my - ay, my + ax - mx
+        mi = my * size + mx
+        err = abs((T[ay * size + ax] + T[by * size + bx]) * 0.5 - T[mi])
+        if Wl is not None: err *= Wl[mi]
+        if err > El[mi]: El[mi] = err
+        if i < npar:
+            l = El[((ay + cy) >> 1) * size + ((ax + cx) >> 1)]; r = El[((by + cy) >> 1) * size + ((bx + cx) >> 1)]
+            if l > El[mi]: El[mi] = l
+            if r > El[mi]: El[mi] = r
+    return El
+def rtin_mesh(El, n, tol):
+    """照误差表切：返回三角形的节点号 [(a, b, c), …]（节点号 = 行 × (n+1) + 列）"""
+    size = n + 1; out = []
+    stack = [(0, 0, n, n, n, 0), (n, n, 0, 0, 0, n)]
+    while stack:
+        ax, ay, bx, by, cx, cy = stack.pop()
+        mx, my = (ax + bx) >> 1, (ay + by) >> 1
+        if abs(ax - cx) + abs(ay - cy) > 1 and El[my * size + mx] > tol:
+            stack.append((cx, cy, ax, ay, mx, my)); stack.append((bx, by, cx, cy, mx, my))
+        else:
+            out.append((ay * size + ax, by * size + bx, cy * size + cx))
+    return out
+def _rle_bits(B):
+    """0 / 1 交替的游程（先是 0 的），一段一个字符（0～90），更长的：91 + 三个字符"""
+    B = np.asarray(B, dtype=np.int8).reshape(-1)
+    edges = np.flatnonzero(np.diff(B)) + 1
+    runs = np.diff(np.concatenate([[0], edges, [len(B)]])).tolist()
+    if B[0] == 1: runs = [0] + runs
+    out = []
+    for L in runs:
+        out.append(enc1([L]) if L < 91 else enc1([91]) + enc3([L]))
+    return ''.join(out)
+def skin_y(h, x, z, rock_d):
+    """皮的高度：地形函数 h（格）在水边、谷边、岩石边上往下收多少。rock_d：这一点离岩石 / 板岩几格材质格（0 = 就在岩石上，1 = 挨着，2 = 更远）"""
+    d = 0.6 * np.clip((1.2 - h) / 1.2, 0, 1)
+    e = np.minimum(TN.VH - np.abs(x), TN.VH - np.abs(z))
+    d = d + 1.0 * np.clip(1 - e / 120.0, 0, 1)
+    d = d + np.where(rock_d <= 0, 1.0, np.where(rock_d == 1, 0.5, 0.0))
+    return h - d
+def step_ground():
+    from PIL import Image
+    import io
+    Image.MAX_IMAGE_PIXELS = None
+    img = Image.open(os.path.join(CACHE, 'img_ground.png')).convert('RGB')
+    assert img.size == (4096, 4096), img.size
+    G = TN.Game(load_grids())
+    g = Glb()
+    mats = {}
+    for r in range(4):
+        for c in range(4):
+            t = img.crop((c * 1024, r * 1024, (c + 1) * 1024, (r + 1) * 1024))
+            b = io.BytesIO(); t.save(b, 'JPEG', quality=92, subsampling=0)
+            mats[(r, c)] = g.material('vpgnd%d%d' % (r, c), jpg=b.getvalue(), nearest=False, rough=1.0)
+    # 岩石 / 板岩（谷边的岩壁、陡坡）上不铺皮：那儿是 Roblox 体素的岩石（立面上一张从上往下拍的图会拉花，岩石材质反而好看）。
+    #   材质图上离岩石几格（4 邻扩张）：0 = 岩石，1 = 挨着，2 = 更远。游戏里 Map.voxelSink 是同一条规则（自己或上下左右是岩石的不沉）
+    M = mat_grid()
+    rock = np.isin(M, (MAT_NAMES.index('Rock'), MAT_NAMES.index('Slate')))
+    RD = np.where(rock, 0, np.where(_grow(rock, 1), 1, 2)).astype(np.int8)
+    def rock_d(XX, ZZ):
+        ix = np.clip(np.floor((XX + TN.VH) / 5.6).astype(int), 0, 1999); iz = np.clip(np.floor((ZZ + TN.VH) / 5.6).astype(int), 0, 1999)
+        return RD[iz, ix]
+    TILE, n = 560.0, SKIN_N
+    step = TILE / n; size = n + 1
+    meta = []; ntri_all = []; raised = 0; bits_all = []; ref = []
+    rng = np.random.default_rng(20261219)
+    for r in range(20):
+        for c in range(20):
+            x0, z0 = (c - 10) * TILE, (r - 10) * TILE
+            XX, ZZ = np.meshgrid(x0 + step * np.arange(size), z0 + step * np.arange(size))
+            F = G.terrain(XX, ZZ)
+            D = rock_d(XX, ZZ)
+            if not ((F > -0.8) & (D > 0)).any(): continue
+            # 误差照真要导出的那张面算（地形 − 往下收的那一截）：岩石边上收的 0.5 / 1 格也算进去——不然平地上一个大三角形只要有一个角落在岩石上，
+            #   整片都跟着塌下去（实测开阔地上最多塌 1.2 格，比沉下去的体素还低：一圈体素的草色从皮底下冒出来）
+            #   岩石上的节点也照样算误差（整片都在岩石上的三角形导出时不要，不占面数）：原来岩石上的节点「差多少都不算」，岩壁脚下的大三角形
+            #   就从草地直接搭到岩壁半腰上——实测脚下的皮悬在地面上面 5 格
+            S = skin_y(F, XX, ZZ, D)
+            El = rtin_errors(S)
+            tol = SKIN_TOL
+            while True:
+                tris = np.array(rtin_mesh(El, n, tol), dtype=np.int64)
+                Ff = F.reshape(-1); Df = D.reshape(-1)
+                tris = tris[(Ff[tris] > -0.8).any(axis=1) & (Df[tris] > 0).any(axis=1)]   # 整片都在水下的、整片都在岩石上的不要
+                if len(tris) <= 18000: break
+                tol *= 1.3; raised += 1
+            if len(tris) == 0: continue
+            # 游戏里要问「皮在这一点多高」（车、履带印、焦痕落在皮上）：每块记下哪些节点切开了（误差比这一块最后用的门槛大），
+            #   游戏照同一棵三角形树往下走到叶子、在三个顶点之间插值（MapVermilion.lua 的 skinMeshY）——和这里导出的网格是同一张
+            bits_all.append(_rle_bits(np.array(El) > tol))
+            e = 2.8
+            gx = (G.terrain(XX + e, ZZ) - G.terrain(XX - e, ZZ)) / (2 * e); gz = (G.terrain(XX, ZZ + e) - G.terrain(XX, ZZ - e)) / (2 * e)
+            Nv = np.stack([-gx, np.ones_like(gx), -gz], axis=-1); Nv /= np.linalg.norm(Nv, axis=-1, keepdims=True)
+            Pv = np.stack([XX, S, ZZ], axis=-1).reshape(-1, 3); Nv = Nv.reshape(-1, 3)
+            # 对照点（tools/mock/vermilion_ground_ref.lua）：这一块的三角形上随便取几点，游戏算出来的皮的高度要和它一样
+            for k in rng.choice(len(tris), size=min(len(tris), 3), replace=False):
+                w = rng.dirichlet((1.0, 1.0, 1.0)); q = (Pv[tris[k]] * w[:, None]).sum(axis=0)
+                ref.append((float(q[0]), float(q[2]), float(q[1])))
+            tr, tc = r // 5, c // 5
+            u = (XX - (tc * 2800.0 - TN.VH)) / 2800.0; v = (ZZ - (tr * 2800.0 - TN.VH)) / 2800.0
+            UVv = np.stack([np.clip(u, 0.5 / 1024, 1 - 0.5 / 1024), np.clip(v, 0.5 / 1024, 1 - 0.5 / 1024)], axis=-1).reshape(-1, 2)
+            # 朝上的那一面：三角形的法线 y 分量为正（martini 给的顶点顺序在这套坐标里是哪一面，算一下，反了就翻）
+            A, B, Cc = Pv[tris[:, 0]], Pv[tris[:, 1]], Pv[tris[:, 2]]
+            up = np.cross(B - A, Cc - A)[:, 1] > 0
+            tris = np.where(up[:, None], tris, tris[:, ::-1])
+            # 裙边：块的四条边上的三角形边
+            row, colm = tris // size, tris % size
+            sk = []
+            for k0, k1 in ((0, 1), (1, 2), (2, 0)):
+                ra, ca, rb, cb = row[:, k0], colm[:, k0], row[:, k1], colm[:, k1]
+                on = ((ra == 0) & (rb == 0)) | ((ra == n) & (rb == n)) | ((ca == 0) & (cb == 0)) | ((ca == n) & (cb == n))
+                sk.append(np.stack([tris[on, k0], tris[on, k1]], axis=1))
+            sk = np.concatenate(sk) if sk else np.zeros((0, 2), dtype=np.int64)
+            nv = len(Pv)
+            V = Pv; NN = Nv; U = UVv; I = tris
+            if len(sk):
+                ids = np.unique(sk.reshape(-1))
+                low = {int(a): nv + k for k, a in enumerate(ids)}
+                Vl = Pv[ids].copy(); Vl[:, 1] -= SKIN_SKIRT
+                V = np.concatenate([Pv, Vl]); NN = np.concatenate([Nv, Nv[ids]]); U = np.concatenate([UVv, UVv[ids]])
+                la = np.array([low[int(a)] for a in sk[:, 0]]); lb = np.array([low[int(b)] for b in sk[:, 1]])
+                # 边 a → b 是朝上的三角形的一条边（逆着看是顺时针 / 逆时针无所谓：裙边两面都要看得见，正反各放一片）
+                q1 = np.stack([sk[:, 1], sk[:, 0], la], axis=1); q2 = np.stack([sk[:, 1], la, lb], axis=1)
+                I = np.concatenate([tris, q1, q2, q1[:, ::-1], q2[:, ::-1]])
+            # 只留用到的顶点
+            used = np.unique(I.reshape(-1)); remap = np.full(len(V), -1, dtype=np.int64); remap[used] = np.arange(len(used))
+            V, NN, U, I = V[used], NN[used], U[used], remap[I]
+            assert len(I) <= 20000, (c, r, len(I))
+            name = '%02d_%02d' % (c, r)
+            cc, ss = g.add('P_vpg__' + name, V.astype(np.float32), NN.astype(np.float32), U.astype(np.float32), I.astype(np.uint32), mats[(tr, tc)])
+            assert max(ss) <= 2048.0, (name, ss)
+            meta.append((name, cc, ss, len(I))); ntri_all.append(len(tris))
+    nn, t = g.save(os.path.join(MODELS, 'vermilion_ground.glb'))
+    a = np.array(ntri_all)
+    print('   vermilion_ground.glb：%d 块、%d 个三角形（地面 %d；一块最少 %d、中位 %d、最多 %d；放宽了误差的 %d 次）、%.1f MB' % (
+        nn, t, a.sum(), a.min(), np.median(a), a.max(), raised, os.path.getsize(os.path.join(MODELS, 'vermilion_ground.glb')) / 1e6))
+    def f(v, nd=1): return lua_num(float(v), nd)
+    with open(os.path.join(RS, 'VermilionGround.lua'), 'w', encoding='utf-8', newline='\n') as fo:
+        fo.write(HEAD + '的地表皮（models/vermilion/vermilion_ground.glb，零件叫 P_vpg__<名字>）：{ 名字, 中心 x, y, z, 大小 x, y, z }。\n'
+                 '--   带 Blender 那张 4096² 地表图的地面网格，照地形函数切的；客户端（VermilionView.lua）照这里的数摆。名字 = 列_行（200 米一块，从西北角数）\n'
+                 '--   bits[i]：第 i 块的网格是怎么切的——129 × 129 个节点（一格 4.375 格，行 = z、列 = x，一行一行排）里哪些「切开了」，\n'
+                 '--   0 / 1 交替的游程（先是 0 的）：一个字符一段（0～90；91 后面跟三个字符 = 更长的一段）。MapVermilion.lua 的 skinMeshY 照它算皮在一点的高度\n'
+                 'return { tiles = {\n')
+        for (name, c, s2, nt) in meta:
+            fo.write('{"%s",%s,%s},\n' % (name, ','.join(f(v, 2) for v in c), ','.join(f(v, 2) for v in s2)))
+        fo.write('}, bits = {\n')
+        for b in bits_all: fo.write('"%s",\n' % b)
+        fo.write('} }\n')
+    print('   VermilionGround.lua：%d 块，切法表 %.0f KB' % (len(meta), sum(len(b) for b in bits_all) / 1e3))
+    with open(os.path.join(ROOT, 'tools', 'mock', 'vermilion_ground_ref.lua'), 'w', encoding='utf-8', newline='\n') as fo:
+        fo.write('-- 自动生成（tools/vermilion/build.py ground）：地表皮网格上的对照点 { x, z, y }——vermilion_ground.glb 的三角形上取的，\n'
+                 '--   tools/mock/vermilionmap.lua 拿 Map.skinY 对\nreturn {\n')
+        for (x, z, y) in ref: fo.write('{%s,%s,%s},\n' % (lua_num(x, 4), lua_num(z, 4), lua_num(y, 5)))
+        fo.write('}\n')
+    print('   vermilion_ground_ref.lua：%d 个对照点' % len(ref))
+
 def step_minimap():
     from PIL import Image
     import io
@@ -979,4 +1179,5 @@ def step_minimap():
     print('   vermilion_map.glb：%d 张、%.1f MB' % (n, os.path.getsize(os.path.join(MODELS, 'vermilion_map.glb')) / 1e6))
 
 if 'far' in STEPS: print('远山'); step_far()
+if 'ground' in STEPS: print('地表皮'); step_ground()
 if 'minimap' in STEPS: print('小地图'); step_minimap()

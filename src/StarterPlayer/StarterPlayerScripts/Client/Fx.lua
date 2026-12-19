@@ -1310,7 +1310,11 @@ function Fx.init(G)
     local hs = HitSurf.of(res.Instance, res.Material)
     if res.Material == Enum.Material.Water then hs = "w" end
     if G.fxGroundTest then hs = G.fxGroundTest end   -- 测试用（模拟器的地形射线一律给草地）
-    return hs, res.Position, res
+    -- 地表皮（赤桥雪谷，VermilionView.lua 的 G.skinLift）：射线打到的是沉在皮下面的体素，看得见的地面是皮——落点挪到皮上
+    --   （掉下来的装甲板、栅栏照这个高度落地：照体素的就埋在皮底下了）
+    local gpos = res.Position
+    if G.skinLift and res.Instance:IsA("Terrain") then gpos = G.skinLift(gpos) end
+    return hs, gpos, res
   end
   G.groundUnder = groundUnder
   -- 地面的朝向（地形按高度差分；焦痕贴着坡）
@@ -1598,6 +1602,8 @@ function Fx.init(G)
   local impTok, impTokT = 40, 0
   -- p 弹着点、du 弹道方向、h 打在什么上面（HitSurf）、k 大小（步枪 1、重机枪 1.7、航炮 2、炮弹 3 上下）、nrm 表面朝向（没探到就当正对着打）
   impact = function(p, du, h, k, nrm, tint)
+    -- 地表皮（赤桥雪谷）：打在地上的点是沉在皮下面的体素上的——沿着来的方向退回到皮上再画（不然尘土、碎屑从皮底下冒出来，小的整个埋住）
+    if G.skinLift and not (h and HitSurf.METAL[h]) then p = G.skinLift(p, du) end
     if not h then return end
     local _, d, de = VL.lod(p)   -- de：开镜按视场折算的远近（看上去多远）；声音按真的距离
     if de > 900 then return end
@@ -2276,6 +2282,10 @@ function Fx.init(G)
     local gy = MapM.height(p.X, p.Z)
     local water = gy < 0.3 and p.Y < 5 and not metal   -- 打在船身上（吃水线附近）算打在钢甲上，不是水柱
     local surf = (gy < 0.3) and 0 or math.max(gy, 0)
+    if surf > 0 and G.groundSkin and MapM.skinTop then   -- 地表皮（赤桥雪谷）：贴地的那几层（焦痕、扬尘圈）照皮的高度摆；在桥面上的不动
+      local st = MapM.skinTop(p.X, p.Z)
+      if st and math.abs(st - surf) < 2 then surf = st end
+    end
     local air = c == "flak" or ((not metal) and (p.Y - surf) > math.max(6, rs * 0.6))
     if c == "tb" then return G.fxTb(p, rs, d, hs, dv, air, water, surf) end   -- 温压弹：自己那一套（上面 G.fxTb）
     boomSound(p, rs, c, d, water and not air, not (metal or air or water))

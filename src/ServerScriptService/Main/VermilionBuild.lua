@@ -503,13 +503,18 @@ function VermilionBuild.build(World, root, G)
     workspace:SetAttribute("VpFlora", impS ~= nil and impS:FindFirstChild("vps00") ~= nil)
     workspace:SetAttribute("VpForest", impT ~= nil and impT:FindFirstChild("vpf") ~= nil)
     workspace:SetAttribute("VpFar", impT ~= nil and impT:FindFirstChild("vpm") ~= nil)
+    workspace:SetAttribute("VpGround", impT ~= nil and impT:FindFirstChild("vpg") ~= nil)   -- 地表皮（vermilion_ground.glb）
   end)
   print(string.format("[赤桥雪谷] 摆了 %d 件（建筑、桥、掩体）：网格 %d 块%s、碰撞体 %d 个、能炸塌的 %d 座；大石头的碰撞体 %d 块（%s）；路灯 %d 盏",
     info.objs, info.meshes, (info.missing > 0) and ("（缺 " .. info.missing .. " 块）") or "", info.colliders, info.blds, info.rocks,
     (info.rockMesh > 0) and "导入的网格" or "方块", info.lamps))
+  if info.meshes > 0 and not (impT and impT:FindFirstChild("vpg")) then
+    warn("[赤桥雪谷] 还没导入带地表图的地面（models/vermilion/vermilion_ground.glb）：现在看到的地面是 Roblox 的体素地形（一种材质一个颜色），"
+      .. "不是 Blender 里那张图。「导入 3D」导进 Workspace，保存后再开")
+  end
   if info.meshes == 0 then
     warn("[赤桥雪谷] 还没导入建筑的模型：房子、桥现在是方盒。在 Studio 里「导入 3D」导入 models/vermilion/ 下的 vermilion_town.glb、vermilion_sites.glb、"
-      .. "vermilion_flora.glb、vermilion_forest.glb、vermilion_far.glb、vermilion_map.glb（导进 Workspace 就行），保存后再开")
+      .. "vermilion_flora.glb、vermilion_forest.glb、vermilion_far.glb、vermilion_map.glb、vermilion_ground.glb（导进 Workspace 就行），保存后再开")
   elseif info.missing > 0 then
     warn("[赤桥雪谷] 建筑的模型缺 " .. info.missing .. " 块（导入时漏了）：缺的那几件用方盒顶着，重新导入一遍 vermilion_town.glb、vermilion_sites.glb")
   end

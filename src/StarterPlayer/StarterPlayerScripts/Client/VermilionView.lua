@@ -14,6 +14,9 @@
 --      再往外由 HoggarFar.lua 照同一个函数用零件拼）：进图时一次摆好。雪山归这里画的那一圈，HoggarFar 不再拼（G.farTiles）
 --   ⑤ 桥被炸断（workspace 属性 VpBridgeDown，服务器 VermilionBuild）：本机的 Map.BRIDGE_DOWN 跟着换——桥面不再算地面
 --   ⑥ 河水声：镜头离河近了有一点流水声（跟着离镜头最近的那一处水面走）
+--   ⑦ 地表皮（12-19 用户「为什么不能把原地面一比一放进来」）：谷地的地面是一层带 Blender 那张 4096² 地表图的网格
+--      （models/vermilion/vermilion_ground.glb，四百块，照地形函数切的），进图时一次铺好；体素地形沉在它下面只管物理（MapVermilion 的 Map.SKIN）。
+--      铺上以后 G.groundSkin = true：Drive.lua 摆车、View.lua 摆履带印的时候照皮的高度；弹坑在皮上画成焦痕（服务器在皮盖着的地方不挖体素）
 --   没导入模型（workspace 属性 VpFlora = false）：树画成一根圆柱 / 一团球、石头画成方块，只画近处（能玩，不好看）
 --   别的图上这个模块什么也不做（数据模块也不载）
 local RS = game:GetService("ReplicatedStorage")
@@ -41,7 +44,7 @@ function VermilionView.init(G)
   local BUDGET = 220          -- 一帧最多摆 / 收多少件
   local FALL_T, LIE = 1.3, math.rad(84)
 
-  local st = { on = false, mode = nil, trees = 0, rocks = 0, tiles = 0, far = 0, mount = 0, queue = 0, made = 0, cells = 0, falls = 0 }
+  local st = { on = false, mode = nil, trees = 0, rocks = 0, tiles = 0, far = 0, mount = 0, ground = 0, scorch = 0, queue = 0, made = 0, cells = 0, falls = 0 }
   G.vpView = st
 
   local Map = G.Map
@@ -61,7 +64,7 @@ function VermilionView.init(G)
   local moveP, moveC = {}, {}
   local lastPlanP, lastPlanT = nil, 0
   local resolveT, startT = 0, 0
-  local floraReady, forestReady, farReady = false, false, false
+  local floraReady, forestReady, farReady, groundReady = false, false, false, false
   local focus = nil           -- 放大看的那一点：{ p, zoom }（瞄准镜、光电吊舱）
   local podFocus = nil
 
@@ -623,6 +626,143 @@ function VermilionView.init(G)
     return true
   end
 
+  ---------------------------------------------------------------- 地表皮：带 Blender 地表图的地面
+  -- 贴图挪到 TextureID 上：导入时贴图可能挂在 SurfaceAppearance 里——那样零件材质自带的凹凸纹就不叠了（Blender 里这块地面是「图 × 两层噪声 + 凹凸」，
+  --   近处的细节靠噪声；这边拿材质的凹凸纹顶）。挪不了（读不到图的编号）就原样留着
+  local function skinTexture(p)
+    local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+    if not sa then return end
+    local id = nil
+    pcall(function() id = sa.ColorMap end)
+    if (id or "") == "" then pcall(function() id = sa.ColorMapContent.Uri end) end
+    if (id or "") == "" then return end
+    local ok = pcall(function() p.TextureID = id end)
+    if ok and p.TextureID ~= "" then sa:Destroy() end
+  end
+  local function setupGround()
+    local d = folderReady("Terrain", "vpg")
+    if not d then return false end
+    local okG, GM = pcall(function() return require(RS:WaitForChild("VermilionGround", 10)) end)
+    if not okG or type(GM) ~= "table" then return false end
+    -- 材质：默认草地（凹凸纹是一丛丛草）。workspace 属性 VpGroundMat 能换（Studio 里试别的：Ground、Sand、SmoothPlastic……）
+    local mat = Enum.Material.Grass
+    local want = workspace:GetAttribute("VpGroundMat")
+    if type(want) == "string" then
+      local okM, m = pcall(function() return Enum.Material[want] end)
+      if okM and m then mat = m end
+    end
+    local n = 0
+    for _, m in ipairs(GM.tiles) do
+      local src = d:FindFirstChild("P_vpg__" .. m[1])
+      if src and src:IsA("BasePart") then
+        local p = staticPart(src, m[2], m[3], m[4], m[5], m[6], m[7], "Ground")
+        p.Material = mat
+        skinTexture(p)
+        n += 1
+      end
+    end
+    if n < #GM.tiles then
+      warn("[赤桥雪谷] 带地表图的地面缺 " .. (#GM.tiles - n) .. " 块（导入时漏了）：缺的地方露着体素地形，重新导入一遍 models/vermilion/vermilion_ground.glb")
+    end
+    if n == 0 then return false end
+    st.ground = n
+    groundReady = true
+    G.groundSkin = true
+    return true
+  end
+
+  -- 打在体素地面上的点（弹着点、往下探的射线落点）挪到皮上：皮盖着的地方体素沉在皮下面一格，特效、落地的碎片照体素的点摆就埋在皮底下。
+  --   du（可以不给）：来的方向——沿着它退回到皮的高度（斜着打下来的弹着点不只是高了一格，还得往回退一点）；没给就直着往上挪。
+  --   离皮 2.5 格以上的（桥下、坑道里）不动。Fx.lua 的 impact / groundUnder 用
+  G.skinLift = function(p, du)
+    if not groundReady then return p end
+    local top = Map.skinTop(p.X, p.Z)
+    if not top or top <= p.Y or top - p.Y > 2.5 then return p end
+    if du and du.Y < -0.05 then
+      local t = (top - p.Y) / -du.Y
+      if t < 12 then
+        local q = p - du * t
+        local top2 = Map.skinTop(q.X, q.Z)
+        if top2 and math.abs(top2 - top) < 2 then return V(q.X, top2, q.Z) end
+      end
+    end
+    return V(p.X, top, p.Z)
+  end
+
+  ---------------------------------------------------------------- 弹坑的焦痕
+  -- 皮盖着的地方体素沉在下面，挖了也看不见：服务器（Battle.lua）在那儿不挖坑，只把「哪儿炸过、多大」写在 workspace 属性 VpScorch 上
+  --   （「第几局:一共几个:x,z,r;x,z,r;…」，只留最近六十个），这里照着在皮上画焦痕：两片叠着的深色圆片（外圈淡、里圈深），顺着坡贴在地上。
+  --   新一局（局号变了）全收掉
+  local scorch = { gen = nil, seen = 0, parts = {} }
+  local SCORCH_MAX = 90
+  local function scorchDisc(x, z, r, tr, col)
+    local h = Map.skinTop(x, z) or Map.height(x, z)
+    local e = 3
+    local nrm = V(Map.height(x - e, z) - Map.height(x + e, z), 2 * e, Map.height(x, z - e) - Map.height(x, z + e)).Unit
+    local p = Instance.new("Part")
+    p.Name = "Scorch"
+    p.Shape = Enum.PartType.Cylinder
+    p.Anchored = true
+    p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+    p.Material = Enum.Material.Slate
+    p.Color = col
+    p.Transparency = tr
+    p.Size = V(0.12, r * 2, r * 2)
+    p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+    -- 圆柱的轴是 X：让它顺着地面的法线
+    local up = nrm
+    local side = (math.abs(up.Y) > 0.99) and V(1, 0, 0) or up:Cross(V(0, 1, 0)).Unit
+    p.CFrame = CFrame.fromMatrix(V(x, h, z) + up * 0.1, up, side)
+    p.Parent = folder
+    return p
+  end
+  local function scorchAdd(x, z, r)
+    local a = scorchDisc(x, z, r * 1.15, 0.55, RGB(52, 44, 34))
+    local b = scorchDisc(x, z, r * 0.62, 0.3, RGB(30, 26, 22))
+    table.insert(scorch.parts, a)
+    table.insert(scorch.parts, b)
+    while #scorch.parts > SCORCH_MAX * 2 do
+      local old = table.remove(scorch.parts, 1)
+      old:Destroy()
+    end
+    st.scorch = #scorch.parts // 2
+  end
+  local function scorchClear()
+    for _, p in ipairs(scorch.parts) do p:Destroy() end
+    table.clear(scorch.parts)
+    scorch.seen = 0
+    st.scorch = 0
+  end
+  local function syncScorch()
+    if not (st.on and folder) then return end
+    local sv = workspace:GetAttribute("VpScorch")
+    if type(sv) ~= "string" or sv == "" then
+      if scorch.gen ~= nil then scorchClear() scorch.gen = nil end
+      return
+    end
+    local gen, total, body = string.match(sv, "^(%d+):(%d+):(.*)$")
+    gen, total = tonumber(gen), tonumber(total)
+    if not gen then return end
+    if gen ~= scorch.gen then
+      scorchClear()
+      scorch.gen = gen
+    end
+    -- body 里是最近的几个，最后一个是第 total 个
+    local items = {}
+    for item in string.gmatch(body, "[^;]+") do items[#items + 1] = item end
+    local first = total - #items + 1
+    for i, item in ipairs(items) do
+      local idx = first + i - 1
+      if idx > scorch.seen then
+        local x, z, r = string.match(item, "^(%-?[%d%.]+),(%-?[%d%.]+),([%d%.]+)$")
+        x, z, r = tonumber(x), tonumber(z), tonumber(r)
+        if x and z and r then scorchAdd(x, z, r) end
+      end
+    end
+    scorch.seen = math.max(scorch.seen, total)
+  end
+  workspace:GetAttributeChangedSignal("VpScorch"):Connect(function() pcall(syncScorch) end)
+
   ---------------------------------------------------------------- 桥被炸断：本机的 Map.BRIDGE_DOWN 跟着服务器
   local function syncBridges()
     local M = G.Map
@@ -737,9 +877,12 @@ function VermilionView.init(G)
     table.clear(falling)
     table.clear(moveP)
     table.clear(moveC)
-    floraReady, forestReady, farReady = false, false, false
+    floraReady, forestReady, farReady, groundReady = false, false, false, false
     RIVER.part, RIVER.a, RIVER.b, RIVER.k, RIVER.want, RIVER.pos = nil, nil, nil, 0, 0, nil   -- 零件在 folder 里，跟着一起没了
-    st.mode, st.trees, st.rocks, st.tiles, st.far, st.mount, st.queue, st.cells = nil, 0, 0, 0, 0, 0, 0, 0
+    table.clear(scorch.parts)
+    scorch.gen, scorch.seen = nil, 0
+    G.groundSkin = nil
+    st.mode, st.trees, st.rocks, st.tiles, st.far, st.mount, st.ground, st.scorch, st.queue, st.cells = nil, 0, 0, 0, 0, 0, 0, 0, 0, 0
     if G.farTiles then
       G.farTiles = nil
       if G.hoggarFarRestart then pcall(G.hoggarFarRestart) end
@@ -765,6 +908,7 @@ function VermilionView.init(G)
     startT, resolveT = clock(), 0
     lastPlanP = nil
     syncBridges()
+    task.defer(function() pcall(syncScorch) end)
   end
   -- 导入的模型到了没有：树 / 石头的原型（七十五种齐了才用网格）、远景块、雪山——进服时是陆续传到的，隔一秒看一次
   local function resolve()
@@ -797,6 +941,7 @@ function VermilionView.init(G)
     end
     if not forestReady and workspace:GetAttribute("VpForest") ~= false then pcall(setupForest) end
     if not farReady and workspace:GetAttribute("VpFar") ~= false then pcall(setupFar) end
+    if not groundReady and workspace:GetAttribute("VpGround") ~= false then pcall(setupGround) end
   end
 
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("vermilion", function(dt)
@@ -805,7 +950,7 @@ function VermilionView.init(G)
     local s = cp.X + cp.Y + cp.Z
     if s - s ~= 0 then return end   -- 镜头的位置不是正常的数：这一帧不动
     local now = clock()
-    if not (floraReady and forestReady and farReady) and now - resolveT > 1 then
+    if not (floraReady and forestReady and farReady and groundReady) and now - resolveT > 1 then
       resolveT = now
       resolve()
     end

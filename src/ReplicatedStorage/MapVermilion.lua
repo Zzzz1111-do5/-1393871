@@ -56,7 +56,7 @@ Map.MAXH = VT.MAXH
 Map.RES = 4
 Map.UNDERLAY_FOLLOW = true
 Map.UNDER_MAT = Enum.Material.Rock
-Map.TERRAIN_VER = "vp100b"   -- 地形版本（烘焙对版本）：高程表、材质图一改就换
+Map.TERRAIN_VER = "vp100c"   -- 地形版本（烘焙对版本）：高程表、材质图一改就换
 Map.CEIL = 22400       -- 飞机最高飞到多高（8 公里；最高的山 6737 格）
 Map.HALF = 5600
 Map.PLAIN = 12
@@ -113,7 +113,7 @@ end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
 function Map.groundAir(x, z) return heightAt(x, z) end
-function Map.voxelHeight(x, z) return terrainH(x, z) end
+function Map.voxelHeight(x, z) return terrainH(x, z) end   -- （下面「地表皮」那一段换成沉下去的）
 function Map.terrain(x, z) return terrainH(x, z) end
 function Map.peakLive() return true end
 function Map.isLand(x, z) return heightAt(x, z) > 0.4 end
@@ -172,6 +172,169 @@ function Map.material(x, z, h, slope)
   return BYNAME[mountainMat(x, z, h or terrainH(x, z), slope or slopeAt(x, z))] or MAT.Rock
 end
 Map.matName = function(x, z) return MATNAMES[matIndex(x, z)] end   -- 谷里这一点的材质名（小地图兜底画法、测试用）
+
+---------------------------------------------------------------- 地表皮（12-19 用户「为什么不能把原地面一比一放进来」）
+--   Roblox 的体素地形贴不了自己的图（一种材质一个颜色），所以谷地的地面另铺一层带 Blender 那张 4096² 地表图的网格
+--   （models/vermilion/vermilion_ground.glb，客户端 VermilionView.lua 铺：照地形函数切的，车、树、房子正好落在它上面）。
+--   体素地形还在——炮弹、射线、物理打的都是它——只是沉在皮下面 SKIN.sink 格，看不见。哪儿沉、沉多少，和出网格的那一边
+--   （tools/vermilion/build.py 的 skin_y / step_ground）是同一套规则，两边要一起改：
+--   · 水边不沉：地面离水面不到 0.5 格的不沉，到 2 格才沉满——水线那一条露出来的是体素的泥、沙（皮在那儿往下收）
+--   · 岩石 / 板岩上、上下左右一格（5.6 格）挨着岩石的不沉：谷边的岩壁、陡坡不铺皮，看到的是体素的岩石
+--   · 谷边 120 格以内渐渐不沉（谷外没有皮）
+--   上面的材质图在皮盖着的地方看不见了，管的是「这儿是什么地面」：开起来的手感、扬的土、履带印的颜色（没导入皮的时候看到的也还是它）
+Map.SKIN = { sink = 1.0 }
+-- 材质格（5.6 格一格，2000 × 2000）里这一格是不是岩石 / 板岩；出了边按边上那一格
+local function rockCell(ix, iz)
+  if ix < 0 then ix = 0 elseif ix > 1999 then ix = 1999 end
+  if iz < 0 then iz = 0 elseif iz > 1999 then iz = 1999 end
+  local m = byte(matRow(iz), ix + 1) - 47
+  return m == 6 or m == 7
+end
+-- 这一点离岩石几格：0 = 就在岩石上，1 = 上下左右有一格是岩石，2 = 更远（同 build.py step_ground 的 RD）
+local function rockD(x, z)
+  local ix, iz = floor((x + 5600) / 5.6), floor((z + 5600) / 5.6)
+  if ix < 0 then ix = 0 elseif ix > 1999 then ix = 1999 end
+  if iz < 0 then iz = 0 elseif iz > 1999 then iz = 1999 end
+  if rockCell(ix, iz) then return 0 end
+  if rockCell(ix - 1, iz) or rockCell(ix + 1, iz) or rockCell(ix, iz - 1) or rockCell(ix, iz + 1) then return 1 end
+  return 2
+end
+local function voxelSink(x, z, h)
+  if x <= -5600 or x >= 5600 or z <= -5600 or z >= 5600 then return 0 end
+  h = h or terrainH(x, z)
+  if h <= 0.5 then return 0 end
+  if rockD(x, z) < 2 then return 0 end
+  local k = (h - 0.5) / 1.5
+  if k > 1 then k = 1 end
+  local e = min(5600 - abs(x), 5600 - abs(z))
+  if e < 120 then k = k * e / 120 end
+  return Map.SKIN.sink * k
+end
+function Map.voxelSink(x, z) return voxelSink(x, z) end                     -- 这一点体素比地形函数低多少（0 = 皮不盖这儿）
+-- 皮在这一点比地形函数低多少（这儿没有皮：nil）——同 build.py 的 skin_y：水边往下收（离水面 1.2 格以内，最多 0.6）、谷边 120 格以内往下收
+--   （最多 1）、挨着岩石的收 0.5；岩石上、水面下 0.8 格以下、谷外没有皮。
+--   看得见的地面 = 皮和体素里高的那个：客户端摆车（Drive.lua 的 terrainLift）、摆履带印（View.lua 的 markGround）、摆残骸照这个算
+local function skinDip(x, z, h)
+  if x <= -5600 or x >= 5600 or z <= -5600 or z >= 5600 then return nil end
+  h = h or terrainH(x, z)
+  if h < -0.8 then return nil end
+  local rd = rockD(x, z)
+  if rd == 0 then return nil end
+  local d = 0
+  if h < 1.2 then
+    d = 0.6 * (1.2 - h) / 1.2
+    if d > 0.6 then d = 0.6 end
+  end
+  local e = min(5600 - abs(x), 5600 - abs(z))
+  if e < 120 then d = d + (1 - e / 120) end
+  if rd == 1 then d = d + 0.5 end
+  return d
+end
+Map.skinDip = skinDip
+
+-- 皮在一点的精确高度：照导出的网格算。网格一块 560 格、129 × 129 个节点（4.375 格一格），按误差自适应切的（RTIN：直角三角形一层层对半切）；
+--   VermilionGround.bits 记着每块里哪些节点「切开了」。从这一块的两个大三角形往下走：斜边中点切开了就进包含这一点的那一半，
+--   走到没切开的（叶子）在三个顶点之间线性插值——顶点的高 = 地形函数 − 往下收的那一截（同 build.py 的 skin_y）。
+--   VermilionGround 用到才 require（服务器用不着：一兆多的表）；没这个模块、这一块没有皮：nil
+local GBITS, GIDX = nil, nil
+local SKROWS, skCount = {}, 0
+local function skinLoad()
+  GBITS, GIDX = {}, {}
+  local m = RS:FindFirstChild("VermilionGround")
+  local ok, GM = pcall(function() return m and require(m) end)
+  if not ok or type(GM) ~= "table" or type(GM.bits) ~= "table" then return end
+  GBITS = GM.bits
+  for i, t in ipairs(GM.tiles) do
+    local c, r = string.match(t[1], "^(%d+)_(%d+)$")
+    if c then GIDX[tonumber(r) * 20 + tonumber(c)] = i end
+  end
+end
+local function skinBits(ti)
+  local s = SKROWS[ti]
+  if s then return s end
+  local src = GBITS[ti]
+  local out, bit, p, n = {}, 48, 1, #src
+  while p <= n do
+    local v = DEC[byte(src, p)]
+    if v == 91 then
+      local a, b, c = byte(src, p + 1, p + 3)
+      v = DEC[a] * 8464 + DEC[b] * 92 + DEC[c]
+      p = p + 4
+    else
+      p = p + 1
+    end
+    if v > 0 then out[#out + 1] = string.rep(string.char(bit), v) end
+    bit = 97 - bit
+  end
+  s = table.concat(out)
+  if skCount >= 64 then SKROWS, skCount = {}, 0 end   -- 解开的块最多留 64 块（一块 16 KB）
+  SKROWS[ti] = s
+  skCount = skCount + 1
+  return s
+end
+local function skinVert(x, z)
+  local h = terrainH(x, z)
+  local d = 0
+  if h < 1.2 then
+    d = 0.6 * (1.2 - h) / 1.2
+    if d > 0.6 then d = 0.6 end
+  end
+  local e = min(5600 - abs(x), 5600 - abs(z))
+  if e < 120 then d = d + (1 - e / 120) end
+  local rd = rockD(x, z)
+  if rd == 0 then d = d + 1 elseif rd == 1 then d = d + 0.5 end
+  return h - d
+end
+local function skinMeshY(x, z)
+  if x < -5600 or x > 5600 or z < -5600 or z > 5600 then return nil end
+  if not GBITS then skinLoad() end
+  local c, r = floor((x + 5600) / 560), floor((z + 5600) / 560)
+  if c > 19 then c = 19 end
+  if r > 19 then r = 19 end
+  local ti = GIDX[r * 20 + c]
+  if not ti then return nil end
+  local bits = skinBits(ti)
+  local x0, z0 = (c - 10) * 560, (r - 10) * 560
+  local u, v = (x - x0) / 4.375, (z - z0) / 4.375
+  local ax, ay, bx, by, cx, cy
+  if u >= v then ax, ay, bx, by, cx, cy = 0, 0, 128, 128, 128, 0 else ax, ay, bx, by, cx, cy = 128, 128, 0, 0, 0, 128 end
+  while abs(ax - cx) + abs(ay - cy) > 1 do
+    local mx, my = (ax + bx) / 2, (ay + by) / 2
+    if byte(bits, my * 129 + mx + 1) ~= 49 then break end
+    -- 两半：(c, a, m)、(b, c, m)；这一点在 c→m 这条线的哪一边（和 a 同一边就是前一半）
+    local dx, dy = mx - cx, my - cy
+    local sp = dx * (v - cy) - dy * (u - cx)
+    local sa = dx * (ay - cy) - dy * (ax - cx)
+    if sp * sa >= 0 then
+      ax, ay, bx, by, cx, cy = cx, cy, ax, ay, mx, my
+    else
+      ax, ay, bx, by, cx, cy = bx, by, cx, cy, mx, my
+    end
+  end
+  local ha, hb, hc = skinVert(x0 + ax * 4.375, z0 + ay * 4.375), skinVert(x0 + bx * 4.375, z0 + by * 4.375), skinVert(x0 + cx * 4.375, z0 + cy * 4.375)
+  local det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+  local wb = ((u - ax) * (cy - ay) - (cx - ax) * (v - ay)) / det
+  local wc = ((bx - ax) * (v - ay) - (u - ax) * (by - ay)) / det
+  return ha + (hb - ha) * wb + (hc - ha) * wc
+end
+Map.skinY = skinMeshY
+-- 皮盖着、而且照规则皮该比体素高的地方：返回皮的高度、比（照规则算的）体素的地面高出多少——不到 0.75 的地方体素有可能冒出来
+--   （水边、谷边、紧挨着岩石的那一两格：皮的三角形有一个角在岩石上，往下收的那一截带过来一点），问的人自己再打一条射线、取高的；
+--   别处 nil——那儿看得见的是体素，照射线打
+function Map.skinTop(x, z)
+  local h = terrainH(x, z)
+  local d = skinDip(x, z, h)
+  if not d then return nil end
+  local s = voxelSink(x, z, h)
+  if s <= d then return nil end
+  local y = skinMeshY(x, z)
+  if not y then return nil end
+  return y, y - (h - s)
+end
+function Map.voxelHeight(x, z)
+  local h = terrainH(x, z)
+  return h - voxelSink(x, z, h)
+end
 -- 这张图上两种材质开起来的手感和别的图不一样（客户端 Drive.lua 的 surfAt 先看这张表）：
 --   Sand 在这里是土路（压实了的，好走——别的图上是松沙：又拖又滑）；Ground 是收过的田（茬地：和草地差不多，略涩——别的图上是压实的土路）
 Map.SURF = {
