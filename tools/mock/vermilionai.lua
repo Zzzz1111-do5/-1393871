@@ -120,7 +120,7 @@ local function sample()
     s.last = p
     -- 深水：地面（含桥面）在水面以下 3 格多、车又不是两栖的
     local h = Map.height(p.X, p.Z)
-    local amph = e.def.amph or e.def.amphibious or e.def.swim
+    local amph = e.def.amphib
     if h < -3.2 and not amph then
       wet = wet + 1
       wetNames[#wetNames + 1] = string.format("%s(%.0f,%.0f 高 %.1f)", e.def.id, p.X, p.Z, h)

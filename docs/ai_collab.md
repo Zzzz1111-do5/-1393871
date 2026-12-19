@@ -1613,7 +1613,10 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     ① `holdSpot`：先问 `Map.pointHold(id, fromX)`（B 的桥断了 → 自己那一岸桥头的路面上）；点在桥面上（`Map.deckAt`）就沿桥的中线在来的那一头挑
     （`deckOk`：四面 14 格内没有 6 格以上的落差）；② `drive`：在桥面上时下一步的车身两侧、车头两角下面比桥面低 6 格以上就不走；被水 / 桥边
     挡住时**原地转向**（原来直接 return、车头不转——面朝水的车永远卡着，所有图都有这个毛病）；③ `think`：有 `Map.pointR` 的图两秒查一次
-    守的位置（落进水里 / 出了圈就重挑：桥断、桥修好的时候）；`WtSpawn.lua` 出生区一行（`deployVeh` 第三个参数）；`MapUI.lua` 烘好的图按 `box` 摆、桥 / 浅滩 / 出生区记号；
+    守的位置（落进水里 / 出了圈就重挑：桥断、桥修好的时候）。`Drive.lua`（真人）同样加了两条：在桥面上往前走的那一头的两个车角探出桥边
+    （下面低 6 格以上）算挡住；不在桥面上、往前走的那一头探进桥面那一块而桥面比脚下高 6 格以上也算挡住（两栖车游到桥底下、桥旁边的岸坡上——
+    不拦的话摆车时车头照桥面的高度翘起来；`AIVeh.drive` 里也有这一条）。`Armor.lua` 的 `baseAt`（`G.vehBaseAt`）：两栖车在深水里车底摆在吃水线
+    （原来照 `Map.ground` = 河床，电脑的两栖车沉在水底开）；`WtSpawn.lua` 出生区一行（`deployVeh` 第三个参数）；`MapUI.lua` 烘好的图按 `box` 摆、桥 / 浅滩 / 出生区记号；
     `Imports.lua` `P_vpf / P_vpm` → `Imported.Terrain`，块名允许减号；`World.lua` 水面参数、旗杆位置；`LightLooks` 的 `vermilion`；
     `TechUI.lua` 有自己地点的 extra 图列进地图栏；`tools/build.luau map=<id>`；`PluginTasks.lua` / `TerrainBake.lua` 照 `MapName` 烘焙、
     雪谷的导入提示、`B_vp / P_vp / N_vp` 网格碰撞精度改 Box

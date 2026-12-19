@@ -1757,6 +1757,14 @@ function Drive.init(G)
           local hw = d.W * 0.5 + 2.5
           local cx, cz = np.X + fwd.X * sg * d.L * 0.45, np.Z + fwd.Z * sg * d.L * 0.45
           if Map.height(cx - fwd.Z * hw, cz + fwd.X * hw) < dy - 6 or Map.height(cx + fwd.Z * hw, cz - fwd.X * hw) < dy - 6 then blocked = true end
+        else
+          -- 反过来：从桥底下 / 桥旁边的低处往桥面那一块里开（两栖车在河里游到桥底下、车在桥旁边的岸坡上）——往前走的那一头一探进去，
+          --   摆车的时候那一头就照桥面的高度翘起来。桥面比这儿高一大截就算挡住（桥头从岸上开上桥：差不多一样高，不拦）
+          local sg = math.sign(step)
+          local hw = d.W * 0.5
+          local cx, cz = np.X + fwd.X * sg * d.L * 0.45, np.Z + fwd.Z * sg * d.L * 0.45
+          local dn = Map.deckAt(cx, cz) or Map.deckAt(cx - fwd.Z * hw, cz + fwd.X * hw) or Map.deckAt(cx + fwd.Z * hw, cz - fwd.X * hw)
+          if dn and dn > math.max(h0, 0) + 6 then blocked = true end
         end
       end
       -- 坡度按地面（海里按水面）算：比约 40° 陡上不去。按前方 4 格取样——原来按这一帧走的距离算（每帧零点几格），

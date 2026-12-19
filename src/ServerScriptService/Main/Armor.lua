@@ -183,7 +183,14 @@ function Armor.init(G)
     if face.Magnitude < 0.01 then face = V(0, 0, -1) end
     face = face.Unit
     local right = V(-face.Z, 0, face.X)
-    local function gh(p) return Map.ground(p.X, p.Z) end
+    -- 两栖车在深水里浮着：车底在吃水线（同客户端 Drive.lua 的 baseAt）。原来照 Map.ground 摆——赤桥雪谷的河床比水面低十几格，
+    --   电脑开的两栖车下了河整车沉在水底下开（12-19 测出来的；阿哈加尔没有水，看不出来）
+    local draft = d.amphib and (d.hullH or d.H * 0.6) * 0.55 or nil
+    local function gh(p)
+      local g = Map.ground(p.X, p.Z)
+      if draft and g < -draft then return -draft end
+      return g
+    end
     local c = V(x, 0, z)
     local f, b = c + face * d.L * 0.4, c - face * d.L * 0.4
     local l, r = c - right * d.W * 0.4, c + right * d.W * 0.4

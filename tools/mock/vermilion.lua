@@ -537,6 +537,41 @@ if NAV then
     pk = k.root.CFrame.Position
     check(flatD(pk, -200, 0) < 30 and Map.deckAt(pk.X, pk.Z) ~= nil, string.format("停在桥边的车还能掉头开走（现在在 %.0f, %.0f）", pk.X, pk.Z))
     if k.alive then G.removeEnt(k) end
+    -- 从桥旁边的低处往桥面底下开：上不去（不会凭空跳到桥面上）——两栖车在河里游到桥底下、坦克在桥北边的岸坡上
+    do
+      local bd = VD.get("bmp2")
+      local sw = G.newVehicle("atk", "bmp2", G.vehBaseAt(bd, 0, -DECK.hz - 60, V3(0, 0, 1)))
+      sw.ai = { state = "go", goal = "B", land = "main", home = sw.root.CFrame.Position, hold = V3(0, 0, 0), pin = true, tgt = nil, seekT = 1e12, aimT = 0,
+        stuckT = 0, lastP = sw.root.CFrame.Position, sideT = 0, holdT = R.clock() + 1e6, crew = { name = "AI" }, v = 0, shotN = 0, lastShot = -9, scootT = 0 }
+      local y0 = sw.root.CFrame.Position.Y
+      local topY, maxZs = y0, -1e9
+      for _ = 1, 15 do
+        drive(sw, 1)
+        local q = sw.root.CFrame.Position
+        topY = math.max(topY, q.Y)
+        maxZs = math.max(maxZs, q.Z)
+      end
+      check(bd.amphib == true and y0 > -3 and y0 < 6 and Map.terrain(0, -DECK.hz - 60) < -8,
+        string.format("两栖车（BMP-2）浮在河面上（车身中心高 %.1f，河床 %.1f——不沉在水底）", y0, Map.terrain(0, -DECK.hz - 60)))
+      check(topY < 6 and maxZs < -DECK.hz - bd.L * 0.4 and sw.root.CFrame.UpVector.Y > 0.97,
+        string.format("游到桥底下：车头没探进桥面那一块就停了，没跳上桥面、没翘头（最高 %.1f，桥面 %.1f；最远到 z = %.1f，桥边 %.1f；车身 %.2f）",
+          topY, DECK.y, maxZs, -DECK.hz, sw.root.CFrame.UpVector.Y))
+      if sw.alive then G.removeEnt(sw) end
+      local gx = -200
+      local t2 = newAi("atk", gx, -DECK.hz - 30, V3(0, 0, 1))
+      t2.ai.pin, t2.ai.hold = true, V3(gx, 0, 0)
+      local g0 = Map.terrain(gx, -DECK.hz - 30)
+      local top2, maxZ2 = -1e9, -1e9
+      for _ = 1, 12 do
+        drive(t2, 1)
+        local q = t2.root.CFrame.Position
+        top2 = math.max(top2, q.Y - vd.H / 2)
+        maxZ2 = math.max(maxZ2, q.Z)
+      end
+      check(g0 < DECK.y - 8 and top2 < g0 + 6 and maxZ2 < -DECK.hz - vd.L * 0.4,
+        string.format("坦克在桥北边的岸坡上（地面 %.1f）往桥底下开：车头没探进去就停了（车底最高 %.1f，桥面 %.1f；最远 z = %.1f）", g0, top2, DECK.y, maxZ2))
+      if t2.alive then G.removeEnt(t2) end
+    end
     -- 再炸断：桥上那辆跟着毁（别处测过）；东边那辆还在东岸桥头——位置还在陆地上、还在大圈里，不用重挑
     G.vpBridgeCollapse(2, nil)
     T.runUntil(function() return G.navPatched == G.navPatches end, 4000, 0.5)

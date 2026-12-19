@@ -494,6 +494,16 @@ function AIVeh.init(G)
           local fx, fz = np.X + nl.X * fk, np.Z + nl.Z * fk
           if Map.height(np.X + rx * hw, np.Z + rz * hw) < dy - 6 or Map.height(np.X - rx * hw, np.Z - rz * hw) < dy - 6
             or Map.height(fx + rx * hw, fz + rz * hw) < dy - 6 or Map.height(fx - rx * hw, fz - rz * hw) < dy - 6 then wet = true end
+        else
+          -- 从桥底下 / 桥旁边的低处往桥面那一块里开（两栖车在河里游到桥底下、车在原来桥底下的岸坡上）：桥面比这儿高一大截，上不去——
+          --   不拦的话下一步整车被摆到桥面上（凭空跳上去）
+          --   （看往前走的那一头：车头 / 车尾中间和两个角——车头一探进桥面那一块，摆车的时候那一头就照桥面的高度翘起来）
+          local fk = ((v >= 0) and 1 or -1) * (d.L or 20) * 0.45
+          local hw = (d.W or 10) * 0.5
+          local fx, fz = np.X + nl.X * fk, np.Z + nl.Z * fk
+          local g0 = math.max(Map.height(p.X, p.Z), 0) + 6
+          local dn = Map.deckAt(fx, fz) or Map.deckAt(fx - nl.Z * hw, fz + nl.X * hw) or Map.deckAt(fx + nl.Z * hw, fz - nl.X * hw)
+          if dn and dn > g0 then wet = true end
         end
       end
       if wet then

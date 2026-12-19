@@ -151,6 +151,27 @@ for _, D in ipairs(Map.BRIDGES) do
     string.format("%s：斜着冲桥边也停在里面（车身中心 z 偏 %.1f；车角最多探出 %.1f 格；车身 %.3f）", D.name, p.Z - D.z, worst, upY()))
 end
 
+print("②′ 从桥旁边的岸坡上往桥底下开")
+do
+  -- 钢桥北边、西岸的坡上（地面比桥面低十几格）：往南对着桥开——车头不探进桥面那一块（不然车头照桥面的高度翘起来），停在桥边外面
+  local gx = -200
+  place(gx, -B2.hz - 45, yawTo(0, 1))
+  local g0 = CMap.height(gx, -B2.hz - 45)
+  local minUp2, topY2 = 1, -1e9
+  T.key(Enum.KeyCode.W, true)
+  for _ = 1, 60 do
+    R.run(0.1)
+    minUp2 = math.min(minUp2, upY())
+    topY2 = math.max(topY2, e.root.CFrame.Position.Y - def.H / 2)
+  end
+  T.key(Enum.KeyCode.W, false)
+  R.run(0.6)
+  local q = st.pos
+  check(g0 < B2.y - 8, string.format("那儿的地面比桥面低（%.1f / %.1f）", g0, B2.y))
+  check(q.Z < -B2.hz - def.L * 0.4 and topY2 < B2.y - 5 and minUp2 > 0.85,
+    string.format("停在桥边外面、没跳上桥面、没翘头（车身中心 z = %.1f，桥边 %.1f；车底最高 %.1f；车身最歪 %.2f）", q.Z, -B2.hz, topY2, minUp2))
+end
+
 print("③ 桥炸断以后往缺口开")
 place(-B2.hx - 80, 0, yawTo(1, 0))
 G.vpBridgeCollapse(2, nil)
