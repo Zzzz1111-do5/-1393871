@@ -365,15 +365,28 @@ function VermilionBuild.build(World, root, G)
   end
 
   -- 桥上的车跟着桥一起毁（服务器照 Map.height 验位置：桥面没了，车悬在半空哪也去不了）
-  local function killOnDeck(D, src)
+  -- hover：只收悬在半空的（车底比下面的地面 / 水面高出 6 格以上）——桥断着的时候每秒扫一遍用（见下面），站在原来桥底下岸坡上的车不算
+  local function killOnDeck(D, src, hover)
     for _, e in ipairs(G.vehicles or {}) do
       if e.alive and e.root and e.root.Parent then
         local p = e.root.CFrame.Position
         local H = (e.def and e.def.H) or 8
-        if abs(p.X) < D.hx + 4 and abs(p.Z - D.z) < D.hz + 4 and abs(p.Y - (D.y + H / 2)) < H + 8 then
+        if abs(p.X) < D.hx + 4 and abs(p.Z - D.z) < D.hz + 4 and abs(p.Y - (D.y + H / 2)) < H + 8
+          and (not hover or (p.Y - H / 2) - math.max(Map.height(p.X, p.Z), 0) > 6) then
+          -- 算谁的：炸桥的人（是对面的才算）；不然是之前打过它的对面的人；都不是就不算谁的（「bridge」）。同一队的不能当凶手传进去——
+          --   G.damageEnt 按队友伤害挡掉，车就留在缺口上面悬着（12-19 模拟对局里测出来的：桥上那辆电脑车上一下是被队友的炮弹蹭的）
+          local by = nil
+          if src and src.team ~= e.team then
+            by = src
+          elseif e.lastHitBy and e.lastHitBy.team ~= e.team then
+            by = e.lastHitBy
+          end
+          local inv = e.invuln
+          e.invuln = nil   -- 刚出生的保护也不管用：桥没了
           G.wtRaw = true   -- 整车直接判毁（不按零件算；同出界读秒读完）
-          local ok, err = pcall(G.damageEnt, e, 1e9, src or e.lastHitBy or { team = "none", name = "bridge" })
+          local ok, err = pcall(G.damageEnt, e, 1e9, by or { team = "none", name = "bridge" })
           G.wtRaw = false
+          if e.alive then e.invuln = inv end
           if not ok and G.reportError then G.reportError("桥塌压毁", err) end
         end
       end
@@ -461,6 +474,16 @@ function VermilionBuild.build(World, root, G)
     if explode0 then explode0(pos, w, src) end
     G.try("炸桥", bridgeHit, pos, w, src)
   end
+  -- 桥断着的时候每秒扫一遍：还悬在缺口上面的车（塌的那一下没收到的、后来被推 / 被摆上去的）照样毁掉——不留一辆车浮在半空
+  local sweepT = 0
+  G.onFrame(function(dt)
+    sweepT -= dt
+    if sweepT > 0 then return end
+    sweepT = 1
+    for _, b in pairs(bridges) do
+      if b.down then G.try("赤桥雪谷：断桥上的车", killOnDeck, b.D, nil, true) end
+    end
+  end)
   G.on("roundStart", function()
     local any = false
     for _, b in pairs(bridges) do

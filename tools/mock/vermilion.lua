@@ -213,6 +213,12 @@ do
   if onDeck then G.moveEnt(onDeck, CF(40, D.y + d.H / 2, 0)) end
   if ashore then G.moveEnt(ashore, CF(D.hx + 120, Map.height(D.hx + 120, 0) + d.H / 2, 0)) end
   check(onDeck ~= nil and ashore ~= nil and onDeck.alive and ashore.alive, "桥上、桥头各停一辆车")
+  -- 桥上再停一辆和炸桥的人同一队的、上一下还是被队友蹭的（原来按队友伤害挡掉了：桥断了车还悬在缺口上）
+  local onDeck2 = G.newVehicle("def", "t72b3", CF(-60, D.y + d.H / 2, 4))
+  if onDeck2 then
+    G.moveEnt(onDeck2, CF(-60, D.y + d.H / 2, 4))
+    onDeck2.lastHitBy = { team = "def", name = "队友" }
+  end
   -- 手雷不算、炮弹只磨一点、炸弹才管用
   local hp0 = b.hp
   G.onExplode(V3(0, D.y, 0), { kind = "throw", dmg = 400, splash = 14 }, nil)
@@ -241,7 +247,21 @@ do
   end
   check(np >= 12 and piers >= 3, string.format("残骸 %d 块（墩台 %d 个还立着）", np, piers))
   check(onDeck and not onDeck.alive, "桥上的车跟着桥一起毁了")
+  check(onDeck2 and not onDeck2.alive, "和炸桥的人同一队的那辆也毁了（不按队友伤害挡掉）")
   check(ashore and ashore.alive, "桥头岸上的车没事")
+  -- 桥断着：悬在缺口上面的车（塌的那一下没收到的 / 后来摆上去的）一秒之内也毁掉；站在原来桥底下岸坡上的车不算
+  do
+    local hov = G.newVehicle("def", "t72b3", CF(30, D.y + d.H / 2, -4))
+    local bx = -D.hx + 40
+    local bank = G.newVehicle("def", "t72b3", CF(bx, Map.height(bx, 0) + d.H / 2, 0))
+    if hov then G.moveEnt(hov, CF(30, D.y + d.H / 2, -4)) end
+    if bank then G.moveEnt(bank, CF(bx, Map.height(bx, 0) + d.H / 2, 0)) end
+    check(Map.height(bx, 0) > 2 and Map.height(bx, 0) < D.y - 4, string.format("原来桥底下的岸坡（x = %.0f）是陆地、比桥面低（%.1f）", bx, Map.height(bx, 0)))
+    R.run(1.6)
+    check(hov and not hov.alive, "悬在缺口上面的车一秒多以后毁了")
+    check(bank and bank.alive, "站在岸坡上的车没事")
+    if bank and bank.alive then G.removeEnt(bank) end
+  end
   check((G.navPatches or 0) >= 1 or not G.navReady, "寻路把这一块重算（G.navPatch）")
   -- B 点在桥中间：桥断了圈放大到两岸桥头
   local ringB = G.pointModels and G.pointModels.B and G.pointModels.B:FindFirstChild("Ring")
@@ -417,8 +437,9 @@ end
 
 if NAV then
   print("⑨ 寻路（慢）")
-  T.runUntil(function() return G.navReady end, 4000, 0.5)
-  check(G.navReady == true, "流场算好了")
+  -- 前面炸过桥、又修好了：那几块的流场后台重算（G.navPatch），等它算完再量
+  T.runUntil(function() return G.navReady and G.navPatched == G.navPatches end, 6000, 0.5)
+  check(G.navReady == true and G.navPatched == G.navPatches, "流场算好了")
   local west = V3(-900, 0, 0)
   local d0 = G.navDist(west, "B")
   check(d0 ~= nil and d0 > 800 and d0 < 1300, "西岸到 B（桥中间）：" .. tostring(d0 and math.floor(d0)))
