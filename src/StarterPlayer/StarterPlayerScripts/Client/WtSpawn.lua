@@ -160,6 +160,7 @@ function WtSpawn.init(G)
   local spawnZone = nil  -- 从哪个出生区出（赤桥雪谷 12-19：每边北、南两处车场；1 北 2 南，没选过让服务器挑）
   local lineSig = nil    -- 上次画卡片时的阵容、战况
   G.wtSpawnOn = function() return on end
+  G.wtSpawnZone = function() return spawnZone end   -- 测试用
 
   local function lineup()
     if not G.techLineup then return {}, 1 end
@@ -278,7 +279,7 @@ function WtSpawn.init(G)
       }, spawnZone, function(v)
         spawnZone = v
         fillOptions()
-      end, "Zone")
+      end, "SpawnZone")
     end
   end
 
