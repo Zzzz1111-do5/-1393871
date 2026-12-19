@@ -1203,7 +1203,8 @@ function Drive.init(G)
   local function surfAt(p)
     local h = Map.height(p.X, p.Z)
     if h < -1.5 then return SURF_WATER end
-    local m = Map.material(p.X, p.Z, h, Map.slope(p.X, p.Z))
+    -- 桥面（赤桥雪谷 Map.surface：石板 / 柏油 / 木板）不是地形：先问它，不在桥上再照地形的材质
+    local m = (Map.surface and Map.surface(p.X, p.Z, h)) or Map.material(p.X, p.Z, h, Map.slope(p.X, p.Z))
     if Map.SNOW and m == Enum.Material.Ground then return SURF_SNOWROAD end
     return SURF[m] or SURF0
   end

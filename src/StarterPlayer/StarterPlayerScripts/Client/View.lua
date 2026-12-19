@@ -815,7 +815,7 @@ function View.init(G)
     return ok and m or nil
   end
   local HARD = {}
-  for _, n in ipairs({ "Rock", "Basalt", "Slate", "Concrete", "Asphalt", "Pavement", "Cobblestone", "Brick", "Limestone", "Glacier", "Water" }) do
+  for _, n in ipairs({ "Rock", "Basalt", "Slate", "Concrete", "Asphalt", "Pavement", "Cobblestone", "Brick", "Limestone", "Glacier", "Water", "WoodPlanks" }) do   -- 木板：赤桥雪谷的木栈桥
     local m = matOf(n)
     if m then HARD[m] = true end
   end
@@ -1379,7 +1379,11 @@ function View.init(G)
     v.dustT = (v.dustT or 0) - dt
     if v.dustT <= 0 then
       v.dustT = 0.3
-      local mat = land and Map.material(pos.X, pos.Z, Map.height(pos.X, pos.Z), Map.slope(pos.X, pos.Z)) or nil
+      local mat = nil
+      if land then
+        local gh = Map.height(pos.X, pos.Z)
+        mat = (Map.surface and Map.surface(pos.X, pos.Z, gh)) or Map.material(pos.X, pos.Z, gh, Map.slope(pos.X, pos.Z))   -- 桥面（赤桥雪谷）先问 Map.surface
+      end
       local k, col = 0.5, nil
       if mat == Enum.Material.Ground then k, col = 1, Color3.fromRGB(168, 142, 104)
       elseif mat == Enum.Material.Sand then k, col = 1, Color3.fromRGB(206, 190, 150)
@@ -1471,6 +1475,7 @@ function View.init(G)
                 local gy = Map.height(nx, nz) + lift
                 gp, gn, gm = V(nx, gy, nz), base.UpVector, nil
               end
+              if gm == nil and Map.surface then gm = Map.surface(nx, nz, gp.Y) end   -- 桥面（赤桥雪谷：石板、柏油、木板上不留履带印）
               if not (gm and HARD[gm]) then trackMark(last, gp, gn, tw, gm or (Map.material and Map.material(nx, nz, gp.Y, 0))) end
               last = gp
               v.mk[sgn] = last

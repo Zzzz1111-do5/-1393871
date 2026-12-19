@@ -726,8 +726,22 @@ function TechUI.init(G)
       local function fillList()
         clear(list)
         local Map = G.Map
-        local ids = (Map and Map.ids) or { "hoggar" }
+        local ids = table.clone((Map and Map.ids) or { "hoggar" })
         local S = G.S or {}
+        -- 不进投票的图（Map.extra，12-19《赤桥雪谷》）：有自己的地点（服务器 Places.lua 发的 ReplicatedStorage 属性 PlaceMaps）就列出来——
+        --   点了传送过去；正在打的就是它（这个服务器是那张图的地点）也列上
+        do
+          local have = {}
+          for _, id in ipairs(ids) do have[id] = true end
+          local pm = RS:GetAttribute("PlaceMaps")
+          for _, id in ipairs((Map and Map.extra) or {}) do
+            local listed = type(pm) == "string" and string.find("," .. pm .. ",", "," .. id .. ",", 1, true) ~= nil
+            if not have[id] and (listed or S.map == id) then
+              table.insert(ids, id)
+              have[id] = true
+            end
+          end
+        end
         local cur = S.map or S.myVote   -- 高亮：本局那张；还没定就是自己投的那张
         for i, id in ipairs(ids) do
           local b = Instance.new("TextButton")

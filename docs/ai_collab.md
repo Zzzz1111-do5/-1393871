@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十九包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型、航炮照真炮 + 并入 codex 分支、F-117A），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 一百包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型、航炮照真炮 + 并入 codex 分支、F-117A、新地图《赤桥雪谷》），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,48 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百包（12-19）**：全面大战场，新地图《赤桥雪谷》（地图 id `vermilion`）。用户「你看一下 codex做了个100多mb的地图模型 你给我想办法一比一把这个blender变成我的游戏地图」
+  「小地图你直接用这个就行」（发了那张 4096² 地表图）「整个地图各个维度的交互逻辑都给我做出来」——
+  - **原件**：codex 的分支 `claude/keen-heisenberg-6zzaoc` 提交 `2999f2c1` 的 `maps/VermilionPass/`（`VermilionPass_Studio.blend` 168 MB，Blender 4.3，
+    用的是场景 `01 | Alpine art`；还有它自己出的 `VermilionPass.rbxmx`——Roblox 版，1 米 = 3.2 格，只拿来取碰撞体和材质图）。原件没进这个分支
+    （太大）；要重做先 `git show 2999f2c1:maps/VermilionPass/...` 取出来。codex 的作品，不是第三方素材，没有署名要求
+  - **转换工具 `tools/vermilion/`**（两步，都跑过两遍、结果逐字节一样）：
+    · `dump.py <bpy 的 site 目录> <blend> <rbxmx> <中间文件目录>`（要 bpy：`pip install bpy` 装在别处、目录当参数给；blend 按不可信数据开，
+      `use_scripts=False`）：取谷地高程（100 块地块里 24 块是 2 米一格、别的 4 米——统一成 2001² 的 2 米表）、四面山的网格、建筑的三角形、
+      树 / 岩石的原型库和散布表（Geometry Nodes 的点云 + `size_m` / `direction` 属性）、材质、据点、codex Roblox 版的零件（三万八千块）和材质图
+    · `build.py <中间文件目录> [heights] [mat] [struct] [flora] [far] [minimap] [ref]` → `src/ReplicatedStorage/Vermilion*.lua` + `models/vermilion/*.glb`；
+      `terrain_np.py` 是游戏里地形函数的 numpy 孪生（网格、远景块、山都照游戏里量化以后的高度切：看见的就是撞得到的）；`vplib.py` GLB 写出、调色板；
+      `preview.py` 只给预览用
+  - **坐标**：Blender (x 东, y 北, z 上, 米) → 游戏 (2.8x, 2.8z, −2.8y) 格。谷地 ±5600 格，雪山到 ±31780，河面 y = 0
+  - **数据模块**（ReplicatedStorage，自动生成别手改）：`VermilionH1..H5`（高程，两个字符一个值的 92 进制字符串，查的时候直接 `string.byte`，不解表；
+    谷地 11.2 格一格 + 河两岸 / 镇上 5.6 格一格，谷外 44.8 格、140 格两档）、`VermilionMat`（材质图 5.6 格一格，按行游程）、`VermilionMeta`
+    （305 件建筑：每件的网格块、碰撞体、能炸塌的占地；`lamps` 路灯）、`VermilionFlora`（22 种 + 电线杆的三档原型、8 种岩石、散布表按 64 格一格压成
+    字符串现解现用、远景块的表）、`VermilionFar`（雪山块的表）。一共 6.7 MB 源码——都在 ReplicatedStorage，阿哈加尔的客户端也会收到（不 require 就不解）
+  - **地图模块 `MapVermilion.lua`**（接口同 MapHoggar）要点：
+    · `Map.height / ground` 在三座桥的桥面矩形里返回桥面高（车照它摆，开得上去），`Map.voxelHeight` 还是河床（体素照它写）；`Map.BRIDGE_DOWN[i]`
+      为真时那座不算。`Map.surface(x, z, h)` 桥面的路面材质（Drive / View 先问它）——**`Map.material` 只管地形**（写体素用，木板不是地形材质）
+    · `Map.CONQUEST = true`（Round.lua `conquest()`：一直是统治）；`Map.PADS`（每边两处车场的车位表，带 `zone`）；`BASES[side].fx / fz`（东西向的图：
+      老代码按 `face` 当南北向，凡是算出生朝向 / 空中出生的地方都改成先看 fx / fz）；`Map.pointR(id)`（B 的桥断了圈放大到 300）；
+      `p.flag`（旗杆挪开）、`POINT_NO_BAGS`；`Map.WATER`；`Map.FOB_NONE / FORTS_NONE / NO_PEBBLES`
+    · `Map.TREES` 是按编号现解的代理表（`pairs` 遍历不出东西——要遍历用 `treesInCell`）；树 / 石的条目表在格子缓存里共用（客户端往上记 `vp` / `vk`）
+    · 不在 `Map.ids`（投票）里，在 `Map.extra`：靠 Workspace 属性 `MapName` 或地点名（Places.lua WORDS：赤桥 / 雪谷 / vermilion）开
+  - **服务器 `Main/VermilionBuild.lua`**：每件一个 Atomic 的 Model（属性 `Bld` = `vpt` / `vps`，FarLod 照它在 Imported.Bld 里找同名网格当远景替身——
+    所以网格是 Clone 的，模板留在 ReplicatedStorage）；能炸塌的带 `BldBase / BldSize / CityIdx`（Battle.lua 现成的那套）；桥的血量、残骸、
+    `VpBridgeDown / VpBridgeHp` 属性、`G.navPatch`、桥上的车判毁；大石头碰撞体；路灯；`VpFlora / VpForest / VpFar` 告诉客户端哪几样导入了
+  - **客户端 `Client/VermilionView.lua`**：树 / 岩石 / 远景块 / 雪山都在本机画（说明在文件头）。接管了 Scenery.lua 的 `G.treeKnock / onTreeFx / plantState /
+    treeIsDown`（按 `st.on` 分派，别的图照旧给 Scenery）；`G.farTiles`（HoggarFar 不拼雪山网格盖着的格）。画多远在开头的 `D0`
+  - **别处的改动**：`Nav.lua` `G.navPatch(x0, z0, x1, z1)`（只清那一块的边、流场后台重算；目的地没有陆地时把 `Map.pointR` 圈里的陆地都当终点）；
+    `Round.lua` 统治 / 征服的出生单子补了 `baseAir`（**修了阿哈加尔 dom / conq 任务出飞机「出生点不可用」**）；`Depots / Tech / AIVeh / AIAir`
+    认 `Map.PADS` 和出生区；`WtSpawn.lua` 出生区一行（`deployVeh` 第三个参数）；`MapUI.lua` 烘好的图按 `box` 摆、桥 / 浅滩 / 出生区记号；
+    `Imports.lua` `P_vpf / P_vpm` → `Imported.Terrain`，块名允许减号；`World.lua` 水面参数、旗杆位置；`LightLooks` 的 `vermilion`；
+    `TechUI.lua` 有自己地点的 extra 图列进地图栏；`tools/build.luau --map <id>`；`PluginTasks.lua` / `TerrainBake.lua` 照 `MapName` 烘焙、
+    雪谷的导入提示、`B_vp / P_vp / N_vp` 网格碰撞精度改 Box
+  - **模型**（`models/vermilion/`，一共 1,584 块）：颜色不用顶点色，走一张 256² 的调色板贴图（每种材质三个深浅）；每块网格的节点在包围盒中心，
+    摆的时候 `CF(中心) * TURN`、`Size` 照表。`P_` 开头的（远景林块、雪山）插件改成 Precise
+  - **测试**：`tools/mock/vermilionmap.lua`（数据：和 numpy 参考 3,050 点对表、桥、浅滩、出车位、散布表）、`vermilion.lua [mesh=1] [nav=1]`（开服）、
+    `vermilionclient.lua [noimp=1]`（本机画的）、`vermilionvox.lua`（写体素）。全套老测试和第九十九包逐个比过，没有新坏的
+  - **没做 / 可以接着做**：风车、水车不转（是并在一块网格里的）；两栖车过不了桥底（桥面矩形里高度就是桥面）；雪山是一片片平色（没烘贴图）；
+    没有河水声；远景块里倒了的树还立着（并在一张网格里）；多语言只补了这张图的字
 - **B 第九十九包（12-19）**：全面大战场，用户「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」（后来又说「测试不用了」——没跑完整回归）——
   - **模型**：xFORTUNAx「F-117A Nighthawk - Game-Ready Jet」（Sketchfab uid `f14948348c2f4489aa91f72ce6756b54`，CC-BY 4.0，作者照参考图自己建的；
     62,058 个三角形、真实尺寸）。比过的别的几个：267,107 / 286,293 个三角形那几份是战雷扒的（不收）、mgg8 的 CC0 那架只有 2.7 万面（备用）。

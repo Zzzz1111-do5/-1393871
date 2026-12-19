@@ -154,14 +154,17 @@ local BYNAME = { Snow = MAT.Snow, Glacier = MAT.Glacier, Rock = MAT.Rock, Slate 
 local MATNAMES = { "Grass", "LeafyGrass", "Ground", "Mud", "Sand", "Rock", "Slate", "Limestone", "Asphalt", "Cobblestone" }
 local mountainMat = VT.material
 VT.valleyMat = function(x, z) return MATNAMES[matIndex(x, z)] end   -- 远处地形（HoggarFar）问谷里的材质名
--- 桥面是什么路面（车在桥上时 Drive.lua 问的：给了高度 h、而且就在桥面上）：石拱桥的石板、钢桥的柏油、木栈桥的木板。
---   写地形时给的 h 是河床（Map.voxelHeight），不走这里——桥下的河床照材质图
+-- 桥面是什么路面（车在桥上时问：Drive.lua 的手感、View.lua 的扬尘和履带印——先问 Map.surface，不在桥面上返回 nil 再问 Map.material）：
+--   石拱桥的石板、钢桥的柏油、木栈桥的木板。Map.material 只管地形（写体素也用它：桥下的河床照材质图，木板不是地形材质）
 local DECK_MAT = { viaduct = MAT.Cobblestone, truss = MAT.Asphalt, causeway = MAT.WoodPlanks }
-function Map.material(x, z, h, slope)
+function Map.surface(x, z, h)
   if h and x > -248 and x < 248 then
     local d, b = deckAt(x, z)
     if d and h >= d - 0.5 then return DECK_MAT[b.name] or MAT.Asphalt end
   end
+  return nil
+end
+function Map.material(x, z, h, slope)
   if x >= -5600 and x <= 5600 and z >= -5600 and z <= 5600 then return MATS[matIndex(x, z)] end
   return BYNAME[mountainMat(x, z, h or terrainH(x, z), slope or slopeAt(x, z))] or MAT.Rock
 end
