@@ -553,6 +553,257 @@ def rot_b(rx, ry, rz):
     return Rz @ Ry @ Rx
 A_BG = np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])      # Blender → 游戏的坐标轴
 
+# ---- 树的各档：留一部分叶片、放大补回面积（12-19 用户「还是不如 codex 做的那个 blender」）
+#   codex 的树是一千多片互不相连的小叶片拼的。原来各档用 Blender 的「减面」修改器出：叶片一片片塌掉，1300 片那档只剩两成六的叶面积，
+#   树又稀又暗；再远用的是 codex 给编辑窗口占位的圆锥 / 八面体。改成：随机留一部分叶片（在树冠里匀着留），每片绕自己的中心放大，
+#   总的叶面积照比例补回来——树冠的体积、轮廓、几种叶色的比例都还在。树干：粗的枝干留着，细枝不要；最远的两档换成一根三棱柱
+#   各族的四档（细的那档就是原模型）：中（一棵棵画，620 格以内）、远（一棵棵画的轮廓档，980 格以内）、远景林块细的、远景林块粗的
+TREE_LEVELS = {
+    'broad': [dict(leaf_tris=900, area_keep=1.0, wood_tris=150), dict(env=True, na=8, rings=(0.07, 0.28, 0.52, 0.76, 0.93), trunk=True),
+              dict(env=True, na=6, rings=(0.14, 0.5, 0.82), trunk=True), dict(env=True, na=5, rings=(0.2, 0.68), bottom=False)],
+    'poplar': [dict(leaf_tris=900, area_keep=1.0, wood_tris=150), dict(env=True, na=6, rings=(0.06, 0.25, 0.5, 0.75, 0.92), trunk=True),
+               dict(env=True, na=5, rings=(0.1, 0.4, 0.75), trunk=True), dict(env=True, na=4, rings=(0.15, 0.6), bottom=False)],
+    'conifer': [dict(leaf_tris=800, area_keep=1.0, wood_tris=120), dict(leaf_tris=140, area_keep=0.65, trunk=True, round_n=0.35, by_tri=True),
+                dict(env=True, na=5, rings=(0.04, 0.36, 0.7), bottom=False), dict(env=True, na=5, rings=(0.06,), bottom=False)],
+    'bush': [dict(leaf_tris=420, area_keep=1.0, wood_tris=40), dict(env=True, na=6, rings=(0.15, 0.5, 0.82), bottom=False),
+             dict(env=True, na=4, rings=(0.2, 0.65), bottom=False), dict(env=True, na=4, rings=(0.35,), bottom=False)],
+}
+def tree_level(P, N, M, mnames, seed, lv):
+    """照 TREE_LEVELS 的一档出模型"""
+    lv = dict(lv)
+    if lv.pop('env', False): return envelope_tree(P, N, M, mnames, seed=seed, **lv)
+    return prune_tree(P, N, M, mnames, seed=seed, **lv)
+def _components(P):
+    """三角形 (T, 3, 3) → 每个三角形在第几个连通块（共用顶点的算一块，顶点对到 0.1 毫米）"""
+    T = len(P)
+    _, inv = np.unique(np.round(P.reshape(-1, 3) * 1e4).astype(np.int64), axis=0, return_inverse=True)
+    inv = inv.reshape(T, 3)
+    lab = np.arange(int(inv.max()) + 1)
+    while True:
+        m = lab[inv].min(axis=1)
+        new = lab.copy()
+        for k in range(3): np.minimum.at(new, inv[:, k], m)
+        new = new[new]
+        if (new == lab).all(): break
+        lab = new
+    _, comp = np.unique(lab[inv[:, 0]], return_inverse=True)
+    return comp
+def _morton(Q):
+    """点 (n, 3)（0..1）→ 莫顿码（每维 10 位）：照它排，空间上挨着的排在一起"""
+    q = np.clip((Q * 1023).astype(np.int64), 0, 1023)
+    def spread(v):
+        v = (v | (v << 16)) & 0x030000FF; v = (v | (v << 8)) & 0x0300F00F; v = (v | (v << 4)) & 0x030C30C3; v = (v | (v << 2)) & 0x09249249
+        return v
+    return spread(q[:, 0]) | (spread(q[:, 1]) << 1) | (spread(q[:, 2]) << 2)
+def prune_tree(P, N, M, mnames, leaf_tris, area_keep, seed, wood_tris=0, trunk=False, round_n=0.0, by_tri=False):
+    """P / N (T, 3, 3)、M (T,) 材质序号、mnames 材质名。留大约 leaf_tris 片叶子的三角形，叶面积补到原来的 area_keep 倍；
+    wood_tris：枝干留多少片（从大的留起）；trunk：枝干换成一根三棱柱；round_n：叶片的法线往「从树冠中心朝外」掺多少（远处的档：受光面成片）。
+    返回 P, N, M（同样的形状）"""
+    P = np.asarray(P, dtype=np.float64); N = np.asarray(N, dtype=np.float64); M = np.asarray(M)
+    comp = _components(P); nc = int(comp.max()) + 1
+    leafm = np.array([m.split('|')[1].strip() == 'Grass' for m in mnames])
+    tl = leafm[M]
+    ar = tri_area(P)
+    ct = np.bincount(comp, minlength=nc); cl = np.bincount(comp, weights=tl.astype(np.float64), minlength=nc) > 0.5 * ct
+    ca = np.bincount(comp, weights=ar, minlength=nc)
+    tc = P.mean(axis=1)
+    cc = np.stack([np.bincount(comp, weights=ar * tc[:, k], minlength=nc) for k in range(3)], axis=1) / np.maximum(ca, 1e-12)[:, None]
+    lp = P[tl].reshape(-1, 3)
+    lo, hi = lp.min(0), lp.max(0); crown_c = (lo + hi) / 2; crown_r = float(np.max(hi - lo)) / 2
+    rng = np.random.default_rng(1000 + seed)
+    out_P, out_N, out_M = [], [], []
+    # 叶片：片数多的档整片整片地留（叶片的样子还在）；片数少的档一个三角形一个三角形地留（照面积匀着挑，数得准）
+    ids = np.flatnonzero(cl)
+    total = float(ca[ids].sum())
+    if by_tri:
+        ti = np.flatnonzero(tl)
+        ti = ti[np.argsort(_morton((tc[ti] - lo) / np.maximum(hi - lo, 1e-9)), kind='stable')]
+        cum = np.cumsum(ar[ti]); n = int(min(max(1, leaf_tris), len(ti)))
+        at = (np.arange(n) + rng.random(n)) * (cum[-1] / n)
+        pick = np.unique(ti[np.minimum(np.searchsorted(cum, at), len(ti) - 1)])
+        kept = float(ar[pick].sum())
+        sc = float(np.sqrt(max(total * area_keep, 1e-9) / max(kept, 1e-9)))
+        Pk, Nk, Mk, ck = _reg_cards(P[pick], 1.0, rng), N[pick].copy(), M[pick], tc[pick]
+        fn = np.cross(Pk[:, 1] - Pk[:, 0], Pk[:, 2] - Pk[:, 0]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+        Nk = np.repeat(fn[:, None, :], 3, axis=1)
+        half = np.sqrt(ar[pick]) * sc
+    else:
+        avg = float(ct[ids].mean())
+        nkeep = int(np.clip(round(leaf_tris / avg), 1, len(ids)))
+        order = ids[np.argsort(_morton((cc[ids] - lo) / np.maximum(hi - lo, 1e-9)), kind='stable')]
+        pick = np.unique(order[np.minimum((np.arange(nkeep) + rng.random(nkeep)) * (len(order) / nkeep), len(order) - 1).astype(int)])
+        kept = float(ca[pick].sum())
+        sc = float(np.sqrt(max(total * area_keep, 1e-9) / max(kept, 1e-9)))
+        keepc = np.zeros(nc, dtype=bool); keepc[pick] = True
+        sel = keepc[comp]
+        Pk, Nk, Mk, ck = P[sel], N[sel].copy(), M[sel], cc[comp[sel]]
+        half = np.sqrt(ca[comp[sel]] / np.maximum(ct[comp[sel]], 1)) * sc      # 这一片放大以后大概多大
+    # 放大以后伸出树冠太多的往里收：中心朝树冠中心挪一点
+    pull = np.clip(1.0 - 0.55 * half / max(crown_r, 1e-9), 0.35, 1.0)
+    ck2 = crown_c + (ck - crown_c) * pull[:, None]
+    Pk = ck2[:, None, :] + (Pk - ck[:, None, :]) * sc
+    if round_n > 0:
+        out = Pk - crown_c; out /= np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+        Nk = Nk * (1 - round_n) + out * round_n; Nk /= np.maximum(np.linalg.norm(Nk, axis=2, keepdims=True), 1e-9)
+    out_P.append(Pk); out_N.append(Nk); out_M.append(Mk)
+    # 枝干
+    wid = np.flatnonzero(~cl)
+    if len(wid):
+        if trunk:
+            wp = P[~tl].reshape(-1, 3)
+            z0 = float(wp[:, 2].min()); z1 = float(crown_c[2])
+            low = wp[wp[:, 2] < z0 + 0.3 * (z1 - z0)]
+            ax = low[:, :2].mean(0); r0 = float(np.median(np.linalg.norm(low[:, :2] - ax, axis=1))) * 1.15
+            ang = rng.random() * 2 * np.pi + np.arange(3) * 2 * np.pi / 3
+            b = np.stack([ax[0] + r0 * np.cos(ang), ax[1] + r0 * np.sin(ang), np.full(3, z0)], axis=1)
+            t = np.stack([ax[0] + 0.6 * r0 * np.cos(ang), ax[1] + 0.6 * r0 * np.sin(ang), np.full(3, z1)], axis=1)
+            tp, tn = [], []
+            for i in range(3):
+                j = (i + 1) % 3
+                n1 = np.cross(b[j] - b[i], t[i] - b[i]); n1 /= max(np.linalg.norm(n1), 1e-12)
+                tp += [[b[i], b[j], t[j]], [b[i], t[j], t[i]]]; tn += [[n1, n1, n1], [n1, n1, n1]]
+            wm = int(np.bincount(M[~tl]).argmax())
+            out_P.append(np.array(tp)); out_N.append(np.array(tn)); out_M.append(np.full(6, wm, dtype=M.dtype))
+        elif wood_tris > 0:
+            wo = wid[np.argsort(-ca[wid], kind='stable')]
+            cum = np.cumsum(ct[wo]); take = wo[:max(1, int(np.searchsorted(cum, wood_tris, side='right')))]
+            kw = np.zeros(nc, dtype=bool); kw[take] = True
+            selw = kw[comp]
+            out_P.append(P[selw]); out_N.append(N[selw]); out_M.append(M[selw])
+    return np.concatenate(out_P), np.concatenate(out_N), np.concatenate(out_M)
+
+def _reg_cards(Pk, sc, rng):
+    """挑出来的三角形换成同样朝向、面积放大 sc² 倍的规整三角形（等边的，绕法线随机转一下）——细长的叶片直接放大会变成一根根刺"""
+    a = tri_area(Pk) * sc * sc
+    c = Pk.mean(axis=1)
+    n = np.cross(Pk[:, 1] - Pk[:, 0], Pk[:, 2] - Pk[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    u = Pk[:, 0] - c; u -= n * (u * n).sum(axis=1, keepdims=True); u /= np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-12)
+    v = np.cross(n, u)
+    r = np.sqrt(a * 4 / (3 * np.sqrt(3)))          # 等边三角形：面积 = 3√3/4 · r²（r 外接圆半径）
+    th = rng.random(len(Pk)) * 2 * np.pi
+    out = np.empty_like(Pk)
+    for k in range(3):
+        ang = th + k * 2 * np.pi / 3
+        out[:, k] = c + (u * np.cos(ang)[:, None] + v * np.sin(ang)[:, None]) * r[:, None]
+    return out
+def envelope_tree(P, N, M, mnames, na, rings, seed, bottom=True, trunk=False, pct=82, indexed=False, lumpy=0.14, njit=0.0):
+    """树冠的外壳：绕树干的轴，na 个方位 × 几圈（rings：每圈在树冠高度的几成处），每个角上的半径取那一带叶片离轴距离的 pct 分位——
+    树冠往哪边鼓、哪边瘪都照原模型。顶上收到一点；bottom 底下也收到一点。每片的叶色照那一带叶片里各种叶色的面积比例随机给。
+    远景林块用（一棵二三十片；片是平的，受光面成片，像 codex 远处那一团团的树冠）。返回 P, N, M"""
+    P = np.asarray(P, dtype=np.float64); M = np.asarray(M)
+    leafm = np.array([m.split('|')[1].strip() == 'Grass' for m in mnames])
+    tl = leafm[M]
+    Pl, Ml = P[tl], M[tl]; ar = tri_area(Pl); tc = Pl.mean(axis=1)
+    pts = np.concatenate([Pl.reshape(-1, 3), tc]); w = np.concatenate([np.repeat(ar / 3, 3), ar])
+    ax = (tc[:, :2] * ar[:, None]).sum(0) / ar.sum()
+    zs = np.sort(pts[:, 2]); z0, z1 = float(zs[int(0.02 * (len(zs) - 1))]), float(zs[-1])
+    rng = np.random.default_rng(2000 + seed)
+    d = pts[:, :2] - ax; rad = np.linalg.norm(d, axis=1); az = np.arctan2(d[:, 1], d[:, 0])
+    a0 = rng.random() * 2 * np.pi
+    V = []
+    bh = (z1 - z0) / (len(rings) + 1) * 0.75
+    for k, t in enumerate(rings):
+        zk = z0 + (z1 - z0) * t
+        inb = np.abs(pts[:, 2] - zk) < bh
+        rb = float(np.percentile(rad[inb], pct)) if inb.sum() > 8 else float(np.percentile(rad, 50))
+        for a in range(na):
+            th = a0 + (a + (0.5 if k % 2 else 0.0)) * 2 * np.pi / na        # 隔一圈错开半格
+            da = np.abs((az - th + np.pi) % (2 * np.pi) - np.pi)
+            sel = inb & (da < np.pi / na)
+            r = float(np.percentile(rad[sel], pct)) if sel.sum() > 5 else rb
+            r = (0.8 * r + 0.2 * rb) * (1 + lumpy * (rng.random() - 0.5) * 2)      # 往哪边鼓照原模型，再随机鼓瘪一点（不是一个光溜溜的蛋）
+            V.append((ax[0] + r * np.cos(th), ax[1] + r * np.sin(th), zk + (rng.random() - 0.5) * 2 * lumpy * bh * 0.6))
+    V = np.array(V); nr = len(rings)
+    top = np.array([ax[0], ax[1], z1]); bot = np.array([ax[0], ax[1], z0])
+    if indexed:
+        # 共用顶点的版本（远景林块用：一块里几百棵树并在一起，平面着色的话每个三角形三个顶点都不共用，文件和显存都是六倍）：
+        #   顶点 = 各圈的角 + 顶 +（底），法线取相邻几片的平均；整棵树冠一个叶色（调用的人照 leaf_w 的比例一棵棵挑）。树干另外三上三下六个顶点
+        VV = [v for v in V] + [top] + ([bot] if bottom else [])
+        it, ib = nr * na, nr * na + 1
+        FI = []
+        for k in range(nr - 1):
+            for a in range(na):
+                i0, i1 = k * na + a, k * na + (a + 1) % na
+                j0, j1 = (k + 1) * na + a, (k + 1) * na + (a + 1) % na
+                if k % 2 == 0: FI += [(i0, i1, j0), (i1, j1, j0)]
+                else: FI += [(i0, i1, j1), (i0, j1, j0)]
+        for a in range(na):
+            FI.append(((nr - 1) * na + a, (nr - 1) * na + (a + 1) % na, it))
+            if bottom: FI.append(((a + 1) % na, a, ib))
+        VV = np.array(VV); FI = np.array(FI)
+        fn = np.cross(VV[FI[:, 1]] - VV[FI[:, 0]], VV[FI[:, 2]] - VV[FI[:, 0]])
+        fc = VV[FI].mean(axis=1); outd = fc - np.array([ax[0], ax[1], (z0 + z1) / 2])
+        flip = (fn * outd).sum(axis=1) < 0
+        FI[flip] = FI[flip][:, ::-1]; fn[flip] = -fn[flip]
+        VN = np.zeros_like(VV)
+        for k in range(3): np.add.at(VN, FI[:, k], fn)
+        VN /= np.maximum(np.linalg.norm(VN, axis=1, keepdims=True), 1e-12)
+        if njit > 0:      # 法线随机歪一点：共用顶点是平滑着色的，歪了以后明暗一块一块的，像一片片叶丛，不像一个气球
+            VN = VN + (rng.random(VN.shape) - 0.5) * 2 * njit; VN /= np.maximum(np.linalg.norm(VN, axis=1, keepdims=True), 1e-12)
+        isw = np.zeros(len(VV), dtype=bool)
+        if trunk and (~tl).any():
+            wp = P[~tl].reshape(-1, 3)
+            zb = float(wp[:, 2].min()); zt = z0 + (z1 - z0) * rings[0]
+            if zt - zb > 0.04 * (z1 - zb):
+                low = wp[wp[:, 2] < zb + 0.3 * (zt - zb) + 1e-6]
+                tax = low[:, :2].mean(0); r0 = float(np.median(np.linalg.norm(low[:, :2] - tax, axis=1))) * 1.15
+                ang = rng.random() * 2 * np.pi + np.arange(3) * 2 * np.pi / 3
+                b = np.stack([tax[0] + r0 * np.cos(ang), tax[1] + r0 * np.sin(ang), np.full(3, zb)], axis=1)
+                t = np.stack([ax[0] + 0.7 * r0 * np.cos(ang), ax[1] + 0.7 * r0 * np.sin(ang), np.full(3, zt)], axis=1)
+                n0 = len(VV)
+                nn = np.stack([np.cos(ang), np.sin(ang), np.zeros(3)], axis=1)
+                VV = np.concatenate([VV, b, t]); VN = np.concatenate([VN, nn, nn]); isw = np.concatenate([isw, np.ones(6, dtype=bool)])
+                tf = []
+                for i in range(3):
+                    j = (i + 1) % 3
+                    tf += [(n0 + i, n0 + j, n0 + 3 + j), (n0 + i, n0 + 3 + j, n0 + 3 + i)]
+                FI = np.concatenate([FI, np.array(tf)])
+        lm = np.unique(Ml); lw = np.array([ar[Ml == m].sum() for m in lm]); lw = lw / lw.sum()
+        wm = int(np.bincount(M[~tl]).argmax()) if (~tl).any() else int(lm[0])
+        return dict(V=VV, N=VN, F=FI, wood=isw, leaf_m=lm, leaf_w=lw, wood_m=wm)
+    F = []
+    for k in range(nr - 1):
+        for a in range(na):
+            i0, i1 = k * na + a, k * na + (a + 1) % na
+            j0, j1 = (k + 1) * na + a, (k + 1) * na + (a + 1) % na
+            if k % 2 == 0: F += [(V[i0], V[i1], V[j0]), (V[i1], V[j1], V[j0])]
+            else: F += [(V[i0], V[i1], V[j1]), (V[i0], V[j1], V[j0])]
+    for a in range(na):
+        F.append((V[(nr - 1) * na + a], V[(nr - 1) * na + (a + 1) % na], top))
+        if bottom: F.append((V[(a + 1) % na], V[a], bot))
+    Pk = np.array(F)
+    n = np.cross(Pk[:, 1] - Pk[:, 0], Pk[:, 2] - Pk[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    # 朝外：法线和「从轴上那一高度的点指向片中心」同向
+    fc = Pk.mean(axis=1); outd = fc - np.array([ax[0], ax[1], 0.0]); outd[:, 2] = fc[:, 2] - (z0 + z1) / 2
+    flip = (n * outd).sum(axis=1) < 0
+    Pk[flip] = Pk[flip][:, ::-1]; n[flip] = -n[flip]
+    Nk = np.repeat(n[:, None, :], 3, axis=1)
+    # 叶色：离这一片最近的那些叶片里，各种叶色的面积比例
+    lm = np.unique(Ml); Mk = np.empty(len(Pk), dtype=M.dtype)
+    for i in range(len(Pk)):
+        dd = np.linalg.norm(tc - fc[i], axis=1)
+        near = np.argsort(dd)[:max(12, len(tc) // 40)]
+        wts = np.array([ar[near][Ml[near] == m].sum() for m in lm]); wts = wts / wts.sum()
+        Mk[i] = lm[int(np.searchsorted(np.cumsum(wts), rng.random()))] if len(lm) > 1 else lm[0]
+    outP, outN, outM = [Pk], [Nk], [Mk]
+    if trunk and (~tl).any():
+        wp = P[~tl].reshape(-1, 3)
+        zb = float(wp[:, 2].min()); zt = z0 + (z1 - z0) * rings[0]
+        if zt - zb > 0.04 * (z1 - zb):
+            low = wp[wp[:, 2] < zb + 0.3 * (zt - zb) + 1e-6]
+            tax = low[:, :2].mean(0); r0 = float(np.median(np.linalg.norm(low[:, :2] - tax, axis=1))) * 1.15
+            ang = rng.random() * 2 * np.pi + np.arange(3) * 2 * np.pi / 3
+            b = np.stack([tax[0] + r0 * np.cos(ang), tax[1] + r0 * np.sin(ang), np.full(3, zb)], axis=1)
+            t = np.stack([ax[0] + 0.7 * r0 * np.cos(ang), ax[1] + 0.7 * r0 * np.sin(ang), np.full(3, zt)], axis=1)
+            tp, tn = [], []
+            for i in range(3):
+                j = (i + 1) % 3
+                n1 = np.cross(b[j] - b[i], t[i] - b[i]); n1 /= max(np.linalg.norm(n1), 1e-12)
+                tp += [[b[i], b[j], t[j]], [b[i], t[j], t[i]]]; tn += [[n1, n1, n1], [n1, n1, n1]]
+            wm = int(np.bincount(M[~tl]).argmax())
+            outP.append(np.array(tp)); outN.append(np.array(tn)); outM.append(np.full(6, wm, dtype=M.dtype))
+    return np.concatenate(outP), np.concatenate(outN), np.concatenate(outM)
+
 def cone(n=6, skirt=0.2, tiers=1):
     """针叶树的远景：n 边的锥（底在 skirt 高处），单位大小（高 1、底半径 0.5）；返回三角形和法线"""
     P = []; N = []
@@ -612,24 +863,30 @@ def step_flora():
         c, s = g.add('N_%s__Body' % key, V, NN, U, I, gm)
         protos[key] = {'c': c, 's': s, 'tris': len(I)}
     # ---- 树、灌木
+    block_models = {}    # 种的序号 → [远景林块细的那档, 粗的那档]：每档 (P 游戏坐标、相对树根、标准大小, N, 调色板里第几种材质, 深浅)
     for si, (bname, key, fam) in enumerate(SPECIES):
         a = scat(bname)
         SX, SZ = float(a[:, 3].mean()), float(a[:, 5].mean())
-        P, N, M, mn = tris(bname + ' · lodA')
-        add_proto(key, P, N, M, mn, (SX, SX, SZ), si)
-        P2, N2, M2, mn2 = tris(bname + ' · lodB')
-        add_proto(key + '_m', P2, N2, M2, mn2, (SX, SX, SZ), si)
-        # 轮廓（codex 给视口用的那一版）：叶子换成细模型的叶色（有几种原来配的是别的颜色）
-        P3, N3, M3, mn3 = tris(bname + ' · viewport')
+        # 近处：codex 的原模型，一片不减。中、远、远景林块两档：照 TREE_LEVELS 留叶片 / 出树冠外壳（见 prune_tree、envelope_tree）
         Pf, Nf, Mf, mnf = tris(bname)
+        add_proto(key, Pf, Nf, Mf, mnf, (SX, SX, SZ), si)
+        lv = TREE_LEVELS[fam]
+        P2, N2, M2 = tree_level(Pf, Nf, Mf, mnf, si, lv[0])
+        add_proto(key + '_m', P2, N2, M2, mnf, (SX, SX, SZ), si)
+        P3, N3, M3 = tree_level(Pf, Nf, Mf, mnf, si, lv[1])
+        add_proto(key + '_p', P3, N3, M3, mnf, (SX, SX, SZ), si)
+        bm = []
+        for l4 in lv[2:4]:
+            l4 = dict(l4); l4.pop('env')
+            e = envelope_tree(Pf, Nf, Mf, mnf, seed=si, indexed=True, njit=0.75, lumpy=0.2, **l4)
+            sc3 = np.array([SX, SX, SZ])
+            Nb = e['N'] / sc3; Nb /= np.maximum(np.linalg.norm(Nb, axis=1, keepdims=True), 1e-12)
+            bm.append(dict(V=b2g(e['V'] * sc3), N=b2g_dir(Nb), F=e['F'], wood=e['wood'], leaf_p=np.array([pal.names.index(mnf[m]) for m in e['leaf_m']]), leaf_w=e['leaf_w'],
+                           wood_p=pal.names.index(mnf[e['wood_m']])))
+        block_models[si] = bm
         leaf = [m for m in mnf if m.split('|')[1].strip() == 'Grass']
         ar = tri_area(Pf); la = {m: float(ar[Mf == mnf.index(m)].sum()) for m in leaf}
         leaf.sort(key=lambda m: -la[m])
-        k = 0; mn3b = []
-        for m in mn3:
-            if m.split('|')[1].strip() == 'Grass': mn3b.append(leaf[k % len(leaf)]); k += 1
-            else: mn3b.append(m)
-        add_proto(key + '_p', P3, N3, M3, mn3b, (SX, SX, SZ), si)
         ext = (Pf.reshape(-1, 3).max(0) - Pf.reshape(-1, 3).min(0)) * np.array([SX, SX, SZ])
         spec.append({'key': key, 'fam': fam, 'name': bname, 'SX': SX, 'SZ': SZ, 'h': float(Pf[..., 2].max() * SZ * S), 'w': float(max(ext[0], ext[1]) * S), 'leaf': leaf[0], 'n': len(a)})
     # ---- 岩石（8 种，单位大小）
@@ -661,7 +918,7 @@ def step_flora():
 
     # ---- 散布表：谷里的树（每 64 格一格，一行一个字符串）
     recs = []        # (cz, cx, 记录 dict)
-    far_trees = []   # 远景块用：(X, Y, Z, 宽, 高, 族, 叶色)
+    far_trees = []   # 远景块用：(X, 树根的高, Z, 宽的倍数, 高的倍数, 朝向, 族, 种的序号)
     for si, (bname, key, fam) in enumerate(SPECIES):
         a = scat(bname); sp = spec[si]
         X = a[:, 0] * S; Z = -a[:, 1] * S
@@ -670,9 +927,8 @@ def step_flora():
         yaw = a[:, 8]                       # Blender 里绕 z 转；游戏里绕 Y 转同一个角（A·Rz(θ)·A⁻¹ = Ry(θ)）
         Yg = G.terrain(X, Z)
         for j in range(len(a)):
-            if fam != 'bush':
-                yb = Yg[j] - SINK if inside[j] else a[j, 2] * S
-                far_trees.append((X[j], yb, Z[j], a[j, 3] * 0.44 * S, a[j, 5] * 1.1 * S, fam, sp['leaf'], si))
+            yb = Yg[j] - SINK if inside[j] else a[j, 2] * S
+            far_trees.append((X[j], yb, Z[j], fx[j], fy[j], yaw[j], fam, si))
             if inside[j]:
                 recs.append((int(np.floor(Z[j] / TCELL)), int(np.floor(X[j] / TCELL)), X[j], Z[j], si, fx[j], fy[j], yaw[j] % (2 * np.pi)))
     pi_ = len(SPECIES)
@@ -732,39 +988,53 @@ def step_flora():
     n_out = sum(1 for t in far_trees if not (abs(t[0]) < 5600 and abs(t[2]) < 5600))
     print('   散布表：树 / 灌木 / 电线杆 %d 棵（谷外山坡上另有 %d 棵只进远景块）、岩石 %d 块' % (nrec, n_out, nr))
 
-    # ---- 远景林块（200 米一块：树一棵 6～12 个三角形，2.5 米以上的岩石一块 8 个三角形）
+    # ---- 远景林块（200 米一块）：每棵树照散布表里自己的位置、朝向、大小摆一个低模，一块并成一个网格。
+    #   谷里每块两档：细的（v…：一棵二三十片的树冠外壳 + 树干，980～3000 格用）、粗的（w…：一棵五到十五片，更远用；灌木不进）；
+    #   谷外山坡上的（o…，400 米一块）只有粗的。2.5 米以上的岩石一块 8 个三角形
     gf = Glb(); gfm = gf.material('VermilionPalette', png=png)
-    CP, CN = cone(6, 0.16); BP, BN = blob(6); OP, ON = octa()
-    PP, PN = blob(5, 0.14, 0.55, 1.0, 0.5)
+    OP, ON = octa()
     tiles = {}
     def tkey(X, Z):
         # 谷里 200 米一块（近了换成一棵棵画的那一套，块要小）；谷外山坡上的 400 米一块（只有远景，块大一点、块数少）
         if abs(X) < 5600 and abs(Z) < 5600: return (0, int(np.floor(X / FTILE)) + 10, int(np.floor(Z / FTILE)) + 10)
         return (1, int(np.floor(X / (2 * FTILE))) + 8, int(np.floor(Z / (2 * FTILE))) + 8)
-    for (X, Y, Z, w, h, fam, leaf, si) in far_trees:
-        tiles.setdefault(tkey(X, Z), {'t': [], 'r': []})['t'].append((X, Y, Z, w, h, fam, leaf, si))
+    for rec in far_trees:
+        tiles.setdefault(tkey(rec[0], rec[2]), {'t': [], 'r': []})['t'].append(rec)
     for rk in far_rocks:
         tiles.setdefault(tkey(rk[0], rk[2]), {'t': [], 'r': []})['r'].append(rk)
     tmeta = []
     rock_mats = [lib['Dolomite %02d' % i]['mats'][0] for i in range(8)]
-    for (ring, tx, tz) in sorted(tiles):
-        T_ = tiles[(ring, tx, tz)]
-        Ps = []; Ns = []; Us = []
-        for (X, Y, Z, w, h, fam, leaf, si) in T_['t']:
-            base, bn = (CP, CN) if fam == 'conifer' else ((PP, PN) if fam == 'poplar' else (BP, BN))
-            hsh = int(abs(X * 7.3 + Z * 3.1)) 
-            ang = (hsh % 60) * np.pi / 180
-            ca, sa = np.cos(ang), np.sin(ang)
-            Pl = base * np.array([w, w, h])
-            Pr = np.stack([Pl[..., 0] * ca - Pl[..., 1] * sa, Pl[..., 0] * sa + Pl[..., 1] * ca, Pl[..., 2]], axis=-1)
-            Nl = bn / np.array([w, w, h]); Nl = Nl / np.linalg.norm(Nl, axis=-1, keepdims=True)
-            Nr = np.stack([Nl[..., 0] * ca - Nl[..., 1] * sa, Nl[..., 0] * sa + Nl[..., 1] * ca, Nl[..., 2]], axis=-1)
-            # 这里的 Pr 是「x 东、y 北、z 上」的格：换成游戏坐标
-            Pg = np.stack([Pr[..., 0] + X, Pr[..., 2] + Y, -Pr[..., 1] + Z], axis=-1)
-            Ng = np.stack([Nr[..., 0], Nr[..., 2], -Nr[..., 1]], axis=-1)
-            uv = uvt[pal.names.index(leaf), hsh % 3]
-            Ps.append(Pg); Ns.append(Ng); Us.append(np.broadcast_to(uv, (len(Pg), 3, 2)))
-        for (X, Y, Z, Rg, sz, i) in T_['r']:
+    def tree_mesh(trees, level, bushes):
+        """一块里的树并成一个带索引的网格：level 0 细、1 粗。返回 [(V, N, UV, I)…]（一种树一段）"""
+        out = []
+        by = {}
+        for rec in trees:
+            if rec[6] == 'bush' and not bushes: continue
+            by.setdefault(rec[7], []).append(rec)
+        for si in sorted(by):
+            bmod = block_models[si][level]
+            Vm, Nm, Fm = bmod['V'], bmod['N'], bmod['F']
+            L = np.array([(r[0], r[1], r[2], r[3], r[4], r[5]) for r in by[si]])
+            n, nv = len(L), len(Vm)
+            ca, sa = np.cos(L[:, 5])[:, None], np.sin(L[:, 5])[:, None]
+            sx, sy = L[:, 3][:, None], L[:, 4][:, None]
+            x, y, z = Vm[None, :, 0] * sx, Vm[None, :, 1] * sy, Vm[None, :, 2] * sx
+            Pg = np.stack([x * ca + z * sa + L[:, 0][:, None], y + L[:, 1][:, None], -x * sa + z * ca + L[:, 2][:, None]], axis=-1)
+            nx, ny, nz = Nm[None, :, 0] / sx, Nm[None, :, 1] / sy, Nm[None, :, 2] / sx
+            Ng = np.stack([nx * ca + nz * sa, ny, -nx * sa + nz * ca], axis=-1); Ng /= np.maximum(np.linalg.norm(Ng, axis=-1, keepdims=True), 1e-12)
+            # 每棵树一个叶色：照这一种各叶色的面积比例挑（按位置算的随机数，每次出来一样）；深浅三档也照位置
+            h1 = np.abs(np.sin(L[:, 0] * 12.9898 + L[:, 2] * 78.233) * 43758.5453) % 1.0
+            h2 = (np.abs(L[:, 0] * 7.3 + L[:, 2] * 3.1).astype(np.int64) % 3)
+            lp = bmod['leaf_p'][np.minimum(np.searchsorted(np.cumsum(bmod['leaf_w']), h1), len(bmod['leaf_p']) - 1)]
+            uvl = uvt[lp, h2]                                   # (棵, 2)
+            uvw = uvt[bmod['wood_p'], h2]
+            UV = np.where(bmod['wood'][None, :, None], uvw[:, None, :], uvl[:, None, :])
+            I = Fm[None, :, :] + (np.arange(n) * nv)[:, None, None]
+            out.append((Pg.reshape(-1, 3), Ng.reshape(-1, 3), UV.reshape(-1, 2), I.reshape(-1, 3)))
+        return out
+    def rock_mesh(rocks):
+        Ps, Ns, Us = [], [], []
+        for (X, Y, Z, Rg, sz, i) in rocks:
             Pl = OP * np.array([sz[0], sz[1], sz[2]])            # Blender 轴上的大小
             Pl = np.stack([Pl[..., 0], Pl[..., 2], -Pl[..., 1]], axis=-1)      # → 游戏轴
             Nl = ON / np.array([sz[0], sz[1], sz[2]]); Nl = np.stack([Nl[..., 0], Nl[..., 2], -Nl[..., 1]], axis=-1); Nl = Nl / np.linalg.norm(Nl, axis=-1, keepdims=True)
@@ -772,13 +1042,37 @@ def step_flora():
             hsh = int(abs(X * 5.7 + Z * 2.3))
             uv = uvt[pal.names.index(rock_mats[i]), hsh % 3]
             Ps.append(Pg); Ns.append(Ng); Us.append(np.broadcast_to(uv, (len(Pg), 3, 2)))
-        Pa = np.concatenate(Ps); Na = np.concatenate(Ns); Ua = np.concatenate(Us)
-        parts = [slice(0, len(Pa))] if len(Pa) <= 18000 else [slice(k, min(len(Pa), k + 18000)) for k in range(0, len(Pa), 18000)]
-        for k, sl in enumerate(parts):
-            V, NN, U, I = weld(Pa[sl], Na[sl], Ua[sl])
-            nm = '%s%02d_%02d%s' % ('ov'[ring == 0], tx, tz, '' if len(parts) == 1 else '_%d' % k)
-            c, s = gf.add('P_vpf__' + nm, V, NN, U, I, gfm)
-            tmeta.append((nm, ring, tx, tz, c, s, len(T_['t']), len(T_['r'])))
+        if not Ps: return []
+        V, NN, U, I = weld(np.concatenate(Ps), np.concatenate(Ns), np.concatenate(Us))
+        return [(V, NN, U, I)]
+    ntri = {0: 0, 1: 0, 2: 0}
+    for (ring, tx, tz) in sorted(tiles):
+        T_ = tiles[(ring, tx, tz)]
+        for (lvl, letter) in (((0, 'v'), (1, 'w')) if ring == 0 else ((1, 'o'),)):
+            segs = tree_mesh(T_['t'], lvl, lvl == 0) + rock_mesh(T_['r'])
+            if not segs: continue
+            # 一个网格最多 18000 个三角形、65000 个顶点：超了分成几个零件
+            groups = [[]]; gt = gv = 0
+            for sg in segs:
+                V, NN, U, I = sg
+                # 一种树太多：这一段自己再切（整棵整棵地切不了那么细，照三角形切，顶点重新编号）
+                for k0 in range(0, len(I), 18000):
+                    Ik = I[k0:k0 + 18000]; used = np.unique(Ik); remap = np.zeros(len(V), dtype=np.int64); remap[used] = np.arange(len(used))
+                    piece = (V[used], NN[used], U[used], remap[Ik])
+                    if gt + len(Ik) > 18000 or gv + len(used) > 60000:
+                        groups.append([]); gt = gv = 0
+                    groups[-1].append(piece); gt += len(Ik); gv += len(used)
+            groups = [gr for gr in groups if gr]
+            for k, gr in enumerate(groups):
+                off = np.cumsum([0] + [len(pc[0]) for pc in gr])
+                V = np.concatenate([pc[0] for pc in gr]); NN = np.concatenate([pc[1] for pc in gr]); U = np.concatenate([pc[2] for pc in gr])
+                I = np.concatenate([pc[3] + off[q] for q, pc in enumerate(gr)])
+                nm = '%s%02d_%02d%s' % (letter, tx, tz, '' if len(groups) == 1 else '_%d' % k)
+                c, s = gf.add('P_vpf__' + nm, V.astype(np.float32), NN.astype(np.float32), U.astype(np.float32), I, gfm)
+                rg = 2 if letter == 'w' else ring
+                tmeta.append((nm, rg, tx, tz, c, s, len(T_['t']), len(T_['r'])))
+                ntri[rg] += len(I)
+    print('   远景林块：谷里细的 %d 个三角形、粗的 %d，谷外 %d' % (ntri[0], ntri[2], ntri[1]))
     n, t = gf.save(os.path.join(MODELS, 'vermilion_forest.glb'))
     print('   vermilion_forest.glb：%d 块、%d 个三角形、%.1f MB' % (n, t, os.path.getsize(os.path.join(MODELS, 'vermilion_forest.glb')) / 1e6))
 
@@ -792,7 +1086,7 @@ def step_flora():
                  '--     再每棵 7 个字符：位置（三个字符：格里的 x × 4 + 256 × z × 4）、种（一个字符）、宽的倍数（(q × 0.02 + 0.3)）、高的倍数、朝向（q × 2π / 92）\n'
                  '--   treeIds[行] = 这一行第一棵的编号（从 0 起；最后多一项 = 总数）。rocks / rockIds 同样的排法，每块 11 个字符：位置、种（0～7）、\n'
                  '--     中心比地面高多少（q × 0.2 − 9.2 格）、三个方向的大小（0.25 × 1.047^q 米）、rx / ry / rz（CFrame.fromOrientation；rx 满幅 ±90°、ry rz ±180°，91 档）\n'
-                 '--   tiles：远景林块（models/vermilion/vermilion_forest.glb 的 P_vpf__<名字>）= { 名字, 哪一圈（0 谷里 200 米一块：列 = floor(x / 560) + 10；1 谷外 400 米一块：列 = floor(x / 1120) + 8）, 列, 行, 中心 x, y, z, 大小 x, y, z }\n' % (2 * NC, NC))
+                 '--   tiles：远景林块（models/vermilion/vermilion_forest.glb 的 P_vpf__<名字>）= { 名字, 哪一圈（0 谷里 200 米一块的细档：列 = floor(x / 560) + 10；2 同一块的粗档（更远用）；1 谷外 400 米一块：列 = floor(x / 1120) + 8）, 列, 行, 中心 x, y, z, 大小 x, y, z }\n' % (2 * NC, NC))
         fo.write('return {\nCELL = %d, NC = %d, SINK = %s, TILE = %s,\nspecies = {\n' % (TCELL, NC, f(SINK, 3), f(FTILE)))
         for i, sp in enumerate(spec):
             def pr(k):

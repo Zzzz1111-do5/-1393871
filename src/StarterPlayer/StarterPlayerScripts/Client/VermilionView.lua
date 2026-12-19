@@ -39,7 +39,7 @@ function VermilionView.init(G)
   -- 距离（格；乘画质系数）：tree 近 / 中两档的界（再远到这一块换成远景块为止都是轮廓）、灌木三档、小石头画多远、
   --   块什么时候换成一棵棵画（inR 以内换进来、outR 以外换回远景块）
   --   （一棵 20 米高的树在 620 格 = 220 米外屏幕上还有八十来个像素高：再近就得是中等那一档，三十几个三角形的轮廓看得出来）
-  local D0 = { near = 200, mid = 620, bushNear = 130, bushMid = 280, bushFar = 520, rock = 560, inR = 980, outR = 1120 }
+  local D0 = { near = 200, mid = 620, bushNear = 130, bushMid = 280, bushFar = 520, rock = 560, inR = 980, outR = 1120, richIn = 2800, richOut = 3100 }
   local D = {}
   local BUDGET = 220          -- 一帧最多摆 / 收多少件
   local FALL_T, LIE = 1.3, math.rad(84)
@@ -306,10 +306,10 @@ function VermilionView.init(G)
     local dy = max(0, py - t.top)
     return sqrt(dx * dx + dz * dz + dy * dy)
   end
-  local function showTile(t, on)
-    if t.shown == on then return end
-    t.shown = on
-    for _, e in ipairs(t.parts) do
+  -- 一块的远景网格有两档（12-19）：细的（parts：一棵二三十片的树冠外壳，镜头 2800 格以内）、粗的（lparts：一棵五到十五片，更远）。
+  --   mode：false / 0 收起来、1 细的、2 粗的、true 照这一块现在离得远近（t.rich）自己挑；老的模型文件只有一档（都在 parts 里）就一直用它
+  local function showParts(list, on)
+    for _, e in ipairs(list) do
       if on then
         if not e.p then
           local p = e.src:Clone()
@@ -324,15 +324,28 @@ function VermilionView.init(G)
           p.Parent = folder
           e.p = p
           st.tiles += 1
-        else
+        elseif not e.on then
           moveP[#moveP + 1] = e.p
           moveC[#moveC + 1] = e.cf
         end
-      elseif e.p then
+      elseif e.p and e.on then
         moveP[#moveP + 1] = e.p
         moveC[#moveC + 1] = HIDE
       end
+      e.on = on
     end
+  end
+  local function showTile(t, mode)
+    if mode == true then
+      mode = ((t.rich or #t.lparts == 0) and #t.parts > 0) and 1 or 2
+    elseif not mode then
+      mode = 0
+    end
+    if t.mode == mode then return end
+    t.mode = mode
+    t.shown = mode ~= 0
+    showParts(t.parts, mode == 1)
+    showParts(t.lparts, mode == 2)
   end
 
   -- 放大看的那一点（瞄准镜 / 吊舱变焦）：视野窄了就沿镜头的方向找落点，那一带也按近处画（放大 8 倍看一公里外的树林不是一片小三角）
@@ -368,6 +381,17 @@ function VermilionView.init(G)
         if d > D.outR then near = false end
       elseif d < D.inR then
         near = true
+      end
+      -- 远景网格用细的还是粗的（留一成的余量，镜头在界上来回晃不反复换）
+      local rich = t.rich
+      if rich then
+        if d > D.richOut then rich = false end
+      elseif d < D.richIn then
+        rich = true
+      end
+      if rich ~= t.rich then
+        t.rich = rich
+        if forestReady and t.shown then showTile(t, true) end
       end
       -- 没有远景块的网格（没导入 / 还没到）：远处就是空着，近处照样一棵棵画
       if near ~= t.near then
@@ -574,10 +598,10 @@ function VermilionView.init(G)
     for _, m in ipairs(FL.tiles) do
       local src = d:FindFirstChild("P_vpf__" .. m[1])
       if src and src:IsA("BasePart") then
-        if m[2] == 0 then   -- 谷里的：归 20 × 20 块管（近了收起来）
+        if m[2] == 0 or m[2] == 2 then   -- 谷里的：归 20 × 20 块管（近了收起来）；0 细的那档、2 粗的那档
           local t = tiles[m[3] + 20 * m[4]]
           if t then
-            table.insert(t.parts, { src = src, cf = CF(m[5], m[6], m[7]) * TURN, size = V(m[8], m[9], m[10]) })
+            table.insert((m[2] == 0) and t.parts or t.lparts, { src = src, cf = CF(m[5], m[6], m[7]) * TURN, size = V(m[8], m[9], m[10]) })
             t.top = max(t.top, m[6] + m[9] / 2)
           end
         else                -- 谷外山坡上的：一直摆着
@@ -901,7 +925,7 @@ function VermilionView.init(G)
         local x0, z0 = (c - 10) * 560, (r - 10) * 560
         tiles[c + 20 * r] = { c = c, r = r, x0 = x0, z0 = z0, x1 = x0 + 560, z1 = z0 + 560, top = Map.height(x0 + 280, z0 + 280) + 80,
           i0 = floor(x0 / CELL), i1 = floor((x0 + 559.99) / CELL), k0 = floor(z0 / CELL), k1 = floor((z0 + 559.99) / CELL),
-          near = false, shown = false, parts = {} }
+          near = false, rich = false, shown = false, mode = 0, parts = {}, lparts = {} }
       end
     end
     st.on = true
