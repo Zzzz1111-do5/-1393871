@@ -57,7 +57,6 @@ T.preBoot = function()
   for i = 0, 7 do mp("N_vprk" .. i .. "__Body") end
   for _, t in ipairs(FL.tiles) do mp("P_vpf__" .. t[1]) end
   for _, t in ipairs(FM.tiles) do mp("P_vpm__" .. t[1]) end
-  for _, t in ipairs(R.require(RSx:FindFirstChild("VermilionGround")).tiles) do mp("P_vpg__" .. t[1]) end
   for r = 0, 3 do
     for c = 0, 3 do mp("N_vpsat" .. r .. c .. "__Body") end
   end
@@ -610,16 +609,16 @@ if NAV then
   check(d2 ~= nil and math.abs(d2 - d0) < 1, "修好以后又走得通（" .. tostring(d2 and math.floor(d2)) .. "）")
 end
 
-print("⑦b 弹坑：地表皮盖着的地方不挖体素、记一笔焦痕")
+print("⑦b 弹坑：不用 codex 的工程时照旧挖体素（用 codex 的工程时不挖、只记焦痕：见 vermilioncodex.lua）")
 do
   local FD = R.require(RS:FindFirstChild("FortDefs"))
   local SRC = { team = "atk", name = "test" }
-  -- 一块开阔的草场（沉满 1 格、坡缓、周围没有房子树）
+  -- 一块开阔的草场（坡缓、周围没有房子树）
   local spot
   for gx = -3000, 3000, 131 do
     for gz = -3000, 3000, 117 do
       local h = Map.height(gx, gz)
-      if not spot and h > 8 and Map.slope(gx, gz) < 0.1 and Map.voxelSink(gx, gz) == 1 and not Map.bldAt(gx, gz, 40) and #Map.treesNear(gx, gz, 40) == 0 and not Map.onRoad(gx, gz) then
+      if not spot and h > 8 and Map.slope(gx, gz) < 0.1 and not Map.bldAt(gx, gz, 40) and #Map.treesNear(gx, gz, 40) == 0 and not Map.onRoad(gx, gz) then
         local clearP = true
         for i = 0, 7 do
           local res = R.workspace:Raycast(V3(gx + math.cos(i * 0.785) * 20, h + 40, gz + math.sin(i * 0.785) * 20), V3(0, -60, 0))
@@ -631,48 +630,15 @@ do
   end
   check(spot ~= nil, "找到一块开阔的草场")
   if spot then
-    local c0, f0 = #G.craters, #R.terrainFills
+    local c0 = #G.craters
     local _, n0 = G.scorchList()
     G.explode(spot + V3(0, 0.5, 0), FD.W.how155, SRC)
     R.run(1.2)
-    local list, n1 = G.scorchList()
-    local attr = R.workspace:GetAttribute("VpScorch")
-    if MESH then
-      check(R.workspace:GetAttribute("VpGround") == true, "告诉客户端：带地表图的地面导入了（VpGround）")
-      check(#G.craters == c0 and #R.terrainFills == f0, string.format("皮盖着的草场上炸一发 155：体素没挖（坑 %d → %d，地形操作 %d → %d）", c0, #G.craters, f0, #R.terrainFills))
-      check(n1 == n0 + 1 and #list >= 1 and math.abs(list[#list].x - spot.X) < 0.01 and type(attr) == "string" and string.match(attr, "^%d+:%d+:") ~= nil,
-        "记了一笔焦痕、写在 VpScorch 上（" .. tostring(attr) .. "）")
-      G.explode(spot + V3(1.5, 0.5, 1), FD.W.how155, SRC)
-      R.run(0.6)
-      local _, n2 = G.scorchList()
-      check(n2 == n1, "同一处再炸不再记")
-      -- 岩石上（皮不盖）：照旧挖体素
-      local rock
-      for gx = -5200, 5200, 97 do
-        for gz = -5200, 5200, 89 do
-          if not rock and Map.matName(gx, gz) == "Rock" and Map.voxelSink(gx, gz) == 0 and Map.height(gx, gz) > 8 and Map.slope(gx, gz) < 0.3 and not Map.rockAt(gx, gz, 30) and #Map.treesNear(gx, gz, 30) == 0 then
-            rock = V3(gx, Map.height(gx, gz), gz)
-          end
-        end
-      end
-      if rock then
-        local c1 = #G.craters
-        G.explode(rock + V3(0, 0.5, 0), FD.W.how155, SRC)
-        R.run(1.2)
-        check(#G.craters == c1 + 1, "岩石地上（皮不盖的地方）照旧挖坑")
-      end
-      -- 新一局：焦痕清掉、局号加一
-      local gen0 = tonumber(string.match(attr or "", "^(%d+):")) or -1
-      G.emit("roundStart")
-      R.run(0.3)
-      local list3, n3 = G.scorchList()
-      check(#list3 == 0 and n3 == 0 and (R.workspace:GetAttribute("VpScorch") or "") == "", "新一局：焦痕清掉（VpScorch 清空，原来第 " .. gen0 .. " 局）")
-    else
-      check(R.workspace:GetAttribute("VpGround") == false, "没导入带地表图的地面：VpGround = false")
-      check(#G.craters == c0 + 1 and n1 == n0, "没导入皮：照旧挖体素（看得见的就是体素），不记焦痕")
-      local cr = G.craters[#G.craters]
-      check(cr ~= nil and math.abs(cr.s - (spot.Y - 1)) < 0.01, "坑从体素的地面（比算的地面低 1 格）往下挖")
-    end
+    local _, n1 = G.scorchList()
+    check(R.workspace:GetAttribute("VpGround") == false and G.vpCodex == false, "没用 codex 的工程：VpGround = false")
+    check(#G.craters == c0 + 1 and n1 == n0, "照旧挖体素（看得见的就是体素），不记焦痕")
+    local cr = G.craters[#G.craters]
+    check(cr ~= nil and math.abs(cr.s - spot.Y) < 0.01, "坑从地面往下挖")
   end
 end
 

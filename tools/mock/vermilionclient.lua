@@ -56,7 +56,6 @@ T.preBoot = function()
   for i = 0, 7 do mp("N_vprk" .. i .. "__Body") end
   for _, t in ipairs(FL.tiles) do mp("P_vpf__" .. t[1]) end
   for _, t in ipairs(FM.tiles) do mp("P_vpm__" .. t[1]) end
-  for i, t in ipairs(R.require(RSx:FindFirstChild("VermilionGround")).tiles) do mp("P_vpg__" .. t[1], "rbxassetid://" .. (9100 + i)) end
   for r = 0, 3 do
     for c = 0, 3 do mp("N_vpsat" .. r .. c .. "__Body", "rbxassetid://" .. (9000 + r * 4 + c)) end
   end
@@ -363,71 +362,22 @@ do
   check(C.lightKey == nil or C.lightKey == "vermilion", "光照用的是这张图的那一套（" .. tostring(C.lightKey) .. "）")
 end
 
-print("⑤b 地表皮（带 Blender 地表图的地面）")
+print("⑤b 不用 codex 的工程：没有铺在体素上面的那层地表（铺着的时候见 vermilioncodex.lua）")
 do
-  local GM = R.require(RS:FindFirstChild("VermilionGround"))
-  local f = R.workspace:FindFirstChild("VermilionView")
   -- 一块开阔的草场
   local sx, sz
   for gx = -3000, 3000, 131 do
     for gz = -3000, 3000, 117 do
-      if not sx and Map.height(gx, gz) > 8 and Map.slope(gx, gz) < 0.1 and Map.voxelSink(gx, gz) == 1 and Map.voxelSink(gx + 20, gz) == 1 and Map.voxelSink(gx - 20, gz) == 1
-        and Map.voxelSink(gx, gz + 20) == 1 and Map.voxelSink(gx, gz - 20) == 1 then sx, sz = gx, gz end
+      if not sx and Map.height(gx, gz) > 8 and Map.slope(gx, gz) < 0.1 and not Map.bldAt(gx, gz, 40) and not Map.onRoad(gx, gz) then sx, sz = gx, gz end
     end
   end
   local d = { L = 24, W = 12 }
-  if NOIMP then
-    check(st.ground == 0 and C.groundSkin == nil, "没导入：不铺地表皮（G.groundSkin 没有）")
-    -- 没有皮：车照体素摆（体素比算的地面低 1 格）
-    local L = C.terrainLift(d, V3(sx, Map.height(sx, sz), sz), 0)
-    check(L ~= nil and math.abs(L + 1) < 0.35, string.format("没有皮：车跟着沉下去的体素（比算的地面低 %.2f 格）", -(L or 0)))
-    local gp = C.markGround(sx, Map.height(sx, sz), sz)
-    check(gp ~= nil and math.abs(gp.Y - (Map.height(sx, sz) - 1)) < 0.35, "履带印落在体素上")
-    check(C.skinLift(V3(sx, 5, sz)) == V3(sx, 5, sz), "G.skinLift 不动")
-  else
-    local n, bad = 0, 0
-    local byName = {}
-    for _, t in ipairs(GM.tiles) do byName[string.format("%.1f_%.1f", t[2], t[4])] = t end
-    for _, p in ipairs(f and f:GetChildren() or {}) do
-      if p.Name == "Ground" then
-        n = n + 1
-        local t = byName[string.format("%.1f_%.1f", p.Position.X, p.Position.Z)]
-        if not t or math.abs(p.Size.X - t[5]) > 0.1 or math.abs(p.Position.Y - t[3]) > 0.1 or p.CanCollide or p.CanQuery or p.Material ~= T.Enum.Material.Grass or p.TextureID == "" then bad = bad + 1 end
-      end
-    end
-    check(st.ground == 400 and n == 400 and bad == 0 and C.groundSkin == true, string.format("400 块地面都铺上了：位置大小照表、不碰撞不挡射线、草地材质、带着贴图（%d 块，不对的 %d）", n, bad))
-    -- 车落在皮上：五个点上「皮的高度 − 算的地面」的平均
-    local exp, k = 0, 0
-    for _, o in ipairs({ { 0, 0 }, { 0.35, 0 }, { -0.35, 0 }, { 0, 0.35 }, { 0, -0.35 } }) do
-      local px, pz = sx + o[2] * d.W, sz - o[1] * d.L
-      local top = Map.skinTop(px, pz)
-      if top then exp = exp + top - Map.height(px, pz) k = k + 1 end
-    end
-    local L = C.terrainLift(d, V3(sx, Map.height(sx, sz), sz), 0)
-    check(k == 5 and L ~= nil and math.abs(L - exp / 5) < 1e-6 and math.abs(L) < 0.6, string.format("车落在皮上（比算的地面高 %.3f 格；不是跟着沉下去 1 格的体素）", L or -9))
-    local gp, gn, gm = C.markGround(sx, Map.height(sx, sz), sz)
-    check(gp ~= nil and math.abs(gp.Y - (Map.skinTop(sx, sz) + 0.04)) < 1e-6 and gn.Y > 0.9 and gm ~= nil, "履带印落在皮上（高出皮 0.04 格）")
-    -- 打在体素上的点挪到皮上
-    local top = Map.skinTop(sx, sz)
-    local a = C.skinLift(V3(sx, top - 1, sz))
-    local b = C.skinLift(V3(sx, top - 1, sz), V3(0.6, -0.8, 0))
-    check(math.abs(a.Y - top) < 1e-6 and a.X == sx and math.abs(b.X - (sx - 0.75)) < 0.05 and math.abs(b.Y - Map.skinTop(b.X, b.Z)) < 1e-6, "打在体素上的弹着点挪回皮上（斜着打的沿弹道退）")
-    check(C.skinLift(V3(sx, top - 6, sz)).Y == top - 6 and C.skinLift(V3(sx, top + 3, sz)).Y == top + 3, "离皮远的点、皮上面的点不动")
-    local _, gpos = C.groundUnder(V3(sx, top + 6, sz), 20)
-    check(gpos ~= nil and math.abs(gpos.Y - top) < 1e-6, "G.groundUnder（掉下来的装甲板落地的高度）给的是皮的高度")
-    -- 焦痕：服务器写 VpScorch，这边在皮上画；新一局清掉
-    R.as("server", function() R.workspace:SetAttribute("VpScorch", string.format("3:2:%d,%d,9.4;%d,%d,6.0", sx, sz, sx + 60, sz)) end)
-    R.run(0.3)
-    local ns = 0
-    for _, p in ipairs(f:GetChildren()) do if p.Name == "Scorch" then ns = ns + 1 end end
-    check(st.scorch == 2 and ns == 4, string.format("两处焦痕画上了（%d 处、%d 片）", st.scorch, ns))
-    R.as("server", function() R.workspace:SetAttribute("VpScorch", string.format("3:3:%d,%d,9.4;%d,%d,6.0;%d,%d,7.0", sx, sz, sx + 60, sz, sx, sz + 60)) end)
-    R.run(0.3)
-    check(st.scorch == 3, "又来一处：只添新的（" .. st.scorch .. " 处）")
-    R.as("server", function() R.workspace:SetAttribute("VpScorch", "") end)
-    R.run(0.3)
-    check(st.scorch == 0, "新一局：焦痕收掉")
-  end
+  check(st.ground == 0 and C.groundSkin == nil and st.mode ~= "codex", "没有那层地表（G.groundSkin 没有；VermilionView 不在 codex 那一档）")
+  local L = C.terrainLift(d, V3(sx, Map.height(sx, sz), sz), 0)
+  check(L ~= nil and math.abs(L) < 0.35, string.format("车照体素摆（和算的地面差 %.2f 格）", L or -9))
+  local gp = C.markGround(sx, Map.height(sx, sz), sz)
+  check(gp ~= nil and math.abs(gp.Y - Map.height(sx, sz)) < 0.35, "履带印落在体素上")
+  check(C.skinLift(V3(sx, 5, sz)) == V3(sx, 5, sz), "G.skinLift 不动")
 end
 
 print("⑥ 河水声")

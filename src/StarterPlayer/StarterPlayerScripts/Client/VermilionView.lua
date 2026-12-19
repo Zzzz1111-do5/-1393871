@@ -856,11 +856,12 @@ function VermilionView.init(G)
   --   Workspace.VermilionPass：codex 用零件拼的整张图（服务器上的，流式加载身边一片）。Forest 下面按 350 格一格分了两千多个模型
   --   （名字「列_行」：列 = floor(x / 350)、行 = floor(−z / 350)），一格里的树的零件都直接挂在那个模型下面。
   --   workspace.VermilionPass_ClientArt：codex 的脚本在本机造的高精度模型——Bridges（三座桥）、Settlements（房子，一片街区一块）、
-  --   Woodland（镜头附近的格，一棵树一个零件，按格分组）、Landscape（地表）、Alps（雪山）。
+  --   Woodland（镜头附近的格，一棵树 / 一块石头 / 一根电线杆一个零件，按格分组）、Landscape（地表）、Alps（雪山）。
   --   · 树倒了：那一棵的零件（那一格里离这棵树最近的那些）绕树根放倒；高精度的那一棵（Woodland 里位置对得上的）一样放倒。
   --     那一格重新流进来 / 高精度的重新种了一遍：隔一会儿把还倒着的补上。新一局立回去
-  --   · 房子塌了（workspace 属性 VpBldDown：哪几件塌着）：盖着它的那一块街区的高精度模型收起来、这一块里别的房子露出零件拼的；
-  --     新一局换回去。桥断了（VpBridgeDown）：那座桥的高精度模型收起来
+  --   · 房子塌了（workspace 属性 VpBldDown：哪几件塌着）：那一座的高精度模型（Settlements.VPB<第几件>）收起来，新一局放回去。
+  --     桥断了（VpBridgeDown）：那座桥的高精度模型收起来。零件拼的那一份是服务器收的（VermilionBuild.lua）
+  --   · 电线杆：打包时做成了林子里的第 31 种「树」（零件挪进了那一格的林子模型、高精度的由 codex 画树的那一段画），放倒的办法同树
   --   · G.groundSkin：Landscape 里有东西 = 地表铺上了
   --   · workspace 属性 VpDetailK（只在本机）：照帧率（G.perfK）告诉 codex 的脚本树的高精度模型画多远
   do
@@ -871,9 +872,10 @@ function VermilionView.init(G)
     local dirty = {}              -- [格名] = 什么时候再补一遍
     local conns = {}
     local pollT, sweepT = 0, 0
-    local nativeChunk = {}        -- [街区的高精度零件] = true：收起来了、露着零件拼的
+    local stash = {}              -- [收起来的零件] = 它原来挂在哪
+    local bldArt = {}             -- [第几件房子] = 收起来的那块高精度零件
+    local brArt = {}              -- [第几座桥] = { 收起来的零件… }
     local buf = {}
-    local META = nil
     local function codexMap() return workspace:FindFirstChild("VermilionPass") end
     local function clientArt() return workspace:FindFirstChild("VermilionPass_ClientArt") end
     local function cellName(x, z) return floor(x / CELLW) .. "_" .. floor(-z / CELLW) end
@@ -982,7 +984,9 @@ function VermilionView.init(G)
     local function redo(cn)
       for _, id in ipairs(byCell[cn] or {}) do
         local rec, dn = recs[id], down[id]
-        if rec and dn and not falling[id] then
+        if rec and dn and falling[id] then
+          dirty[cn] = clock() + 1   -- 正在倒：倒完再补
+        elseif rec and dn then
           local stale = rec.src == nil or rec.src.Parent == nil or (rec.art ~= nil and rec.art.Parent == nil)
           local art = clientArt()
           local layer = art and art:FindFirstChild("Woodland")
@@ -995,81 +999,78 @@ function VermilionView.init(G)
         end
       end
     end
-    -- 街区的高精度模型：这一点在不在这一块里
-    local function inside(p, x, z)
-      local c, sz = p.Position, p.Size
-      return abs(x - c.X) <= sz.X / 2 + 2 and abs(z - c.Z) <= sz.Z / 2 + 2
-    end
-    local CATS = { "Village", "Farm", "Works", "Cover", "Roadside", "Spawns", "Objectives", "Trim" }
-    local function showNative(chunk, show)
-      local cm = codexMap()
-      if not cm then return end
-      for _, cat in ipairs(CATS) do
-        local f = cm:FindFirstChild(cat)
-        if f then
-          for _, m in ipairs(f:GetChildren()) do
-            if cat ~= "Trim" or string.sub(m.Name, 1, 10) ~= "Bridges | " then
-              local probe = m:IsA("Model") and m:FindFirstChildWhichIsA("BasePart") or nil
-              if probe and inside(chunk, probe.Position.X, probe.Position.Z) then
-                for _, p in ipairs(m:GetChildren()) do
-                  if p:IsA("BasePart") and p.Transparency < 1 then p.LocalTransparencyModifier = show and 0 or 1 end
-                end
-              end
-            end
-          end
-        end
+    -- 收起来 / 放回去：从 workspace 里拿掉（光是调透明，影子还在）；原来挂在哪记着，放回去时那个文件夹还在才放
+    local function hide(p)
+      if stash[p] == nil and p.Parent then
+        stash[p] = p.Parent
+        p.Parent = nil
       end
     end
+    local function show(p)
+      local par = stash[p]
+      if par then
+        stash[p] = nil
+        if par.Parent then p.Parent = par end
+      end
+    end
+    -- 房子塌了：那一座的高精度模型（Settlements 里叫 VPB<第几件>：打包时从 codex 按片合并的模型里一座座拆出来的）收起来；新一局放回去
     local function syncBlds()
       local art = clientArt()
       local sett = art and art:FindFirstChild("Settlements")
-      if not sett then return end
-      META = META or require(RS:WaitForChild("VermilionMeta"))
       local want = {}
       local str = workspace:GetAttribute("VpBldDown")
       if type(str) == "string" then
-        for item in string.gmatch(str, "%d+") do
-          local o = META.objs[tonumber(item)]
-          local b = o and o.b
-          if b then
-            for _, ch in ipairs(sett:GetChildren()) do
-              if ch:IsA("BasePart") and inside(ch, b[1], b[3]) then want[ch] = true end
-            end
-          end
+        for item in string.gmatch(str, "%d+") do want[tonumber(item)] = true end
+      end
+      for oi, p in pairs(bldArt) do
+        if not want[oi] then
+          bldArt[oi] = nil
+          show(p)
         end
       end
-      for ch in pairs(nativeChunk) do
-        if not want[ch] then
-          nativeChunk[ch] = nil
-          if ch.Parent then
-            ch.LocalTransparencyModifier = 0
-            showNative(ch, false)
+      if not sett then return end
+      for oi in pairs(want) do
+        if not bldArt[oi] then
+          local p = sett:FindFirstChild(string.format("VPB%04d", oi))
+          if p and p:IsA("BasePart") then
+            bldArt[oi] = p
+            hide(p)
           end
         end
-      end
-      for ch in pairs(want) do
-        if not nativeChunk[ch] then
-          nativeChunk[ch] = true
-          ch.LocalTransparencyModifier = 1
-        end
-        showNative(ch, true)   -- 每次都补一遍：codex 的脚本会把新流进来的零件又藏起来
       end
     end
+    -- 桥断了：那座桥的高精度模型收起来（服务器摆的残骸顶上）；修好了放回去。Bridges 里一座桥一块，按桥在南北方向的位置认
     local function syncBridgeArt()
       local art = clientArt()
       local f = art and art:FindFirstChild("Bridges")
-      if not f then return end
       for _, D in ipairs(Map.BRIDGES or {}) do
         local dn = Map.BRIDGE_DOWN ~= nil and Map.BRIDGE_DOWN[D.i] == true
-        for _, p in ipairs(f:GetChildren()) do
-          if p:IsA("BasePart") and abs(p.Position.Z - D.z) < 90 and abs(p.Position.X) < 420 then
-            p.LocalTransparencyModifier = dn and 1 or 0
+        local list = brArt[D.i]
+        if dn and not list and f then
+          list = {}
+          for _, p in ipairs(f:GetChildren()) do
+            if p:IsA("BasePart") and abs(p.Position.Z - D.z) < 90 and abs(p.Position.X) < 420 then
+              list[#list + 1] = p
+              hide(p)
+            end
           end
+          brArt[D.i] = list
+        elseif not dn and list then
+          brArt[D.i] = nil
+          for _, p in ipairs(list) do show(p) end
         end
       end
     end
     CX.syncBlds, CX.syncBridgeArt = syncBlds, syncBridgeArt   -- 测试用
     function CX.poll(now)
+      if next(dirty) ~= nil then
+        for cn, at in pairs(dirty) do
+          if now >= at then
+            dirty[cn] = nil
+            pcall(redo, cn)
+          end
+        end
+      end
       if now - pollT < 1 then return end
       pollT = now
       local art = clientArt()
@@ -1077,12 +1078,8 @@ function VermilionView.init(G)
       G.groundSkin = (land ~= nil and #land:GetChildren() > 0) or nil
       st.ground = land and #land:GetChildren() or 0
       pcall(function() workspace:SetAttribute("VpDetailK", math.clamp(G.perfK or 1, 0.35, 1.2)) end)
-      for cn, at in pairs(dirty) do
-        if now >= at then
-          dirty[cn] = nil
-          pcall(redo, cn)
-        end
-      end
+      local lift = tonumber(workspace:GetAttribute("VpLandLift"))
+      if Map.SKIN then Map.SKIN.lift = lift and math.clamp(lift, 0, 3) or 0.14 end
       if now - sweepT > 3 then
         sweepT = now
         pcall(syncBlds)
@@ -1090,16 +1087,17 @@ function VermilionView.init(G)
       end
     end
     local function mark(o)
-      if byCell[o.Name] then dirty[o.Name] = clock() + 2 end
+      if byCell[o.Name] then dirty[o.Name] = clock() + 0.25 end
     end
     function CX.start()
       CX.stop()
       CX.on = workspace:GetAttribute("VpCodex") == true or codexMap() ~= nil
       if not CX.on then return end
-      -- 雪山、谷外都是 codex 的：HoggarFar 一格也不拼（体素那一块里的替身照旧）
-      local C = (Map.HT and Map.HT.CORE) or { x0 = -6144, x1 = 6144, z0 = -6144, z1 = 6144 }
+      -- 谷外的雪山是 codex 的：整格在体素那一块（±5632）外面的 HoggarFar 一格也不拼；压着那一块的照旧
+      --   （体素没送到 / 离得远不画的地方，它照真高度垫一份替身——流式加载只送身边一片，远处的谷底靠它）
+      local C = (Map.HT and Map.HT.CORE) or { x0 = -5632, x1 = 5632, z0 = -5632, z1 = 5632 }
       G.farTiles = { on = true, covers = function(x0, z0, x1, z1)
-        return not (x0 >= C.x0 and x1 <= C.x1 and z0 >= C.z0 and z1 <= C.z1)
+        return x1 <= C.x0 or x0 >= C.x1 or z1 <= C.z0 or z0 >= C.z1
       end }
       if G.hoggarFarRestart then pcall(G.hoggarFarRestart) end
       task.spawn(function()
@@ -1117,7 +1115,10 @@ function VermilionView.init(G)
       for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
       table.clear(conns)
       if CX.on then CX.reset() end
-      table.clear(nativeChunk)
+      for p in pairs(stash) do show(p) end
+      table.clear(stash)
+      table.clear(bldArt)
+      table.clear(brArt)
       CX.on = false
       pollT, sweepT = 0, 0
     end

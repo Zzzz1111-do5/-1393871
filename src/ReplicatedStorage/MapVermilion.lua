@@ -24,6 +24,14 @@ local META = require(RS:WaitForChild("VermilionMeta"))
 local MATROWS = require(RS:WaitForChild("VermilionMat"))
 Map.HT = VT          -- 远处地形（Client/HoggarFar.lua 没导入远山网格时照它拼）
 Map.VT, Map.FLORA, Map.META = VT, FL, META
+-- 12-19 晚：地点文件是拿 codex 的 Roblox 工程当底并出来的（tools/build.luau codex=…，workspace 属性 VpCodex）——谷外的雪山是 codex 摆的
+--   （从谷边 ±5600 一直铺到 ±31780），体素地形只写谷地那一块（±5632，256 的倍数；再往外写就和他的雪山叠在一起了）。
+--   不用 codex 的工程时（自己导入模型的那一套）照旧写到 ±6144、谷外由 HoggarFar / 远山网格画
+local CODEX = false
+pcall(function() CODEX = workspace:GetAttribute("VpCodex") == true end)
+Map.CODEX = CODEX
+local VOX = CODEX and 5632 or 6144
+VT.CORE = { x0 = -VOX, x1 = VOX, z0 = -VOX, z1 = VOX }
 
 local function clamp(v, a, b) return v < a and a or (v > b and b or v) end
 local function smooth(a, b, v) local t = clamp((v - a) / (b - a), 0, 1) return t * t * (3 - 2 * t) end
@@ -57,6 +65,7 @@ Map.RES = 4
 Map.UNDERLAY_FOLLOW = true
 Map.UNDER_MAT = Enum.Material.Rock
 Map.TERRAIN_VER = "vp100e"   -- 地形版本（烘焙对版本）：高程表、材质图一改就换
+if CODEX then Map.TERRAIN_VER = "vp100f-c" end   -- 用 codex 的工程时体素只写到 ±5632：另算一版
 Map.CEIL = 22400       -- 飞机最高飞到多高（8 公里；最高的山 6737 格）
 Map.HALF = 5600
 Map.PLAIN = 12
@@ -67,7 +76,7 @@ Map.BUILD = "VermilionBuild"
 --   海拔 7600 格（2700 米；轰炸机 9000）——最高的山 6737 格，出生以后一路平飞进谷，前面没有比它高的山
 Map.AIR_START = { back = 20000, h = 2800, hBomber = 4200, spread = 900, alt = 7600, altBomber = 9000 }
 function Map.farTol(x, z)
-  if abs(x) < 6144 and abs(z) < 6144 then return 0 end
+  if abs(x) < VOX and abs(z) < VOX then return 0 end
   return 60     -- 谷外：山是网格 / 楔形零件画的，和地形函数差一点
 end
 
@@ -173,7 +182,8 @@ Map.matName = function(x, z) return MATNAMES[matIndex(x, z)] end   -- 谷里这�
 
 ---------------------------------------------------------------- codex 的地表（12-19 晚：直接沿用 codex 的 Roblox 工程）
 --   codex 的工程里，进游戏以后他的客户端脚本（VermilionDetail）把 Blender 原来的地表（带那张地表图的网格）一块块铺在体素地形上面，
---   比地形高 0.16 格（并进游戏时整体缩到 0.875，就是 0.14 格）；体素地形照旧在下面管物理。铺上了的地方看得见的地面是它：
+--   比地形高 0.16 格（并进游戏时整体缩到 0.875，就是 0.14 格；workspace 属性 VpLandLift 能改，单位是游戏的格——体素冒出来的地方多就调高一点，
+--   客户端 VermilionView 每秒把它抄到 Map.SKIN.lift）；体素地形照旧在下面管物理。铺上了的地方看得见的地面是它：
 --   · 履带印、焦痕、弹着点要落在它上面（落在体素上就被它盖住了）：客户端问 Map.skinTop（Drive.lua、View.lua、Fx.lua、VermilionView.lua）
 --   · 弹坑挖了体素也看不见，车倒会陷进看不见的坑：这张图用 codex 的工程时不挖坑，只画焦痕（Battle.lua 问 Map.skinCovers）
 --   客户端这会儿铺没铺上：G.groundSkin（Client/VermilionView.lua 看 workspace.VermilionPass_ClientArt.Landscape）；
@@ -502,7 +512,7 @@ end
 --   河床比水面低的地方引擎自己灌水（World.writeChunk：y = 0 以下、地面以上写 Water）
 local CH = 256
 Map.SHELL = 24
-Map.COLL = { x0 = -6144, x1 = 6144, z0 = -6144, z1 = 6144 }
+Map.COLL = { x0 = -VOX, x1 = VOX, z0 = -VOX, z1 = VOX }
 function Map.chunkKind(x0, z0)
   local C = Map.COLL
   if x0 >= C.x0 and x0 + CH <= C.x1 and z0 >= C.z0 and z0 + CH <= C.z1 then return "relief" end
@@ -519,7 +529,7 @@ Map.HOTS = {}
 for _, c in ipairs(Map.CORES) do table.insert(Map.HOTS, c) end
 for _, p in ipairs(Map.POINTS) do table.insert(Map.HOTS, { x = p.x, z = p.z, r = 900 }) end
 table.insert(Map.HOTS, { x = 0, z = 0, r = 5600 })
-function Map.landBoxes() return { { -6144, -6144, 6144, 6144 } } end
+function Map.landBoxes() return { { -VOX, -VOX, VOX, VOX } } end
 -- 小地图 / 大地图：正好是 codex 那张 4096² 地表图盖的范围（谷地 ±5600）——烘好的图（vermilion_map.glb）一张不差地对上
 Map.UIBOX = { x0 = -5600, z0 = -5600, x1 = 5600, z1 = 5600 }
 Map.AIRBOX = { x0 = -31780, z0 = -31780, x1 = 31780, z1 = 31780 }

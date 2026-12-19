@@ -1,6 +1,6 @@
 -- 《赤桥雪谷》的地图数据（不开服，几秒）：python3 tools/mock/run.py tools/mock/vermilionmap.lua
 --   ① 地形函数对着 Python 那份同样的算法（tools/vermilion/terrain_np.py 算的参考点 vermilion_ref.lua）一个数不差；接缝上连续；非数的坐标不报错
---   ⑤ 地表皮：游戏算的皮的高度对着导出的网格（vermilion_ground_ref.lua）；体素沉多少的规则
+--   ⑤ 铺在体素上面的那层地表（用 codex 的工程时）：Map.skinCovers / Map.skinTop
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
@@ -138,30 +138,10 @@ do
   for k, v in pairs(cnt) do s[#s + 1] = string.format("%s %.1f%%", k, 100 * v / n) end
   table.sort(s)
   print("     " .. table.concat(s, "、"))
-  -- 12-19 地面照 Blender 的地表图重刷过：草场 Grass 最多；深色的草场 / 田 / 树篱 LeafyGrass；金黄的田 Ground（只有地表图上真是金黄的那些，
-  --   原来 codex 的图把所有田块都算成土：19%）；土路 Sand（原来没有）；柏油路、河床的泥、镇上的石板照旧
-  check((cnt.Grass or 0) / n > 0.42 and (cnt.LeafyGrass or 0) / n > 0.10 and (cnt.Ground or 0) / n > 0.04 and (cnt.Ground or 0) / n < 0.12
-    and (cnt.Sand or 0) / n > 0.04 and (cnt.Asphalt or 0) / n > 0.008 and (cnt.Mud or 0) / n > 0.015 and (cnt.Cobblestone or 0) > 0,
-    "谷地的材质：草场最多，深色的草场和田、金黄的田、土路、柏油路、河床的泥、镇上的石板都有")
-  -- 西南那一片金黄的田（地表图上最大的一片，Blender 坐标 x −923 ~ −960、y −1110 ~ −1180 米）刷成了 Ground
-  check(Map.matName(-923 * 2.8, 1110 * 2.8) == "Ground" and Map.matName(-960 * 2.8, 1180 * 2.8) == "Ground", "地表图上西南那片金黄的田刷成了金黄（Ground）")
-  -- 土路是连着的线：沿 z = 760 米那一线从西到东穿过十几条
-  do
-    local hits, last = 0, nil
-    for xm = -1900, 1900 do
-      local m = Map.matName(xm * 2.8, 760 * 2.8)
-      if m == "Sand" and last ~= "Sand" then hits = hits + 1 end
-      last = m
-    end
-    check(hits >= 10 and hits <= 30, "一条东西线穿过土路 " .. hits .. " 次（土路照地表图上的线）")
-  end
-  -- 这张图上 Sand 是土路、Ground 是茬地：手感另给（Drive.lua 先看 Map.SURF）
-  local sv = Map.SURF
-  check(sv ~= nil and sv[R.Enum.Material.Sand] ~= nil and sv[R.Enum.Material.Sand].speed > 1 and sv[R.Enum.Material.Ground] ~= nil and sv[R.Enum.Material.Ground].speed < 1,
-    "土路好走、茬地略涩（Map.SURF）")
-  -- 颜色照地表图：草场是橄榄绿（红、绿差不多），不是原来那种艳绿；田是金黄
-  local cg, cd = Map.COLORS.Grass, Map.COLORS.Ground
-  check(cg ~= nil and math.abs(cg.R - cg.G) * 255 < 12 and cg.B * 255 < 80 and cd.R * 255 > 160 and cd.B * 255 < 90, "草场、田的颜色照地表图")
+  -- 12-19 晚起又回到 codex 的材质图原样（用他的 Roblox 工程，地面的样子归他那层地表管；自己照地表图重刷的那一版停了）：
+  --   草场最多，田和土路都算土（Ground，19%），柏油路、河床的泥、镇上的石板
+  check((cnt.Grass or 0) / n > 0.42 and (cnt.Ground or 0) / n > 0.15 and (cnt.Asphalt or 0) / n > 0.008 and (cnt.Mud or 0) / n > 0.015 and (cnt.Cobblestone or 0) > 0,
+    "谷地的材质（codex 的材质图原样）：草地最多，田和土路、柏油路、河床的泥、镇上的石板都有")
   check(Map.material(0, -3332 + 60, 0, 0) ~= nil and Map.material(9000, 9000, 4000, 0.3).Name == "Snow" and Map.material(7000, 100, 300, 0.2).Name ~= "Snow", "谷外的山：高处是雪、矮处不是")
   local roadZ = nil
   for z = -600, 600, 5 do if Map.onRoad(-2000, z) then roadZ = z break end end
@@ -270,85 +250,28 @@ do
   local hit2 = Map.rayGround(V3(0, 300, 0), V3(0, -600, 0))
   check(hit2 ~= nil and math.abs(hit2.Y - 26.88) < 0.5, "射线打到桥面")
 end
-print("⑤ 地表皮（带 Blender 地表图的地面网格；体素沉在它下面）")
+print("⑤ 铺在体素上面的那层地表（用 codex 的工程时他的脚本铺的）：Map.skinCovers / Map.skinTop")
 do
-  local GM = R.require(RS:FindFirstChild("VermilionGround"))
-  check(#GM.tiles == 400 and #GM.bits == 400 and Map.SKIN.sink == 1, "VermilionGround：400 块、每块一条切法表；体素沉 1 格")
-  -- 游戏算的皮的高度（Map.skinY）对着导出的网格上取的点
-  local gref = dofile(MOCK_DIR .. "/vermilion_ground_ref.lua")
-  local worst, wi, miss = 0, 0, 0
-  local t2 = os.clock()
-  for i, p in ipairs(gref) do
-    local y = Map.skinY(p[1], p[2])
-    if not y then
-      miss = miss + 1
-    else
-      local e = math.abs(y - p[3])
-      if e > worst then worst, wi = e, i end
-    end
-  end
-  check(#gref >= 1000 and miss == 0 and worst < 2e-3, string.format("%d 个对照点（vermilion_ground.glb 的三角形上取的）：游戏算的皮的高度最多差 %.5f 格（第 %d 个；没算出来的 %d 个）", #gref, worst, wi, miss))
-  -- 沉多少：水边不沉、岩石上和挨着岩石的不沉、谷外不沉；开阔的草场沉满
-  local nOpen, nRock, nWater, bad = 0, 0, 0, 0
-  local nNear, badNear = 0, 0
-  local errMax, errSum, errN, lowMin = 0, 0, 0, 9
-  local us0, usN = os.clock(), 0
-  for i = 1, 60000 do
+  check(Map.SKIN ~= nil and Map.SKIN.lift == 0.14 and Map.skinY == nil and Map.voxelSink == nil, "地表比地形高 0.14 格（codex 的 0.16 缩到 0.875）；自己那套地表皮的接口没有了")
+  local bad, n = 0, 0
+  for i = 1, 20000 do
     local x, z = (i * 7919) % 11000 - 5500, (i * 104729) % 11000 - 5500
     local h = Map.terrain(x, z)
-    local sink = Map.voxelSink(x, z)
-    local name = Map.matName(x, z)
-    if math.abs(Map.voxelHeight(x, z) - (h - sink)) > 1e-9 then bad = bad + 1 end
-    if h <= 0.5 then
-      nWater = nWater + 1
-      if sink ~= 0 then bad = bad + 1 end
-      if h < -0.8 and Map.skinTop(x, z) ~= nil then bad = bad + 1 end
-    elseif name == "Rock" or name == "Slate" then
-      nRock = nRock + 1
-      if sink ~= 0 or Map.skinTop(x, z) ~= nil or Map.skinDip(x, z) ~= nil then bad = bad + 1 end
-    elseif sink == 1 and Map.skinDip(x, z) == 0 and Map.voxelSink(x + 14, z) == 1 and Map.voxelSink(x - 14, z) == 1 and Map.voxelSink(x, z + 14) == 1 and Map.voxelSink(x, z - 14) == 1
-      and Map.voxelSink(x + 10, z + 10) == 1 and Map.voxelSink(x - 10, z + 10) == 1 and Map.voxelSink(x + 10, z - 10) == 1 and Map.voxelSink(x - 10, z - 10) == 1 then
-      -- 开阔地：自己和四周 14 格都沉满（离岩石、水边、谷边都远）
-      nOpen = nOpen + 1
-      local top, margin = Map.skinTop(x, z)
-      usN = usN + 1
-      if not top or math.abs(margin - (top - Map.voxelHeight(x, z))) > 1e-9 then
-        bad = bad + 1
-      else
-        local e = math.abs(top - h)
-        errSum, errN = errSum + e, errN + 1
-        if e > errMax then errMax = e end
-        if margin < lowMin then lowMin = margin end
-      end
-    elseif sink == 1 and Map.skinDip(x, z) == 0 then
-      -- 紧挨着岩石的那一两格：皮可能被岩石上那个角带低一点，但不该比地形高出去、也不该低过 1.3 格
-      nNear = nNear + 1
-      local top = Map.skinTop(x, z)
-      if not top or top - h > 0.9 or top - h < -1.6 then badNear = badNear + 1 end
-    end
+    local top, margin = Map.skinTop(x, z)
+    n = n + 1
+    if math.abs(Map.voxelHeight(x, z) - h) > 1e-9 or not Map.skinCovers(x, z) or not top or math.abs(top - (h + 0.14)) > 1e-9 or margin ~= 0.14 then bad = bad + 1 end
   end
-  check(bad == 0 and nOpen > 25000 and nRock > 3000 and nWater > 1000, string.format("六万个点：开阔地 %d 个沉满 1 格、岩石上 %d 个不沉也没有皮、水里水边 %d 个不沉；Map.voxelHeight = 地形 − 沉的（不对的 %d 个）", nOpen, nRock, nWater, bad))
-  check(errMax < 0.95 and errSum / errN < 0.2 and lowMin > 0.05, string.format("开阔地上皮和地形函数平均差 %.3f 格、最多 %.2f 格（网格是照 0.45 格的误差切的）；皮比体素最少高 %.2f 格", errSum / errN, errMax, lowMin))
-  check(nNear > 300 and badNear == 0, string.format("紧挨着岩石 / 水边的 %d 个点：皮没有悬在地面上面、也没有塌下去一大截（不对的 %d 个）", nNear, badNear))
-  -- 一块里面是连续的；谷外、非数不报错
-  local jump = 0
-  for i = 1, 4000 do
-    local x, z = (i * 7919) % 10000 - 5000 + 0.37, (i * 104729) % 10000 - 5000 + 0.41
-    local a, b = Map.skinY(x, z), Map.skinY(x + 0.01, z + 0.01)
-    if a and b and math.floor((x + 5600) / 560) == math.floor((x + 0.01 + 5600) / 560) and math.floor((z + 5600) / 560) == math.floor((z + 0.01 + 5600) / 560) then
-      jump = math.max(jump, math.abs(a - b))
-    end
-  end
+  check(bad == 0, string.format("谷里 %d 个点：体素照地形原样写（不沉），地表正好高 0.14 格（不对的 %d 个）", n, bad))
   local okN = pcall(function()
-    assert(Map.skinY(6000, 0) == nil and Map.skinTop(-5700, 20) == nil and Map.voxelSink(5600, 0) == 0 and Map.voxelSink(0, -5600) == 0)
-    assert(Map.skinY(5600, 5600) ~= nil or true)
+    assert(Map.skinTop(6000, 0) == nil and Map.skinTop(-5700, 20) == nil and Map.skinTop(5600, 0) == nil and Map.skinTop(0, -5600) == nil)
+    assert(not Map.skinCovers(5600, 0) and not Map.skinCovers(0, 7000) and Map.skinCovers(5599, -5599))
   end)
-  check(jump < 0.08 and okN, string.format("皮在一块里是连续的（隔 0.014 格最多差 %.4f 格）；谷外没有皮、不沉", jump))
-  -- 谷边 120 格以内渐渐不沉；水边 0.5～2 格之间渐渐沉下去
-  local e1, e2 = Map.voxelSink(5600 - 60, 40), Map.voxelSink(5600 - 130, 40)
-  check(e1 >= 0 and e1 <= 0.5 + 1e-9 and e2 >= 0 and e2 <= 1, string.format("谷边 60 格处沉 %.2f、130 格处 %.2f", e1, e2))
-  local us = (os.clock() - us0) / math.max(1, usN) * 1e6
-  print(string.format("   （这一段每个开阔地的点连取带比约 %.1f 微秒）", us))
+  check(okN, "谷外（±5600 以外）没有这层地表")
+  -- 高出多少能调（workspace 属性 VpLandLift → 客户端抄到 Map.SKIN.lift）
+  Map.SKIN.lift = 0.4
+  local top, margin = Map.skinTop(300, 900)
+  check(math.abs(top - (Map.terrain(300, 900) + 0.4)) < 1e-9 and margin == 0.4, "Map.SKIN.lift 改了，Map.skinTop 跟着变")
+  Map.SKIN.lift = 0.14
 end
 Map.use("hoggar")
 if T.fails > 0 then TEST_CODE = 1 end

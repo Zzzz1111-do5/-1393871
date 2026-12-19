@@ -315,6 +315,124 @@ if codexDir then
 	local K = 0.875
 	local CFn, V3n = roblox.CFrame.new, roblox.Vector3.new
 	local nPart, nSpawn = 0, 0
+	local src = cg:GetService("ReplicatedStorage"):FindFirstChild("VP_Source")
+	assert(src, "codex 的工程里没有 ReplicatedStorage.VP_Source")
+	-- 用不上的：看不见的岩石碰撞盒（Outcrops，六千多个；游戏的岩石碰撞体是自己摆的）、原点上那个记号
+	local nDrop = 0
+	for _, name in ipairs({ "Outcrops", "Origin" }) do
+		local o = vp:FindFirstChild(name)
+		if o then
+			nDrop += #o:GetDescendants() + 1
+			o:Destroy()
+		end
+	end
+	-- tools/vermilion/codex_place.py prepare <目录> <缓存> 出的 patch/：房子的高精度模型一座一块（VPB…）、电线杆做成林子里的第 31 种「树」
+	local patchNote = "没有 patch/（房子的高精度模型没拆、电线杆没换）"
+	if fs.isFile(codexDir .. "/patch/manifest.json") then
+		local serde = require("@lune/serde")
+		local man = serde.decode("json", fs.readFile(codexDir .. "/patch/manifest.json"))
+		local SEG = man.seg
+		local function setValue(name, text)
+			local old = src:FindFirstChild(name)
+			if old then old:Destroy() end
+			if #text <= SEG then
+				local v = Instance.new("StringValue")
+				v.Name = name
+				v.Value = text
+				v.Parent = src
+			else   -- 同 codex 存长串的办法：一个 Folder，里面 "1"、"2"……各一段
+				local f = Instance.new("Folder")
+				f.Name = name
+				local i = 0
+				for a = 1, #text, SEG do
+					i += 1
+					local v = Instance.new("StringValue")
+					v.Name = tostring(i)
+					v.Value = string.sub(text, a, a + SEG - 1)
+					v.Parent = f
+				end
+				f.Parent = src
+			end
+		end
+		for _, name in ipairs(man.set) do setValue(name, fs.readFile(codexDir .. "/patch/" .. name .. ".b64")) end
+		for _, name in ipairs(man.remove) do
+			local old = src:FindFirstChild(name)
+			assert(old, "要去掉的 " .. name .. " 本来就没有")
+			old:Destroy()
+		end
+		-- 各格的 Field（追加了电线杆的记录）；原来没有林子模型的格照别的格的样子新建一个
+		local woods = vp:FindFirstChild("Forest")
+		assert(woods, "codex 的地图里没有 Forest")
+		local sample = nil
+		for _, c in ipairs(woods:GetChildren()) do
+			if c.ClassName == "Model" and c:FindFirstChild("Field") then sample = c break end
+		end
+		assert(sample, "Forest 里没有带 Field 的格")
+		local nField, nNew = 0, 0
+		for line in string.gmatch(fs.readFile(codexDir .. "/patch/fields.tsv"), "[^\n]+") do
+			local cell, b64 = string.match(line, "^(%-?%d+_%-?%d+)\t(%S+)$")
+			assert(cell, "fields.tsv 里有一行看不懂")
+			local m = woods:FindFirstChild(cell)
+			if not m then
+				m = sample:Clone()
+				for _, c in ipairs(m:GetChildren()) do c:Destroy() end
+				m.Name = cell
+				m.Parent = woods
+				nNew += 1
+			end
+			local fv = m:FindFirstChild("Field")
+			if not fv then
+				fv = Instance.new("StringValue")
+				fv.Name = "Field"
+				fv.Parent = m
+			end
+			fv.Value = b64
+			nField += 1
+		end
+		-- 电线杆的零件（杆 timber、横担 oak、瓷瓶 glass；在 Roadside 和 Trim 的「Wires and milestones」里）挪进那根杆所在的格：
+		--   之后它们就同树一样——近处 codex 的脚本换成高精度的那一根，远处是这几个零件；游戏放倒树的办法也放得倒它
+		local poles, grid = {}, {}
+		for line in string.gmatch(fs.readFile(codexDir .. "/patch/poles.tsv"), "[^\n]+") do
+			local x, y, z, yaw, cell = string.match(line, "^(%S+)\t(%S+)\t(%S+)\t(%S+)\t(%S+)$")
+			local q = { x = tonumber(x), z = tonumber(z), cell = cell, n = 0 }
+			poles[#poles + 1] = q
+			local key = math.floor(q.x / 64) * 100000 + math.floor(q.z / 64)
+			grid[key] = grid[key] or {}
+			table.insert(grid[key], q)
+		end
+		local POLE_PART = { timber = true, oak = true, glass = true }
+		local nMoved = 0
+		local function movePoles(model)
+			for _, d in ipairs(model:GetDescendants()) do
+				if (d.ClassName == "Part" or d.ClassName == "WedgePart") and POLE_PART[d.Name] then
+					local p = d.CFrame.Position
+					local best, bd = nil, 9 * 9
+					local gx, gz = math.floor(p.X / 64), math.floor(p.Z / 64)
+					for ix = gx - 1, gx + 1 do
+						for iz = gz - 1, gz + 1 do
+							for _, q in ipairs(grid[ix * 100000 + iz] or {}) do
+								local dd = (q.x - p.X) ^ 2 + (q.z - p.Z) ^ 2
+								if dd < bd then best, bd = q, dd end
+							end
+						end
+					end
+					assert(best, "有一个电线杆的零件离哪根杆都远：" .. d:GetFullName())
+					d.Parent = woods:FindFirstChild(best.cell)
+					best.n += 1
+					nMoved += 1
+				end
+			end
+		end
+		for _, folder in ipairs({ "Roadside", "Trim" }) do
+			local f = vp:FindFirstChild(folder)
+			for _, m in ipairs(f and f:GetChildren() or {}) do
+				if string.find(m.Name, "Wires and milestones", 1, true) then movePoles(m) end
+			end
+		end
+		for _, q in ipairs(poles) do assert(q.n == 5, string.format("电线杆 (%.0f, %.0f) 的零件不是 5 个（%d）", q.x, q.z, q.n)) end
+		patchNote = string.format("VP_Source 换 / 加了 %d 项、去掉 %d 项（房子 193 座一座一块）；%d 格的 Field 追加了电线杆（新建 %d 格）；%d 根电线杆的 %d 个零件挪进了林子",
+			#man.set, #man.remove, nField, nNew, #poles, nMoved)
+	end
 	for _, d in ipairs(vp:GetDescendants()) do
 		local cn = d.ClassName
 		if cn == "SpawnLocation" then
@@ -332,8 +450,6 @@ if codexDir then
 		end
 	end
 	vp.Parent = ws
-	local src = cg:GetService("ReplicatedStorage"):FindFirstChild("VP_Source")
-	assert(src, "codex 的工程里没有 ReplicatedStorage.VP_Source")
 	src.Parent = rs
 	local sps = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
 	assert(sps, "没有 StarterPlayerScripts")
@@ -351,8 +467,9 @@ if codexDir then
 	ws.StreamingMinRadius = 512
 	ws.StreamingTargetRadius = 2304
 	pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.Opportunistic end)
-	print(string.format("codex 的地图并进来了：零件 %d 个（缩到 %.3f，都不碰撞）、SpawnLocation 去掉 %d 个、VP_Source %d 项，%.1f 秒",
-		nPart, K, nSpawn, #src:GetDescendants(), os.clock() - t0))
+	print(string.format("codex 的地图并进来了：零件 %d 个（缩到 %.3f，都不碰撞）、SpawnLocation 去掉 %d 个、用不上的去掉 %d 个、VP_Source %d 项，%.1f 秒",
+		nPart, K, nSpawn, nDrop, #src:GetDescendants(), os.clock() - t0))
+	print("   " .. patchNote)
 	local bin = roblox.serializePlace(game)
 	fs.writeFile(out, bin)
 	print(string.format("写好了 %s（二进制，%.1f MB；再用 tools/vermilion/codex_place.py pack 压一遍）：Script %d、LocalScript %d、ModuleScript %d、Folder %d；构建标记 %s",

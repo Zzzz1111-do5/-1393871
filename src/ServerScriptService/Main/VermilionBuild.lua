@@ -569,7 +569,7 @@ function VermilionBuild.build(World, root, G)
     print(string.format("[赤桥雪谷] 用的是 codex 的地图（Workspace.VermilionPass）：%d 件按名字对上了他的零件；碰撞、炸塌、断桥照旧归这里的碰撞盒", info.linked))
   elseif info.meshes == 0 then
     warn("[赤桥雪谷] 还没导入建筑的模型：房子、桥现在是方盒。在 Studio 里「导入 3D」导入 models/vermilion/ 下的 vermilion_town.glb、vermilion_sites.glb、"
-      .. "vermilion_flora.glb、vermilion_forest.glb、vermilion_far.glb、vermilion_map.glb、vermilion_ground.glb（导进 Workspace 就行），保存后再开")
+      .. "vermilion_flora.glb、vermilion_forest.glb、vermilion_far.glb、vermilion_map.glb（导进 Workspace 就行），保存后再开")
   elseif info.missing > 0 then
     warn("[赤桥雪谷] 建筑的模型缺 " .. info.missing .. " 块（导入时漏了）：缺的那几件用方盒顶着，重新导入一遍 vermilion_town.glb、vermilion_sites.glb")
   end
