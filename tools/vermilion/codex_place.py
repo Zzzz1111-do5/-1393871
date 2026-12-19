@@ -432,6 +432,26 @@ def split(d, cache):
             else: newcells += 1
             assert len(raw) % 37 == 0
             f.write('%s\t%s\n' % (cell, base64.b64encode(raw + b''.join(recs)).decode()))
+    # ⑤ 小地图用的那张地表图（用户 12-19「小地图你直接用这个就行」；缓存里的 img_ground.png，4096²，正好盖谷地 ±5600）：缩到 1024²、
+    #    切成 4 × 4 张 256² 的 RGBA 存进 VP_Source.Minimap（存法同别的值）。Studio 里游戏拿它直接画小地图（EditableImage），不用导入；
+    #    上线的游戏里 EditableImage 画不出来（要另开权限），那边照旧要导入 models/vermilion/vermilion_map.glb
+    mm = os.path.join(cache, 'img_ground.png')
+    if os.path.isfile(mm):
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        im = Image.open(mm).convert('RGBA')
+        assert im.size == (4096, 4096), im.size
+        N, PX = 4, 256
+        im = im.resize((N * PX, N * PX), Image.LANCZOS)
+        a = np.asarray(im, dtype=np.uint8)
+        raw = b'VPMM' + struct.pack('<HH', N, PX)
+        for r in range(N):
+            for c in range(N): raw += a[r * PX:(r + 1) * PX, c * PX:(c + 1) * PX].tobytes()
+        assert len(raw) == 8 + N * N * PX * PX * 4
+        write('Minimap', raw); sets.append('Minimap')
+        print('   小地图：地表图缩到 %d² 存进 VP_Source.Minimap（%.1f MB）' % (N * PX, os.path.getsize(os.path.join(out, 'Minimap.b64')) / 1e6))
+    else:
+        print('   缓存里没有 img_ground.png：不带小地图的图（要导入 models/vermilion/vermilion_map.glb 才有）')
     json.dump({'seg': SEG, 'set': sets, 'remove': removes, 'buildings': blds, 'poles': len(poles), 'pole_proto': POLE_PROTO, 'cells': len(add), 'new_cells': newcells},
               open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     size = sum(os.path.getsize(os.path.join(out, f)) for f in os.listdir(out))

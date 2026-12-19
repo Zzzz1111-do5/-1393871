@@ -31,11 +31,10 @@
 
 ### 第二张图《赤桥雪谷》
 
-4 × 4 公里的阿尔卑斯河谷，由 codex 的 Blender 场景按 1 米 = 2.8 格一比一转换而来。三点统治：A 采石场、B 河心赤桥、C 风车。河只能从三座桥和两处浅滩过，桥可以炸断，房屋可以炸塌，树木可以撞倒。
+4 × 4 公里的阿尔卑斯河谷，地图是 codex 做的。三点统治：A 采石场、B 河心赤桥、C 风车。河只能从三座桥和两处浅滩过，桥可以炸断，房屋可以炸塌，树木和电线杆可以撞倒。
 
-- 这张图用自己的地点文件 [TotalBattlefield_VermilionPass.rbxlx](TotalBattlefield_VermilionPass.rbxlx)。脚本与主文件相同，只多一个 Workspace 属性 `MapName = "vermilion"`。烘焙好的地形跟着地点文件保存，所以两张图各用各的文件。
-- 用 Studio 打开后先烘焙地形，再用「导入 3D」导入 `models/vermilion/` 下的六个 `.glb`。步骤见 [导入说明](docs/import_guide.txt) 的「第一百包」，上线方法见 [docs/places.md](docs/places.md)。
-- 未导入模型时，房屋和桥显示为方盒，树木显示为圆柱，远处没有林子和雪山。
+- 这张图用自己的地点文件 [TotalBattlefield_VermilionPass.rbxl](TotalBattlefield_VermilionPass.rbxl)：游戏的脚本加上 codex 做好的整张地图（缩到游戏的比例 1 米 = 2.8 格），打开就能玩，不用导入模型。
+- 用 Studio 打开后先烘焙地形（插件自动做）再保存。步骤、上线前要开的设置见 [导入说明](docs/import_guide.txt) 的「第一百包」，上线方法见 [docs/places.md](docs/places.md)。
 - 转换工具在 `tools/vermilion/`，数据格式和各模块的分工写在 [docs/ai_collab.md](docs/ai_collab.md) 的「B 第一百包」。
 
 ```sh

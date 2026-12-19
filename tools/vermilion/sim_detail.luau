@@ -466,10 +466,19 @@ do
 	end
 	check(#groups > 0 and okCount, string.format("%d 格换上了高精度的：每格的零件数 = Field 里的记录数（共 %d 个），都在自己的根附近", #groups, nClone))
 	check(hidN > 0 and visN == 0, string.format("这些格里零件拼的那一份都藏起来了（%d 个）", hidN))
+	-- 换上了高精度的这些格里该有几根电线杆（照 poles.tsv）
+	local wantPole, q = 0, nil
+	for _, g in ipairs(groups) do
+		for _, pq in ipairs(byCell[g.Name] or {}) do
+			wantPole += 1
+			q = q or pq
+		end
+	end
 	if man then
-		check(nPole > 0 and worstPos < 0.05 and worstYaw < 1e-4 and worstSize < 0.05, string.format("电线杆 %d 根：位置对（差 %.3f 格）、横担朝向对、大小 4.23 × 10.7 × 0.33 米缩到了游戏的格", nPole, worstPos))
+		check(nPole == wantPole and worstPos < 0.05 and worstYaw < 1e-4 and worstSize < 0.05, string.format("电线杆 %d 根（这几格里该有 %d 根）：位置对（差 %.3f 格）、横担朝向对、大小 4.23 × 10.7 × 0.33 米缩到了游戏的格", nPole, wantPole, worstPos))
+	end
+	if man and q then
 		-- 电线杆的零件在林子的格里、跟着藏了
-		local q = poles[1]
 		local cell = woods:FindFirstChild(q.cell)
 		local n5, h5 = 0, 0
 		for _, p in ipairs(cell and cell:GetChildren() or {}) do
@@ -478,7 +487,7 @@ do
 				if p.LocalTransparencyModifier == 1 then h5 += 1 end
 			end
 		end
-		check(n5 == 5 and h5 == 5, string.format("第一根电线杆的 5 个零件在它那一格的林子模型里、换上高精度的以后藏了（%d / %d）", h5, n5))
+		check(n5 == 5 and h5 == 5, string.format("其中一根电线杆的 5 个零件在它那一格的林子模型里、换上高精度的以后藏了（%d / %d）", h5, n5))
 	end
 	-- 离镜头远的格不换
 	local far = 0

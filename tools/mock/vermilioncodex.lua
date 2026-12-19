@@ -12,6 +12,7 @@
 --      履带印 / 弹着点 / 焦痕落在它上面；告诉 codex 的脚本树画多远（VpDetailK）；VpLandLift 能调
 --   ⑦ 倒树：零件拼的那一棵、高精度的那一棵都绕树根倒；灌木压扁；电线杆同树；那一格重新送来 / 重新种了补上；新一局立回去
 --   ⑧ 房子塌了 / 桥断了：那一座的高精度模型从场景里拿掉，复原放回去
+--   ⑧b 小地图：没导入 vermilion_map.glb 时，Studio 里用内嵌的那张地表图（VP_Source.Minimap）；live=1（当成上线的游戏）不用
 --   ⑨ 没有报错
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
@@ -19,6 +20,19 @@ local R = T.R
 local check = T.check
 local V3, CF = R.Vector3.new, R.CFrame.new
 local VER = "vp100f-c"
+local LIVE = TEST_ARGS:match("live=1") ~= nil
+if LIVE then R.notStudio = true end
+local function b64(s)
+  local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  local out = {}
+  for i = 1, #s, 3 do
+    local a, b, c = string.byte(s, i, i + 2)
+    local v = a * 65536 + (b or 0) * 256 + (c or 0)
+    out[#out + 1] = string.sub(abc, (v >> 18) + 1, (v >> 18) + 1) .. string.sub(abc, ((v >> 12) & 63) + 1, ((v >> 12) & 63) + 1)
+      .. (b and string.sub(abc, ((v >> 6) & 63) + 1, ((v >> 6) & 63) + 1) or "=") .. (c and string.sub(abc, (v & 63) + 1, (v & 63) + 1) or "=")
+  end
+  return table.concat(out)
+end
 
 T.wtMode = true
 T.mapName = "vermilion"
@@ -103,6 +117,21 @@ T.preBoot = function()
     end
   end
   vp.Parent = R.workspace
+  -- 内嵌的小地图（真的是 4 × 4 张 256²；这里 2² 一张，没压过——模拟器解不了 Zstd），分两段存（同 codex 存长串的办法）
+  local src = R.Instance.new("Folder")
+  src.Name = "VP_Source"
+  local raw = "VPMM" .. string.pack("<HH", 4, 2) .. string.rep("\200\150\100\255", 16 * 4)
+  local enc = b64(raw)
+  local mm = R.Instance.new("Folder")
+  mm.Name = "Minimap"
+  for i, seg in ipairs({ string.sub(enc, 1, 100), string.sub(enc, 101) }) do
+    local v = R.Instance.new("StringValue")
+    v.Name = tostring(i)
+    v.Value = seg
+    v.Parent = mm
+  end
+  mm.Parent = src
+  src.Parent = RSx
 end
 local G = T.boot()
 G.fortsHold = true
@@ -363,13 +392,6 @@ do
     elseif t.fam == "bush" and not bush and #CM.treesNear(t.x, t.z, 4) == 1 then bush = t end
   end
   check(tree ~= nil and bush ~= nil, string.format("这一格里挑一棵树（%s）、一丛灌木", tostring(tree and tree.k)))
-  local function nativeOf(t)
-    local out = {}
-    for _, p in ipairs(cell:GetChildren()) do
-      if p.ClassName == "Part" and math.abs(p.Position.X - t.x) < 3 and math.abs(p.Position.Z - t.z) < 3 and p.Name ~= "leaf" then out[#out + 1] = p end
-    end
-    return out
-  end
   if tree then
     local nat = {}
     for _, p in ipairs(cell:GetChildren()) do
@@ -422,13 +444,6 @@ do
       cell2 = fakeCell(Map, woods, bestC[1], bestC[2])
     end)
     R.run(1.5)
-    local okN2, n2 = true, 0
-    for _, p in ipairs(cell2:GetChildren()) do
-      if (p.Name == "trunk" or p.Name == "crown") and math.abs(p.CFrame.Position.X - tree.x) < 40 and C.treeIsDown(tree.id) then
-        local near = CM.treesNear(p.CFrame.Position.X, p.CFrame.Position.Z, 0.5)
-        if #near >= 1 and near[1].id == tree.id then n2 = n2 + 1 end
-      end
-    end
     local laid = 0
     for _, p in ipairs(cell2:GetChildren()) do
       if p.ClassName == "Part" and p.CFrame.UpVector.Y < 0.2 then laid = laid + 1 end
@@ -550,6 +565,20 @@ do
   R.as("server", function() G.vpBridgeRestore(2) end)
   R.run(0.6)
   check(CM.BRIDGE_DOWN[2] == nil and bp.Parent == aBr, "修好：放回去")
+end
+
+print("⑧b 小地图")
+do
+  R.run(6)
+  local n = 0
+  for _, d in ipairs(me.PlayerGui:GetDescendants()) do
+    if d.Name == "SatBaked" then n = n + 1 end
+  end
+  if LIVE then
+    check(C.mapSatEmbedded() == false and n == 0, "当成上线的游戏：不用内嵌的那张图（EditableImage 在那边画不出来），等导入的")
+  else
+    check(C.mapSatBaked() == true and C.mapSatEmbedded() == true and n == 16, string.format("没导入 vermilion_map.glb：Studio 里用内嵌的那张地表图铺小地图（%d 张）", n))
+  end
 end
 
 print("⑨ 没有报错")

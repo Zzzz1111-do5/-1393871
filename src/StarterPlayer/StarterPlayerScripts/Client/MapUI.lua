@@ -471,6 +471,47 @@ function MapUI.init(G)
     for _, l in ipairs(baked.labs) do l:Destroy() end
     baked = nil
   end
+  -- 12-19 晚：赤桥雪谷用 codex 的工程时（单个地点文件，打开就能玩、不导入模型），那张地表图存在 ReplicatedStorage.VP_Source.Minimap 里
+  --   （Base64 + Zstd，存法同 codex 别的内嵌数据；tools/vermilion/codex_place.py 放进去的：4 × 4 张 256² 的 RGBA）。
+  --   没导入 vermilion_map.glb 时，Studio 里解出来现做 16 张 EditableImage 铺上——同导入的那 16 张图一个摆法。
+  --   上线的游戏里不这么做（EditableImage 在那边画出来是紫黑块，见上）：那边照旧要导入 vermilion_map.glb
+  local emb = { tried = false, list = nil }
+  local function embedded(B)
+    if Map.id ~= "vermilion" or not isStudio then return nil end
+    if emb.tried then return emb.list end
+    emb.tried = true
+    local ok, list = pcall(function()
+      local src = RS:FindFirstChild("VP_Source")
+      local v = src and src:FindFirstChild("Minimap")
+      if not v then return nil end
+      local enc
+      if v:IsA("StringValue") then
+        enc = v.Value
+      else
+        local segs = {}
+        for _, p in ipairs(v:GetChildren()) do segs[tonumber(p.Name)] = p.Value end
+        enc = table.concat(segs)
+      end
+      local ES = game:GetService("EncodingService")
+      local raw = ES:DecompressBuffer(ES:Base64Decode(buffer.fromstring(enc)), Enum.CompressionAlgorithm.Zstd)
+      if buffer.readstring(raw, 0, 4) ~= "VPMM" then error("VP_Source.Minimap 的开头不对") end
+      local n, px = buffer.readu16(raw, 4), buffer.readu16(raw, 6)
+      if n ~= B.n or buffer.len(raw) ~= 8 + n * n * px * px * 4 then error("VP_Source.Minimap 的大小不对") end
+      local out = {}
+      for r = 0, n - 1 do
+        for c = 0, n - 1 do
+          local img = AS:CreateEditableImage({ Size = Vector2.new(px, px) })
+          local b = buffer.create(px * px * 4)
+          buffer.copy(b, 0, raw, 8 + (r * n + c) * px * px * 4, px * px * 4)
+          img:WritePixelsBuffer(Vector2.zero, Vector2.new(px, px), b)
+          out[#out + 1] = { r = r, c = c, img = img }
+        end
+      end
+      return out
+    end)
+    emb.list = (ok and list) or nil
+    return emb.list
+  end
   -- 这张图有没有烘好的、导入了没有：全齐了就铺上（返回 true），少一张都不用
   local function useBaked()
     local B = BAKED[Map.id or ""]
@@ -478,10 +519,15 @@ function MapUI.init(G)
     local ids = {}
     for r = 0, B.n - 1 do
       for c = 0, B.n - 1 do
-        local id = bakedTex(B.prefix .. r .. c)
-        if not id then return false end
+        local id = ids and bakedTex(B.prefix .. r .. c)
+        if not id then ids = nil break end
         ids[#ids + 1] = { r = r, c = c, id = id }
       end
+      if not ids then break end
+    end
+    if not ids then   -- 没导入：内嵌的那一份（只有赤桥雪谷用 codex 的工程时有）
+      ids = embedded(B)
+      if not ids then return false end
     end
     clearBaked()
     baked = { labs = {} }
@@ -499,7 +545,7 @@ function MapUI.init(G)
       l.Name = "SatBaked"
       l.BackgroundTransparency = 1
       l.BorderSizePixel = 0
-      l.Image = t.id
+      if t.id then l.Image = t.id else pcall(function() l.ImageContent = Content.fromObject(t.img) end) end
       l.Position = UDim2.fromScale(u0 + t.c * du, v0 + t.r * dv)
       l.Size = UDim2.fromScale(du * 1.002, dv * 1.002)   -- 多出一丝：块和块之间不露缝
       l.ZIndex = 1
@@ -527,6 +573,7 @@ function MapUI.init(G)
     return true
   end
   G.mapSatBaked = function() return baked ~= nil end   -- 测试用
+  G.mapSatEmbedded = function() return emb.list ~= nil end
   local warnedBaked = false
   local function startSat(delay)
     satGen += 1

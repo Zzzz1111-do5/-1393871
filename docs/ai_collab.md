@@ -1576,6 +1576,59 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
 - **B 第一百包（12-19）**：全面大战场，新地图《赤桥雪谷》（地图 id `vermilion`）。用户「你看一下 codex做了个100多mb的地图模型 你给我想办法一比一把这个blender变成我的游戏地图」
   「小地图你直接用这个就行」（发了那张 4096² 地表图）「整个地图各个维度的交互逻辑都给我做出来」——
+  - **12-19 晚改了做法：直接沿用 codex 的 Roblox 工程**（用户看了自己转换的那一套说「还是不如codex做的那个blender」，接着
+    「codex直接做了一个roblox版本的你直接沿用那个把」「你看codex刚提交的」「上传吧」）。下面「原件 / 转换工具 / 模型」那几条讲的自己转换的
+    那一套（六个 GLB、Blender 烘的贴图）**停了**，文件留在库里；现在发的是 `TotalBattlefield_VermilionPass.rbxl`（二进制，77 MB 上下）：
+    - **codex 的原件**：分支 `claude/keen-heisenberg-6zzaoc` 提交 `693d4909` / `ac1c7b29` 的 `maps/VermilionPass/Roblox/VermilionPass_Ready.rbxl.zip.001…012`
+      （按字节切的 zip，里面一个 82,366,352 字节的 `.rbxl`，SHA-256 `b2a0c663…841c83`，他 README 里写的那个）。内容：
+      `Workspace.VermilionPass`（45.7 万个 Part / WedgePart：Bridges、Village、Farm、Works、Roadside、Cover、Spawns、Objectives 各件一个模型，
+      Trim 里是同名的细件「<类> | <名字>」，Outcrops 是看不见的岩石碰撞盒，Forest 按 400 格一格 2,163 个模型（名字「列_行」，
+      带一个 StringValue `Field`：每棵树 37 字节 = 原型号 + Blender 坐标 + 缩放 + 转角），Alpine skyline 180 片楔形拼的雪山）、
+      `ReplicatedStorage.VP_Source`（Base64 + Zstd 的内嵌数据：VPN0001…0030 树 / 石头的原型，VPX0001…0169 房子那些按片合并的网格，
+      TerrainArt 344 块地表 + 16 张调色板贴图，Alps 180 片雪山的高度格，color / normal / rough / metal 四张图集，Palette）、
+      `StarterPlayerScripts.VermilionDetail`（客户端脚本：用 EditableMesh / EditableImage / EncodingService 把内嵌数据现造成 MeshPart，
+      放在 `workspace.VermilionPass_ClientArt` 的 Bridges / Settlements / Woodland / Landscape / Alps 里，把零件拼的那一份用
+      LocalTransparencyModifier 藏起来）。他的 README：「已完成离线文件校验和脚本模拟，尚未在 Studio 实机测试。地图不含坦克和计分逻辑。」
+    - **比例**：codex 是 1 米 = 3.2 格（谷地 ±6400），游戏是 2.8（±5600）。并进来时零件的位置、大小乘 0.875，他的脚本打补丁（造出来的
+      零件同样缩；量镜头远近时把镜头位置除回去）。他写好的 SmoothGrid / PhysicsGrid 不用（缩不了）：地形由游戏照 VermilionH1～H5 自己写。
+      核过：他地表网格的 45.6 万个顶点 × 0.875 和 `VT.height` 最多差 0.051 格——是同一个面
+    - **`tools/vermilion/codex_place.py`**（要 zstandard、lz4、numpy、scipy、Pillow；`rbxl_read.py` 是只读的 .rbxl 解析器）：
+      `fetch <git 引用> <目录>` 取 12 个分卷拼回去、核 SHA-256；`prepare <目录> [<缓存>]` 出 `codex_lz4.rbxl`（Zstd 的块改成 LZ4：Lune 0.8.9
+      的 rbx-dom 不认 Zstd 块；地形两项不带）、`VermilionDetail.lua`（打过补丁的脚本，12 处，每处必须正好改到一次否则停）、
+      给了缓存（dump.py 出的 struct.json / struct.npz / poles.json / img_ground.png）再出 `patch/`；`pack <入> <出>` 把 Lune 写出来的
+      文件里大的块改成 Zstd（109 → 77 MB）；`simdata <目录>` 给下面的模拟解压数据
+    - **patch/ 做了什么**（`tools/build.luau` 并图时照着改 VP_Source）：① 房子：VPX0004…0169 是「按片合并」，一座房子炸塌没法单独收——
+      拿缓存里每件东西自己的三角形去对重心（87.7 万个三角形全对上，最多差 0.0003 格），把 193 座能炸塌的（VermilionMeta 里带 `b` 的）
+      各拆成一块 `VPB<第几件>`（格式同 VPX：VPM1，头 48 字节，顶点相对外接盒中心），原来的片去掉拆走的（16 片空了，整片不要）；
+      ② 电线杆 789 根（都是同一根杆 + 横担 + 三个瓷瓶，108 个三角形）：从片里拆走，做成原型 `VPN0031`（顶点放大 32 倍存，同别的原型），
+      各格的 `Field` 追加一条记录；零件版里它的 5 个零件（timber / oak / glass）从 Roadside、Trim 挪进那一格的林子模型——
+      从此电线杆在 codex 的脚本里就是第 31 种树；③ `Minimap`：那张地表图缩到 1024²、4 × 4 张 256² RGBA
+    - **`tools/build.luau map=vermilion codex=<目录> [输出]`**：先照常出游戏，再读 `codex_lz4.rbxl`：去掉 Outcrops、Origin、四个 SpawnLocation；
+      照 patch/ 改；零件缩 0.875、`CanCollide / CanQuery / CanTouch = false`；Bridges / Village / Farm / Works / Cover / Spawns 的模型设
+      `ModelStreamingMode = Persistent`（远处的镇子一直看得见）；云挪到游戏的 Terrain 下面；Workspace 属性 `VpCodex = true`；
+      流式加载 1536 / 3072、LowMemory；写二进制。之后 `codex_place.py pack`。老的 `TotalBattlefield_VermilionPass.rbxlx` 不再出、删了
+    - **地图模块**：`MapVermilion` 加载时看 `workspace:GetAttribute("VpCodex")`（`Map.CODEX`）：体素只写 ±5632（`Map.COLL / landBoxes / VT.CORE`；
+      谷外是 codex 的雪山，再写就叠在一起），`TERRAIN_VER = "vp100f-c"`。`Map.SKIN.lift`（默认 0.14，Workspace 属性 `VpLandLift` 能调，
+      客户端每秒抄一次）、`Map.skinCovers`、`Map.skinTop`：codex 铺在体素上面的那层地表。高程、材质图回到 codex 的原样
+      （`build.py` 的磨平、重刷要 `VP_SMOOTH=1` / `VP_REPAINT=1` 才做），`VT.COLORS` 是他工程里的 MaterialColors
+    - **服务器 `VermilionBuild.lua`**（`G.vpCodex`）：照旧摆自己的碰撞盒（都透明）、管炸塌 / 断桥；每一件按名字对上 codex 的两组零件
+      （`VermilionPass.<类>[名字]`、`Trim["<类> | 名字"]`，`G.vpLinked`），塌了 / 断了收进 `ServerStorage.VpStore`、新一局放回；
+      `G.onBldDown`（Battle.lua 调）→ Workspace 属性 `VpBldDown`（塌着的是第几件）。`VpGround = true`：Battle.lua 在谷里不挖坑、
+      只记焦痕（`VpScorch`）。`Imports.lua` 不翻 `VermilionPass`（四十五万个零件）
+    - **客户端 `VermilionView.lua` 的 codex 那一档**（`st.mode == "codex"`，`G.vpCodexView`）：不画自己的树 / 林块 / 雪山；`G.farTiles.covers`
+      让 HoggarFar 只管体素那一块（流式加载没送到的块它照真高度垫替身）；倒树：那一格模型里「离这棵树最近」的零件 + Woodland 那一组里
+      位置对得上的那个零件绕树根转，格 / 组重新出现时补上；房子塌了把 `Settlements.VPB%04d` 从场景里拿掉（`Parent = nil`：
+      LocalTransparencyModifier 藏的东西影子还在），桥同理；`G.groundSkin`（Landscape 里有东西）；`VpDetailK`（照 `G.perfK` 告诉
+      codex 的脚本树画多远）。`MapUI.lua`：没导入 vermilion_map.glb 时，Studio 里用 `VP_Source.Minimap` 现做 16 张 EditableImage
+      （上线的游戏里不做）。`LightLooks.VERMILION.day` 是 codex 的数，只有大气密度 / 霾取到上限 0.1 / 0.8（他是 0.221 / 1.02）
+    - **测试**：`tools/mock/vermilioncodex.lua`（搭一份假的 VermilionPass / ClientArt，[live=1] 当成上线的游戏）；
+      `lune run tools/vermilion/sim_detail.luau <目录> [镜头 x z]`：给引擎接口搭替身、拿并好的真文件把 codex 的脚本跑一遍，
+      查补丁改的几处和造出来的零件对不对（两处镜头都过）。老的 `vermilion*.lua` 测的是不用 codex 工程的那一路（照旧过）
+    - **没验证的**：这台机器开不了 Studio——文件能不能打开、EditableMesh 那一套在真机上的表现和内存上限、帧率、Roblox 给
+      `LevelOfDetail = StreamingMesh` 的模型出不出远处的替身、地表和体素叠着好不好看，都不知道。上线的游戏里 EditableMesh / EditableImage
+      要在游戏设置里开权限，不开就是零件拼的那一版
+    - **留着没做的**：谷外雪山的高度（`VT.height` 的 16 米 / 50 米表）和 codex 的雪山网格没对齐（谷边一圈均方根 3.8 格，远处 56 格、
+      最多 580 格）——飞机撞山按前者算。codex 的雪山是一张 1301 × 1301 的不等距整格网（核过相邻片共边），要对齐就把它存成新的高程表
   - **原件**：codex 的分支 `claude/keen-heisenberg-6zzaoc` 提交 `2999f2c1` 的 `maps/VermilionPass/`（`VermilionPass_Studio.blend` 168 MB，Blender 4.3，
     用的是场景 `01 | Alpine art`；还有它自己出的 `VermilionPass.rbxmx`——Roblox 版，1 米 = 3.2 格，只拿来取碰撞体和材质图）。原件没进这个分支
     （太大）；要重做先 `git show 2999f2c1:maps/VermilionPass/...` 取出来。codex 的作品，不是第三方素材，没有署名要求

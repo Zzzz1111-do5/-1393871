@@ -486,6 +486,7 @@ end
 -- 枚举：只认白名单里的名字（写错了就报错）
 local ENUMS = {
   ModelStreamingMode = "Default Atomic Persistent PersistentPerPlayer Nonatomic",
+  CompressionAlgorithm = "Zstd",
   AspectType = "FitWithinMaxSize ScaleWithParentSize",
   DominantAxis = "Width Height",
   ScrollingDirection = "X Y XY",
@@ -2097,6 +2098,30 @@ R.buffer = {
     return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256
   end,
 }
+-- 下面几个是 12-19 加的（赤桥雪谷用 codex 的工程时，小地图的图存在 VP_Source.Minimap 里：Base64 + Zstd，MapUI.lua 解出来画）
+R.buffer.fromstring = function(s)
+  if type(s) ~= "string" then error("buffer.fromstring 要字符串", 2) end
+  local b = { __buf = true, n = #s, d = {} }
+  for i = 1, #s do b.d[i - 1] = string.byte(s, i) end
+  return b
+end
+R.buffer.tostring = function(b)
+  local t = {}
+  for i = 0, b.n - 1 do t[#t + 1] = string.char(b.d[i] or 0) end
+  return table.concat(t)
+end
+R.buffer.readstring = function(b, o, n)
+  if o < 0 or o + n > b.n then error("buffer.readstring 越界", 2) end
+  local t = {}
+  for i = o, o + n - 1 do t[#t + 1] = string.char(b.d[i] or 0) end
+  return table.concat(t)
+end
+R.buffer.copy = function(dst, dOff, src, sOff, n)
+  sOff = sOff or 0
+  n = n or (src.n - sOff)
+  if dOff < 0 or dOff + n > dst.n or sOff < 0 or sOff + n > src.n then error("buffer.copy 越界", 2) end
+  for i = 0, n - 1 do dst.d[dOff + i] = src.d[sOff + i] end
+end
 R.editStats = { meshes = 0, verts = 0, tris = 0, images = 0 }
 local function editableMesh()
   local m = { __editable = "mesh", nv = 0, nn = 0, nu = 0, nf = 0, lo = v3(1e9, 1e9, 1e9), hi = v3(-1e9, -1e9, -1e9) }
@@ -2175,6 +2200,35 @@ R.services.AssetService = service("AssetService", {}, { methods = {
     local mp = make("MeshPart")
     mp._p.Size = mo.hi - mo.lo
     return mp
+  end,
+} })
+-- EncodingService：Base64 真解；Zstd 模拟器解不了——测试里放没压过的内容（开头不是 Zstd 的记号），原样还回去
+R.services.EncodingService = service("EncodingService", {}, { methods = {
+  Base64Decode = function(_, buf)
+    if type(buf) ~= "table" or not buf.__buf then error("EncodingService:Base64Decode(buffer)", 2) end
+    local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local dec = {}
+    for i = 1, 64 do dec[string.byte(abc, i)] = i - 1 end
+    local out = { __buf = true, n = 0, d = {} }
+    local acc, bits = 0, 0
+    for i = 0, buf.n - 1 do
+      local v = dec[buf.d[i]]
+      if v then
+        acc = (acc * 64 + v) % 16777216
+        bits = bits + 6
+        if bits >= 8 then
+          bits = bits - 8
+          out.d[out.n] = (acc >> bits) & 255
+          out.n = out.n + 1
+        end
+      end
+    end
+    return out
+  end,
+  DecompressBuffer = function(_, buf, algo)
+    if type(buf) ~= "table" or not buf.__buf or typeof(algo) ~= "EnumItem" then error("EncodingService:DecompressBuffer(buffer, Enum.CompressionAlgorithm)", 2) end
+    if buf.d[0] == 0x28 and buf.d[1] == 0xB5 and buf.d[2] == 0x2F and buf.d[3] == 0xFD then error("模拟器解不了 Zstd（测试里放没压过的内容）", 2) end
+    return buf
   end,
 } })
 R.Heartbeat = newSig()
