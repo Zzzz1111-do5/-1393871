@@ -136,7 +136,8 @@ function Settings.init(G)
       local okM, m = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Map", 5)) end)
       Map = okM and m or nil
     end
-    local c = Map and Map.COLORS and Map.COLORS.Sand
+    -- 只管沙漠图（阿哈加尔）：别的图上 Sand 不是一地的沙（赤桥雪谷：土路、砾石滩，颜色照地表图定的，不能照默认的 −20 再压深）
+    local c = Map and Map.DESERT and Map.COLORS and Map.COLORS.Sand
     if typeof(c) ~= "Color3" then return end
     if s == 0 and not G.sandToned then return end   -- 从来没调过：不碰地形
     G.sandBase = c   -- 调之前的原色（训练场远处的零件照它上色：HoggarFar.lua 的 liveColors）

@@ -1206,7 +1206,9 @@ function Drive.init(G)
     -- 桥面（赤桥雪谷 Map.surface：石板 / 柏油 / 木板）不是地形：先问它，不在桥上再照地形的材质
     local m = (Map.surface and Map.surface(p.X, p.Z, h)) or Map.material(p.X, p.Z, h, Map.slope(p.X, p.Z))
     if Map.SNOW and m == Enum.Material.Ground then return SURF_SNOWROAD end
-    return SURF[m] or SURF0
+    -- 地图自己定了的先用（Map.SURF，赤桥雪谷：那张图上 Sand 是土路、Ground 是茬地，和这里的沙 / 土路不是一回事）
+    local ov = Map.SURF
+    return (ov and ov[m]) or SURF[m] or SURF0
   end
   local GRAV = 9.81 * 2.8 * 1.15   -- 重力（格 / 秒²；1 米 = 2.8 格，稍微沉一点：几十吨的车落得干脆）
   local function angR(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end   -- a 到 b 转多少（弧度，-π～π）

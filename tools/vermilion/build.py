@@ -22,12 +22,123 @@ STEPS = set(sys.argv[2:]) or {'heights', 'mat', 'struct', 'flora', 'far', 'minim
 os.makedirs(MODELS, exist_ok=True)
 HEAD = '--!optimize 2\n-- 自动生成（tools/vermilion/build.py），别手改：《赤桥雪谷》'
 
+# ---------------------------------------------------------------- 磨平草场 / 田里的小起伏（12-19 用户「地面有点粗糙」）
+#   codex 的地形上有一层几十厘米高、几米宽的小起伏（雕刻的噪声）。原样搬过来：坦克在草场上每走 2 格车身俯仰要变 0.32°（阿哈加尔 0.06°、
+#   这张图的柏油路上 0.10°），一路在抖；Roblox 的体素地形看上去也是一个个小鼓包。这里只把这层小起伏磨掉（高斯 σ = SMOOTH_SIG 米：
+#   8 米以下的波纹去掉九成多，三十米以上的坡、丘基本不动），而且只磨能开车的软地面——下面这些地方一格不动：
+#   · 河和水边 8 米（河道、浅滩、河岸照原样：水深、过河的地方都不变）
+#   · 陡的地方（坡度 > 0.45：河岸、田埂、路堑、谷边的岩壁）和它旁边 4 米
+#   · 岩石 / 板岩 / 石灰岩（谷边的岩坡、采石场：本来就该颠）
+#   · 房子、桥、工场、车场周围 6 米，掩体脚下 2 米（它们的高度是 Blender 里定死的：地面动了会悬空 / 埋进去）
+#   · 谷边 60 米（和谷外的山、导入的雪山网格接着）
+#   离这些地方三四格以外才全力磨，中间过渡；每一格最多改 SMOOTH_MAX 米（比这大的起伏是真的地形，留着）。
+#   树、岩石的高度是游戏里照地形函数现算的，跟着走；远景林块（vermilion_forest.glb）里树根的高度差几厘米到二三十厘米，远处看不出来
+SMOOTH_SIG, SMOOTH_MAX = 4.0, 0.4
+def _gauss(A, sig):
+    r = int(np.ceil(sig * 3)); x = np.arange(-r, r + 1); k = np.exp(-x * x / (2 * sig * sig)); k /= k.sum()
+    P = np.pad(A, r, mode='edge'); B = np.zeros_like(A)
+    for i, w in enumerate(k): B += w * P[i:i + A.shape[0], r:r + A.shape[1]]
+    P = np.pad(B, r, mode='edge'); C = np.zeros_like(A)
+    for i, w in enumerate(k): C += w * P[r:r + A.shape[0], i:i + A.shape[1]]
+    return C
+def _dilate(M, n):
+    M = M.copy()
+    for _ in range(n):
+        N = M.copy()
+        N[1:, :] |= M[:-1, :]; N[:-1, :] |= M[1:, :]; N[:, 1:] |= M[:, :-1]; N[:, :-1] |= M[:, 1:]
+        M = N
+    return M
+def valley_smooth(info=None):
+    """谷地高程（米，2 米一格，[iy 往北, ix 往东]，2001 × 2001）磨掉小起伏以后的样子；info 是个 dict 的话把统计数写进去"""
+    H = np.load(os.path.join(CACHE, 'valley_h2.npy')).astype(np.float64)
+    n = H.shape[0]
+    keep = _dilate(H < 1.0, 4)                                                    # 河、水边
+    Hl = _gauss(H, 1.5)
+    gx = np.zeros_like(H); gy = np.zeros_like(H)
+    gx[:, 1:-1] = (Hl[:, 2:] - Hl[:, :-2]) / 4; gy[1:-1, :] = (Hl[2:, :] - Hl[:-2, :]) / 4
+    keep |= _dilate(np.hypot(gx, gy) > 0.45, 2)                                   # 陡的地方
+    Mc = np.load(os.path.join(CACHE, 'codex_m.npy'))                              # [往南, 往东]，1.25 米
+    xs = -2000.0 + 2.0 * np.arange(n)
+    col = np.clip(np.floor((xs + 2000.0) / 1.25).astype(int), 0, Mc.shape[1] - 1)
+    row = np.clip(np.floor((2000.0 - xs) / 1.25).astype(int), 0, Mc.shape[0] - 1)   # 第 iy 行（y = xs[iy]）在材质图的哪一行
+    hard = np.isin(Mc[np.ix_(row, col)], (3, 8, 21))                              # 板岩、岩石、石灰岩
+    keep |= _dilate(hard, 1)
+    # 房子、桥、工场、车场周围 6 米不动；掩体（一段段的矮墙、沙袋，摆在草场上）只留它脚下那一圈 2 米；
+    #   路边的里程桩、电线、旗杆不留（东西小，地面动几厘米看不出来——留的话沿路两边一长条都磨不到）
+    meta = json.load(open(os.path.join(CACHE, 'struct.json')))
+    st = np.load(os.path.join(CACHE, 'struct.npz'))
+    GROW = {'bridge': 3, 'town': 3, 'works': 3, 'farm': 3, 'depot': 3, 'cover': 1}
+    for grow in sorted(set(GROW.values())):
+        near = np.zeros_like(keep)
+        for name in sorted(meta):
+            v = meta[name]
+            if GROW.get(v['kind']) != grow: continue
+            T = st['P%d' % v['i']].astype(np.float64)
+            pts = np.concatenate([T.reshape(-1, 3), T.mean(1)])
+            ix = np.rint((pts[:, 0] + 2000) / 2).astype(int); iy = np.rint((pts[:, 1] + 2000) / 2).astype(int)
+            ok = (ix >= 0) & (ix < n) & (iy >= 0) & (iy < n)
+            near[iy[ok], ix[ok]] = True
+        keep |= _dilate(near, grow)
+    keep[:30, :] = True; keep[-30:, :] = True; keep[:, :30] = True; keep[:, -30:] = True   # 谷边
+    u = (~keep).astype(np.float64)
+    # 磨多少：不动的那一片里面是 0，往外三四格升到 1。零星一两格的「不动」（草场中间的一粒岩石材质、单独一格陡坎）照周围一起磨——
+    #   留着它的话周围都平了、它自己成了一个尖（第一版就是这样：细表和粗表的接缝上差出 0.19 格）
+    #   过渡要宽（八九格 = 十几米）：不动的那一片边上，磨过的面常常比原来低 / 高二三十厘米（磨掉了一道小埂），过渡窄了这二三十厘米
+    #   在两三格里接上，自己又成了一道坎
+    gk = _gauss(u, 3.0)
+    w = np.clip((gk - 0.5) * 2, 0, 1)
+    w = w * w * (3 - 2 * w)
+    keep = gk <= 0.5
+    sig = SMOOTH_SIG / 2.0
+    Hs = _gauss(H * u, sig) / np.maximum(_gauss(u, sig), 1e-6)                    # 只拿能磨的格子去平均：河、崖的高度不抹进来
+    d = np.clip(w * (Hs - H), -SMOOTH_MAX, SMOOTH_MAX)
+    if info is not None:
+        a = np.abs(d); full = w > 0.99
+        info.update(keep=float(keep.mean()), full=float(full.mean()), med=float(np.median(a[full])), p99=float(np.percentile(a[full], 99)),
+                    mx=float(a.max()), clamped=int((np.abs(w * (Hs - H)) > SMOOTH_MAX).sum()), kept_change=float(a[keep].max()))
+    return H + d
+
+def stitch(g):
+    """细表（2 米一格）挨着粗表（4 米一格）的那几条边：细表多出来的那一半节点改成粗表在那儿插出来的值——两边的高度函数在接缝上就一样了
+    （差不超过半级量化 = 0.05 格；原来各取各的样，地形在接缝上有个小折角的地方两边差到 0.1 格上下）。就地改 g['F1']、g['F2']。"""
+    C, F1, F2 = g['C'], g['F1'], g['F2']
+    def mid(a, b): return np.rint((a.astype(np.float64) + b.astype(np.float64)) / 2).astype(F1.dtype)
+    # F1（|x| <= 1120，南北通长；行 r：z = -5600 + 5.6 r）东西两条边，|z| > 1120 的那两截挨着粗表（中间那一截挨着 F2：同样的取样，本来就一样）
+    r = np.arange(1, F1.shape[0], 2)
+    z = -5600 + 5.6 * r
+    r = r[np.abs(z) > 1120 + 1e-6]
+    for col_f, col_c in ((0, 400), (F1.shape[1] - 1, 600)):
+        F1[r, col_f] = mid(C[(r - 1) // 2, col_c], C[(r + 1) // 2, col_c])
+    # F2（|x| <= 2240、|z| <= 1120；行 r：z = -1120 + 5.6 r，列 k：x = -2240 + 5.6 k）
+    r = np.arange(1, F2.shape[0], 2)                                    # 东西两条边：整条挨着粗表
+    for col_f, col_c in ((0, 300), (F2.shape[1] - 1, 700)):
+        F2[r, col_f] = mid(C[400 + (r - 1) // 2, col_c], C[400 + (r + 1) // 2, col_c])
+    k = np.arange(1, F2.shape[1], 2)                                    # 南北两条边：|x| > 1120 的那两截挨着粗表（中间挨着 F1）
+    x = -2240 + 5.6 * k
+    k = k[np.abs(x) > 1120 + 1e-6]
+    for row_f, row_c in ((0, 400), (F2.shape[0] - 1, 600)):
+        F2[row_f, k] = mid(C[row_c, 300 + (k - 1) // 2], C[row_c, 300 + (k + 1) // 2])
+
 def load_grids():
-    p = os.path.join(CACHE, 'grids.npz')
-    if not os.path.exists(p):
+    """游戏里用的五张网格。谷地三张（C、F1、F2）照磨过的地形取样；谷外两张（M、FAR）照原样（和导入的雪山网格一字不差）"""
+    p0 = os.path.join(CACHE, 'grids.npz')
+    if not os.path.exists(p0):
         src = TN.Src(CACHE, os.path.join(CACHE, 'valley_h2.npy'))
-        np.savez_compressed(p, **TN.build_grids(src))
-    return dict(np.load(p))
+        np.savez_compressed(p0, **TN.build_grids(src))
+    g = dict(np.load(p0))
+    ps = os.path.join(CACHE, 'grids_s%03d_%03d.npz' % (round(SMOOTH_SIG * 10), round(SMOOTH_MAX * 100)))
+    if not os.path.exists(ps):
+        info = {}
+        src = TN.Src(CACHE, os.path.join(CACHE, 'valley_h2.npy'))
+        src.H = valley_smooth(info)
+        gs = TN.build_grids(src)
+        stitch(gs)
+        np.savez_compressed(ps, C=gs['C'], F1=gs['F1'], F2=gs['F2'])
+        print('   磨平：%.1f%% 的格子不动、%.1f%% 全力磨（改动中位 %.3f 米、99%% %.3f 米、最大 %.2f 米，封顶的 %d 格）；不动的格子改动 %.5f' % (
+            info['keep'] * 100, info['full'] * 100, info['med'], info['p99'], info['mx'], info['clamped'], info['kept_change']))
+    gs = np.load(ps)
+    for k in ('C', 'F1', 'F2'): g[k] = gs[k]
+    return g
 
 # ---------------------------------------------------------------- 高程
 def step_heights():
@@ -54,16 +165,127 @@ def step_heights():
 MAT_NAMES = ['Grass', 'LeafyGrass', 'Ground', 'Mud', 'Sand', 'Rock', 'Slate', 'Limestone', 'Asphalt', 'Cobblestone']
 CODEX_ID = {2: 'Grass', 3: 'Slate', 6: 'Sand', 8: 'Rock', 12: 'Mud', 14: 'Ground', 16: 'Asphalt', 17: 'Cobblestone', 19: 'LeafyGrass', 21: 'Limestone'}
 
-def mat_grid():
-    """2 米一格（2000 × 2000）：行从北到南、列从西到东；值是 MAT_NAMES 的序号。codex 的材质图 1.25 米一格，取每格中心最近的那个。"""
+# 12-19 用户「地面有点粗糙」：原来整张照 codex 的 Roblox 版材质图刷——草地一整片同一个绿、田全是同一种土黄（而且它的「土」把金黄的田、
+#   深色的田、黄绿的草场都算进去了，和 Blender 里那张地表图对不上）、边缘毛糙、草场里一粒粒的岩石花点。现在两张图合着用：
+#   · 形状照 codex 的材质图：方方正正的田块（成片的「土」）、田之间的树篱（「密草」里的细线）、柏油路、石板广场、采石场、河床、谷边的岩壁
+#   · 颜色照 Blender 的地表图（img_ground.png，就是小地图那张）：每块田是金黄的（→ Ground）、深色的（→ LeafyGrass）还是草（→ Grass），
+#     照这块田在地表图上的平均色调定（田被小路、树篱隔成一块块；几块连在一起、色调杂的才逐格按糊过的色调定）；
+#     田以外的草场按地表图的深浅分草 / 密草（中值滤波：成片的深绿，不是一粒粒的）；土路从地表图上认（发灰的像素）→ Sand
+#   · 草场中间零星的岩石 / 板岩（连起来不到 600 平方米）并回草场；岩石和板岩之间的花点做多数表决
+#   四种软地面的颜色取地表图上各自那些格子的平均色（VermilionTerrain.lua 的 T.COLORS，照这里打印出来的数抄）
+def _grow(M, n):
+    M = M.copy()
+    for _ in range(n):
+        N = M.copy(); N[1:, :] |= M[:-1, :]; N[:-1, :] |= M[1:, :]; N[:, 1:] |= M[:, :-1]; N[:, :-1] |= M[:, 1:]; M = N
+    return M
+def _opening(M, n): return _grow(~_grow(~M, n), n)
+def _median(A, r):
+    from numpy.lib.stride_tricks import sliding_window_view
+    Pd = np.pad(A.astype(np.float32), r, mode='edge'); out = np.empty(A.shape, dtype=np.float32)
+    for y0 in range(0, A.shape[0], 64):
+        y1 = min(A.shape[0], y0 + 64)
+        Wn = sliding_window_view(Pd[y0:y1 + 2 * r], (2 * r + 1, 2 * r + 1))
+        out[y0:y1] = np.median(Wn.reshape(y1 - y0, A.shape[1], -1), axis=2)
+    return out.astype(np.float64)
+def _majority(L, K, it=1):
+    for _ in range(it):
+        cnt = np.zeros((K,) + L.shape, dtype=np.int16); Pd = np.pad(L, 1, mode='edge')
+        for dy in range(3):
+            for dx in range(3):
+                Sv = Pd[dy:dy + L.shape[0], dx:dx + L.shape[1]]
+                for k in range(K): cnt[k] += (Sv == k)
+        cnt[L, np.arange(L.shape[0])[:, None], np.arange(L.shape[1])[None, :]] += 1      # 平手时留原来的
+        L = cnt.argmax(0).astype(L.dtype)
+    return L
+def _components(M):
+    """连通块（4 邻）：标号图（0 = 不在 M 里）、每块的格子数"""
+    from collections import deque
+    Hh, Ww = M.shape; lab = np.zeros(M.shape, dtype=np.int32); sizes = [0]; n = 0
+    for y in range(Hh):
+        for x in np.flatnonzero(M[y] & (lab[y] == 0)):
+            if lab[y, x]: continue
+            n += 1; lab[y, x] = n; q = deque([(y, x)]); cnt = 0
+            while q:
+                cy, cx = q.popleft(); cnt += 1
+                for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                    if 0 <= ny < Hh and 0 <= nx < Ww and M[ny, nx] and not lab[ny, nx]:
+                        lab[ny, nx] = n; q.append((ny, nx))
+            sizes.append(cnt)
+    return lab, np.array(sizes)
+def _drop_small(M, minc):
+    lab, sizes = _components(M)
+    return M & (sizes[lab] >= minc)
+PAINT_TG, PAINT_TD, PAINT_STD = 22.0, -18.0, 24.0     # 田：色调高过 TG 算金黄、低过 TD 算深色；一块田里色调的标准差不超过 STD 才整块定
+def mat_grid(info=None):
+    """2 米一格（2000 × 2000）：行从北到南、列从西到东；值是 MAT_NAMES 的序号。"""
+    from PIL import Image
     Mc = np.load(os.path.join(CACHE, 'codex_m.npy'))            # [Zidx, Xidx]，Z 往南，3200 × 3200，1.25 米
     lut = np.zeros(32, dtype=np.uint8)
     for k, nm in CODEX_ID.items(): lut[k] = MAT_NAMES.index(nm)
     c = ((np.arange(2000) + 0.5) * 2.0 / 1.25).astype(int)     # 这一格中心落在 codex 的哪一格
-    return lut[Mc[np.ix_(c, c)]]
+    G0 = lut[Mc[np.ix_(c, c)]]
+    img = Image.open(os.path.join(CACHE, 'img_ground.png')).convert('RGB')
+    assert img.size == (4096, 4096), img.size
+    P4 = np.asarray(img, dtype=np.float64)
+    P = np.asarray(img.resize((2000, 2000), Image.BOX), dtype=np.float64)       # 地表图缩到 2 米一格（图的左上角是西北角，同材质图）
+    iG, iL, iD, iS, iR, iT = (MAT_NAMES.index(n) for n in ('Grass', 'LeafyGrass', 'Ground', 'Sand', 'Rock', 'Slate'))
+    hard_rs = np.isin(G0, (iR, iT))
+    small_rs = hard_rs & ~_drop_small(hard_rs, 150)             # 草场中间零星的岩石：当软地面
+    soft = np.isin(G0, (iG, iL, iD)) | small_rs
+    # 土路：地表图上发灰的像素（浅灰褐色；草、田的饱和度都在 0.44 以上）。一格里这种像素占一半以上算路；连起来不到 60 格的灰点不算
+    mx4 = P4.max(2); sat4 = (mx4 - P4.min(2)) / np.maximum(mx4, 1)
+    trk = np.asarray(Image.fromarray(((sat4 < 0.40) * 255).astype(np.uint8)).resize((2000, 2000), Image.BOX), dtype=np.float64) / 255
+    track = _drop_small((trk >= 0.5) & soft, 60)
+    # 色调：软地面的颜色在地表图上大致排在一根轴上（深绿 → 草绿 → 黄绿 → 金黄）；取主轴，投上去
+    Pb = np.stack([_gauss(P[..., k], 1.0) for k in range(3)], axis=-1)
+    X = Pb[soft & ~track]
+    mu = X.mean(0)
+    _, _, Vt = np.linalg.svd(X[::37] - mu, full_matrices=False)
+    ax = Vt[0] * (1 if Vt[0].sum() > 0 else -1)
+    t = (Pb - mu) @ ax
+    # 田：codex 图上成片的「土」（开运算去掉细线）
+    field = _drop_small(_opening(G0 == iD, 2) & soft, 120)
+    u = (field & ~track).astype(np.float64)
+    tf = _median(_gauss(t * u, 5.0) / np.maximum(_gauss(u, 5.0), 1e-6), 4)      # 逐格的：只在田里平均
+    hedge0 = (G0 == iL) & ~_opening(G0 == iL, 2)
+    lab, sizes = _components(field & ~(_grow(track, 1) | _grow(hedge0, 1)))     # 一块块田（小路、树篱隔开的）
+    ts = _gauss(t, 2.0)
+    sum_t = np.bincount(lab.ravel(), weights=ts.ravel(), minlength=len(sizes)); sum_t2 = np.bincount(lab.ravel(), weights=(ts * ts).ravel(), minlength=len(sizes))
+    mean = sum_t / np.maximum(sizes, 1); std = np.sqrt(np.maximum(sum_t2 / np.maximum(sizes, 1) - mean * mean, 0))
+    whole = (sizes >= 150) & (std <= PAINT_STD); whole[0] = False
+    wp = whole[lab].astype(np.float64)
+    gw = _gauss(wp, 1.2)
+    tf = np.where((gw > 0.25) & field, _gauss(np.where(wp > 0, mean[lab], 0.0), 1.2) / np.maximum(gw, 1e-6), tf)   # 整块定的（连同它边上被挖掉的那一圈）
+    tm = _median(_median(t, 4), 4)
+    qm = np.quantile(tm[soft & ~field & ~track], 0.20)
+    cls = np.full(G0.shape, iG, dtype=np.uint8)
+    cls[tm < qm] = iL                                            # 草场：暗的地方密草
+    cls[field] = iG
+    cls[field & (tf >= PAINT_TG)] = iD                           # 田：金黄
+    cls[field & (tf <= PAINT_TD)] = iL                           # 田：深色
+    idx = np.array([iG, iL, iD]); inv = np.zeros(10, dtype=np.uint8); inv[idx] = np.arange(3)
+    cls = idx[_majority(inv[cls], 3, it=2)]                      # 去毛刺
+    G1 = G0.copy()
+    G1[soft] = cls[soft]
+    G1[_drop_small(hedge0, 30) & soft] = iL                      # 树篱
+    G1[track] = iS                                               # 土路
+    L2 = _majority((G0 == iT).astype(np.uint8), 2, it=2)         # 岩石 / 板岩的花点
+    rs = hard_rs & ~small_rs
+    G1[rs] = np.where(L2[rs] == 1, iT, iR)
+    if info is not None:
+        info['col'] = {nm: tuple(int(round(v)) for v in P[(G1 == i) & soft].mean(0)) for nm, i in (('Grass', iG), ('LeafyGrass', iL), ('Ground', iD), ('Sand', iS))}
+        info['share'] = {nm: float((G1 == i).mean()) for i, nm in enumerate(MAT_NAMES)}
+        info['whole'] = float(whole[lab].sum() / max(1, field.sum())); info['fields'] = int((sizes[1:] >= 150).sum())
+        info['edge'] = float(((G1[:, 1:] != G1[:, :-1]).mean() + (G1[1:, :] != G1[:-1, :]).mean()) / 2)
+        info['edge0'] = float(((G0[:, 1:] != G0[:, :-1]).mean() + (G0[1:, :] != G0[:-1, :]).mean()) / 2)
+    return G1
 
 def step_mat():
-    M = mat_grid()
+    info = {}
+    M = mat_grid(info)
+    print('   田 %d 块（整块定色的占 %.0f%%）；相邻两格材质不同的比例 %.3f（codex 原图 %.3f）' % (info['fields'], info['whole'] * 100, info['edge'], info['edge0']))
+    print('   各种材质：' + '、'.join('%s %.1f%%' % (n, info['share'][n] * 100) for n in MAT_NAMES))
+    print('   地表图上的平均色（抄到 VermilionTerrain.lua 的 T.COLORS）：' + '、'.join('%s = { %d, %d, %d }' % ((n,) + info['col'][n]) for n in ('Grass', 'LeafyGrass', 'Ground', 'Sand')))
     rows = []; runs = 0
     for r in range(M.shape[0]):
         row = M[r]
@@ -77,7 +299,7 @@ def step_mat():
                 out.append(m + 10 * (k - 1)); n -= k
         runs += len(out)
         rows.append(enc2(out))
-    note = ('的地表材质（照 codex 的 Roblox 版那张材质图）。2 米一格、2000 × 2000；每行一个字符串，从北到南；行内是游程：\n'
+    note = ('的地表材质（形状照 codex 的 Roblox 版材质图、颜色照 Blender 的地表图：见 build.py mat_grid）。2 米一格、2000 × 2000；每行一个字符串，从北到南；行内是游程：\n'
             '--   两个字符一个数 v，材质 = v % 10（' + '、'.join('%d %s' % (i, n) for i, n in enumerate(MAT_NAMES)) + '），连续 v // 10 + 1 格，从西到东')
     lua_rows(os.path.join(RS, 'VermilionMat.lua'), HEAD + note, rows)
     print('   VermilionMat.lua %.2f MB（%d 段）' % (os.path.getsize(os.path.join(RS, 'VermilionMat.lua')) / 1e6, runs))

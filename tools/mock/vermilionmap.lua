@@ -137,7 +137,30 @@ do
   for k, v in pairs(cnt) do s[#s + 1] = string.format("%s %.1f%%", k, 100 * v / n) end
   table.sort(s)
   print("     " .. table.concat(s, "、"))
-  check((cnt.Grass or 0) / n > 0.42 and (cnt.Ground or 0) / n > 0.15 and (cnt.Asphalt or 0) / n > 0.008 and (cnt.Mud or 0) / n > 0.015 and (cnt.Cobblestone or 0) > 0, "谷地的材质：草地最多，田和土路、柏油路、河床的泥、镇上的石板都有")
+  -- 12-19 地面照 Blender 的地表图重刷过：草场 Grass 最多；深色的草场 / 田 / 树篱 LeafyGrass；金黄的田 Ground（只有地表图上真是金黄的那些，
+  --   原来 codex 的图把所有田块都算成土：19%）；土路 Sand（原来没有）；柏油路、河床的泥、镇上的石板照旧
+  check((cnt.Grass or 0) / n > 0.42 and (cnt.LeafyGrass or 0) / n > 0.10 and (cnt.Ground or 0) / n > 0.04 and (cnt.Ground or 0) / n < 0.12
+    and (cnt.Sand or 0) / n > 0.04 and (cnt.Asphalt or 0) / n > 0.008 and (cnt.Mud or 0) / n > 0.015 and (cnt.Cobblestone or 0) > 0,
+    "谷地的材质：草场最多，深色的草场和田、金黄的田、土路、柏油路、河床的泥、镇上的石板都有")
+  -- 西南那一片金黄的田（地表图上最大的一片，Blender 坐标 x −923 ~ −960、y −1110 ~ −1180 米）刷成了 Ground
+  check(Map.matName(-923 * 2.8, 1110 * 2.8) == "Ground" and Map.matName(-960 * 2.8, 1180 * 2.8) == "Ground", "地表图上西南那片金黄的田刷成了金黄（Ground）")
+  -- 土路是连着的线：沿 z = 760 米那一线从西到东穿过十几条
+  do
+    local hits, last = 0, nil
+    for xm = -1900, 1900 do
+      local m = Map.matName(xm * 2.8, 760 * 2.8)
+      if m == "Sand" and last ~= "Sand" then hits = hits + 1 end
+      last = m
+    end
+    check(hits >= 10 and hits <= 30, "一条东西线穿过土路 " .. hits .. " 次（土路照地表图上的线）")
+  end
+  -- 这张图上 Sand 是土路、Ground 是茬地：手感另给（Drive.lua 先看 Map.SURF）
+  local sv = Map.SURF
+  check(sv ~= nil and sv[R.Enum.Material.Sand] ~= nil and sv[R.Enum.Material.Sand].speed > 1 and sv[R.Enum.Material.Ground] ~= nil and sv[R.Enum.Material.Ground].speed < 1,
+    "土路好走、茬地略涩（Map.SURF）")
+  -- 颜色照地表图：草场是橄榄绿（红、绿差不多），不是原来那种艳绿；田是金黄
+  local cg, cd = Map.COLORS.Grass, Map.COLORS.Ground
+  check(cg ~= nil and math.abs(cg.R - cg.G) * 255 < 12 and cg.B * 255 < 80 and cd.R * 255 > 160 and cd.B * 255 < 90, "草场、田的颜色照地表图")
   check(Map.material(0, -3332 + 60, 0, 0) ~= nil and Map.material(9000, 9000, 4000, 0.3).Name == "Snow" and Map.material(7000, 100, 300, 0.2).Name ~= "Snow", "谷外的山：高处是雪、矮处不是")
   local roadZ = nil
   for z = -600, 600, 5 do if Map.onRoad(-2000, z) then roadZ = z break end end

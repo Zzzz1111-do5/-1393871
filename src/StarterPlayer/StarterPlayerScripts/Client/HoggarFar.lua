@@ -1613,7 +1613,7 @@ function HoggarFar.init(G)
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
-    COL.Sand = sandFar(COL.Sand)
+    if zone == "range" or Map.DESERT then COL.Sand = sandFar(COL.Sand) end   -- 沙漠的沙色修正；赤桥雪谷的 Sand 是土路，照原色
     -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石，换成 Pebble（一地小圆石子）
     pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     if not folder then

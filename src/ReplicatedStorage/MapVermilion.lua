@@ -56,7 +56,7 @@ Map.MAXH = VT.MAXH
 Map.RES = 4
 Map.UNDERLAY_FOLLOW = true
 Map.UNDER_MAT = Enum.Material.Rock
-Map.TERRAIN_VER = "vp100a"   -- 地形版本（烘焙对版本）：高程表、材质图一改就换
+Map.TERRAIN_VER = "vp100b"   -- 地形版本（烘焙对版本）：高程表、材质图一改就换
 Map.CEIL = 22400       -- 飞机最高飞到多高（8 公里；最高的山 6737 格）
 Map.HALF = 5600
 Map.PLAIN = 12
@@ -127,7 +127,9 @@ function Map.slope(x, z)
 end
 function Map.onIce() return false end
 
----------------------------------------------------------------- 材质（照 codex 的 Roblox 版那张材质图，2 米一格）
+---------------------------------------------------------------- 材质（2 米一格。形状照 codex 的 Roblox 版材质图、颜色照 Blender 的地表图：
+--   草场 Grass、深色的草场 / 田 / 树篱 LeafyGrass、金黄的田 Ground、土路 Sand、河床和河边的烂泥 Mud、谷边的岩壁 Rock / Slate、
+--   采石场 Limestone、柏油路 Asphalt、镇上的石板 Cobblestone——tools/vermilion/build.py 的 mat_grid）
 local MATS = { MAT.Grass, MAT.LeafyGrass, MAT.Ground, MAT.Mud, MAT.Sand, MAT.Rock, MAT.Slate, MAT.Limestone, MAT.Asphalt, MAT.Cobblestone }
 local DEC, MROW = VT.DEC, {}
 -- 一行（从北往南第 r 行，0 起）解成 2000 个字符的串：第 i 格的材质序号 = byte(串, i + 1) - 48
@@ -170,6 +172,12 @@ function Map.material(x, z, h, slope)
   return BYNAME[mountainMat(x, z, h or terrainH(x, z), slope or slopeAt(x, z))] or MAT.Rock
 end
 Map.matName = function(x, z) return MATNAMES[matIndex(x, z)] end   -- 谷里这一点的材质名（小地图兜底画法、测试用）
+-- 这张图上两种材质开起来的手感和别的图不一样（客户端 Drive.lua 的 surfAt 先看这张表）：
+--   Sand 在这里是土路（压实了的，好走——别的图上是松沙：又拖又滑）；Ground 是收过的田（茬地：和草地差不多，略涩——别的图上是压实的土路）
+Map.SURF = {
+  [MAT.Sand] = { speed = 1.06, accel = 1.05, grip = 1.0, rough = 0.5 },
+  [MAT.Ground] = { speed = 0.98, accel = 0.98, grip = 0.9, rough = 0.8 },
+}
 function Map.underMat(top)
   if top == MAT.Asphalt or top == MAT.Cobblestone then return MAT.Ground end
   if top == MAT.Grass or top == MAT.LeafyGrass or top == MAT.Ground or top == MAT.Mud or top == MAT.Sand then return MAT.Ground end
