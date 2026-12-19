@@ -1,0 +1,10 @@
+交战区的大石头（models/rocks/rocks.glb，2026-12-01）：都是 Sketchfab 上 CC BY 4.0（署名）授权的模型，不是从别的游戏里取的
+改动：每个都缩到定好的大小（1 米 = 2.8 格）、摆正、减面成近 / 中 / 远三档、底色贴图调成同一种砂岩色并缩到 1024
+
+- 一堆风化的圆石头（实物扫描）（rkpile）：「Rocks 3D scan」，作者 hermes3，https://sketchfab.com/3d-models/b9220720cec942fd870fd9c8af9c1494，CC BY 4.0（http://creativecommons.org/licenses/by/4.0/）
+- 方山一样的大岩体（rkbutte）：「Desert Cliff 6」，作者 WireframeArt，https://sketchfab.com/3d-models/ed2e9c7e976e4768868481e4a5c63f6f，CC BY 4.0（http://creativecommons.org/licenses/by/4.0/）
+- 大块的石头（内盖夫沙漠实物扫描）（rkboulder）：「PhotoCatch Rock Scan, Ramon Crater, Israel」，作者 doron_altaratz，https://sketchfab.com/3d-models/58bdff69a49645d7a7acbff716aafaa3，CC BY 4.0（http://creativecommons.org/licenses/by/4.0/）
+- 高的砂岩柱（rkpillar）：「Desert High Cliff」，作者 div.andromeda，https://sketchfab.com/3d-models/f50a8315c11c488c8ccaddee814501b0，CC BY 4.0（http://creativecommons.org/licenses/by/4.0/）
+- 一道砂岩矮崖（rkslab）：「Sandstone Cliff Rock | Game Ready | PBR」，作者 vishalpandey2311，https://sketchfab.com/3d-models/951aa56853df436e91da66a8720073df，CC BY 4.0（http://creativecommons.org/licenses/by/4.0/）
+- 细的石柱（rkcolumn）：「Desert Rock Column - Game-Ready」，作者 matmadnessart，https://sketchfab.com/3d-models/c8e433bf47b4439595f7ed80db55629b，CC BY 4.0（http://creativecommons.org/licenses/by/4.0/）
+- 圆石头（rkround）：「Boulder」，作者 Chaddodino，https://sketchfab.com/3d-models/3f691c5683024aa08224742b16466177，CC BY 4.0（http://creativecommons.org/licenses/by/4.0/）

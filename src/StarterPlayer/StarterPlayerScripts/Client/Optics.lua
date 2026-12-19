@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——瞄准镜、望远镜的真模型（Sketchfab 上的原模型，几何和贴图原样）：给第一人称（FPSView）用
 --   有导入的（Studio 里导入 models/optics/<键>.glb，Imports.lua 收进 ReplicatedStorage.Imported.Optics.<键>，带原来的 PBR 贴图）就用它；
 --   没有就用 OpticMesh/<键> 里嵌的网格和底色贴图，开局在后台用 EditableMesh / EditableImage 生成（要在游戏设置 → 安全里打开 Mesh / Image API）；
@@ -15,6 +17,21 @@ function Optics.init(G)
   G.opticMeta = META
   local V = Vector3.new
 
+  -- 现生成按时间让帧（12-02 卡顿排查：原来按个数让——一大段数据一口气解码完、一千五百个顶点 / 三角形、六万多个像素才让一帧，
+  --   开坦克时后台生成车内饰、瞄准镜那几秒一下卡几毫秒到十几毫秒）：每帧最多干 1.5 毫秒。生成出来的网格、贴图一模一样
+  local BUDGET = 0.0015
+  local sliceT = os.clock()
+  local function slice()
+    if os.clock() - sliceT > BUDGET then
+      task.wait()
+      sliceT = os.clock()
+    end
+  end
+  local function waitFrame()
+    task.wait()
+    sliceT = os.clock()
+  end
+
   local B64 = {}
   do
     local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -25,6 +42,7 @@ function Optics.init(G)
     local pad = 0
     if string.sub(s, -1) == "=" then pad = (string.sub(s, -2, -2) == "=") and 2 or 1 end
     for i = 1, #s, 4 do
+      if i % 4096 == 1 and i > 1 then slice() end   -- 大件（几十万字）别一口气解完
       local a, b, c, d = string.byte(s, i, i + 3)
       local x = B64[a] * 262144 + B64[b] * 4096 + (B64[c] or 0) * 64 + (B64[d] or 0)
       chunk[cn + 1] = math.floor(x / 65536) % 256
@@ -55,6 +73,9 @@ function Optics.init(G)
     if not f then return nil end
     local n = f:GetAttribute("N")   -- 块还没全复制过来：先当没导入（不然拿到缺块的枪）
     if n and #f:GetChildren() < n then return nil end
+    for name in pairs(META[key].parts) do   -- 元数据里的块缺了（瞄准镜拆出镜筒里面的块以后没重新导入）：用现生成的
+      if not f:FindFirstChild("O_" .. key .. "__" .. name) then return nil end
+    end
     local list = {}
     for name, info in pairs(META[key].parts) do
       local src = f:FindFirstChild("O_" .. key .. "__" .. name)
@@ -69,23 +90,33 @@ function Optics.init(G)
   -- 嵌在游戏里的：后台生成一次，之后复制
   local gen, busy, failed = {}, {}, {}
   local running = 0   -- 正在现生成的件数：一次只生成一件（几件一起生成，手机上那几秒会掉帧、看着像卡住）
+  -- failed[key]：true 永远不行（没开 API、复制不出来）；数 = 可改网格的内存预算满了，到这个时刻（os.clock）以前先不试（12-02 测试员：
+  --   预算满了 CreateEditableMesh 返回 nil，原来没判空、记成永久失败，整局车内饰都是零件拼的）
+  local function isFailed(key)
+    local f = failed[key]
+    return f == true or (type(f) == "number" and os.clock() < f)
+  end
   local function build(key)
-    if gen[key] or busy[key] or failed[key] then return end
+    if gen[key] or busy[key] or isFailed(key) then return end
     busy[key] = true
     task.spawn(function()
       while running > 0 do task.wait(0.1) end
       running += 1
+      sliceT = os.clock()
+      local made = {}   -- 这一次建出来的（失败了当场收掉，不占着预算）
       local ok, err = pcall(function()
         local D = require(RS:WaitForChild("OpticMesh", 5):WaitForChild(key, 5))
         local AS = game:GetService("AssetService")
         local list = {}
         for name, d in pairs(D.parts) do
-          local pos = unb64(d.pos) task.wait()   -- 大件解码一段让一帧
-          local nrm = unb64(d.nrm) task.wait()
-          local uv = unb64(d.uv) task.wait()
-          local idx = unb64(d.idx) task.wait()
+          local pos = unb64(d.pos) waitFrame()   -- 大件解码一段让一帧
+          local nrm = unb64(d.nrm) waitFrame()
+          local uv = unb64(d.uv) waitFrame()
+          local idx = unb64(d.idx) waitFrame()
           local b, ub = d.b, d.ub
           local em = AS:CreateEditableMesh()
+          if em == nil then error("budget", 0) end   -- 可改网格的内存预算满了
+          made[#made + 1] = em
           local vid, nid, uid = table.create(d.n), table.create(d.n), table.create(d.n)
           for i = 0, d.n - 1 do
             local qx, qy, qz = string.unpack("<HHH", pos, i * 6 + 1)
@@ -94,22 +125,35 @@ function Optics.init(G)
             nid[i + 1] = em:AddNormal(V(nx / 127, ny / 127, nz / 127))
             local u, w = string.unpack("<HH", uv, i * 4 + 1)
             uid[i + 1] = em:AddUV(Vector2.new(ub[1] + (ub[3] - ub[1]) * u / 65535, ub[2] + (ub[4] - ub[2]) * w / 65535))
-            if i % 1500 == 1499 then task.wait() end   -- 一帧少做一点：在战斗里现生成也不掉帧
+            if i % 128 == 127 then slice() end   -- 一帧最多 1.5 毫秒：在战斗里现生成也不掉帧
           end
           for t = 0, d.t - 1 do
             local a, b2, c = string.unpack("<HHH", idx, t * 6 + 1)
             local f = em:AddTriangle(vid[a + 1], vid[b2 + 1], vid[c + 1])
             em:SetFaceNormals(f, { nid[a + 1], nid[b2 + 1], nid[c + 1] })
             em:SetFaceUVs(f, { uid[a + 1], uid[b2 + 1], uid[c + 1] })
-            if t % 1500 == 1499 then task.wait() end
+            if t % 128 == 127 then slice() end
+          end
+          -- 可改的网格复制成固定大小的（Roblox 客户端可改网格的内存只够八份左右，12-01 远处地形网格 HoggarFar 也要用）
+          do
+            local fixed = nil
+            pcall(function() fixed = AS:CreateEditableMeshAsync(Content.fromObject(em)) end)
+            if fixed then
+              em:Destroy()
+              em = fixed
+              made[#made + 1] = em
+            end
           end
           local mp = quiet(AS:CreateMeshPartAsync(Content.fromObject(em)))
+          made[#made + 1] = mp
           mp.Name = "O_" .. key .. "__" .. name
           mp.Material = Enum.Material.SmoothPlastic
           mp.Color = Color3.fromRGB(d.col[1], d.col[2], d.col[3])
           if d.tex then   -- 调色板贴图 → EditableImage
             local pal, px = unb64(d.tex.pal), unb64(d.tex.px)
             local img = AS:CreateEditableImage({ Size = Vector2.new(d.tex.w, d.tex.h) })
+            if img == nil then error("budget", 0) end
+            made[#made + 1] = img
             local n = d.tex.w * d.tex.h
             local buf = buffer.create(n * 4)
             for i = 0, n - 1 do
@@ -119,7 +163,7 @@ function Optics.init(G)
               buffer.writeu8(buf, i * 4 + 1, g)
               buffer.writeu8(buf, i * 4 + 2, bb)
               buffer.writeu8(buf, i * 4 + 3, 255)
-              if i % 65536 == 65535 then task.wait() end
+              if i % 4096 == 4095 then slice() end
             end
             img:WritePixelsBuffer(Vector2.zero, Vector2.new(d.tex.w, d.tex.h), buf)
             mp.TextureContent = Content.fromObject(img)
@@ -128,29 +172,73 @@ function Optics.init(G)
           local info = META[key].parts[name]
           local c = info and V(info.c[1], info.c[2], info.c[3]) or V()
           table.insert(list, { name = name, src = mp, c = c, cf = CFrame.new(c) })   -- 现生成的网格方向本来就对
-          task.wait()
+          waitFrame()
         end
         gen[key] = list
       end)
       running -= 1
       busy[key] = nil
       if not ok then
-        failed[key] = true
-        warn("[全面大战场] 瞄准镜模型 " .. key .. " 生成不了（用零件拼的代替；在 Studio 的游戏设置 → 安全里打开 Mesh / Image API，或者导入 models/optics/" .. key .. ".glb）：" .. tostring(err))
+        for _, x in ipairs(made) do pcall(function() x:Destroy() end) end
+        if tostring(err) == "budget" or tostring(err):find("budget", 1, true) or tostring(err):find("AddVertex", 1, true) then
+          -- 预算满了：45 秒后（或者下一次要用时）再试，这期间用零件拼的；原因写对（原来说「打开 Mesh / Image API」，其实开着）
+          failed[key] = os.clock() + 45
+          if not (G.opticBudgetWarned and G.opticBudgetWarned[key]) then
+            G.opticBudgetWarned = G.opticBudgetWarned or {}
+            G.opticBudgetWarned[key] = true
+            warn("[全面大战场] 模型 " .. key .. " 这会儿生成不了：可改网格的内存预算满了（先用零件拼的，45 秒后再试；导入 models/optics/" .. key .. ".glb 就不占这个预算）")
+          end
+        else
+          failed[key] = true
+          warn("[全面大战场] 模型 " .. key .. " 生成不了（用零件拼的代替；在 Studio 的游戏设置 → 安全里打开 Mesh / Image API，或者导入 models/optics/" .. key .. ".glb）：" .. tostring(err))
+        end
       end
     end)
   end
 
+  -- 镜筒里面的块（OpticsMeta 的 inner：内壁、镜片、分划板）——第一人称开镜时藏起来，从目镜的洞里直接看放大的画面（使命召唤那样）
+  local innerSet = {}
+  for key, M in pairs(META) do
+    if type(M.inner) == "table" then
+      innerSet[key] = {}
+      for _, n in ipairs(M.inner) do innerSet[key][n] = true end
+    end
+  end
+  function G.opticInner(key, name) return innerSet[key] ~= nil and innerSet[key][name] == true end
+
   -- 现生成失败了（没开 Mesh / Image API）：用的地方别一直等
-  function G.opticFailed(key) return failed[key] == true end
+  function G.opticFailed(key) return isFailed(key) end
+
+  -- 先在后台生成好（车内饰的真模型部件：进车之前就开始，进车的时候大多已经好了）；导入了的不用生成
+  function G.opticPrewarm(keys)
+    task.spawn(function()
+      for _, k in ipairs(keys) do
+        if META[k] and not isFailed(k) and not gen[k] and not imported(k) then build(k) end
+        task.wait(0.2)
+      end
+    end)
+  end
 
   -- 有没有现成的（导入的或已经生成好的），不复制
   function G.opticReady(key)
     return META[key] ~= nil and (imported(key) ~= nil or gen[key] ~= nil)
   end
 
+  -- 原模型没贴图的瞄准镜（两具 ACOG：一片平涂的灰，看着像塑料——用户 11-21：镜身、目镜圈太假）：按真东西的料子上 Roblox 自带材质——
+  --   镜身阳极氧化的铝（金属：细纹理、高光），目镜罩橡胶（哑光），镜片玻璃，分划发光；没写的块照旧
+  local SURF = {
+    acog = { default = "Metal", Eyepiece = "Rubber", GlassIn = "Glass", Fiber = "SmoothPlastic", FiberIn = "SmoothPlastic",
+      FiberCover = "SmoothPlastic", FiberCoverIn = "SmoothPlastic", ReticleIn = "Neon" },
+    opt_acog6 = { default = "Metal", Eyepiece = "Rubber", C9ab = "Glass", C9abIn = "Glass", Cb22 = "SmoothPlastic", Cf00In = "Neon" },
+  }
+  local function surface(key, name, p)
+    local sf = SURF[key]
+    local m = sf and (sf[name] or sf.default)
+    if m then pcall(function() p.Material = Enum.Material[m] end) end
+  end
+
   function G.opticParts(key)
-    if not META[key] or failed[key] then return nil end
+    if not META[key] or isFailed(key) then return nil end
     local list = imported(key) or gen[key]
     if not list then
       build(key)
@@ -162,6 +250,7 @@ function Optics.init(G)
       if ok and p then
         quiet(p)
         if x.src:IsDescendantOf(RS) then Tint.fix(p, x.src) end
+        surface(key, x.name, p)
         table.insert(out, { name = x.name, part = p, c = x.c, cf = x.cf })
       end
     end

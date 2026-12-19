@@ -1,3 +1,4 @@
+--!optimize 2
 -- 花草树木模型包的元数据（tools/scenery/scenery.mjs 生成，别手改）：models/scenery/scenery.glb 里每一件
 --   kind 种类（conifer 针叶树、young 小针叶树、broad 阔叶树、bush 灌木、dead 枯树、log 倒木、rock 石头、outcrop 岩石、grass 草丛、flower 花丛、lod 远景版本）、
 --   h 高、r 冠幅半径（格）、o 在 GLB 里的原点（导入后各块按它找回相对位置）、parts 每块的中心 c 和大小 s（相对这件的原点：树干底部中心）、tris 三角形数

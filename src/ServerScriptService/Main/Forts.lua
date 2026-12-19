@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——地图自带的工事和障碍（服务器）：每局开局时系统照 FortDefs 摆好，玩家不用自己部署
 --   工事（实体，能被打掉）：机枪碉堡、岸防炮、高炮、M777 榴弹炮阵地。没人操作时 AI 打：找目标（看得见、在射界里）、转炮塔（有回转速度）、
 --     开火（机枪点射；岸防炮按弹道带提前量，头一发试射、之后一发比一发准；高炮近炸引信；榴弹炮打攻方扎堆、正在占据点、被观察员标记的地方）
@@ -71,6 +72,7 @@ function Forts.init(G)
     local board = part(f, V(3.2, 2.2, 0.2), base * CF(0, 3.6, 0.25), RGB(196, 40, 36), MAT.SmoothPlastic, false)
     local sg = Instance.new("SurfaceGui")
     sg.Face = Enum.NormalId.Back
+    sg.CanvasSize = Vector2.new(64, 44)   -- 只画一个骷髅：原来没设，按默认 800 × 600 画（八块牌子占三百多万像素，挤掉车里、座舱屏幕的分辨率）
     sg.Parent = board
     local t = Instance.new("TextLabel")
     t.Size = UDim2.fromScale(1, 1)
@@ -166,6 +168,7 @@ function Forts.init(G)
       wires[i] = W
     end
     for _, F in pairs(fields) do F.list = {} end
+    if G.wtGroundOnly and G.wtGroundOnly() then return end   -- 纯载具对战（战雷没有雷区）：铁丝网当摆设留着，雷不摆
     for i, m0 in ipairs(obst.mines) do
       local m = { x = m0.x, z = m0.z, y = Map.ground(m0.x, m0.z), at = m0.at, alive = true, i = i, known = {} }
       mines[i] = m
@@ -206,7 +209,33 @@ function Forts.init(G)
     if not m.alive then return end
     m.alive = false
     local w = m.at and FD.MINE.at or FD.MINE.ap
-    G.explode(V(m.x, m.y + 0.5, m.z), w, MINE_SRC, m.at and 1.2 or 0.8)
+    local p = V(m.x, m.y + 0.5, m.z)
+    -- 车底防雷板（坦克改装，Kit.lua）：压上雷的车挨的减半
+    local bk = G.kitMineK and G.kitMineK(p)
+    local own = false
+    if bk and not G.dmgK then G.dmgK, own = bk, true end
+    G.explode(p, w, MINE_SRC, m.at and 1.2 or 0.8)
+    if own then G.dmgK = nil end
+  end
+  -- 扫雷犁（Kit.lua）用：(x, z) 附近 r 格里还在的雷；把一颗雷翻到一边（不炸）
+  function G.minesNear(x, z, r)
+    local out = {}
+    for _, F in pairs(fields) do
+      if x > F.x0 - r - 12 and x < F.x1 + r + 12 and z > F.z0 - r - 12 and z < F.z1 + r + 12 then
+        for _, m in ipairs(F.list) do
+          if m.alive and not m.arming then
+            local dx, dz = m.x - x, m.z - z
+            if dx * dx + dz * dz < r * r then table.insert(out, m) end
+          end
+        end
+      end
+    end
+    return out
+  end
+  function G.mineClear(m, how)
+    if not m.alive then return end
+    m.alive = false
+    G.fx({ k = (how == "plow") and "plowMine" or "defuse", p = V(m.x, m.y, m.z) })
   end
 
   -- 爆炸：炸断附近的铁丝网、引爆附近的雷（隔一小会儿，一串一串地炸）
@@ -238,7 +267,7 @@ function Forts.init(G)
     -- 先收集一遍攻方在地上的人和车（每步一次），再按雷区的范围粗筛
     local units = {}
     for _, P in pairs(G.P) do
-      if P.team == "atk" and P.alive and P.char and not G.inVeh(P) then
+      if P.team == "atk" and P.alive and P.char and not G.inVeh(P) and not P.downed then
         local hrp = P.char:FindFirstChild("HumanoidRootPart")
         if hrp then table.insert(units, { x = hrp.Position.X, z = hrp.Position.Z, veh = false, r = 0 }) end
       end
@@ -424,13 +453,14 @@ function Forts.init(G)
     end
     return false
   end
+  G.fortFlakStep = flakStep   -- 武器测试场（Armory.lua）打高炮弹也按这个引信
   local function fireFlak(e, dir, tfuse)
     local w = e.w
     local mz = muzzle(e).Position
     local d2 = spreadDir(dir, w.spread)
     G.launch({ kind = "shell", pos = mz, vel = d2 * w.speed, grav = true, gscale = w.gscale, w = w, src = srcOf(e), ignore = ignoreOf(e),
       life = w.range / w.speed + 0.5, step = flakStep, team = e.team, tfuse = tfuse or (w.range / w.speed), byEnt = e.id })
-    G.fx({ k = "vfire", p = mz, d = dir, f = "ac", id = e.id })
+    G.fx({ k = "vfire", p = mz, d = dir, f = "ac", id = e.id, r = ((w.rate or 1) < 0.5) and w.rate or nil, c = w.cal or 0.2 })   -- 高炮：客户端声音按射速、口径
   end
 
   -- 榴弹炮：落点散布随距离变大；返回 false 是超出射程
@@ -512,7 +542,7 @@ function Forts.init(G)
     end
     if Tg.inf then
       for _, P in pairs(G.P) do
-        if P.team == foe and P.alive and P.char and not G.inVeh(P) then
+        if P.team == foe and P.alive and P.char and not G.inVeh(P) and not P.downed then
           local hrp = P.char:FindFirstChild("HumanoidRootPart")
           local hum = P.char:FindFirstChildOfClass("Humanoid")
           if hrp and hum and hum.Health > 0 then consider(nil, P, hrp.Position, 1) end
@@ -629,7 +659,7 @@ function Forts.init(G)
     local w = e.w
     local units = {}
     for _, P in pairs(G.P) do
-      if P.team == foe and P.alive and P.char and not (G.inVeh(P) and (P.vehicle.air or P.vehicle.sea)) then
+      if P.team == foe and P.alive and P.char and not P.downed and not (G.inVeh(P) and (P.vehicle.air or P.vehicle.sea)) then
         local hrp = P.char:FindFirstChild("HumanoidRootPart")
         if hrp then table.insert(units, hrp.Position) end
       end
@@ -708,6 +738,7 @@ function Forts.init(G)
 
   local function stepAI(e, dt)
     if G.fortsHold then return end   -- 测试用：工事不开火
+    if G.wtGroundOnly and G.wtGroundOnly() then return end   -- 纯载具对战（战雷：没有会开火的电脑工事，WtMatch.lua）：工事只当掩体
     local t = now()
     if (e.supUntil or 0) > t then   -- 被压制（原来的 Ambience.lua 火力准备会设；用户嫌莫名其妙的炮火怪，已删，留着给以后的真炮火用）：缩着不开火
       e.tgt = nil
@@ -900,8 +931,9 @@ function Forts.init(G)
 
   local function newFort(L)
     local d = FD.D[L.kind]
-    local e = G.newEnt({ kind = "fort", team = "def", cat = "fort", hp = d.hp, size = d.size, cf = L.cf * CF(0, d.size.Y / 2, 0), solid = true,
-      extra = { fort = true, fkind = L.kind, fd = d, w = FD.W[d.weapon], base = L.cf, pt = L.pt, tag = L.tag, ty = 0, gp = 0, home = "def" } })
+    local team = (L.home == "atk" or L.home == "def") and L.home or "def"   -- 沙漠：两边基地各有自己的工事（FortDefs.layout 的 home）
+    local e = G.newEnt({ kind = "fort", team = team, cat = "fort", hp = d.hp, size = d.size, cf = L.cf * CF(0, d.size.Y / 2, 0), solid = true,
+      extra = { fort = true, fkind = L.kind, fd = d, w = FD.W[d.weapon], base = L.cf, pt = L.pt, tag = L.tag, ty = 0, gp = 0, home = team } })
     e.model:SetAttribute("Model", L.kind)
     e.model:SetAttribute("Ty", 0)
     e.model:SetAttribute("Gp", 0)
@@ -1096,6 +1128,7 @@ function Forts.init(G)
 
   local enter0 = G.ACT.enterVeh
   G.ACT.enterVeh = function(P, entId)
+    if P.downed then return end   -- 倒地的不能上车、操作工事（Revive.lua）
     local e = (type(entId) == "string") and G.entById[entId] or nil
     if e and e.fort then
       if man(P, e) then G.msg(P.pl, "info", "ui.manned", { k = "fort." .. e.fkind }) end
