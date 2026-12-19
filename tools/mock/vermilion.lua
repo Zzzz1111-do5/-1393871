@@ -1,0 +1,429 @@
+-- 《赤桥雪谷》开服（服务器这一半）：python3 tools/mock/run.py tools/mock/vermilion.lua [mesh=1 假装导入过六个模型文件] [nav=1 连寻路一起测，慢]
+--   ① 开服定这张图：三百来件建筑 / 桥 / 掩体各一个模型（没导入：碰撞体自己显出来；导入了：原网格 + 看不见的碰撞体），大石头的碰撞体、路灯
+--   ② 房子炸得塌（Battle.lua）：掉血、塌了以后 Map.BLD_DOWN、不再挡视线；新一局复原
+--   ③ 桥炸得断：掉血、断了以后桥面不算地面、桥上的车一起毁、属性告诉客户端、残骸；新一局修好
+--   ④ 树撞得倒、炸得倒、打得断（Trees.lua 照这张图的散布表）
+--   ⑤ 出车位：每边两处车场各五个地面位、一个直升机位；指定出生区出车
+--   ⑥ 占点：三个点开局中立、两边都能占；出生点单子里有空中出生点
+--   ⑦ 路灯天黑了亮；⑧ 没有报错
+--   地图数据本身（高度、桥面、浅滩、散布表）在 tools/mock/vermilionmap.lua（不开服，几秒）；写地形在 tools/mock/vermilionvox.lua
+local T = dofile(MOCK_DIR .. "/common.lua")
+pcall(function() io.stdout:setvbuf("line") end)
+local R = T.R
+local check = T.check
+local V3, CF = R.Vector3.new, R.CFrame.new
+local MESH = TEST_ARGS:match("mesh=1") ~= nil
+local NAV = TEST_ARGS:match("nav=1") ~= nil
+local VER
+do
+  local f = assert(io.open(SRC_DIR .. "/ReplicatedStorage/MapVermilion.lua"))
+  VER = f:read("a"):match('Map%.TERRAIN_VER = "([^"]+)"')
+  f:close()
+end
+
+T.wtMode = true
+T.mapName = "vermilion"
+R.workspace.Terrain:SetAttribute("Baked", "vermilion|" .. tostring(VER))   -- 地形当成烘焙好的（写地形另有测试）
+local nFake = 0
+T.preBoot = function()
+  if not MESH then return end
+  -- 假装导入过 models/vermilion/ 下的六个文件：同名的 MeshPart 放在 Workspace（开服时 Imports.lua 按名字收）
+  local RSx = R.services.ReplicatedStorage
+  local META = R.require(RSx:FindFirstChild("VermilionMeta"))
+  local FL = R.require(RSx:FindFirstChild("VermilionFlora"))
+  local FM = R.require(RSx:FindFirstChild("VermilionFar"))
+  local m = R.Instance.new("Model")
+  m.Name = "vermilion"
+  local function mp(name)
+    local p = R.Instance.new("MeshPart")
+    p.Name = name
+    p.Size = V3(1, 1, 1)
+    p.Parent = m
+    nFake = nFake + 1
+  end
+  for _, o in ipairs(META.objs) do
+    for _, p in ipairs(o.p) do mp("B_vp" .. p[1] .. "__" .. p[2]) end
+  end
+  for i = 0, #FL.species do
+    local sp = FL.species[i]
+    if sp then
+      mp("N_" .. sp.key .. "__Body")
+      if sp.fam ~= "pole" then
+        mp("N_" .. sp.key .. "_m__Body")
+        mp("N_" .. sp.key .. "_p__Body")
+      end
+    end
+  end
+  for i = 0, 7 do mp("N_vprk" .. i .. "__Body") end
+  for _, t in ipairs(FL.tiles) do mp("P_vpf__" .. t[1]) end
+  for _, t in ipairs(FM.tiles) do mp("P_vpm__" .. t[1]) end
+  for r = 0, 3 do
+    for c = 0, 3 do mp("N_vpsat" .. r .. c .. "__Body") end
+  end
+  m.Parent = R.workspace
+end
+local G = T.boot()
+G.fortsHold = true
+G.navyNoAI = true
+G.aiVehOff = true
+G.Config.Bots.minPerTeam = 0
+T.runUntil(function() return G.worldReady end, 900)
+local Map = G.Map
+local RS = R.services.ReplicatedStorage
+local SS = R.services.ServerStorage
+local META = R.require(RS:FindFirstChild("VermilionMeta"))
+
+print("① 开服")
+check(G.mapId == "vermilion" and Map.VERMILION == true, "开的是赤桥雪谷（" .. tostring(G.mapId) .. "）")
+check(G.terrainBaked == true, "地点文件里烘好了这张图的地形：开服不写")
+check(G.fobParts and (G.fobParts.atk or 0) == 0 and (G.fobParts.def or 0) == 0, "两边不另盖基地（出生区是图上的车场）")
+local sc = R.workspace:FindFirstChild("Map") and R.workspace.Map:FindFirstChild("Scenery")
+local sf = sc and sc:FindFirstChild("Vermilion")
+check(sf ~= nil, "这张图的东西都在 Map.Scenery.Vermilion 里")
+local info = G.vpInfo or {}
+local nObj, nBld, nCol = 0, 0, 0
+for _, o in ipairs(META.objs) do
+  nObj = nObj + 1
+  nCol = nCol + #o.c
+  if o.b then nBld = nBld + 1 end
+end
+check(info.objs == nObj and nObj == 305, string.format("摆了 %s 件（元数据 %d 件）", tostring(info.objs), nObj))
+check(info.colliders == nCol and info.blds == nBld and nBld == 193, string.format("碰撞体 %s 个、能炸塌的 %s 座", tostring(info.colliders), tostring(info.blds)))
+check(info.lamps == #META.lamps and info.lamps == 75, "路灯 " .. tostring(info.lamps) .. " 盏")
+local nBig = #Map.bigRocks()
+local rf = sf and sf:FindFirstChild("Rocks")
+check(info.rocks == nBig and rf ~= nil and #rf:GetChildren() == nBig, string.format("大石头的碰撞体 %s 块（散布表里该摆 %d 块）", tostring(info.rocks), nBig))
+-- 每件：模型里的零件、碰撞体
+local models = G.vpModels or {}
+local badM, vis, solid, meshes = 0, 0, 0, 0
+for oi, o in ipairs(META.objs) do
+  local m = models[oi]
+  if not m or m.Parent == nil then
+    badM = badM + 1
+  else
+    for _, p in ipairs(m:GetChildren()) do
+      if p.Name == "Collision" then
+        if p.CanCollide and p.CanQuery and p.Anchored then solid = solid + 1 end
+        if p.Transparency < 0.5 then vis = vis + 1 end
+      elseif p.ClassName == "MeshPart" then
+        meshes = meshes + 1
+        if p.CanCollide or p.CanQuery then badM = badM + 1 end
+      end
+    end
+  end
+end
+check(badM == 0 and solid == nCol, string.format("每件一个模型，碰撞体都挡车挡弹（%d / %d）", solid, nCol))
+if MESH then
+  check(nFake > 1500, "假装导入了 " .. nFake .. " 块网格")
+  check(info.meshes == 626 and info.missing == 0 and meshes == 626, string.format("建筑的网格都用上了（%s 块，缺 %s）", tostring(info.meshes), tostring(info.missing)))
+  check(vis == 0, "导入了模型：碰撞体全透明（看得见的 " .. vis .. " 个）")
+  check(info.rockMesh == nBig, "大石头的碰撞体用的是石头自己的网格（" .. tostring(info.rockMesh) .. " 块）")
+  check(R.workspace:GetAttribute("VpFlora") == true and R.workspace:GetAttribute("VpForest") == true and R.workspace:GetAttribute("VpFar") == true,
+    "告诉客户端：树 / 远景林块 / 雪山的模型都导入了")
+  -- 网格的位置、大小照元数据（中心、大小；补回导入时转掉的半圈）
+  local o1, m1 = META.objs[1], models[1]
+  local mp = m1 and m1:FindFirstChild("B_vps__" .. o1.p[1][2])
+  check(mp ~= nil and (mp.Position - V3(o1.p[1][3], o1.p[1][4], o1.p[1][5])).Magnitude < 0.01 and math.abs(mp.Size.X - o1.p[1][6]) < 0.01,
+    "石拱桥的网格摆在元数据写的位置、大小")
+  local imp = RS:FindFirstChild("Imported")
+  local tf = imp and imp:FindFirstChild("Terrain")
+  local nf = tf and tf:FindFirstChild("vpf") and tf.vpf:GetAttribute("N")
+  local nm = tf and tf:FindFirstChild("vpm") and tf.vpm:GetAttribute("N")
+  check(nf == 543 and nm == 324, string.format("远景林块 543 块、雪山 324 块收进 Imported.Terrain.vpf / vpm（带着块数：%s / %s）", tostring(nf), tostring(nm)))
+else
+  check(info.meshes == 0 and vis == nCol, string.format("没导入模型：碰撞体自己显出来（看得见的 %d / %d）", vis, nCol))
+  check(R.workspace:GetAttribute("VpFlora") == false, "告诉客户端：树的模型没导入（VpFlora = false）")
+end
+-- 据点：旗杆不在路中间 / 桥面正中
+do
+  local pm = G.pointModels or {}
+  local okP = true
+  for _, p in ipairs(Map.POINTS) do
+    local m = pm[p.id]
+    local pole = m and m:FindFirstChild("Pole")
+    local ring = m and m:FindFirstChild("Ring")
+    if not (pole and ring) then okP = false
+    else
+      if math.abs(ring.Position.X - p.x) > 0.5 or math.abs(ring.Position.Z - p.z) > 0.5 then okP = false end
+      if math.abs(pole.Position.Z - p.z) < 20 then okP = false end
+    end
+    local bags = 0
+    for _, c in ipairs(m and m:GetChildren() or {}) do
+      if c.ClassName == "Part" and c.Name == "Part" and c.CanCollide then bags = bags + 1 end
+    end
+    if bags > 0 then okP = false end
+  end
+  check(okP, "三个据点：圈在正中，旗杆挪到路边 / 桥墩上，不摆沙袋圈")
+end
+
+print("② 房子炸得塌")
+R.run(1.5)
+local blds = G.buildings or {}
+check(#blds == nBld, string.format("Battle.lua 认出 %d 座能炸塌的（该 %d 座）", #blds, nBld))
+do
+  -- 挑镇上一座房子
+  local b = nil
+  for _, x in ipairs(blds) do
+    local oi = x.m:GetAttribute("CityIdx")
+    if oi and META.objs[oi].k == "town" and string.sub(META.objs[oi].n, 1, 4) == "home" and x.hp0 >= 700 then b = x break end   -- 民房（钟楼贴着教堂，占地叠着）
+  end
+  check(b ~= nil, "有一座镇上的房子（血 " .. tostring(b and b.hp0) .. "）")
+  if b then
+    local oi = b.m:GetAttribute("CityIdx")
+    local c = b.center
+    local before = Map.bldAt(c.X, c.Z, 0)
+    check(before ~= nil and before.obj == oi, "塌之前这块地上有它的占地（寻路、视线算它）")
+    local bomb = { kind = "bomb", dmg = 1100, splash = 30 }
+    local n = 0
+    while not b.down and n < 12 do
+      G.onExplode(c, bomb, nil)
+      n = n + 1
+    end
+    R.run(0.2)
+    check(b.down and n >= 1 and n <= 4, string.format("挨了 %d 颗 500 磅炸弹塌了", n))
+    check(b.m.Parent ~= nil and b.m:IsDescendantOf(SS), "房子收起来了（碰撞体跟着没了）")
+    check(Map.BLD_DOWN[oi] == true and Map.bldAt(c.X, c.Z, 0) == nil, "塌了以后这块地不再算它的占地")
+    check(b.ruin ~= nil and b.ruin.Parent ~= nil, "原地一摊废墟")
+    G.emit("roundStart")
+    R.run(0.5)
+    check(not b.down and b.m:IsDescendantOf(R.workspace) and Map.BLD_DOWN[oi] == nil and Map.bldAt(c.X, c.Z, 0) ~= nil and b.hp == b.hp0, "新一局复原")
+  end
+end
+
+print("③ 桥炸得断")
+local BR = G.vpBridges or {}
+check(BR[1] and BR[2] and BR[3], "三座桥都认出来了")
+check(R.workspace:GetAttribute("VpBridgeDown") == "" and R.workspace:GetAttribute("VpBridgeHp") == "100,100,100", "开局三座桥都好着（属性）")
+do
+  local b = BR[2]
+  local D = b.D
+  check(math.abs(Map.height(0, 0) - D.y) < 0.01, string.format("钢桥桥面是地面（高 %.2f）", Map.height(0, 0)))
+  -- 桥上停一辆车、桥头岸上停一辆
+  local VD = R.require(RS:FindFirstChild("VehDefs"))
+  local d = VD.get("t72b3")
+  local onDeck = G.newVehicle("atk", "t72b3", CF(40, D.y + d.H / 2, 0))
+  local ashore = G.newVehicle("def", "t72b3", CF(D.hx + 120, Map.height(D.hx + 120, 0) + d.H / 2, 0))
+  if onDeck then G.moveEnt(onDeck, CF(40, D.y + d.H / 2, 0)) end
+  if ashore then G.moveEnt(ashore, CF(D.hx + 120, Map.height(D.hx + 120, 0) + d.H / 2, 0)) end
+  check(onDeck ~= nil and ashore ~= nil and onDeck.alive and ashore.alive, "桥上、桥头各停一辆车")
+  -- 手雷不算、炮弹只磨一点、炸弹才管用
+  local hp0 = b.hp
+  G.onExplode(V3(0, D.y, 0), { kind = "throw", dmg = 400, splash = 14 }, nil)
+  check(b.hp == hp0, "手雷炸不动桥")
+  G.onExplode(V3(0, D.y, 0), { kind = "shell", dmg = 400, splash = 14 }, nil)
+  check(b.hp < hp0 and b.hp > hp0 - 100, string.format("炮弹只磨掉一点（%.0f）", hp0 - b.hp))
+  G.onExplode(V3(0, D.y + 400, 0), { kind = "bomb", dmg = 2600, splash = 48 }, nil)
+  local hp1 = b.hp
+  check(hp1 > hp0 - 100, "离桥四百格高空炸的不算")
+  local n = 0
+  local src = { team = "def", name = "测试" }
+  while not b.down and n < 12 do
+    G.onExplode(V3(60, D.y, 6), { kind = "bomb", dmg = 2600, splash = 48 }, src)
+    n = n + 1
+  end
+  R.run(0.3)
+  check(b.down and n == 3, string.format("三颗 2000 磅炸弹炸断（用了 %d 颗）", n))
+  check(Map.BRIDGE_DOWN[2] == true and Map.height(0, 0) < -5, string.format("断了以后桥面不算地面（这里现在是河床 %.1f）", Map.height(0, 0)))
+  check(R.workspace:GetAttribute("VpBridgeDown") == "2" and R.workspace:GetAttribute("VpBridgeHp") == "100,0,100", "属性告诉客户端（VpBridgeDown = " .. tostring(R.workspace:GetAttribute("VpBridgeDown")) .. "）")
+  check(b.m:IsDescendantOf(SS) and b.ruin ~= nil and b.ruin:IsDescendantOf(R.workspace.Map), "整座桥收起来，换成残骸（在 workspace.Map 里：车撞得到桥墩）")
+  local np, piers, lowest = 0, 0, 1e9
+  for _, p in ipairs(b.ruin and b.ruin:GetChildren() or {}) do
+    np = np + 1
+    if p.Size.Y > 30 then piers = piers + 1 end
+    lowest = math.min(lowest, p.Position.Y)
+  end
+  check(np >= 12 and piers >= 3, string.format("残骸 %d 块（墩台 %d 个还立着）", np, piers))
+  check(onDeck and not onDeck.alive, "桥上的车跟着桥一起毁了")
+  check(ashore and ashore.alive, "桥头岸上的车没事")
+  check((G.navPatches or 0) >= 1 or not G.navReady, "寻路把这一块重算（G.navPatch）")
+  -- B 点在桥中间：桥断了圈放大到两岸桥头
+  local ringB = G.pointModels and G.pointModels.B and G.pointModels.B:FindFirstChild("Ring")
+  check(Map.pointR("B") == 300 and Map.pointR("A") == nil, "桥断了：B 的圈放大到 300 格（两岸桥头都在圈里），A、C 照旧")
+  check(ringB ~= nil and math.abs(ringB.Size.Y - 600) < 0.1 and ringB.Position.Y < 5, "地上那个圈跟着放大、落到水面上")
+  if ashore and ashore.alive then
+    ashore.counts = ashore.counts or 1
+    G.moveEnt(ashore, CF(D.hx + 20, Map.height(D.hx + 20, 0) + d.H / 2, 0))
+    local a0, d0 = G.countAt(0, 0, D.y, Map.POINT_R)
+    local a1, d1 = G.countAt(0, 0, D.y, Map.pointR("B"))
+    check(a0 + d0 == 0 and d1 > 0, "停在东岸桥头的车：原来的圈数不到，放大以后数得到")
+  end
+  -- 断了的桥不再挨炸
+  local falls = G.vpBridgeFalls
+  G.onExplode(V3(60, D.y, 6), { kind = "bomb", dmg = 2600, splash = 48 }, src)
+  check(G.vpBridgeFalls == falls, "断了的桥不再算")
+  -- 别的桥没事
+  check(not BR[1].down and not BR[3].down and math.abs(Map.height(0, BR[1].D.z) - BR[1].D.y) < 0.01, "另外两座桥照旧能走")
+  G.emit("roundStart")
+  R.run(0.5)
+  check(not b.down and Map.BRIDGE_DOWN[2] == nil and math.abs(Map.height(0, 0) - D.y) < 0.01 and b.m:IsDescendantOf(R.workspace) and b.hp == b.hp0,
+    "新一局修好：桥面回来、血回满")
+  do
+    local ringB = G.pointModels and G.pointModels.B and G.pointModels.B:FindFirstChild("Ring")
+    check(Map.pointR("B") == nil and ringB ~= nil and math.abs(ringB.Size.Y - Map.POINT_R * 2) < 0.1 and ringB.Position.Y > D.y, "B 的圈回到桥面上、原来的大小")
+  end
+  check(R.workspace:GetAttribute("VpBridgeDown") == "" and R.workspace:GetAttribute("VpBridgeHp") == "100,100,100", "属性也回来了")
+  if ashore and ashore.alive then G.removeEnt(ashore) end
+  -- 石拱桥、木栈桥各炸一次（残骸生成不出错），再修好
+  for _, i in ipairs({ 1, 3 }) do
+    local ok = G.vpBridgeCollapse(i, nil)
+    local ruin = BR[i].ruin
+    check(ok and ruin ~= nil and #ruin:GetChildren() >= 4, string.format("%s 炸断：残骸 %d 块", BR[i].D.name, ruin and #ruin:GetChildren() or 0))
+  end
+  check(R.workspace:GetAttribute("VpBridgeDown") == "1,3", "属性：1,3")
+  G.emit("roundStart")
+  R.run(0.5)
+  check(R.workspace:GetAttribute("VpBridgeDown") == "", "又修好了")
+end
+
+print("④ 树撞得倒、炸得倒、打得断")
+do
+  check(Map.TREE_N > 59000 and Map.TREES[1] ~= nil and Map.TREES[Map.TREE_N] ~= nil and Map.TREES[Map.TREE_N + 1] == nil, "树表按编号取（" .. Map.TREE_N .. " 棵）")
+  -- 找一片林子里的一棵树
+  local t0 = nil
+  for id = 20000, 20400 do
+    local t = Map.TREES[id]
+    if t and t.fam ~= "bush" and t.fam ~= "pole" then t0 = t break end
+  end
+  check(t0 ~= nil, "找到一棵树（" .. tostring(t0 and t0.k) .. "，高 " .. string.format("%.0f", t0 and t0.h or 0) .. " 格）")
+  if t0 then
+    check(G.treeFell(t0, 1, 0, "veh") == true and G.treeIsDown(t0.id), "车撞：倒了")
+    check(G.treeFell(t0, 1, 0, "veh") == false, "倒了的再撞没反应")
+    -- 炸：半径里的树往外倒
+    local c = V3(t0.x + 60, Map.ground(t0.x + 60, t0.z) + 1, t0.z + 60)
+    local near = Map.treesNear(c.X, c.Z, 20)
+    local nb = 0
+    for _, t in ipairs(near) do if not G.treeIsDown(t.id) then nb = nb + 1 end end
+    G.onExplode(c, { kind = "bomb", dmg = 1100, splash = 30 }, nil)
+    local nd = 0
+    for _, t in ipairs(Map.treesNear(c.X, c.Z, 20)) do if G.treeIsDown(t.id) then nd = nd + 1 end end
+    check(nb == 0 or nd >= nb, string.format("炸弹：二十格里的 %d 棵都倒了（%d）", nb, nd))
+    -- 炮弹飞过树干：打断
+    local t1 = nil
+    for id = 30000, 30600 do
+      local t = Map.TREES[id]
+      if t and t.fam == "conifer" and not G.treeIsDown(t.id) then t1 = t break end
+    end
+    if t1 then
+      G.treeSeg(nil, V3(t1.x - 30, t1.y + 6, t1.z), V3(t1.x + 30, t1.y + 6, t1.z))
+      check(G.treeIsDown(t1.id), "炮弹穿过树干：打断")
+    end
+    -- 电线杆也算
+    local pole = nil
+    for id = Map.TREE_N, Map.TREE_N - 3000, -1 do
+      local t = Map.TREES[id]
+      if t and t.fam == "pole" then pole = t break end
+    end
+    check(pole ~= nil and pole.k == "vppole", "散布表里有电线杆")
+    if pole then check(G.treeFell(pole, 0, 1, "veh") == true, "电线杆撞得倒") end
+    R.run(1.5)
+    local attr = R.workspace:GetAttribute("TreesDown")
+    check(type(attr) == "string" and attr:find(tostring(t0.id) .. ":", 1, true) ~= nil, "倒了的记在 workspace 属性 TreesDown 上（后进来的人照它摆）")
+    G.emit("roundStart")
+    R.run(1.5)
+    check(not G.treeIsDown(t0.id), "新一局都立回去")
+  end
+end
+
+print("⑤ 出车位")
+do
+  local cnt = { atk = { veh = { 0, 0 }, heli = { 0, 0 } }, def = { veh = { 0, 0 }, heli = { 0, 0 } } }
+  local badPad = 0
+  for _, p in ipairs(G.pads or {}) do
+    local c = cnt[p.team]
+    if c and p.zone and (p.kind == "veh" or p.heli) then
+      local kd = p.heli and "heli" or "veh"
+      c[kd][p.zone] = c[kd][p.zone] + 1
+      local pos = p.base.Position
+      if math.abs(pos.Y - Map.height(pos.X, pos.Z)) > 1.5 then badPad = badPad + 1 end
+      -- 车头朝战场：攻方（西）朝东、守方（东）朝西
+      local lv = p.base.LookVector
+      if (p.team == "atk" and lv.X < 0.9) or (p.team == "def" and lv.X > -0.9) then badPad = badPad + 1 end
+    end
+  end
+  check(cnt.atk.veh[1] == 5 and cnt.atk.veh[2] == 5 and cnt.def.veh[1] == 5 and cnt.def.veh[2] == 5, "每边两处车场各五个地面车位")
+  check(cnt.atk.heli[1] == 1 and cnt.atk.heli[2] == 1 and cnt.def.heli[1] == 1 and cnt.def.heli[2] == 1, "每处一个直升机位")
+  check(badPad == 0, "车位都在地面上、车头朝战场")
+  -- 指定出生区（Tech.lua padFor 第四个参数）
+  if G.treePadFor then
+    local p1 = G.treePadFor("atk", false, false, 1)
+    local p2 = G.treePadFor("atk", false, false, 2)
+    check(p1 and p1.zone == 1 and p2 and p2.zone == 2, "指定北 / 南出生区：给的就是那一处的车位")
+  end
+end
+
+print("⑥ 占点、出生点")
+do
+  T.runUntil(function() return G.round ~= nil end, 30)
+  local me = T.join("P1", 9701, false)
+  T.runUntil(function() return G.P[me] ~= nil end, 10)
+  local P = G.P[me]
+  P.team = "atk"
+  local S = G.roundState and G.roundState(P) or nil
+  local pts = G.pointState and G.pointState() or nil
+  local okN = true
+  local list = pts or (S and S.points) or {}
+  for _, s in ipairs(list) do
+    if s.owner ~= nil and s.owner ~= "none" and s.owner ~= "" then okN = false end
+  end
+  check(#Map.POINTS == 3, "三个据点 A / B / C")
+  if #list > 0 then check(okN, "开局三个点都没人占（统治）") end
+  if G.spawnList then
+    local sl = G.spawnList("atk", P)
+    local air, base = false, false
+    for _, s in ipairs(sl) do
+      if s.id == "baseAir" then air = true end
+      if s.id == "base" then base = true end
+    end
+    check(base and air, "出生点单子里有本方车场、空中出生点（出飞机要的）")
+  end
+  check(G.Config.Stages and #G.Config.Stages == 1 and #G.Config.Stages[1].points == 3, "这张图只有一个阶段、三个点一直开着")
+end
+
+print("⑦ 路灯")
+do
+  local lf = sf and sf:FindFirstChild("Lamps")
+  local function lit()
+    local n = 0
+    for _, p in ipairs(lf and lf:GetChildren() or {}) do
+      local l = p:FindFirstChildOfClass("PointLight")
+      if l and l.Enabled then n = n + 1 end
+    end
+    return n
+  end
+  R.workspace:SetAttribute("DayFix", 12)
+  G.vpLampStep()
+  local day = lit()
+  R.workspace:SetAttribute("DayFix", 23)
+  G.vpLampStep()
+  local night = lit()
+  check(day == 0 and night == 75, string.format("白天不亮（%d）、夜里全亮（%d）", day, night))
+  check(R.workspace:GetAttribute("VpLamps") == true, "属性 VpLamps 跟着")
+  R.workspace:SetAttribute("DayFix", nil)
+end
+
+if NAV then
+  print("⑨ 寻路（慢）")
+  T.runUntil(function() return G.navReady end, 4000, 0.5)
+  check(G.navReady == true, "流场算好了")
+  local west = V3(-900, 0, 0)
+  local d0 = G.navDist(west, "B")
+  check(d0 ~= nil and d0 > 800 and d0 < 1300, "西岸到 B（桥中间）：" .. tostring(d0 and math.floor(d0)))
+  local dC0 = G.navDist(west, "C")
+  G.vpBridgeCollapse(2, nil)
+  T.runUntil(function() return G.navPatched == G.navPatches end, 4000, 0.5)
+  local d1 = G.navDist(west, "B")
+  local east = V3(900, 0, 0)
+  local e1 = G.navDist(east, "B")
+  check(d1 ~= nil and d1 < d0 - 150 and e1 ~= nil and math.abs(e1 - d1) < 120,
+    string.format("钢桥断了：两岸的车各去自己那一头的桥头（西岸 %s、东岸 %s，原来到桥中间 %d）", tostring(d1 and math.floor(d1)), tostring(e1 and math.floor(e1)), math.floor(d0)))
+  -- 从西岸去东岸的点（C 在东岸）：得绕别的桥 / 浅滩
+  local dC1 = G.navDist(west, "C")
+  check(dC1 ~= nil and dC0 ~= nil and dC1 >= dC0 - 1, "到 C 还走得到（绕别的桥 / 浅滩）：" .. tostring(dC1 and math.floor(dC1)))
+  G.emit("roundStart")
+  T.runUntil(function() return G.navPatched == G.navPatches end, 4000, 0.5)
+  local d2 = G.navDist(west, "B")
+  check(d2 ~= nil and math.abs(d2 - d0) < 1, "修好以后又走得通（" .. tostring(d2 and math.floor(d2)) .. "）")
+end
+
+print("⑧ 没有报错")
+T.summary()

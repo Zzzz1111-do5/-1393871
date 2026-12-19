@@ -989,7 +989,7 @@ function Round.init(G)
     local a, d = 0, 0
     local who = {}
     -- 地面的圆、载具和角色用同一条边界。
-    local radius = Map.POINT_R or CC.r
+    local radius = (Map.pointR and Map.pointR(s.id)) or Map.POINT_R or CC.r   -- Map.pointR：这个点现在的圈（赤桥雪谷：桥断了 B 的圈放大到两岸桥头）
     local r2 = radius * radius
     for _, P in pairs(G.P) do
       if P.alive and P.char and not P.downed and not P.inTest then

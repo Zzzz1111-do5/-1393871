@@ -154,7 +154,14 @@ local BYNAME = { Snow = MAT.Snow, Glacier = MAT.Glacier, Rock = MAT.Rock, Slate 
 local MATNAMES = { "Grass", "LeafyGrass", "Ground", "Mud", "Sand", "Rock", "Slate", "Limestone", "Asphalt", "Cobblestone" }
 local mountainMat = VT.material
 VT.valleyMat = function(x, z) return MATNAMES[matIndex(x, z)] end   -- 远处地形（HoggarFar）问谷里的材质名
+-- 桥面是什么路面（车在桥上时 Drive.lua 问的：给了高度 h、而且就在桥面上）：石拱桥的石板、钢桥的柏油、木栈桥的木板。
+--   写地形时给的 h 是河床（Map.voxelHeight），不走这里——桥下的河床照材质图
+local DECK_MAT = { viaduct = MAT.Cobblestone, truss = MAT.Asphalt, causeway = MAT.WoodPlanks }
 function Map.material(x, z, h, slope)
+  if h and x > -248 and x < 248 then
+    local d, b = deckAt(x, z)
+    if d and h >= d - 0.5 then return DECK_MAT[b.name] or MAT.Asphalt end
+  end
   if x >= -5600 and x <= 5600 and z >= -5600 and z <= 5600 then return MATS[matIndex(x, z)] end
   return BYNAME[mountainMat(x, z, h or terrainH(x, z), slope or slopeAt(x, z))] or MAT.Rock
 end
@@ -254,6 +261,13 @@ local P_C = { id = "C", x = 341.6, z = 3276, name = "mill", flag = { x = 341.6, 
 Map.POINTS = { P_A, P_B, P_C }
 Map.POINT_R = 90
 Map.POINT_NO_BAGS = true   -- 据点不另摆沙袋圈（codex 在三个点周围摆了自己的掩体；B 在桥面上，一圈沙袋会把桥堵死）
+-- 这个点的圈现在多大（nil = 照 POINT_R）：B 在钢桥正中，桥被炸断以后车到不了桥中间——圈放大到两岸的桥头（半长 247 格），隔着断桥对峙。
+--   Round.lua 数圈里的人、Nav.lua 给这个点算流场（圈里够得着的陆地都算到了）、服务器 VermilionBuild 改地上那个圈都问它
+Map.POINT_R_DOWN = 300
+function Map.pointR(id)
+  if id == "B" and BDOWN[2] then return Map.POINT_R_DOWN end
+  return nil
+end
 for _, p in ipairs(Map.POINTS) do p.y = heightAt(p.x, p.z) end
 Map.TOWN = { x = P_B.x, z = P_B.z, y = P_B.y }
 Map.PORT = Map.TOWN

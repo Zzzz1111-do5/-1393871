@@ -380,11 +380,28 @@ function VermilionBuild.build(World, root, G)
     end
   end
 
+  -- 据点地上的圈跟着这个点现在的大小（Map.pointR：钢桥断了，B 的圈放大到两岸桥头、落到水面上）
+  local function syncRings()
+    for _, p in ipairs(Map.POINTS or {}) do
+      local m = G.pointModels and G.pointModels[p.id]
+      local ring = m and m:FindFirstChild("Ring")
+      if ring then
+        local r = Map.pointR and Map.pointR(p.id)
+        local y = r and 1.5 or (Map.ground(p.x, p.z) + 0.2)
+        r = r or Map.POINT_R
+        ring.Size = V(0.3, r * 2, r * 2)
+        ring.CFrame = CF(p.x, y, p.z) * CFrame.Angles(0, 0, math.pi / 2)
+      end
+    end
+  end
+  G.vpSyncRings = syncRings   -- 测试用
+
   local function collapse(b, src)
     if not b or b.down then return false end
     local D = b.D
     b.down, b.hp = true, 0
     Map.BRIDGE_DOWN[D.i] = true
+    syncRings()
     -- 尘土、碎块、轰隆声（客户端 Warfx 的 collapse）：沿桥四处
     for k = 1, 4 do
       local x = -D.hx + (k - 0.5) * D.hx / 2
@@ -408,6 +425,7 @@ function VermilionBuild.build(World, root, G)
     if b.ruin then b.ruin:Destroy() end
     b.ruin = nil
     b.m.Parent = b.parent
+    syncRings()
     if G.navPatch then G.navPatch(-D.hx - 56, D.z - D.hz - 56, D.hx + 56, D.z + D.hz + 56) end
     return true
   end
@@ -454,8 +472,13 @@ function VermilionBuild.build(World, root, G)
   end)
   syncBridges()
 
+  -- 告诉客户端（VermilionView.lua）哪几样模型导入了：没导入的它不等，直接用零件拼的 / 不画
+  local impT = imp and imp:FindFirstChild("Terrain")
   pcall(function()
     workspace:SetAttribute("VpMeshes", info.meshes > 0)
+    workspace:SetAttribute("VpFlora", impS ~= nil and impS:FindFirstChild("vps00") ~= nil)
+    workspace:SetAttribute("VpForest", impT ~= nil and impT:FindFirstChild("vpf") ~= nil)
+    workspace:SetAttribute("VpFar", impT ~= nil and impT:FindFirstChild("vpm") ~= nil)
   end)
   print(string.format("[赤桥雪谷] 摆了 %d 件（建筑、桥、掩体）：网格 %d 块%s、碰撞体 %d 个、能炸塌的 %d 座；大石头的碰撞体 %d 块（%s）；路灯 %d 盏",
     info.objs, info.meshes, (info.missing > 0) and ("（缺 " .. info.missing .. " 块）") or "", info.colliders, info.blds, info.rocks,

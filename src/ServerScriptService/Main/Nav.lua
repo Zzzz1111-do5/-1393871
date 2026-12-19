@@ -113,9 +113,34 @@ function Nav.init(G)
   --   上浮、下沉的比较和原来一模一样（同样距离的格出堆先后不变），算出来的流场不变
   local function buildFlow(key, x, z)
     local src = landCellNear(x, z)
-    if not src then return end
-    local dist, nxt = { [src] = 0 }, {}
-    local hc, hd, m = { src }, { 0 }, 1
+    local dist, nxt = {}, {}
+    local hc, hd, m = {}, {}, 0
+    if src then
+      dist[src] = 0
+      hc[1], hd[1], m = src, 0, 1
+    else
+      -- 目的地那一带没有陆地（赤桥雪谷 12-19：B 点在钢桥正中，桥被炸断了）：这个点的圈里（Map.pointR）够得着的陆地格都算「到了」——
+      --   两岸的桥头各是一个终点，两边的车各去离自己近的那一头
+      local r = Map.pointR and Map.pointR(key)
+      if not r then return end
+      local i0, k0 = math.floor((x - X0) / CELL), math.floor((z - Z0) / CELL)
+      local n = math.ceil(r / CELL)
+      for dk = -n, n do
+        for di = -n, n do
+          local i, k = i0 + di, k0 + dk
+          if i >= 0 and k >= 0 and i < NX and k < NZ then
+            local c = id(i, k)
+            local cx, cz = center(c)
+            if H[c] and (cx - x) ^ 2 + (cz - z) ^ 2 < r * r then
+              m += 1
+              hc[m], hd[m] = c, 0
+              dist[c] = 0
+            end
+          end
+        end
+      end
+      if m == 0 then return end
+    end
     local n = 0
     while m > 0 do
       local c, d = hc[1], hd[1]

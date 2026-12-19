@@ -1191,6 +1191,12 @@ function Drive.init(G)
   SURF[Enum.Material.Ice] = { speed = 0.97, accel = 0.6, grip = 0.22, rough = 0.12, mu = 0.11 }
   -- 雪山图的路（地形底下是 Ground：压实的雪路）：比雪地抓得住，比干土路滑
   local SURF_SNOWROAD = { speed = 1.04, accel = 1.0, grip = 0.8, rough = 0.4, mu = 0.55 }
+  -- 赤桥雪谷（12-19）的几种地面：河边的烂泥（软、滑：比沙地还拖）、采石场的石灰岩（比碎石地平）、镇上和石拱桥的石板路（硬，颠一点）、
+  --   木栈桥的木板（硬，一路咯噔）
+  SURF[Enum.Material.Mud] = { speed = 0.8, accel = 0.72, grip = 0.66, rough = 0.6, mu = 0.5 }
+  SURF[Enum.Material.Limestone] = { speed = 0.96, accel = 0.96, grip = 0.9, rough = 1.0 }
+  SURF[Enum.Material.Cobblestone] = { speed = 1.05, accel = 1.04, grip = 0.98, rough = 0.7 }
+  SURF[Enum.Material.WoodPlanks] = { speed = 1.02, accel = 1.02, grip = 0.94, rough = 0.95 }
   local SURF0 = { speed = 1, accel = 1, grip = 0.9, rough = 0.7 }
   G.driveSurf = SURF   -- 测试用
   local SURF_WATER = { speed = 1, accel = 1, grip = 0.55, rough = 0.25 }

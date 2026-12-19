@@ -56,7 +56,8 @@ function Imports.init(G)
   for _, root in ipairs({ ServerStorage, RS, workspace }) do
     for _, d in ipairs(root:GetDescendants()) do
       if d:IsA("BasePart") and not d:IsDescendantOf(imported) then
-        local kind, key = string.match(d.Name, "^([VASONWBPTX])_([%w_]-)__[%w_]+$")
+        -- 块名里允许有减号（赤桥雪谷谷外的远景林块按格子号起名，有负的：P_vpf__o06_-1）
+        local kind, key = string.match(d.Name, "^([VASONWBPTX])_([%w_]-)__[%w_%-]+$")
         if not kind and string.match(d.Name, "^FPS_M4_%w+$") then   -- 第一人称的 M4（models/fps_m4.glb）：收进 Imported.FPS_M4（FPSView 在那里找）
           local parent = d.Parent
           d.Anchored = true
