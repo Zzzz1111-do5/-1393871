@@ -559,21 +559,34 @@ A_BG = np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])      # Blender → 游戏�
 #   总的叶面积照比例补回来——树冠的体积、轮廓、几种叶色的比例都还在。树干：粗的枝干留着，细枝不要；最远的两档换成一根三棱柱
 #   各族的四档（细的那档就是原模型）：中（一棵棵画，620 格以内）、远（一棵棵画的轮廓档，980 格以内）、远景林块细的、远景林块粗的
 TREE_LEVELS = {
-    'broad': [dict(leaf_tris=900, area_keep=1.0, wood_tris=150), dict(env=True, na=8, rings=(0.07, 0.28, 0.52, 0.76, 0.93), trunk=True),
+    'broad': [dict(leaf_tris=1100, area_keep=0.5, wood_tris=150, core=dict(k=0.84)),
+              dict(leaf_tris=260, area_keep=0.32, trunk=True, core=dict(k=0.9, na=7, rings=(0.1, 0.34, 0.6, 0.84))),
               dict(env=True, na=6, rings=(0.14, 0.5, 0.82), trunk=True), dict(env=True, na=5, rings=(0.2, 0.68), bottom=False)],
-    'poplar': [dict(leaf_tris=900, area_keep=1.0, wood_tris=150), dict(env=True, na=6, rings=(0.06, 0.25, 0.5, 0.75, 0.92), trunk=True),
+    'poplar': [dict(leaf_tris=1100, area_keep=0.5, wood_tris=150, core=dict(k=0.84, na=6)),
+               dict(leaf_tris=240, area_keep=0.32, trunk=True, core=dict(k=0.9, na=6, rings=(0.08, 0.3, 0.55, 0.8))),
                dict(env=True, na=5, rings=(0.1, 0.4, 0.75), trunk=True), dict(env=True, na=4, rings=(0.15, 0.6), bottom=False)],
-    'conifer': [dict(leaf_tris=800, area_keep=1.0, wood_tris=120), dict(leaf_tris=140, area_keep=0.65, trunk=True, round_n=0.35, by_tri=True),
+    'conifer': [dict(leaf_tris=800, area_keep=0.7, wood_tris=120, core=dict(k=0.7, na=6, rings=(0.05, 0.35, 0.7))),
+                dict(leaf_tris=150, area_keep=0.6, trunk=True, round_n=0.35, by_tri=True, core=dict(k=0.8, na=5, rings=(0.05, 0.4, 0.75))),
                 dict(env=True, na=5, rings=(0.04, 0.36, 0.7), bottom=False), dict(env=True, na=5, rings=(0.06,), bottom=False)],
-    'bush': [dict(leaf_tris=420, area_keep=1.0, wood_tris=40), dict(env=True, na=6, rings=(0.15, 0.5, 0.82), bottom=False),
+    'bush': [dict(leaf_tris=300, area_keep=0.6, wood_tris=30, core=dict(k=0.85, na=6, rings=(0.2, 0.55, 0.85))),
+             dict(env=True, na=6, rings=(0.15, 0.5, 0.82), bottom=False),
              dict(env=True, na=4, rings=(0.2, 0.65), bottom=False), dict(env=True, na=4, rings=(0.35,), bottom=False)],
 }
 def tree_level(P, N, M, mnames, seed, lv):
-    """照 TREE_LEVELS 的一档出模型"""
+    """照 TREE_LEVELS 的一档出模型。core：留叶片的档里面再垫一个缩小了的树冠外壳（实心的底子：叶片少了也不透，不用把每片放得很大）"""
     lv = dict(lv)
     if lv.pop('env', False): return envelope_tree(P, N, M, mnames, seed=seed, **lv)
-    return prune_tree(P, N, M, mnames, seed=seed, **lv)
-def _components(P):
+    core = lv.pop('core', None)
+    Pp, Np, Mp = prune_tree(P, N, M, mnames, seed=seed, **lv)
+    if core:
+        Pc, Nc, Mc = envelope_tree(P, N, M, mnames, seed=seed, na=core.get('na', 7), rings=core.get('rings', (0.1, 0.32, 0.56, 0.8)), lumpy=0.1)
+        leafm = np.array([m.split('|')[1].strip() == 'Grass' for m in mnames])
+        lp = np.asarray(P, dtype=np.float64)[leafm[np.asarray(M)]].reshape(-1, 3)
+        cc = (lp.min(0) + lp.max(0)) / 2
+        Pc = cc + (Pc - cc) * core.get('k', 0.84)
+        Pp, Np, Mp = np.concatenate([Pp, Pc]), np.concatenate([Np, Nc]), np.concatenate([Mp, Mc])
+    return Pp, Np, Mp
+def _tri_components(P):
     """三角形 (T, 3, 3) → 每个三角形在第几个连通块（共用顶点的算一块，顶点对到 0.1 毫米）"""
     T = len(P)
     _, inv = np.unique(np.round(P.reshape(-1, 3) * 1e4).astype(np.int64), axis=0, return_inverse=True)
@@ -600,7 +613,7 @@ def prune_tree(P, N, M, mnames, leaf_tris, area_keep, seed, wood_tris=0, trunk=F
     wood_tris：枝干留多少片（从大的留起）；trunk：枝干换成一根三棱柱；round_n：叶片的法线往「从树冠中心朝外」掺多少（远处的档：受光面成片）。
     返回 P, N, M（同样的形状）"""
     P = np.asarray(P, dtype=np.float64); N = np.asarray(N, dtype=np.float64); M = np.asarray(M)
-    comp = _components(P); nc = int(comp.max()) + 1
+    comp = _tri_components(P); nc = int(comp.max()) + 1
     leafm = np.array([m.split('|')[1].strip() == 'Grass' for m in mnames])
     tl = leafm[M]
     ar = tri_area(P)
@@ -1155,15 +1168,57 @@ def mountain_rgb(x, z, hgt, slope):
     return base + (snowc - base) * snow[..., None]
 
 def step_far():
-    mats = {k: {'col': [v / 255 for v in c]} for k, c in MT_COLS.items()}     # 山自己一张调色板（只有这十几个色）
-    pal = Palette(mats, shades=(0.94, 1.0, 1.06)); uvt = pal.uv_table(); png = pal.png()
+    """谷外的雪山（12-19 重做，用户「还是不如 codex 做的那个 blender」）：原来一片三角形一个调色板里的颜色，看着棱角分明、雪和岩石一大块一大块。
+    现在：共用顶点、法线取地形的坡（平滑着色）；颜色和凹凸是 Blender 里那个材质（Dolomite • wind-scoured snow：雪线 = 高度 + 噪声 + 坡向）
+    原样烘出来的贴图（tools/vermilion/bake.py far：底色 + 法线贴图，拼在几张 1024² 的贴图集里，a 圈一块 256²、b 圈一块 128²）。
+    先跑一遍这里出网格和 UV（贴图用灰的占位），bake.py far 照这个 GLB 烘，再跑一遍这里把烘好的图装进去。"""
+    from PIL import Image
+    import io
     G = TN.Game(load_grids())
-    g = Glb(); gm = g.material('VermilionMountain', png=png)
-    mt_names = sorted(MT_COLS); mt_rgb = np.array([MT_COLS[k] for k in mt_names], dtype=np.float64)
-    mt_idx = np.array([pal.names.index(k) for k in mt_names])
+    g = Glb()
+    bdir = os.path.join(CACHE, 'bake_far')
+    # ---- 先把块列出来、排贴图集
+    specs = []
+    def want(name, x0, z0, step, n, lo_in, hi_out, sink_in, ring):
+        cxs = x0 + step * (np.arange(n) + 0.5); czs = z0 + step * (np.arange(n) + 0.5)
+        CX, CZ = np.meshgrid(cxs, czs)
+        m = np.maximum(np.abs(CX), np.abs(CZ))
+        keep = (m > lo_in) & (m < hi_out)
+        if keep.any(): specs.append(dict(name=name, x0=x0, z0=z0, step=step, n=n, keep=keep, sink_in=sink_in, ring=ring))
+    st1, n1 = 44.8, 40       # 第一圈：16 米一格
+    for tz in range(10):
+        for tx in range(10):
+            want('a%d%d' % (tx, tz), -8960 + tx * st1 * n1, -8960 + tz * st1 * n1, st1, n1, 6092.8, 8960.0, 6144.0, 'a')
+    st2, n2 = 128.0, 16      # 第二圈：128 格一格
+    for tz in range(18):
+        for tx in range(18):
+            want('b%02d_%02d' % (tx, tz), -18432 + tx * st2 * n2, -18432 + tz * st2 * n2, st2, n2, 8960.0, 18432.0, None, 'b')
+    APX, GUT = 1024, 4
+    atlases = []            # { name, K 一边几格, objs }
+    cnt = {'a': 0, 'b': 0}
+    for sp in specs:
+        K = 4 if sp['ring'] == 'a' else 8
+        k = cnt[sp['ring']]; cnt[sp['ring']] += 1
+        ai, cell = k // (K * K), k % (K * K)
+        nm = '%s%d' % (sp['ring'], ai)
+        if not atlases or atlases[-1]['name'] != nm:
+            if not any(a['name'] == nm for a in atlases): atlases.append(dict(name=nm, K=K, objs=[]))
+        sp['atlas'] = next(a for a in atlases if a['name'] == nm); sp['cell'] = (cell % K, cell // K)
+    baked = all(os.path.exists(os.path.join(bdir, '%s_%s.png' % (k, a['name']))) for a in atlases for k in ('c', 'n'))
+    b = io.BytesIO(); Image.new('RGB', (8, 8), (0, 232, 0)).save(b, 'PNG')       # 粗糙度 0.91、不是金属（G 粗糙度、B 金属度）
+    mr = g.texture('vpm_rough', b.getvalue(), 'image/png', True)
+    for a in atlases:
+        if baked:
+            cb = io.BytesIO(); Image.open(os.path.join(bdir, 'c_%s.png' % a['name'])).convert('RGB').save(cb, 'JPEG', quality=90, subsampling=0)
+            nb = open(os.path.join(bdir, 'n_%s.png' % a['name']), 'rb').read()
+            a['mat'] = g.material('vpm_' + a['name'], jpg=cb.getvalue(), nearest=False, normal_png=nb, mr_tex=mr)
+        else:
+            pb = io.BytesIO(); Image.new('RGB', (16, 16), (128, 126, 120)).save(pb, 'PNG')
+            a['mat'] = g.material('vpm_' + a['name'], png=pb.getvalue(), nearest=False, mr_tex=mr)
+    print('   贴图集 %d 张（a 圈 %d 块、b 圈 %d 块）：%s' % (len(atlases), cnt['a'], cnt['b'], 'Blender 烘好的' if baked else '还没烘（灰的占位；跑 bake.py far 以后再跑一遍）'))
     meta = []
-    def tile(name, x0, z0, step, n, lo_in, hi_out, sink_in):
-        """一块：从 (x0, z0) 起 n × n 格、每格 step；格子中心在 ±lo_in 以内的不要（里面是体素 / 细一档的网格）"""
+    for sp in specs:
+        x0, z0, step, n, keep, sink_in = sp['x0'], sp['z0'], sp['step'], sp['n'], sp['keep'], sp['sink_in']
         xs = x0 + step * np.arange(n + 1); zs = z0 + step * np.arange(n + 1)
         XX, ZZ = np.meshgrid(xs, zs)
         H = G.terrain(XX, ZZ)
@@ -1173,73 +1228,53 @@ def step_far():
         if sink_in is not None:        # 压在体素那一块里的顶点沉下去（体素盖着）
             ins = (np.abs(XX) < sink_in) & (np.abs(ZZ) < sink_in)
             H = np.where(ins, H - 10.0, H)
-        Pv = np.stack([XX, H, ZZ], axis=-1)
-        cxs = xs[:-1] + step / 2; czs = zs[:-1] + step / 2
-        CX, CZ = np.meshgrid(cxs, czs)
-        keep = (np.maximum(np.abs(CX), np.abs(CZ)) > lo_in) & (np.maximum(np.abs(CX), np.abs(CZ)) < hi_out)
-        if not keep.any(): return
+        size = n + 1
+        Pv = np.stack([XX, H, ZZ], axis=-1).reshape(-1, 3); Nv = Nv.reshape(-1, 3)
+        K = sp['atlas']['K']; cs = APX / K; ci, cj = sp['cell']
+        JJ, II = np.meshgrid(np.arange(size) / n, np.arange(size) / n, indexing='ij')      # JJ 沿 z（行）、II 沿 x（列）
+        UVv = np.stack([(ci * cs + GUT + II * (cs - 2 * GUT)) / APX, (cj * cs + GUT + JJ * (cs - 2 * GUT)) / APX], axis=-1).reshape(-1, 2)
         iz, ix = np.nonzero(keep)
+        i00 = iz * size + ix; i10 = i00 + 1; i01 = i00 + size; i11 = i01 + 1
         # 每格两片三角形（按对角线两头的高差挑短的那条对角线）
-        p00 = Pv[iz, ix]; p10 = Pv[iz, ix + 1]; p01 = Pv[iz + 1, ix]; p11 = Pv[iz + 1, ix + 1]
-        n00 = Nv[iz, ix]; n10 = Nv[iz, ix + 1]; n01 = Nv[iz + 1, ix]; n11 = Nv[iz + 1, ix + 1]
-        d1 = np.abs(p00[:, 1] - p11[:, 1]); d2 = np.abs(p10[:, 1] - p01[:, 1])
-        a = d1 <= d2
-        T1 = np.where(a[:, None, None], np.stack([p00, p01, p11], 1), np.stack([p00, p01, p10], 1))
-        T2 = np.where(a[:, None, None], np.stack([p00, p11, p10], 1), np.stack([p10, p01, p11], 1))
-        M1 = np.where(a[:, None, None], np.stack([n00, n01, n11], 1), np.stack([n00, n01, n10], 1))
-        M2 = np.where(a[:, None, None], np.stack([n00, n11, n10], 1), np.stack([n10, n01, n11], 1))
-        P = np.concatenate([T1, T2]); N = np.concatenate([M1, M2])
-        # 颜色：每片三角形的中心
-        c = P.mean(1)
-        fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
-        slope = np.sqrt(np.maximum(1 - fn[:, 1] ** 2, 0)) / np.maximum(np.abs(fn[:, 1]), 1e-3)
-        rgb = mountain_rgb(c[:, 0], c[:, 2], c[:, 1], slope)
-        k = np.argmin(((rgb[:, None, :] - mt_rgb[None, :, :]) ** 2).sum(-1), axis=1)
-        UV = np.repeat(uvt[mt_idx[k], 1][:, None, :], 3, axis=1)
-        # 裙边：这一块留下来的格子的外沿往下 skirt 格（两档接缝、和体素的接缝不露缝）
+        d1 = np.abs(Pv[i00, 1] - Pv[i11, 1]); d2 = np.abs(Pv[i10, 1] - Pv[i01, 1])
+        a_ = d1 <= d2
+        T1 = np.where(a_[:, None], np.stack([i00, i01, i11], 1), np.stack([i00, i01, i10], 1))
+        T2 = np.where(a_[:, None], np.stack([i00, i11, i10], 1), np.stack([i10, i01, i11], 1))
+        I = np.concatenate([T1, T2])
+        # 裙边：这一块留下来的格子的外沿往下 skirt 格（两档接缝、和体素的接缝不露缝）；顶点另起一份（同样的 UV、法线）
         skirt = 90.0 if step < 100 else 260.0
         kp = np.zeros((n + 2, n + 2), dtype=bool); kp[1:-1, 1:-1] = keep
-        SP = []; SN = []
-        def edge(pa, pb, na, nb):
-            lo_a = pa - np.array([0, skirt, 0]); lo_b = pb - np.array([0, skirt, 0])
-            SP.append([pa, lo_a, pb]); SP.append([pb, lo_a, lo_b]); SN.append([na, na, nb]); SN.append([nb, na, nb])
+        ed = []
         for j, i in zip(iz, ix):
-            if not kp[j, i + 1]: edge(Pv[j, i + 1], Pv[j, i], Nv[j, i + 1], Nv[j, i])            # 北边
-            if not kp[j + 2, i + 1]: edge(Pv[j + 1, i], Pv[j + 1, i + 1], Nv[j + 1, i], Nv[j + 1, i + 1])   # 南边
-            if not kp[j + 1, i]: edge(Pv[j, i], Pv[j + 1, i], Nv[j, i], Nv[j + 1, i])            # 西边
-            if not kp[j + 1, i + 2]: edge(Pv[j + 1, i + 1], Pv[j, i + 1], Nv[j + 1, i + 1], Nv[j, i + 1])   # 东边
-        if SP:
-            SPa = np.array(SP); SNa = np.array(SN)
-            cs = SPa.mean(1)
-            rgb2 = mountain_rgb(cs[:, 0], cs[:, 2], cs[:, 1] + skirt * 0.5, np.full(len(cs), 0.6))
-            k2 = np.argmin(((rgb2[:, None, :] - mt_rgb[None, :, :]) ** 2).sum(-1), axis=1)
-            UV2 = np.repeat(uvt[mt_idx[k2], 1][:, None, :], 3, axis=1)
-            P = np.concatenate([P, SPa]); N = np.concatenate([N, SNa]); UV = np.concatenate([UV, UV2])
-        # Roblox 的零件每个方向最大 2048 格：这一块上下跨得比它高的（一百来块：山脚到山尖两三千格）按高度切成几层，
-        #   一层一块网格（三角形按中心的高分到层里；一片三角形最多跨三四百格，所以一层按 1600 格切）
-        lo_y, hi_y = float(P[..., 1].min()), float(P[..., 1].max())
+            if not kp[j, i + 1]: ed.append((j * size + i + 1, j * size + i))                          # 北边
+            if not kp[j + 2, i + 1]: ed.append(((j + 1) * size + i, (j + 1) * size + i + 1))            # 南边
+            if not kp[j + 1, i]: ed.append((j * size + i, (j + 1) * size + i))                          # 西边
+            if not kp[j + 1, i + 2]: ed.append(((j + 1) * size + i + 1, j * size + i + 1))              # 东边
+        V, NN, U = Pv, Nv, UVv
+        if ed:
+            ed = np.array(ed); ids = np.unique(ed.reshape(-1))
+            low = np.full(len(Pv), -1, dtype=np.int64); low[ids] = len(Pv) + np.arange(len(ids))
+            Vl = Pv[ids].copy(); Vl[:, 1] -= skirt
+            V = np.concatenate([Pv, Vl]); NN = np.concatenate([Nv, Nv[ids]]); U = np.concatenate([UVv, UVv[ids]])
+            pa, pb_ = ed[:, 0], ed[:, 1]
+            I = np.concatenate([I, np.stack([pa, low[pa], pb_], 1), np.stack([pb_, low[pa], low[pb_]], 1)])
+        # Roblox 的零件每个方向最大 2048 格：这一块上下跨得比它高的按高度切成几层，一层一块网格（三角形按中心的高分到层里）
+        ty = V[I, 1]
+        lo_y, hi_y = float(ty.min()), float(ty.max())
         nb = 1 if hi_y - lo_y <= 2000 else int(np.ceil((hi_y - lo_y) / 1600.0))
-        band = np.minimum(((P[..., 1].mean(1) - lo_y) / ((hi_y - lo_y) / nb + 1e-9)).astype(int), nb - 1)
+        band = np.minimum(((ty.mean(1) - lo_y) / ((hi_y - lo_y) / nb + 1e-9)).astype(int), nb - 1)
         for bi in range(nb):
-            sel = band == bi
-            if not sel.any(): continue
-            V, NN, U, I = weld(P[sel], N[sel], UV[sel], decimals=2)
-            nm = name if nb == 1 else '%s_%d' % (name, bi)
-            cc, ss = g.add('P_vpm__' + nm, V, NN, U, I, gm)
+            Ib = I[band == bi]
+            if not len(Ib): continue
+            used = np.unique(Ib.reshape(-1)); remap = np.full(len(V), -1, dtype=np.int64); remap[used] = np.arange(len(used))
+            nm = sp['name'] if nb == 1 else '%s_%d' % (sp['name'], bi)
+            cc, ss = g.add('P_vpm__' + nm, V[used].astype(np.float32), NN[used].astype(np.float32), U[used].astype(np.float32), remap[Ib], sp['atlas']['mat'])
             assert max(ss) <= 2048.0 + 1e-6, (nm, ss)
-            meta.append((nm, cc, ss, len(I)))
-    # 第一圈：16 米一格
-    st1, n1 = 44.8, 40
-    for tz in range(10):
-        for tx in range(10):
-            tile('a%d%d' % (tx, tz), -8960 + tx * st1 * n1, -8960 + tz * st1 * n1, st1, n1, 6092.8, 8960.0, 6144.0)
-    # 第二圈：128 格一格
-    st2, n2 = 128.0, 16
-    for tz in range(18):
-        for tx in range(18):
-            tile('b%02d_%02d' % (tx, tz), -18432 + tx * st2 * n2, -18432 + tz * st2 * n2, st2, n2, 8960.0, 18432.0, None)
+            meta.append((nm, cc, ss, len(Ib)))
+            sp['atlas']['objs'].append('P_vpm__' + nm)
     n, t = g.save(os.path.join(MODELS, 'vermilion_far.glb'))
     print('   vermilion_far.glb：%d 块、%d 个三角形、%.1f MB' % (n, t, os.path.getsize(os.path.join(MODELS, 'vermilion_far.glb')) / 1e6))
+    json.dump({'atlases': [dict(name=a['name'], objs=a['objs']) for a in atlases], 'size': APX}, open(os.path.join(CACHE, 'far_bake.json'), 'w'), indent=1)
     def f(v, nd=1): return lua_num(float(v), nd)
     with open(os.path.join(RS, 'VermilionFar.lua'), 'w', encoding='utf-8', newline='\n') as fo:
         fo.write(HEAD + '谷外的雪山网格（models/vermilion/vermilion_far.glb，零件叫 P_vpm__<名字>）：{ 名字, 中心 x, y, z, 大小 x, y, z }。\n'
@@ -1339,16 +1374,30 @@ def step_ground():
     from PIL import Image
     import io
     Image.MAX_IMAGE_PIXELS = None
-    img = Image.open(os.path.join(CACHE, 'img_ground.png')).convert('RGB')
-    assert img.size == (4096, 4096), img.size
     G = TN.Game(load_grids())
     g = Glb()
     mats = {}
-    for r in range(4):
-        for c in range(4):
-            t = img.crop((c * 1024, r * 1024, (c + 1) * 1024, (r + 1) * 1024))
-            b = io.BytesIO(); t.save(b, 'JPEG', quality=92, subsampling=0)
-            mats[(r, c)] = g.material('vpgnd%d%d' % (r, c), jpg=b.getvalue(), nearest=False, rough=1.0)
+    # 贴图：有 Blender 烘出来的整套（tools/vermilion/bake.py ground：原图 × 两层噪声，10 × 10 张 1024²，一张盖 1120 格 = 2 × 2 块）就用它；
+    #   没有就把那张 4096² 的原图切成 4 × 4 张（一张盖 2800 格 = 5 × 5 块）
+    bdir = os.path.join(CACHE, 'bake_ground')
+    baked = all(os.path.exists(os.path.join(bdir, 'g%d_%d.png' % (c, r))) for r in range(10) for c in range(10))
+    TG, TSPAN = (10, 1120.0) if baked else (4, 2800.0)
+    if baked:
+        for r in range(10):
+            for c in range(10):
+                t = Image.open(os.path.join(bdir, 'g%d_%d.png' % (c, r))).convert('RGB')
+                assert t.size == (1024, 1024), t.size
+                b = io.BytesIO(); t.save(b, 'JPEG', quality=88, subsampling=1)
+                mats[(r, c)] = g.material('vpgnd%d%d' % (r, c), jpg=b.getvalue(), nearest=False, rough=1.0)
+    else:
+        img = Image.open(os.path.join(CACHE, 'img_ground.png')).convert('RGB')
+        assert img.size == (4096, 4096), img.size
+        for r in range(4):
+            for c in range(4):
+                t = img.crop((c * 1024, r * 1024, (c + 1) * 1024, (r + 1) * 1024))
+                b = io.BytesIO(); t.save(b, 'JPEG', quality=92, subsampling=0)
+                mats[(r, c)] = g.material('vpgnd%d%d' % (r, c), jpg=b.getvalue(), nearest=False, rough=1.0)
+    print('   贴图：%s' % ('Blender 烘的 100 张（原图 × 两层噪声，一个像素 %.2f 格）' % (TSPAN / 1024) if baked else '原图切的 16 张（一个像素 %.2f 格；没找到 bake_ground）' % (TSPAN / 1024)))
     # 岩石 / 板岩（谷边的岩壁、陡坡）上不铺皮：那儿是 Roblox 体素的岩石（立面上一张从上往下拍的图会拉花，岩石材质反而好看）。
     #   材质图上离岩石几格（4 邻扩张）：0 = 岩石，1 = 挨着，2 = 更远。游戏里 Map.voxelSink 是同一条规则（自己或上下左右是岩石的不沉）
     M = mat_grid()
@@ -1393,8 +1442,9 @@ def step_ground():
             for k in rng.choice(len(tris), size=min(len(tris), 3), replace=False):
                 w = rng.dirichlet((1.0, 1.0, 1.0)); q = (Pv[tris[k]] * w[:, None]).sum(axis=0)
                 ref.append((float(q[0]), float(q[2]), float(q[1])))
-            tr, tc = r // 5, c // 5
-            u = (XX - (tc * 2800.0 - TN.VH)) / 2800.0; v = (ZZ - (tr * 2800.0 - TN.VH)) / 2800.0
+            per = 20 // TG
+            tr, tc = r // per, c // per
+            u = (XX - (tc * TSPAN - TN.VH)) / TSPAN; v = (ZZ - (tr * TSPAN - TN.VH)) / TSPAN
             UVv = np.stack([np.clip(u, 0.5 / 1024, 1 - 0.5 / 1024), np.clip(v, 0.5 / 1024, 1 - 0.5 / 1024)], axis=-1).reshape(-1, 2)
             # 朝上的那一面：三角形的法线 y 分量为正（martini 给的顶点顺序在这套坐标里是哪一面，算一下，反了就翻）
             A, B, Cc = Pv[tris[:, 0]], Pv[tris[:, 1]], Pv[tris[:, 2]]

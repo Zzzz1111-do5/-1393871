@@ -94,15 +94,24 @@ class Glb:
         if minmax: a['min'] = [float(v) for v in arr.min(0)]; a['max'] = [float(v) for v in arr.max(0)]
         self.J['accessors'].append(a)
         return len(self.J['accessors']) - 1
-    def material(self, name, png=None, jpg=None, nearest=True, color=None, rough=0.9, metal=0.0, double=False):
+    def texture(self, name, data, mime, nearest=False):
+        """An embedded image + texture; returns the texture index (so several materials can share one)."""
+        self.J['images'].append({'bufferView': self._view(data), 'mimeType': mime, 'name': name})
+        self.J['textures'].append({'sampler': 0 if nearest else 1, 'source': len(self.J['images']) - 1})
+        return len(self.J['textures']) - 1
+    def material(self, name, png=None, jpg=None, nearest=True, color=None, rough=0.9, metal=0.0, double=False, normal_png=None, mr_tex=None):
+        """normal_png: tangent-space normal map (OpenGL, +Y up); mr_tex: index of a shared metallic-roughness texture (see texture())."""
         m = {'name': name, 'pbrMetallicRoughness': {'metallicFactor': metal, 'roughnessFactor': rough}}
         if double: m['doubleSided'] = True
         if color is not None: m['pbrMetallicRoughness']['baseColorFactor'] = [float(c) for c in color] + [1.0]
         data = png or jpg
         if data:
-            self.J['images'].append({'bufferView': self._view(data), 'mimeType': 'image/png' if png else 'image/jpeg', 'name': name})
-            self.J['textures'].append({'sampler': 0 if nearest else 1, 'source': len(self.J['images']) - 1})
-            m['pbrMetallicRoughness']['baseColorTexture'] = {'index': len(self.J['textures']) - 1}
+            m['pbrMetallicRoughness']['baseColorTexture'] = {'index': self.texture(name, data, 'image/png' if png else 'image/jpeg', nearest)}
+        if normal_png:
+            m['normalTexture'] = {'index': self.texture(name + '_n', normal_png, 'image/png', False)}
+        if mr_tex is not None:
+            m['pbrMetallicRoughness']['metallicRoughnessTexture'] = {'index': mr_tex}
+            m['pbrMetallicRoughness']['metallicFactor'] = 1.0; m['pbrMetallicRoughness']['roughnessFactor'] = 1.0
         self.J['materials'].append(m)
         return len(self.J['materials']) - 1
     def add(self, name, V, N, UV, IDX, material, center=None):
