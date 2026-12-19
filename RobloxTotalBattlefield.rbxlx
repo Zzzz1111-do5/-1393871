@@ -5748,7 +5748,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-19 12:18 1f3aca57"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-19 12:53 b456714e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -92480,14 +92480,15 @@ function VermilionBuild.build(World, root, G)
   end
 
   -- 桥上的车跟着桥一起毁（服务器照 Map.height 验位置：桥面没了，车悬在半空哪也去不了）
-  -- hover：只收悬在半空的（车底比下面的地面 / 水面高出 6 格以上）——桥断着的时候每秒扫一遍用（见下面），站在原来桥底下岸坡上的车不算
+  -- hover：只收悬在河面上空的（下面是水、车底离水面 6 格以上）——桥断着的时候每秒扫一遍用（见下面）。下面是陆地的一律不算：
+  --   原来桥底下的岸坡上能站车，真人的车在那儿车底还会被残骸、地形修正垫高几格（按「离地 6 格」判过一版，把岸坡上的车也毁了）
   local function killOnDeck(D, src, hover)
     for _, e in ipairs(G.vehicles or {}) do
       if e.alive and e.root and e.root.Parent then
         local p = e.root.CFrame.Position
         local H = (e.def and e.def.H) or 8
         if abs(p.X) < D.hx + 4 and abs(p.Z - D.z) < D.hz + 4 and abs(p.Y - (D.y + H / 2)) < H + 8
-          and (not hover or (p.Y - H / 2) - math.max(Map.height(p.X, p.Z), 0) > 6) then
+          and (not hover or (Map.height(p.X, p.Z) < -2 and p.Y - H / 2 > 6)) then
           -- 算谁的：炸桥的人（是对面的才算）；不然是之前打过它的对面的人；都不是就不算谁的（「bridge」）。同一队的不能当凶手传进去——
           --   G.damageEnt 按队友伤害挡掉，车就留在缺口上面悬着（12-19 模拟对局里测出来的：桥上那辆电脑车上一下是被队友的炮弹蹭的）
           local by = nil
