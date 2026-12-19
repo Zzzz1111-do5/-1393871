@@ -19,7 +19,7 @@
 #     python3 -I tools/vermilion/codex_place.py <pylib> pack <in.rbxl> <out.rbxl>
 #         把 Lune 写出来的地点文件里大的块改成 zstd 压（Studio 认；文件小三四成）
 #     python3 -I tools/vermilion/codex_place.py <pylib> simdata <目录>
-#         出 <目录>/sim/：内嵌模型解压后的内容，给 tools/vermilion/sim_detail.luau 离线把 codex 那段脚本跑一遍用
+#         出 <目录>/sim.bin：内嵌模型解压后的内容，给 tools/vermilion/sim_detail.luau 离线把 codex 那段脚本跑一遍用
 #   <pylib>：装着 zstandard、lz4 的目录（pip install --target <pylib> zstandard lz4）。
 #   比例：codex 的 Roblox 版是 1 米 = 3.2 格（谷地 ±6400 格），游戏里 1 米 = 2.8 格（车、弹道都照这个）。并进游戏时零件整体缩到 0.875
 #   （tools/build.luau），地形不用 codex 写好的那份（缩不了），由游戏照同一份 Blender 高程自己写；脚本的补丁就是为这个比例打的。
@@ -458,8 +458,9 @@ def split(d, cache):
     print('   patch/：%d 个值要换 / 新加、%d 个去掉；%d 格的 Field 追加了电线杆（其中 %d 格原来没有林子模型）；共 %.1f MB' % (len(sets), len(removes), len(add), newcells, size / 1e6))
 
 def simdata(d):
-    """给 tools/vermilion/sim_detail.luau（离线把 codex 那段脚本跑一遍）用：VP_Source 里每个值解压后的内容写到 <目录>/sim/，
-    文件名 = 压缩内容的长度 + 头 16 字节 + 尾 16 字节（十六进制）——Lune 0.8.9 解不了 zstd，模拟时照这个名字来取"""
+    """给 tools/vermilion/sim_detail.luau（离线把 codex 那段脚本跑一遍）用：VP_Source 里每个值解压后的内容写进 <目录>/sim.bin——
+    Lune 0.8.9 解不了 zstd，模拟时照「压缩内容的长度 + 头 16 字节 + 尾 16 字节（十六进制）」这个键来取。
+    一个文件装全部（"VPSD"、条数，然后每条：键长 u16、键、内容长 u32、内容）：这个 Lune 连着读上千个小文件隔三差五会卡死"""
     import base64, rbxl_read
     R = rbxl_read.load(os.path.join(d, 'VermilionPass_Ready.rbxl'), lz4mod=lz4.block, zstdmod=zstandard)
     info = {}
@@ -470,15 +471,11 @@ def simdata(d):
     for ch, pa in R.parent.items(): kids[pa].append(ch)
     SV = R.classes['StringValue']['props']['Value'][1]
     src = [r for r, v in info.items() if v[1] == 'VP_Source'][0]
-    out = os.path.join(d, 'sim'); os.makedirs(out, exist_ok=True)
-    for f in os.listdir(out): os.remove(os.path.join(out, f))
-    n = 0; size = 0
+    items = {}
     def put_raw(enc):
-        nonlocal n, size
         raw = base64.b64decode(enc)
         if raw[:4] != b'\x28\xb5\x2f\xfd': return
-        body = zstandard.ZstdDecompressor().decompress(raw, max_output_size=1 << 30)
-        open(os.path.join(out, '%d_%s%s.bin' % (len(raw), raw[:16].hex(), raw[-16:].hex())), 'wb').write(body); n += 1; size += len(body)
+        items['%d_%s%s' % (len(raw), raw[:16].hex(), raw[-16:].hex())] = zstandard.ZstdDecompressor().decompress(raw, max_output_size=1 << 30)
     def walk(r):
         cn = info[r][0]
         if cn == 'StringValue': put_raw(SV[info[r][2]])
@@ -494,7 +491,12 @@ def simdata(d):
     if os.path.isdir(pd):
         for f in sorted(os.listdir(pd)):
             if f.endswith('.b64'): put_raw(open(os.path.join(pd, f), 'rb').read())
-    print('sim/：%d 个值解压好了，共 %.0f MB' % (n, size / 1e6))
+    with open(os.path.join(d, 'sim.bin'), 'wb') as f:
+        f.write(b'VPSD' + struct.pack('<I', len(items)))
+        for k, body in items.items():
+            kb = k.encode()
+            f.write(struct.pack('<H', len(kb)) + kb + struct.pack('<I', len(body)) + body)
+    print('sim.bin：%d 个值解压好了，共 %.0f MB' % (len(items), sum(len(b) for b in items.values()) / 1e6))
 
 def pack(src, dst):
     data = open(src, 'rb').read()

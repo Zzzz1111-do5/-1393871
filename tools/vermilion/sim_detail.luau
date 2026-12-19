@@ -4,7 +4,7 @@
 --   查的是：脚本从头跑到尾不报错、不退回「Keeping native …」；补丁改的几处对不对（缩到 0.875、房子一座一块、电线杆是第 31 种树、
 --   地表高出多少）；造出来的零件位置和数据对得上。引擎接口本身在真机上的表现这里查不了。
 --     lune run tools/vermilion/sim_detail.luau <目录> [镜头 x] [镜头 z]
---   <目录>：codex_place.py prepare + simdata 出的那个（里面有 out_lz4.rbxl：tools/build.luau map=vermilion codex=<目录> <目录>/out_lz4.rbxl）
+--   <目录>：codex_place.py prepare + simdata 出的那个（里面有 sim.bin，还有 out_lz4.rbxl：tools/build.luau map=vermilion codex=<目录> <目录>/out_lz4.rbxl）
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -13,7 +13,7 @@ local process = require("@lune/process")
 local CFrame, Vector3, Vector2, Color3 = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.Color3
 
 local dir = process.args[1]
-assert(dir and fs.isFile(dir .. "/out_lz4.rbxl"), "用法：lune run tools/vermilion/sim_detail.luau <目录>（里面要有 out_lz4.rbxl、sim/）")
+assert(dir and fs.isFile(dir .. "/out_lz4.rbxl") and fs.isFile(dir .. "/sim.bin"), "用法：lune run tools/vermilion/sim_detail.luau <目录>（里面要有 out_lz4.rbxl、sim.bin）")
 local K = 0.875
 
 ---------------------------------------------------------------- 实例的替身
@@ -121,9 +121,34 @@ end
 function Inst.GetAttribute(o, name) return rawget(o, "_attr")[name] end
 function Inst.SetAttribute(o, name, v) rawget(o, "_attr")[name] = v end
 
+---------------------------------------------------------------- 要读的文件先都读进来
+-- 这个 Lune（0.8.9）读文件是让出协程的；地点文件（四十五万个实例）读进内存以后再去读文件，隔三差五会卡死不动
+--   （12-19 碰到的：CPU 占满、一直不往下走）；连着读上千个小文件也会（七八次里有一次）。所以：解压好的内容装在一个文件里
+--   （sim.bin，codex_place.py simdata 出的），它和电线杆表、清单、地点文件的字节都在最前面读完，之后整个过程不再碰文件
+local simData = {}
+do
+	local blob = fs.readFile(dir .. "/sim.bin")
+	assert(string.sub(blob, 1, 4) == "VPSD", "sim.bin 的开头不对（先跑 codex_place.py simdata）")
+	local n = string.unpack("<I4", blob, 5)
+	local pos = 9
+	for _ = 1, n do
+		local kl = string.unpack("<I2", blob, pos)
+		local key = string.sub(blob, pos + 2, pos + 1 + kl)
+		local bl = string.unpack("<I4", blob, pos + 2 + kl)
+		simData[key] = string.sub(blob, pos + 6 + kl, pos + 5 + kl + bl)
+		pos += 6 + kl + bl
+	end
+	assert(pos == #blob + 1, "sim.bin 的长度不对")
+	print(string.format("解压好的内容读进来了：%d 份、%.0f MB", n, #blob / 1e6))
+end
+local polesText = fs.isFile(dir .. "/patch/poles.tsv") and fs.readFile(dir .. "/patch/poles.tsv") or nil
+local manText = fs.isFile(dir .. "/patch/manifest.json") and fs.readFile(dir .. "/patch/manifest.json") or nil
+local placeBytes = fs.readFile(dir .. "/out_lz4.rbxl")
+
 ---------------------------------------------------------------- 真的地点文件 → 替身
 local t0 = os.clock()
-local place = roblox.deserializePlace(fs.readFile(dir .. "/out_lz4.rbxl"))
+local place = roblox.deserializePlace(placeBytes)
+placeBytes = nil
 local rws, rrs = place:GetService("Workspace"), place:GetService("ReplicatedStorage")
 local rvp = assert(rws:FindFirstChild("VermilionPass"), "地点文件里没有 Workspace.VermilionPass")
 local detail = assert(place:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"):FindFirstChild("VermilionDetail"), "没有 VermilionDetail")
@@ -145,8 +170,8 @@ local function conv(real, parent)
 end
 -- 镜头：默认摆在第一根电线杆旁边（poles.tsv 是 codex 的尺子，× 0.875 是游戏的）
 local poles = {}
-if fs.isFile(dir .. "/patch/poles.tsv") then
-	for line in string.gmatch(fs.readFile(dir .. "/patch/poles.tsv"), "[^\n]+") do
+if polesText then
+	for line in string.gmatch(polesText, "[^\n]+") do
 		local x, y, z, yaw, cell = string.match(line, "^(%S+)\t(%S+)\t(%S+)\t(%S+)\t(%S+)$")
 		poles[#poles + 1] = { x = tonumber(x) * K, y = tonumber(y) * K, z = tonumber(z) * K, yaw = tonumber(yaw), cell = cell }
 	end
@@ -271,7 +296,7 @@ function Assets.CreateMeshPartAsync(self, mesh, opts)
 	stats.tris += m.nf
 	return part
 end
--- Base64 是真解的；Zstd 这个 Lune 解不了：照压缩内容的长度 + 头尾各 16 字节找 simdata 解好的那一份
+-- Base64 是真解的；Zstd 这个 Lune 解不了：照压缩内容的长度 + 头尾各 16 字节找 simdata 解好的那一份（开头就读进来了，见上）
 local B64 = {}
 do
 	local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -306,10 +331,10 @@ function Encoding.DecompressBuffer(self, raw, algo)
 		for i = 0, 15 do t[#t + 1] = string.format("%02x", buffer.readu8(raw, off + i)) end
 		return table.concat(t)
 	end
-	local path = string.format("%s/sim/%d_%s%s.bin", dir, n, hex(0), hex(n - 16))
-	assert(fs.isFile(path), "sim/ 里没有这一份解压好的内容（先跑 codex_place.py simdata）")
+	local body = simData[string.format("%d_%s%s", n, hex(0), hex(n - 16))]
+	assert(body, "sim.bin 里没有这一份解压好的内容（先跑 codex_place.py simdata）")
 	stats.zstd += 1
-	return buffer.fromstring(fs.readFile(path))
+	return buffer.fromstring(body)
 end
 local game = {}
 function game.GetService(self, name)
@@ -377,7 +402,7 @@ check(#bad == 0, "没有退回零件拼的那一版（脚本没打印 Keeping na
 check(art ~= nil, "造出了 workspace.VermilionPass_ClientArt")
 if not art then process.exit(1) end
 local man = nil
-if fs.isFile(dir .. "/patch/manifest.json") then man = require("@lune/serde").decode("json", fs.readFile(dir .. "/patch/manifest.json")) end
+if manText then man = require("@lune/serde").decode("json", manText) end
 
 print("② 桥、房子")
 do

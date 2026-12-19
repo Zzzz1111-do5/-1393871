@@ -1623,7 +1623,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
       （上线的游戏里不做）。`LightLooks.VERMILION.day` 是 codex 的数，只有大气密度 / 霾取到上限 0.1 / 0.8（他是 0.221 / 1.02）
     - **测试**：`tools/mock/vermilioncodex.lua`（搭一份假的 VermilionPass / ClientArt，[live=1] 当成上线的游戏）；
       `lune run tools/vermilion/sim_detail.luau <目录> [镜头 x z]`：给引擎接口搭替身、拿并好的真文件把 codex 的脚本跑一遍，
-      查补丁改的几处和造出来的零件对不对（两处镜头都过）。老的 `vermilion*.lua` 测的是不用 codex 工程的那一路（照旧过）
+      查补丁改的几处和造出来的零件对不对（发出去的那一版两处镜头各跑五遍都过）。老的 `vermilion*.lua` 测的是不用 codex 工程的那一路（照旧过）。
+      注意这个 Lune（0.8.9）的毛病：连着读上千个小文件、或者地点文件读进内存以后再读文件，七八次里有一次卡死（CPU 占满不往下走）——
+      所以解压好的内容装在一个 `sim.bin` 里、所有文件开头一次读完。`tools/build.luau` 偶尔卡住不动也是这个，重跑就好
     - **没验证的**：这台机器开不了 Studio——文件能不能打开、EditableMesh 那一套在真机上的表现和内存上限、帧率、Roblox 给
       `LevelOfDetail = StreamingMesh` 的模型出不出远处的替身、地表和体素叠着好不好看，都不知道。上线的游戏里 EditableMesh / EditableImage
       要在游戏设置里开权限，不开就是零件拼的那一版
