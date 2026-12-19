@@ -81,7 +81,8 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
       原样导成能上传的模型文件（那样不用那个开关线上也是高精度，代价是要导几个大文件、等审核）。
     测过的（模拟器）：训练场核对 vermilionrange.lua（赤桥雪谷、阿哈加尔各一遍，全过）；rangeday.lua 两段（主地点在阿哈加尔上试驾 /
       训练场服务器开赤桥雪谷、试驾）全过；尾焰 abdia.lua（加了三段）、airnoz、aftnoz、jeteng、airfx 全过；试驾相关的 wttestair、usheli、
-      tdshots、tdload、queue、testsky 全过；places、air、range、wttest 同原来（各有几处本来就不过，这次没变）。
+      tdshots、tdload、tdfly、queue、testsky、match 全过；《赤桥雪谷》那十项快测、vermilioncodex live=1 全过；
+      places、air、range、wttest、tdboot 同原来（各有几处本来就不过，这次没变）。
       离线跑 codex 那段脚本四种情况都对：Studio 里照常造、上线没设属性一开头就退出（零件一个不藏）、上线设了属性照常造、
       造出空网格退回零件版（零件一个不藏）。
     没测的：这边没有 Studio，真机上没开过——「没开开关时接口到底怎么表现」是查资料得来的，不是实测；

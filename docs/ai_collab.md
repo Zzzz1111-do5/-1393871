@@ -1579,6 +1579,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   （`session_01FhMEBtpe1EpgzSaWCTGbbL`「Roblox 游戏瞄准镜和小地图 bug」，能操作用户的 Studio）。云端这边**发不了消息给它**
   （`elevated_session_untrusted_device`，别绕），只能只读看它的记录（`list_events`）；它那边有仓库的克隆（`~/Downloads/全面大战场/.repo`），
   能 `git fetch` 看这个分支。所以两边靠三样对：它的记录（我读）、这个分支的提交和这份文档（它读）、用户转述。
+  - 12-19 22 点用户对云端这个话题说「那你直接把该请的后台请了 然后发布到roblox你自己试玩」「我的电脑有roblox而且已经登录了」：
+    又试了一遍——没有挂着的电脑（`_host` 报 No machine attached）、`list_computer_folders` 是空的、没有电脑操作的工具、
+    `send_message` 照旧被拒且不给申请的入口。**发布、进游戏试玩只能本地话题做**；云端这边能做的「试玩」只有模拟器。
   - **先弄清的事实**：用户电脑上的游戏不是仓库这版——见上面会话表「本地」那一行。仓库出的包由本地话题三方合并进用户的地点，
     本地的改动没有回到仓库。**仓库这边改 `MapUI` / `GunSight` / `Hud` / `WtMatch` / `TechUI` / `Tech` / `Places` 之前，先看它最近的记录**，
     能照它的改法一字不差地搬就搬（两边改得一样，下次合并不冲突）。
@@ -1617,7 +1620,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     用户要线上也高精度又开不了开关的话：把 `VP_Source` 里的 VPM1 网格（建筑 VPX / VPB、原型 VPN、地表、远山）原样导成 GLB 走「导入 3D」（还没做，等用户回话）。
   - **测试**：新 `tools/mock/vermilionrange.lua [hoggar=1] [lanes=N]`（不开服，直接拿地图模块算靶道，两张图都全过）；
     `rangeday.lua part=1 / part=2` 全过（part=2 现在开的是赤桥雪谷）；`abdia.lua` 加 ⑧⑨⑩ 全过；`airnoz` / `aftnoz` / `jeteng` / `airfx` 全过；
-    `wttestair` / `usheli` / `tdshots` / `tdload` / `queue` / `testsky` 全过；`places.lua`（3 处）、`air.lua`（8 处）、`range.lua`、`wttest.lua` 本来就不过，和上一包一样。长测试 `vermilionai.lua`（电脑打一整局）、`vermilionbridge.lua` 在上一包的代码上单独重跑全过。
+    `wttestair` / `usheli` / `tdshots` / `tdload` / `tdfly` / `queue` / `testsky` / `match` 全过；《赤桥雪谷》十项快测、`vermilioncodex live=1` 全过；`places.lua`（3 处）、`air.lua`（8 处）、`range.lua`、`wttest.lua`、`tdboot.lua` 本来就不过，和上一包一样。长测试 `vermilionai.lua`（电脑打一整局）、`vermilionbridge.lua` 在上一包的代码上单独重跑全过。
 - **B 第一百包（12-19）**：全面大战场，新地图《赤桥雪谷》（地图 id `vermilion`）。用户「你看一下 codex做了个100多mb的地图模型 你给我想办法一比一把这个blender变成我的游戏地图」
   「小地图你直接用这个就行」（发了那张 4096² 地表图）「整个地图各个维度的交互逻辑都给我做出来」——
   - **12-19 晚改了做法：直接沿用 codex 的 Roblox 工程**（用户看了自己转换的那一套说「还是不如codex做的那个blender」，接着
