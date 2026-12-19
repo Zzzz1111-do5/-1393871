@@ -869,8 +869,15 @@ function Tech.init(G)
   ---------------------------------------------------------------- 出击：直接坐进车里 / 飞机里
 
   -- 本队这一类（地面 / 固定翼 / 直升机）的出车位：在自己基地里、开着的、空着的先（直升机停直升机坪，用户 11-25「直升机也做一下各个国家的」）
-  local function padFor(team, air, heli)
+  -- zone：赤桥雪谷一边两处车场，出击页上选的是第几处（1 北 2 南）——先在那一处里挑；那一处的位都占着再照老办法全队里挑
+  local function padFor(team, air, heli, zone)
     local best, free
+    if zone then
+      for _, p in ipairs(G.pads or {}) do
+        local okKind = (heli and p.kind == "air" and p.heli) or (air and not heli and p.kind == "air" and not p.heli) or (not air and p.kind == "veh")
+        if okKind and p.team == team and p.zone == zone and (not G.padOpen or G.padOpen(p, team)) and not (G.padBusy and G.padBusy(p)) then return p end
+      end
+    end
     for _, p in ipairs(G.pads or {}) do
       local okKind = (heli and p.kind == "air" and p.heli) or (air and not heli and p.kind == "air" and not p.heli) or (not air and p.kind == "veh")
       if okKind and p.team == team and (not G.padOpen or G.padOpen(p, team)) then
@@ -1554,7 +1561,10 @@ function Tech.init(G)
     G.msg(P.pl, "bad", "tree.notInLineup")
     return false
   end
-  G.ACT.deployVeh = function(P, key)
+  G.ACT.deployVeh = function(P, key, zone)
+    if zone ~= 1 and zone ~= 2 then zone = P.spawnZone end   -- 出击页上选的车场（客户端发来的只认 1 / 2；没发就照上回选的）
+    if zone ~= 1 and zone ~= 2 then zone = nil end
+    P.spawnZone = zone
     local R0 = G.round
     if not R0 or R0.phase == "end" then return end
     if R0 and R0.phase == "queue" and G.matchOn and G.matchOn() and not P.testDeploy then   -- 还在匹配：先排上（用户 11-26「点开战先匹配」）
@@ -1575,7 +1585,7 @@ function Tech.init(G)
       G.msg(P.pl, "bad", "tree.brHigh", TT.brText(it.br), TT.brText(G.treeRoundBr()), TT.brText(G.treeBrCap()))
       return
     end
-    local p = padFor(P.team, air, heli)
+    local p = padFor(P.team, air, heli, zone)
     if not p then G.msg(P.pl, "bad", "ui.padLocked") return end
     local vid = it.play
     local kind = air and "air" or "veh"
@@ -1611,7 +1621,7 @@ function Tech.init(G)
       if G.padBusy and G.padBusy(p) then
         local tries = 0
         repeat
-          local p2 = padFor(P.team, air, heli)
+          local p2 = padFor(P.team, air, heli, zone)
           if p2 and not G.padBusy(p2) then p = p2 break end
           tries += 1
           task.wait(0.5)
@@ -1675,7 +1685,7 @@ function Tech.init(G)
           P.treeQueued = nil
           local R = G.round
           if not R or R.n ~= pending.round or (R.phase ~= "prep" and R.phase ~= "battle") then return end
-          if P.match == pending.round and not P.alive and G.P[P.pl] == P then G.ACT.deployVeh(P, key) end
+          if P.match == pending.round and not P.alive and G.P[P.pl] == P then G.ACT.deployVeh(P, key, zone) end
         end)
         return
       end

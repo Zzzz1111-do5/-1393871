@@ -277,7 +277,7 @@ function Pebbles.init(G)
     table.clear(queue)
     ci0, ck0, R0 = nil, nil, nil
     fadeOn = false
-    on = (Map.HT ~= nil) and not workspace:GetAttribute("FarMeshOff")
+    on = (Map.HT ~= nil) and not Map.NO_PEBBLES and not workspace:GetAttribute("FarMeshOff")   -- 赤桥雪谷不撒（石头都在散布表里）
     if on and not folder then
       folder = Instance.new("Folder")
       folder.Name = "Pebbles"

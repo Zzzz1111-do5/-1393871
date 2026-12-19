@@ -66,7 +66,8 @@ function Round.init(G)
     local set = MISSION_PTS[R.mission]
     return set ~= nil and not set[id]
   end
-  local function conquest() return Map.desert == true or MISSION_PTS[R.mission] ~= nil end
+  -- Map.CONQUEST（12-19《赤桥雪谷》：codex 的图就是三个点 A / B / C、两边对称）：这张图一直是统治——开局中立、两边都能占、据点少的一边掉兵力
+  local function conquest() return Map.desert == true or Map.CONQUEST == true or MISSION_PTS[R.mission] ~= nil end
   G.conquest = conquest
   G.wtMission = function() return R.mission end
   local function isActive(s)
@@ -310,6 +311,9 @@ function Round.init(G)
       local out = {}
       local B = Map.BASES and Map.BASES[team]
       if B then table.insert(out, { id = "base", kind = "base", x = B.camp.x, z = B.camp.z, ok = true }) end
+      -- 12-19：出飞机 / 直升机要的出生点（Tech.lua deployVeh 按 "baseAir" 出人，再挪到召唤位）——原来统治 / 征服的单子里没有这一项，
+      --   飞机在这两种任务里一出就是「出生点不可用」
+      if B and B.airSpawn then table.insert(out, { id = "baseAir", kind = "base", x = B.airSpawn.x, z = B.airSpawn.z, ok = true }) end
       local best, bd = nil, math.huge
       for _, p in ipairs(Map.POINTS) do
         local s = points[p.id]
@@ -413,6 +417,10 @@ function Round.init(G)
     if HB and (sp.id == "base" or sp.id == "baseAir") then   -- 沙海：自己主基地的固定出生位；广场上朝战场，机场边朝跑道
       local s = fixedSpot(sp.id == "base" and HB.spawns or HB.airSpawns)
       local p = V(s.x, Map.ground(s.x, s.z) + 3.5, s.z)
+      if HB.fx then   -- 东西向的图（赤桥雪谷）：基地朝战场的方向是个向量
+        local k = (sp.id == "base") and 1 or -1
+        return CFrame.lookAt(p, p + V(HB.fx * k, 0, HB.fz * k))
+      end
       return CFrame.lookAt(p, p + V(0, 0, (sp.id == "base") and HB.face or -HB.face))
     end
     if sp.kind == "fleet" then
@@ -463,6 +471,7 @@ function Round.init(G)
     elseif sp.kind == "base" then   -- 征服：自己基地的营地，面朝战场（中线）
       local B = Map.BASES and Map.BASES[P.team]
       local p = standAt(sp.x, sp.z, 45)
+      if B and B.fx then return CFrame.lookAt(p, p + V(B.fx, 0, B.fz)) end
       return CFrame.lookAt(p, p + V(B and B.face or 1, 0, 0))
     elseif sp.kind == "rally" or sp.kind == "staging" then   -- 守方前线集结点、攻方攻击出发阵地：面朝据点
       local p = standAt(sp.x, sp.z, 25)

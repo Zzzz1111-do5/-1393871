@@ -18,6 +18,7 @@ local Places = {}
 -- 地点名里的字 → 哪一种（先认训练场：「雪山训练场」是训练场）
 local WORDS = {
   { "range", { "训练场", "訓練場", "试驾", "試駕", "range", "training", "testdrive", "test drive" } },
+  { "vermilion", { "赤桥", "雪谷", "vermilion", "vermillion" } },   -- 12-19《赤桥雪谷》：地点名带这些字的开这张（排在「雪山」前面：「赤桥雪谷」里没有「雪山」，但别让以后的改动认错）
   { "hoggar", { "阿哈加尔", "哈加尔", "hoggar", "ahaggar", "雪山", "snow" } },   -- 原来叫「雪山」的地点照样开这张（12-01 雪山换成阿哈加尔）
 }
 function Places.roleOfName(name)

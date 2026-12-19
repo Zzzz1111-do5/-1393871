@@ -120,6 +120,7 @@ end
 -- 全部工事：{ id, kind（bunker / coastal / aaa）, cf（底面中心，−Z 朝前）, pt（附近的据点：据点被攻方拿下后这处工事就废了）, tag（位置名） }
 -- 地图自带工事的布置：雪山两边主基地的防空阵地（岛图的岸防炮台、碉堡、沙海的阵地 11-29 删了）
 function FortDefs.layout(Map)
+  if Map.FORTS_NONE then return {} end   -- 赤桥雪谷（12-19）：基地的防空阵地是照阿哈加尔的大基地排的（横着一千五百格），小图上落在河里、山坡上——不摆
   if Map.BASES then return layoutBases(Map) end
   return {}
 end

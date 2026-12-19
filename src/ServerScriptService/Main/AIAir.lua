@@ -138,7 +138,7 @@ function AIAir.init(G)
       local hx, hz = B.heli.x + (math.random() - 0.5) * 120, B.heli.z + (math.random() - 0.5) * 120
       local pos = V(hx, ground(hx, hz) + 140, hz)
       local to = V(-pos.X, 0, -pos.Z)
-      if to.Magnitude < 1 then to = V(0, 0, B.face or 1) end
+      if to.Magnitude < 1 then to = B.fx and V(B.fx, 0, B.fz) or V(0, 0, B.face or 1) end
       e = G.spawnAircraftAir(team, id, CFrame.lookAt(pos, pos + to.Unit), load, nil, nil, 0)
       if e then setup(e, team, role, V(hx, 0, hz)) end
     else
@@ -147,10 +147,17 @@ function AIAir.init(G)
       local n = (spawned[team][role] or 0) + ((role == "cas") and 3 or 0)
       local bx = B.x + ((n % 5) - 2) * (AS.spread or 600)
       local bz = B.z - face * (AS.back or 14000)
+      local fwd = V(0, 0, face)
+      if B.fx then   -- 东西向的图（赤桥雪谷）：同 Depots.lua 的 airStart
+        fwd = V(B.fx, 0, B.fz)
+        local off = ((n % 5) - 2) * (AS.spread or 600)
+        bx = B.x - B.fx * (AS.back or 14000) - B.fz * off
+        bz = B.z - B.fz * (AS.back or 14000) + B.fx * off
+      end
       local alt = math.max(AS.alt or 0, ground(bx, bz) + 1200)
       local pos = V(bx, alt, bz)
       local spd = (d.vMil or 200) * 0.8
-      e = G.spawnAircraftAir(team, id, CFrame.lookAt(pos, pos + V(0, 0, face)), load, nil, nil, spd)
+      e = G.spawnAircraftAir(team, id, CFrame.lookAt(pos, pos + fwd), load, nil, nil, spd)
       if e then setup(e, team, role, V(bx, alt, bz)) end
     end
     if e then spawned[team][role] = (spawned[team][role] or 0) + 1 end

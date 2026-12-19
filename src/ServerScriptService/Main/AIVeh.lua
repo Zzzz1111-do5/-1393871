@@ -35,6 +35,7 @@ function AIVeh.init(G)
   -- 电脑车不再无限补（12-02 晚，测试员对照战雷、用户转来）：照战雷每个电脑车组一套阵容——每队一局最多派「车位 × LIVES」辆，派完就没了
   local LIVES = A.lives or 3
   local spawnedN = { atk = 0, def = 0 }
+  local aiSpawnN = 0   -- 赤桥雪谷：去中间那个点的电脑车两处车场轮着出
 
   local serial = 0
 
@@ -223,6 +224,21 @@ function AIVeh.init(G)
     if not id then return nil end
     local d = VD.get(id)
     if (G.conquest and G.conquest()) or Map.BASES then   -- 征服、沙海（固定在主基地出生）：从自己基地车场的空车位出车
+      if Map.PADS then   -- 赤桥雪谷：一边两处车场——挑离要去的据点近的那一处的空位（去 A 的从北边出、去 C 的从南边出；去 B 的两处轮着）
+        local best, bd = nil, math.huge
+        for i, p in ipairs(G.pads or {}) do
+          if p.team == team and p.kind == "veh" and not p.sea and clearAt(p.base.Position, 16) then
+            local c = p.base.Position
+            local dd = math.sqrt((c.X - goal.x) ^ 2 + (c.Z - goal.z) ^ 2) + i * 0.01
+            if math.abs(goal.z) < 600 then dd = ((aiSpawnN + (p.zone or 1)) % 2) * 5000 + i end
+            if dd < bd then best, bd = p, dd end
+          end
+        end
+        if not best then return nil end
+        aiSpawnN += 1
+        local e = G.newVehicle(team, id, G.vehBaseAt(d, best.base.Position.X, best.base.Position.Z, best.base.LookVector))
+        return setup(e, team, goal, best.base.Position, "go")
+      end
       for _, p in ipairs(G.pads or {}) do
         if p.team == team and p.kind == "veh" and not p.sea and clearAt(p.base.Position, 16) then
           local e = G.newVehicle(team, id, G.vehBaseAt(d, p.base.Position.X, p.base.Position.Z, p.base.LookVector))

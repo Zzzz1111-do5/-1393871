@@ -52,6 +52,10 @@ Config.StagesByMap = {
     { id = "dam", points = { "D" }, time = 6 * 60 },
     { id = "bordj", points = { "E" }, time = 7 * 60 },
   },
+  -- 赤桥雪谷（12-19）：三个点一直都开着（统治：Map.CONQUEST，Round.lua），这里只有一个阶段
+  vermilion = {
+    { id = "pass", points = { "A", "B", "C" }, time = 25 * 60 },
+  },
   snow = {
     { id = "sawmill", points = { "A" }, time = 6 * 60 },
     { id = "radar", points = { "B" }, time = 6 * 60 },

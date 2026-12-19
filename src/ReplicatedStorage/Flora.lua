@@ -128,6 +128,12 @@ local function desertCell(cx, cz, layer)
 end
 
 function Flora.cell(cx, cz, layer)
+  -- 赤桥雪谷（12-19）：树、灌木、电线杆、岩石都照 Blender 的散布表（MapVermilion 按格现解），不另外撒
+  if Map.VERMILION then
+    if layer == "tree" then return Map.treesInCell(cx, cz) end
+    if layer == "rock" then return Map.rocksInCell(cx, cz) or {} end
+    return {}
+  end
   -- 沙漠图：撒枯灌木、石头；阿哈加尔另有撞得倒的树（Map.TREES：椰枣树、金合欢、枯树）
   if Map.DESERT then
     if layer == "tree" then return (Map.treesInCell and Map.treesInCell(cx, cz)) or {} end
