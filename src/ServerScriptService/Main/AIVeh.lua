@@ -97,7 +97,7 @@ function AIVeh.init(G)
     if dyP and br then
       local side = (from and from.X < p.x) and -1 or 1
       for _ = 1, 12 do
-        local x = p.x + side * (30 + math.random() * 80)
+        local x = p.x + side * (30 + math.random() * 50)   -- 都在占领圈里（半径 90）
         local z = (br.z or p.z) + (math.random() - 0.5) * 16
         if Map.isLand(x, z) and deckOk(x, z) and (not G.spotClear or G.spotClear(x, z, 7, 13, 8)) then return V(x, 0, z) end
       end

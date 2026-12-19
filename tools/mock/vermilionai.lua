@@ -132,6 +132,15 @@ local function sample()
     if up < 0.64 then tipped = tipped + 1 end
   end
 end
+-- 据点占到几成了（征服：s.cap −1 ~ 1；电脑车占点只算 0.35 个人，一辆车从没人占到占下来要两分多钟）
+local maxCap = 0
+local function capNow()
+  for _, p in ipairs(Map.POINTS) do
+    local s = G.points and G.points[p.id]
+    local c = s and math.abs(s.cap or s.prog or 0) or 0
+    if c > maxCap then maxCap = c end
+  end
+end
 local function owners()
   local t = {}
   for _, p in ipairs(Map.POINTS) do
@@ -189,6 +198,7 @@ while t < half do
   t = t + 5
   sample()
   sampleAir()
+  capNow()
   everRing = math.max(everRing, inRing())
   if t % 60 == 0 then
     print(string.format("   %3d 秒：电脑车 攻 %d / 守 %d、在圈里 %d、据点 %s、飞机 攻 %d / 守 %d", t, #vehs("atk"), #vehs("def"), inRing(), owners(), #airs("atk"), #airs("def")))
@@ -238,6 +248,7 @@ while t < half do
   t = t + 5
   sample()
   sampleAir()
+  capNow()
   -- 停在断桥缺口里的（桥面那一块、现在是水）
   for _, e in ipairs(vehs()) do
     local p = posOf(e)
@@ -250,8 +261,8 @@ end
 check(gapN == 0, "桥断了以后没有车开进缺口（" .. gapN .. " 次）")
 check(tipped == 0, string.format("还是没有歪得厉害的车（最歪的 %s：%.2f）", minUpAt, minUp))
 check(wet == 0, "还是没有车掉进深水（" .. wet .. " 次：" .. table.concat(wetNames, "、", 1, math.min(#wetNames, 4)) .. "）")
-print(string.format("   占点 %d 次；开头 %s → 现在 %s；这一局 %s", capN, before, owners(), tostring(G.round and G.round.phase)))
-check(capN > 0, "这几分钟里有据点被占（" .. capN .. " 次）")
+print(string.format("   占点 %d 次、进度最高到过 %.0f%%；开头 %s → 现在 %s；这一局 %s", capN, maxCap * 100, before, owners(), tostring(G.round and G.round.phase)))
+check(capN > 0 or maxCap > 0.2, string.format("这几分钟里有据点在被占（占下来 %d 次；进度最高 %.0f%%）", capN, maxCap * 100))
 
 print("⑤ 没有报错")
 T.summary()
