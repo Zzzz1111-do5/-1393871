@@ -126,6 +126,9 @@ def load_grids():
         src = TN.Src(CACHE, os.path.join(CACHE, 'valley_h2.npy'))
         np.savez_compressed(p0, **TN.build_grids(src))
     g = dict(np.load(p0))
+    # 12-19 晚：改成直接沿用 codex 的 Roblox 工程（codex 的零件、地表都是照原来的高低摆的）——高程回到原样，不磨了。
+    #   想再磨（自己转换的那一套）：环境变量 VP_SMOOTH=1
+    if os.environ.get('VP_SMOOTH') != '1': return g
     ps = os.path.join(CACHE, 'grids_s%03d_%03d.npz' % (round(SMOOTH_SIG * 10), round(SMOOTH_MAX * 100)))
     if not os.path.exists(ps):
         info = {}
@@ -224,6 +227,9 @@ def mat_grid(info=None):
     for k, nm in CODEX_ID.items(): lut[k] = MAT_NAMES.index(nm)
     c = ((np.arange(2000) + 0.5) * 2.0 / 1.25).astype(int)     # 这一格中心落在 codex 的哪一格
     G0 = lut[Mc[np.ix_(c, c)]]
+    # 12-19 晚：直接沿用 codex 的 Roblox 工程——材质图回到 codex 的原样（取每格中心最近的那一格），不照地表图重刷了。
+    #   想再重刷（自己转换的那一套）：环境变量 VP_REPAINT=1
+    if os.environ.get('VP_REPAINT') != '1': return G0
     img = Image.open(os.path.join(CACHE, 'img_ground.png')).convert('RGB')
     assert img.size == (4096, 4096), img.size
     P4 = np.asarray(img, dtype=np.float64)
@@ -283,9 +289,12 @@ def mat_grid(info=None):
 def step_mat():
     info = {}
     M = mat_grid(info)
-    print('   田 %d 块（整块定色的占 %.0f%%）；相邻两格材质不同的比例 %.3f（codex 原图 %.3f）' % (info['fields'], info['whole'] * 100, info['edge'], info['edge0']))
-    print('   各种材质：' + '、'.join('%s %.1f%%' % (n, info['share'][n] * 100) for n in MAT_NAMES))
-    print('   地表图上的平均色（抄到 VermilionTerrain.lua 的 T.COLORS）：' + '、'.join('%s = { %d, %d, %d }' % ((n,) + info['col'][n]) for n in ('Grass', 'LeafyGrass', 'Ground', 'Sand')))
+    if 'fields' in info:      # 照地表图重刷过的（VP_REPAINT=1）
+        print('   田 %d 块（整块定色的占 %.0f%%）；相邻两格材质不同的比例 %.3f（codex 原图 %.3f）' % (info['fields'], info['whole'] * 100, info['edge'], info['edge0']))
+        print('   各种材质：' + '、'.join('%s %.1f%%' % (n, info['share'][n] * 100) for n in MAT_NAMES))
+        print('   地表图上的平均色（抄到 VermilionTerrain.lua 的 T.COLORS）：' + '、'.join('%s = { %d, %d, %d }' % ((n,) + info['col'][n]) for n in ('Grass', 'LeafyGrass', 'Ground', 'Sand')))
+    else:
+        print('   codex 的材质图原样：' + '、'.join('%s %.1f%%' % (n, float((M == i).mean()) * 100) for i, n in enumerate(MAT_NAMES)))
     rows = []; runs = 0
     for r in range(M.shape[0]):
         row = M[r]

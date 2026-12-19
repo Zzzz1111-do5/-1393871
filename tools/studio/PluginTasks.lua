@@ -217,16 +217,7 @@ return function(ctx)
 				{ "^B_vpt__", "镇上的房子 vermilion_town.glb" }, { "^B_vps__", "桥、采石场、农庄、掩体、车场 vermilion_sites.glb" },
 				{ "^N_vp[slmpue]%d", "树、灌木、岩石、电线杆的原型 vermilion_flora.glb" }, { "^P_vpf__", "远景的林子 vermilion_forest.glb" },
 				{ "^P_vpm__", "四周的雪山 vermilion_far.glb" }, { "^N_vpsat", "小地图 vermilion_map.glb" },
-				{ "^P_vpg__", "带地表图的地面 vermilion_ground.glb" },   -- 12-19：原地面一比一（地表皮）
 			}
-			-- 地面是那层带图的网格，体素地形沉在它下面：地形上的草叶关掉（不然草尖从皮里扎出来）
-			pcall(function()
-				local t = workspace:FindFirstChildOfClass("Terrain")
-				if t and t.Decoration == true then
-					t.Decoration = false
-					print("[全面大战场] 《赤桥雪谷》：地形的草叶关掉了（地面换成带地表图的网格）。记得保存")
-				end
-			end)
 			local have = {}
 			for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
 				for _, d in ipairs(root:GetDescendants()) do

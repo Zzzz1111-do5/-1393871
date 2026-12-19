@@ -651,9 +651,8 @@ function Drive.init(G)
       local p = pos + face * (o[1] * d.L) + right * (o[2] * d.W)
       local h = Map.height(p.X, p.Z)
       if h > 0.5 then
-        -- 地表皮（赤桥雪谷，Client/VermilionView.lua 铺上了 G.groundSkin）：看得见的地面是那层带图的网格，体素是故意沉在它下面的
-        --   （Map.voxelSink）——车落在皮上（Map.skinTop：照导出的网格算的精确高度），不然照体素摆就陷进皮里一格。
-        --   皮稳稳高出体素的地方不用打射线；水边、谷边两个差不多高的地方取高的那个
+        -- 体素地形上面另铺着一层地表的图（赤桥雪谷用 codex 的工程时：G.groundSkin，见 Client/VermilionView.lua、MapVermilion.lua 的 Map.skinTop）：
+        --   看得见的地面是那层网格和体素里高的那个，车落在它上面。高出体素很多的地方不用打射线；差不多高的两个都量、取高的
         local top, margin = nil, nil
         if skin then
           top, margin = Map.skinTop(p.X, p.Z)

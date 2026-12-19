@@ -60,8 +60,51 @@ function VermilionBuild.build(World, root, G)
   local impB = imp and imp:FindFirstChild("Bld")
   local impS = imp and imp:FindFirstChild("Scenery")
   local SRC = { t = impB and impB:FindFirstChild("vpt"), s = impB and impB:FindFirstChild("vps") }
-  local info = { objs = 0, meshes = 0, missing = 0, colliders = 0, blds = 0, rocks = 0, rockMesh = 0, lamps = 0 }
+  local info = { objs = 0, meshes = 0, missing = 0, colliders = 0, blds = 0, rocks = 0, rockMesh = 0, lamps = 0, linked = 0 }
   G.vpInfo = info
+
+  -- 12-19 晚：直接沿用 codex 的 Roblox 工程（用户「codex 直接做了一个 roblox 版本的，你直接沿用那个吧」）——地点文件是拿 codex 的
+  --   VermilionPass_Ready.rbxl 当底并出来的（tools/build.luau codex=…）：Workspace.VermilionPass 里是 codex 用零件拼的整张地图
+  --   （缩到了游戏的比例，零件都不碰撞、不挡射线，只管看），进游戏以后他的客户端脚本再把内嵌的高精度模型换上去。
+  --   这里照旧摆自己的碰撞盒、照旧管炸塌 / 断桥（碰撞盒本来就是照 codex 这些零件量的），只是：
+  --   · 不摆导入的网格（没有）、碰撞盒全透明——看得见的是 codex 的零件
+  --   · 每一件按名字对上 codex 的两组零件（<类> 文件夹里挡的那一组、Trim 里细的那一组）：这一件炸塌 / 这座桥断了，那两组收进
+  --     ServerStorage（客户端上就没了），新一局放回去；哪几件塌着写在 workspace 属性 VpBldDown 上，客户端照它把盖着这一件的
+  --     高精度模型也收掉（VermilionView.lua）
+  local codexMap = workspace:FindFirstChild("VermilionPass")
+  local CODEX = codexMap ~= nil and codexMap:IsA("Model")
+  G.vpCodex = CODEX
+  local CFOLD = { bridge = "Bridges", town = "Village", farm = "Farm", works = "Works", road = "Roadside", cover = "Cover", depot = "Spawns", flag = "Objectives" }
+  local store = SS:FindFirstChild("VpStore") or Instance.new("Folder")
+  store.Name = "VpStore"
+  store.Parent = SS
+  local linked = {}     -- [自己的模型] = { { codex 的实例, 它原来的父级 }, … }
+  local function setLinked(m, down)
+    local list = linked[m]
+    if not list then return end
+    for _, e in ipairs(list) do
+      e[1].Parent = down and store or e[2]
+    end
+  end
+  local function syncDown()
+    local t = {}
+    for ci in pairs(Map.BLD_DOWN or {}) do t[#t + 1] = ci end
+    table.sort(t)
+    for i, v in ipairs(t) do t[i] = tostring(v) end
+    pcall(function() workspace:SetAttribute("VpBldDown", table.concat(t, ",")) end)
+  end
+  if CODEX then
+    pcall(function() workspace:SetAttribute("VpCodex", true) end)
+    -- 房子塌了 / 新一局立回去（Battle.lua 调）
+    local prev = G.onBldDown
+    G.onBldDown = function(m, down)
+      if prev then prev(m, down) end
+      setLinked(m, down)
+      syncDown()
+    end
+    syncDown()
+  end
+  G.vpLinked = linked   -- 测试用
 
   ---------------------------------------------------------------- ① ② 建筑、桥、掩体
   local folders = {}
@@ -99,7 +142,21 @@ function VermilionBuild.build(World, root, G)
       end
     end
     info.meshes += got
-    local shown = got == 0   -- 没导入：碰撞体自己显出来
+    if CODEX then   -- codex 给这一件摆的零件：按名字对
+      local list = {}
+      local fname = CFOLD[o.k]
+      local cf0 = fname and codexMap:FindFirstChild(fname)
+      local a = cf0 and cf0:FindFirstChild(o.n)
+      local trim = codexMap:FindFirstChild("Trim")
+      local b = (trim and fname) and trim:FindFirstChild(fname .. " | " .. o.n) or nil
+      if a then list[#list + 1] = { a, a.Parent } end
+      if b then list[#list + 1] = { b, b.Parent } end
+      if #list > 0 then
+        linked[m] = list
+        info.linked += 1
+      end
+    end
+    local shown = got == 0 and not CODEX   -- 没导入：碰撞体自己显出来（用 codex 的工程时看得见的是他的零件，碰撞体一直透明）
     local matA = mat(p1 and p1[9] or "Concrete")
     local colA = FB_COL[p1 and p1[9] or "Concrete"] or FB_COL.Concrete
     for _, c in ipairs(o.c) do
@@ -129,7 +186,7 @@ function VermilionBuild.build(World, root, G)
       m:SetAttribute("CityIdx", oi)
       info.blds += 1
     end
-    m:SetAttribute("Imported", got > 0)
+    m:SetAttribute("Imported", got > 0 or CODEX)
     pcall(function() CS:AddTag(m, "Bld") end)   -- 客户端（Perf.lua）按离镜头的距离开关这一件的影子
     pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)   -- 网格和碰撞体一起到（不会先来了看不见的墙）
     m.Parent = f
@@ -240,9 +297,6 @@ function VermilionBuild.build(World, root, G)
   local BC = (Config.Battle and Config.Battle.bridge) or {}
   local KB = BC.k or { nade = 0, shell = 0.15, rkt = 0.3, msl = 0.5, bomb = 1 }
   local HP = BC.hp or {}
-  local store = SS:FindFirstChild("VpStore") or Instance.new("Folder")
-  store.Name = "VpStore"
-  store.Parent = SS
   local bridges = {}   -- [编号] = { D 桥（Map.BRIDGES）, o 元数据, m 模型, parent, hp, hp0, down, ruin, lo, hi }
   G.vpBridges = bridges
   for _, D in ipairs(Map.BRIDGES or {}) do
@@ -422,6 +476,7 @@ function VermilionBuild.build(World, root, G)
       G.fx({ k = "collapse", p = V(x, D.y, D.z), s = V(D.hx / 2, 18, D.hz * 2), cf = CF(x, max(0, D.y - 20), D.z) })
     end
     b.m.Parent = store
+    setLinked(b.m, true)
     b.ruin = makeRuin(b)
     killOnDeck(D, src)
     syncBridges()
@@ -439,6 +494,7 @@ function VermilionBuild.build(World, root, G)
     if b.ruin then b.ruin:Destroy() end
     b.ruin = nil
     b.m.Parent = b.parent
+    setLinked(b.m, false)
     syncRings()
     if G.navPatch then G.navPatch(-D.hx - 56, D.z - D.hz - 56, D.hx + 56, D.z + D.hz + 56) end
     return true
@@ -503,16 +559,15 @@ function VermilionBuild.build(World, root, G)
     workspace:SetAttribute("VpFlora", impS ~= nil and impS:FindFirstChild("vps00") ~= nil)
     workspace:SetAttribute("VpForest", impT ~= nil and impT:FindFirstChild("vpf") ~= nil)
     workspace:SetAttribute("VpFar", impT ~= nil and impT:FindFirstChild("vpm") ~= nil)
-    workspace:SetAttribute("VpGround", impT ~= nil and impT:FindFirstChild("vpg") ~= nil)   -- 地表皮（vermilion_ground.glb）
+    -- VpGround：体素地形上面另铺着带地表图的网格（用 codex 的工程时他的脚本铺的）——这张图就不挖弹坑、只画焦痕（Battle.lua）
+    workspace:SetAttribute("VpGround", CODEX)
   end)
   print(string.format("[赤桥雪谷] 摆了 %d 件（建筑、桥、掩体）：网格 %d 块%s、碰撞体 %d 个、能炸塌的 %d 座；大石头的碰撞体 %d 块（%s）；路灯 %d 盏",
     info.objs, info.meshes, (info.missing > 0) and ("（缺 " .. info.missing .. " 块）") or "", info.colliders, info.blds, info.rocks,
     (info.rockMesh > 0) and "导入的网格" or "方块", info.lamps))
-  if info.meshes > 0 and not (impT and impT:FindFirstChild("vpg")) then
-    warn("[赤桥雪谷] 还没导入带地表图的地面（models/vermilion/vermilion_ground.glb）：现在看到的地面是 Roblox 的体素地形（一种材质一个颜色），"
-      .. "不是 Blender 里那张图。「导入 3D」导进 Workspace，保存后再开")
-  end
-  if info.meshes == 0 then
+  if CODEX then
+    print(string.format("[赤桥雪谷] 用的是 codex 的地图（Workspace.VermilionPass）：%d 件按名字对上了他的零件；碰撞、炸塌、断桥照旧归这里的碰撞盒", info.linked))
+  elseif info.meshes == 0 then
     warn("[赤桥雪谷] 还没导入建筑的模型：房子、桥现在是方盒。在 Studio 里「导入 3D」导入 models/vermilion/ 下的 vermilion_town.glb、vermilion_sites.glb、"
       .. "vermilion_flora.glb、vermilion_forest.glb、vermilion_far.glb、vermilion_map.glb、vermilion_ground.glb（导进 Workspace 就行），保存后再开")
   elseif info.missing > 0 then

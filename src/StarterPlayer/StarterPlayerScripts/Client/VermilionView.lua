@@ -14,9 +14,12 @@
 --      再往外由 HoggarFar.lua 照同一个函数用零件拼）：进图时一次摆好。雪山归这里画的那一圈，HoggarFar 不再拼（G.farTiles）
 --   ⑤ 桥被炸断（workspace 属性 VpBridgeDown，服务器 VermilionBuild）：本机的 Map.BRIDGE_DOWN 跟着换——桥面不再算地面
 --   ⑥ 河水声：镜头离河近了有一点流水声（跟着离镜头最近的那一处水面走）
---   ⑦ 地表皮（12-19 用户「为什么不能把原地面一比一放进来」）：谷地的地面是一层带 Blender 那张 4096² 地表图的网格
---      （models/vermilion/vermilion_ground.glb，四百块，照地形函数切的），进图时一次铺好；体素地形沉在它下面只管物理（MapVermilion 的 Map.SKIN）。
---      铺上以后 G.groundSkin = true：Drive.lua 摆车、View.lua 摆履带印的时候照皮的高度；弹坑在皮上画成焦痕（服务器在皮盖着的地方不挖体素）
+--   ⑦ 12-19 晚：直接沿用 codex 的 Roblox 工程（用户「codex 直接做了一个 roblox 版本的，你直接沿用那个吧」）。地点文件是拿 codex 的工程当底并出来的
+--      （workspace 属性 VpCodex）：树、石头、房子、桥、雪山都是 codex 用零件拼好放在 Workspace.VermilionPass 里的，进游戏以后他的
+--      客户端脚本（VermilionDetail）再把内嵌的高精度模型换上去（workspace.VermilionPass_ClientArt）。这时候上面 ①②④ 都不做
+--      （不画自己的树、林块、雪山；HoggarFar 也不拼），只管把游戏里的事接到 codex 的东西上——见下面「codex 的地图」那一段：
+--      树倒了把他那棵树的零件 / 高精度模型放倒；房子塌了、桥断了把盖着它的高精度模型收掉；他的地表铺上了没有（G.groundSkin：
+--      履带印、焦痕、弹着点落在它上面）；照帧率告诉他的脚本树的高精度模型画多远
 --   没导入模型（workspace 属性 VpFlora = false）：树画成一根圆柱 / 一团球、石头画成方块，只画近处（能玩，不好看）
 --   别的图上这个模块什么也不做（数据模块也不载）
 local RS = game:GetService("ReplicatedStorage")
@@ -64,7 +67,8 @@ function VermilionView.init(G)
   local moveP, moveC = {}, {}
   local lastPlanP, lastPlanT = nil, 0
   local resolveT, startT = 0, 0
-  local floraReady, forestReady, farReady, groundReady = false, false, false, false
+  local floraReady, forestReady, farReady = false, false, false
+  local CX = { on = false }   -- codex 的地图（见下面那一段）：on = 这个地点文件用的是 codex 的工程
   local focus = nil           -- 放大看的那一点：{ p, zoom }（瞄准镜、光电吊舱）
   local podFocus = nil
 
@@ -476,6 +480,11 @@ function VermilionView.init(G)
     if not t or down[id] then return end
     down[id] = { yaw = yaw, t0 = animate and clock() or (clock() - 10) }
     st.falls += 1
+    if CX.on then
+      CX.fall(id, t, animate)
+      if animate and t.fam ~= "bush" and G.sfx then pcall(G.sfx, "treeFall", V(t.x, t.y + 4, t.z), { rmax = 700 }) end
+      return
+    end
     if not t.vp then return end
     if animate and t.fam ~= "bush" then
       falling[id] = t
@@ -486,6 +495,7 @@ function VermilionView.init(G)
     end
   end
   local function stepFalls()
+    if CX.on then CX.step() return end
     if next(falling) == nil then return end
     for id, t in pairs(falling) do
       local dn = down[id]
@@ -499,6 +509,7 @@ function VermilionView.init(G)
     flush()
   end
   local function resetFalls()
+    if CX.on then CX.reset() end
     table.clear(falling)
     local ids = {}
     for id in pairs(down) do ids[#ids + 1] = id end
@@ -650,56 +661,12 @@ function VermilionView.init(G)
     return true
   end
 
-  ---------------------------------------------------------------- 地表皮：带 Blender 地表图的地面
-  -- 贴图挪到 TextureID 上：导入时贴图可能挂在 SurfaceAppearance 里——那样零件材质自带的凹凸纹就不叠了（Blender 里这块地面是「图 × 两层噪声 + 凹凸」，
-  --   近处的细节靠噪声；这边拿材质的凹凸纹顶）。挪不了（读不到图的编号）就原样留着
-  local function skinTexture(p)
-    local sa = p:FindFirstChildOfClass("SurfaceAppearance")
-    if not sa then return end
-    local id = nil
-    pcall(function() id = sa.ColorMap end)
-    if (id or "") == "" then pcall(function() id = sa.ColorMapContent.Uri end) end
-    if (id or "") == "" then return end
-    local ok = pcall(function() p.TextureID = id end)
-    if ok and p.TextureID ~= "" then sa:Destroy() end
-  end
-  local function setupGround()
-    local d = folderReady("Terrain", "vpg")
-    if not d then return false end
-    local okG, GM = pcall(function() return require(RS:WaitForChild("VermilionGround", 10)) end)
-    if not okG or type(GM) ~= "table" then return false end
-    -- 材质：默认草地（凹凸纹是一丛丛草）。workspace 属性 VpGroundMat 能换（Studio 里试别的：Ground、Sand、SmoothPlastic……）
-    local mat = Enum.Material.Grass
-    local want = workspace:GetAttribute("VpGroundMat")
-    if type(want) == "string" then
-      local okM, m = pcall(function() return Enum.Material[want] end)
-      if okM and m then mat = m end
-    end
-    local n = 0
-    for _, m in ipairs(GM.tiles) do
-      local src = d:FindFirstChild("P_vpg__" .. m[1])
-      if src and src:IsA("BasePart") then
-        local p = staticPart(src, m[2], m[3], m[4], m[5], m[6], m[7], "Ground")
-        p.Material = mat
-        skinTexture(p)
-        n += 1
-      end
-    end
-    if n < #GM.tiles then
-      warn("[赤桥雪谷] 带地表图的地面缺 " .. (#GM.tiles - n) .. " 块（导入时漏了）：缺的地方露着体素地形，重新导入一遍 models/vermilion/vermilion_ground.glb")
-    end
-    if n == 0 then return false end
-    st.ground = n
-    groundReady = true
-    G.groundSkin = true
-    return true
-  end
-
+  ---------------------------------------------------------------- 铺在体素地形上面的地表（用 codex 的工程时他的脚本铺的；G.groundSkin）
   -- 打在体素地面上的点（弹着点、往下探的射线落点）挪到皮上：皮盖着的地方体素沉在皮下面一格，特效、落地的碎片照体素的点摆就埋在皮底下。
   --   du（可以不给）：来的方向——沿着它退回到皮的高度（斜着打下来的弹着点不只是高了一格，还得往回退一点）；没给就直着往上挪。
   --   离皮 2.5 格以上的（桥下、坑道里）不动。Fx.lua 的 impact / groundUnder 用
   G.skinLift = function(p, du)
-    if not groundReady then return p end
+    if not (G.groundSkin and Map.skinTop) then return p end
     local top = Map.skinTop(p.X, p.Z)
     if not top or top <= p.Y or top - p.Y > 2.5 then return p end
     if du and du.Y < -0.05 then
@@ -885,6 +852,277 @@ function VermilionView.init(G)
     end
   end
 
+  ---------------------------------------------------------------- codex 的地图（12-19 晚：地点文件拿 codex 的 Roblox 工程当底）
+  --   Workspace.VermilionPass：codex 用零件拼的整张图（服务器上的，流式加载身边一片）。Forest 下面按 350 格一格分了两千多个模型
+  --   （名字「列_行」：列 = floor(x / 350)、行 = floor(−z / 350)），一格里的树的零件都直接挂在那个模型下面。
+  --   workspace.VermilionPass_ClientArt：codex 的脚本在本机造的高精度模型——Bridges（三座桥）、Settlements（房子，一片街区一块）、
+  --   Woodland（镜头附近的格，一棵树一个零件，按格分组）、Landscape（地表）、Alps（雪山）。
+  --   · 树倒了：那一棵的零件（那一格里离这棵树最近的那些）绕树根放倒；高精度的那一棵（Woodland 里位置对得上的）一样放倒。
+  --     那一格重新流进来 / 高精度的重新种了一遍：隔一会儿把还倒着的补上。新一局立回去
+  --   · 房子塌了（workspace 属性 VpBldDown：哪几件塌着）：盖着它的那一块街区的高精度模型收起来、这一块里别的房子露出零件拼的；
+  --     新一局换回去。桥断了（VpBridgeDown）：那座桥的高精度模型收起来
+  --   · G.groundSkin：Landscape 里有东西 = 地表铺上了
+  --   · workspace 属性 VpDetailK（只在本机）：照帧率（G.perfK）告诉 codex 的脚本树的高精度模型画多远
+  do
+    local CELLW = 350
+    local SINKY = 0.22            -- 灌木压扁到原来的多少
+    local recs = {}               -- [树的编号] = { t 树, parts = { { 零件, 原来的 CFrame, 原来的大小 }… }, src = 那一格的模型, art = 高精度那一组 }
+    local byCell = {}             -- [格名] = { 编号… }
+    local dirty = {}              -- [格名] = 什么时候再补一遍
+    local conns = {}
+    local pollT, sweepT = 0, 0
+    local nativeChunk = {}        -- [街区的高精度零件] = true：收起来了、露着零件拼的
+    local buf = {}
+    local META = nil
+    local function codexMap() return workspace:FindFirstChild("VermilionPass") end
+    local function clientArt() return workspace:FindFirstChild("VermilionPass_ClientArt") end
+    local function cellName(x, z) return floor(x / CELLW) .. "_" .. floor(-z / CELLW) end
+    -- 这一棵树的零件：那一格里、离树根不远、而且离它最近的树就是这一棵的
+    local function nearestIs(t, px, pz)
+      local list = Map.treesNear(px, pz, 18, buf)
+      local best, bd = nil, 1e9
+      for i = 1, #list do
+        local o = list[i]
+        local dx, dz = o.x - px, o.z - pz
+        local d = dx * dx + dz * dz
+        if d < bd then best, bd = o, d end
+      end
+      return best ~= nil and best.id == t.id
+    end
+    local function collect(rec)
+      local t = rec.t
+      rec.parts = {}
+      local cm = codexMap()
+      local woods = cm and cm:FindFirstChild("Forest")
+      local cell = woods and woods:FindFirstChild(cellName(t.x, t.z))
+      rec.src = cell
+      local R = max(6, (t.r or 2) * 6)
+      if cell then
+        for _, p in ipairs(cell:GetChildren()) do
+          if p:IsA("BasePart") then
+            local pos = p.Position
+            if abs(pos.X - t.x) < R and abs(pos.Z - t.z) < R and nearestIs(t, pos.X, pos.Z) then
+              rec.parts[#rec.parts + 1] = { p, p.CFrame, p.Size }
+            end
+          end
+        end
+      end
+      local art = clientArt()
+      local layer = art and art:FindFirstChild("Woodland")
+      local grp = layer and layer:FindFirstChild(cellName(t.x, t.z))
+      rec.art = grp
+      if grp then
+        local best, bd = nil, 9
+        for _, p in ipairs(grp:GetChildren()) do
+          if p:IsA("BasePart") then
+            local pos = p.Position
+            local dx, dz = pos.X - t.x, pos.Z - t.z
+            local d = dx * dx + dz * dz
+            if d < bd then best, bd = p, d end
+          end
+        end
+        if best then rec.parts[#rec.parts + 1] = { best, best.CFrame, best.Size } end
+      end
+    end
+    local function pose(rec, dn)
+      local t = rec.t
+      if t.fam == "bush" then
+        for _, e in ipairs(rec.parts) do
+          local p = e[1]
+          if p.Parent then
+            p.Size = V(e[3].X, e[3].Y * SINKY, e[3].Z)
+            p.CFrame = e[2] - V(0, e[3].Y * (1 - SINKY) * 0.5, 0)
+          end
+        end
+        return
+      end
+      local B = V(t.x, Map.height(t.x, t.z), t.z)
+      local dir = V(sin(dn.yaw), 0, cos(dn.yaw))
+      local rot = CF(B) * CFrame.fromAxisAngle(UPV:Cross(dir), fallAngle(dn)) * CF(-B)
+      for _, e in ipairs(rec.parts) do
+        if e[1].Parent then e[1].CFrame = rot * e[2] end
+      end
+    end
+    local function unpose(rec)
+      for _, e in ipairs(rec.parts) do
+        local p = e[1]
+        if p.Parent then
+          p.Size = e[3]
+          p.CFrame = e[2]
+        end
+      end
+    end
+    function CX.fall(id, t, animate)
+      local rec = { t = t }
+      recs[id] = rec
+      local cn = cellName(t.x, t.z)
+      byCell[cn] = byCell[cn] or {}
+      table.insert(byCell[cn], id)
+      collect(rec)
+      if animate and t.fam ~= "bush" then falling[id] = t else pose(rec, down[id]) end
+    end
+    function CX.step()
+      for id in pairs(falling) do
+        local dn, rec = down[id], recs[id]
+        if not dn or not rec then
+          falling[id] = nil
+        else
+          pose(rec, dn)
+          if clock() - dn.t0 > FALL_T + 0.5 then falling[id] = nil end
+        end
+      end
+    end
+    function CX.reset()
+      for _, rec in pairs(recs) do unpose(rec) end
+      table.clear(recs)
+      table.clear(byCell)
+      table.clear(dirty)
+    end
+    -- 一格重新流进来 / 高精度的重新种了：这一格里还倒着的树重新找零件、直接摆成倒着的
+    local function redo(cn)
+      for _, id in ipairs(byCell[cn] or {}) do
+        local rec, dn = recs[id], down[id]
+        if rec and dn and not falling[id] then
+          local stale = rec.src == nil or rec.src.Parent == nil or (rec.art ~= nil and rec.art.Parent == nil)
+          local art = clientArt()
+          local layer = art and art:FindFirstChild("Woodland")
+          local grp = layer and layer:FindFirstChild(cn)
+          if stale or grp ~= rec.art or #rec.parts == 0 then
+            unpose(rec)
+            collect(rec)
+            pose(rec, dn)
+          end
+        end
+      end
+    end
+    -- 街区的高精度模型：这一点在不在这一块里
+    local function inside(p, x, z)
+      local c, sz = p.Position, p.Size
+      return abs(x - c.X) <= sz.X / 2 + 2 and abs(z - c.Z) <= sz.Z / 2 + 2
+    end
+    local CATS = { "Village", "Farm", "Works", "Cover", "Roadside", "Spawns", "Objectives", "Trim" }
+    local function showNative(chunk, show)
+      local cm = codexMap()
+      if not cm then return end
+      for _, cat in ipairs(CATS) do
+        local f = cm:FindFirstChild(cat)
+        if f then
+          for _, m in ipairs(f:GetChildren()) do
+            if cat ~= "Trim" or string.sub(m.Name, 1, 10) ~= "Bridges | " then
+              local probe = m:IsA("Model") and m:FindFirstChildWhichIsA("BasePart") or nil
+              if probe and inside(chunk, probe.Position.X, probe.Position.Z) then
+                for _, p in ipairs(m:GetChildren()) do
+                  if p:IsA("BasePart") and p.Transparency < 1 then p.LocalTransparencyModifier = show and 0 or 1 end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    local function syncBlds()
+      local art = clientArt()
+      local sett = art and art:FindFirstChild("Settlements")
+      if not sett then return end
+      META = META or require(RS:WaitForChild("VermilionMeta"))
+      local want = {}
+      local str = workspace:GetAttribute("VpBldDown")
+      if type(str) == "string" then
+        for item in string.gmatch(str, "%d+") do
+          local o = META.objs[tonumber(item)]
+          local b = o and o.b
+          if b then
+            for _, ch in ipairs(sett:GetChildren()) do
+              if ch:IsA("BasePart") and inside(ch, b[1], b[3]) then want[ch] = true end
+            end
+          end
+        end
+      end
+      for ch in pairs(nativeChunk) do
+        if not want[ch] then
+          nativeChunk[ch] = nil
+          if ch.Parent then
+            ch.LocalTransparencyModifier = 0
+            showNative(ch, false)
+          end
+        end
+      end
+      for ch in pairs(want) do
+        if not nativeChunk[ch] then
+          nativeChunk[ch] = true
+          ch.LocalTransparencyModifier = 1
+        end
+        showNative(ch, true)   -- 每次都补一遍：codex 的脚本会把新流进来的零件又藏起来
+      end
+    end
+    local function syncBridgeArt()
+      local art = clientArt()
+      local f = art and art:FindFirstChild("Bridges")
+      if not f then return end
+      for _, D in ipairs(Map.BRIDGES or {}) do
+        local dn = Map.BRIDGE_DOWN ~= nil and Map.BRIDGE_DOWN[D.i] == true
+        for _, p in ipairs(f:GetChildren()) do
+          if p:IsA("BasePart") and abs(p.Position.Z - D.z) < 90 and abs(p.Position.X) < 420 then
+            p.LocalTransparencyModifier = dn and 1 or 0
+          end
+        end
+      end
+    end
+    CX.syncBlds, CX.syncBridgeArt = syncBlds, syncBridgeArt   -- 测试用
+    function CX.poll(now)
+      if now - pollT < 1 then return end
+      pollT = now
+      local art = clientArt()
+      local land = art and art:FindFirstChild("Landscape")
+      G.groundSkin = (land ~= nil and #land:GetChildren() > 0) or nil
+      st.ground = land and #land:GetChildren() or 0
+      pcall(function() workspace:SetAttribute("VpDetailK", math.clamp(G.perfK or 1, 0.35, 1.2)) end)
+      for cn, at in pairs(dirty) do
+        if now >= at then
+          dirty[cn] = nil
+          pcall(redo, cn)
+        end
+      end
+      if now - sweepT > 3 then
+        sweepT = now
+        pcall(syncBlds)
+        pcall(syncBridgeArt)
+      end
+    end
+    local function mark(o)
+      if byCell[o.Name] then dirty[o.Name] = clock() + 2 end
+    end
+    function CX.start()
+      CX.stop()
+      CX.on = workspace:GetAttribute("VpCodex") == true or codexMap() ~= nil
+      if not CX.on then return end
+      -- 雪山、谷外都是 codex 的：HoggarFar 一格也不拼（体素那一块里的替身照旧）
+      local C = (Map.HT and Map.HT.CORE) or { x0 = -6144, x1 = 6144, z0 = -6144, z1 = 6144 }
+      G.farTiles = { on = true, covers = function(x0, z0, x1, z1)
+        return not (x0 >= C.x0 and x1 <= C.x1 and z0 >= C.z0 and z1 <= C.z1)
+      end }
+      if G.hoggarFarRestart then pcall(G.hoggarFarRestart) end
+      task.spawn(function()
+        local cm = workspace:WaitForChild("VermilionPass", 60)
+        local woods = cm and cm:WaitForChild("Forest", 30)
+        if woods and CX.on then conns[#conns + 1] = woods.ChildAdded:Connect(mark) end
+        local art = workspace:WaitForChild("VermilionPass_ClientArt", 120)
+        local layer = art and art:WaitForChild("Woodland", 120)
+        if layer and CX.on then conns[#conns + 1] = layer.ChildAdded:Connect(mark) end
+      end)
+      conns[#conns + 1] = workspace:GetAttributeChangedSignal("VpBldDown"):Connect(function() task.defer(function() pcall(syncBlds) end) end)
+      conns[#conns + 1] = workspace:GetAttributeChangedSignal("VpBridgeDown"):Connect(function() task.defer(function() pcall(syncBridgeArt) end) end)
+    end
+    function CX.stop()
+      for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+      table.clear(conns)
+      if CX.on then CX.reset() end
+      table.clear(nativeChunk)
+      CX.on = false
+      pollT, sweepT = 0, 0
+    end
+  end
+
   ---------------------------------------------------------------- 开、关（换图）
   local function stop()
     if not st.on then return end
@@ -901,7 +1139,8 @@ function VermilionView.init(G)
     table.clear(falling)
     table.clear(moveP)
     table.clear(moveC)
-    floraReady, forestReady, farReady, groundReady = false, false, false, false
+    floraReady, forestReady, farReady = false, false, false
+    CX.stop()
     RIVER.part, RIVER.a, RIVER.b, RIVER.k, RIVER.want, RIVER.pos = nil, nil, nil, 0, 0, nil   -- 零件在 folder 里，跟着一起没了
     table.clear(scorch.parts)
     scorch.gen, scorch.seen = nil, 0
@@ -931,11 +1170,20 @@ function VermilionView.init(G)
     st.on = true
     startT, resolveT = clock(), 0
     lastPlanP = nil
+    CX.start()
     syncBridges()
     task.defer(function() pcall(syncScorch) end)
   end
   -- 导入的模型到了没有：树 / 石头的原型（七十五种齐了才用网格）、远景块、雪山——进服时是陆续传到的，隔一秒看一次
   local function resolve()
+    if CX.on then   -- codex 的地图：树、林子、雪山都是他的，这里什么都不摆
+      if not floraReady then
+        st.mode = "codex"
+        floraReady, forestReady, farReady = true, true, true
+        task.defer(function() pcall(syncAttr) end)
+      end
+      return
+    end
     if not floraReady then
       local flag = workspace:GetAttribute("VpFlora")
       local all = impFolder("Scenery") ~= nil
@@ -965,7 +1213,6 @@ function VermilionView.init(G)
     end
     if not forestReady and workspace:GetAttribute("VpForest") ~= false then pcall(setupForest) end
     if not farReady and workspace:GetAttribute("VpFar") ~= false then pcall(setupFar) end
-    if not groundReady and workspace:GetAttribute("VpGround") ~= false then pcall(setupGround) end
   end
 
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("vermilion", function(dt)
@@ -974,13 +1221,17 @@ function VermilionView.init(G)
     local s = cp.X + cp.Y + cp.Z
     if s - s ~= 0 then return end   -- 镜头的位置不是正常的数：这一帧不动
     local now = clock()
-    if not (floraReady and forestReady and farReady and groundReady) and now - resolveT > 1 then
+    if not (floraReady and forestReady and farReady) and now - resolveT > 1 then
       resolveT = now
       resolve()
     end
     pcall(riverStep, cp, now, (type(dt) == "number" and dt > 0) and min(dt, 0.1) or 1 / 60)
     if not floraReady then return end
     stepFalls()
+    if CX.on then   -- codex 的地图：不规划、不摆自己的树
+      CX.poll(now)
+      return
+    end
     if abs(quality() - (D.k or 1)) > 0.01 then
       applyK()
       lastPlanP = nil
@@ -996,7 +1247,8 @@ function VermilionView.init(G)
   if G.onMap then G.onMap(function() start() end) end
   start()
   -- 测试用
-  G.vpViewPlan = function(p) if st.on and floraReady then plan(p) work() end end
+  G.vpViewPlan = function(p) if st.on and floraReady and not CX.on then plan(p) work() end end
+  G.vpCodexView = CX
   G.vpViewResolve = function() if st.on then resolve() end end
   G.vpViewTiles = function() return tiles end
   G.vpViewCells = function() return cells end

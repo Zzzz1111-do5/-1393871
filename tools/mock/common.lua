@@ -49,12 +49,8 @@ function T.boot()
   -- 训练场（Range.lua，11-26 晚）：开服后台按高度逐列写挡弹墙、丘陵——模拟器里一次要多花十几秒 CPU，别的测试用不着：默认不写地形
   --   （设施照建、G.rangeReady 照样有）；测训练场地形的测试在 boot 前设 T.rangeTerrain = true
   if not T.rangeTerrain then T.G.rangeTerrainOff = true end
-  -- 射线打地形用项目自己的高度函数。体素另有一套高度的图（赤桥雪谷：地表皮盖着的地方体素沉在下面，Map.voxelSink；桥面不是地形）照体素的
-  R.terrainHeight = function(x, z)
-    local M = T.G.Map
-    if M.voxelSink and M.voxelHeight then return M.voxelHeight(x, z) end
-    return M.height(x, z)
-  end
+  -- 射线打地形用项目自己的高度函数
+  R.terrainHeight = T.G.Map.height
   return T.G
 end
 

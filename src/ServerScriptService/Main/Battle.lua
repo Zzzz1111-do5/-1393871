@@ -94,12 +94,10 @@ function Battle.init(G)
     if s < 1.2 then return end                                     -- 水里、水边
     if pos.Y - s > math.max(3, rc * 0.8) then return end            -- 半空炸
     if (Map.slope and Map.slope(x, z) or 0) > 0.42 then return end  -- 陡坡（球会切进坡里）
-    -- 地表皮（赤桥雪谷）：体素比算的地面低 sink 格（Map.voxelSink）；皮导入了（workspace 属性 VpGround）的话这儿看得见的是皮，见下面
-    local sink = Map.voxelSink and Map.voxelSink(x, z) or 0
-    local skinOn = sink > 0 and workspace:GetAttribute("VpGround") == true
-    local sv = s - sink                                             -- 体素的地面
+    -- 赤桥雪谷用 codex 的工程时（workspace 属性 VpGround）：体素地形上面另铺着一层带地表图的网格（Map.skinCovers 的范围），见下面
+    local skinOn = Map.skinCovers ~= nil and Map.skinCovers(x, z) and workspace:GetAttribute("VpGround") == true
     local h = math.min(rc * (CR.depth or 0.34), CR.maxDepth or 5.5)
-    if sv - h < 0.6 then h = sv - 0.6 end                           -- 坑底不低于海面（海边的坑没水灌进来，看着怪）
+    if s - h < 0.6 then h = s - 0.6 end                             -- 坑底不低于海面（海边的坑没水灌进来，看着怪）
     if h < 1 then return end
     local gap = CR.gap or 0.55
     for _, o in ipairs(craters) do
@@ -119,9 +117,8 @@ function Battle.init(G)
     end
     if blocked(x, s, z, rc) then return end
     dug += 1
-    -- 地表皮盖着的地方（赤桥雪谷：Map.voxelSink > 0，皮导入了 = workspace 属性 VpGround）：看得见的地面是另铺的那层带图的网格，体素沉在
-    --   下面——挖了也看不见，车倒会陷进看不见的坑里。这儿不挖：只记一笔，客户端（VermilionView.lua）照 workspace 属性 VpScorch 在皮上画焦痕。
-    --   皮没导入的时候看得见的就是体素（沉下去的那一截照样在）：照旧挖，从体素的地面往下挖
+    -- 上面铺着带地表图的网格的地方：看得见的地面是那层网格，体素在它下面——挖了也看不见，车倒会陷进看不见的坑里。
+    --   这儿不挖：只记一笔，客户端（VermilionView.lua）照 workspace 属性 VpScorch 在地上画焦痕
     if skinOn then
       table.insert(scorch, { x = x, z = z, rc = rc })
       scorchN += 1
@@ -129,7 +126,7 @@ function Battle.init(G)
       scorchSync()
       return
     end
-    table.insert(queue, { x = x, z = z, s = sv, rc = rc, h = h, t = now() })
+    table.insert(queue, { x = x, z = z, s = s, rc = rc, h = h, t = now() })
   end
   G.crater = crater
 
@@ -396,6 +393,7 @@ function Battle.init(G)
     b.ruin = makeRuin(b)
     local ci = b.m:GetAttribute("CityIdx")   -- 钢城的楼（MapCity.lua）：塌了以后电脑车的视线不再算它（Map.lineClear）
     if ci and Map.BLD_DOWN then Map.BLD_DOWN[ci] = true end
+    if G.onBldDown then G.try("房子塌了", G.onBldDown, b.m, true) end   -- 赤桥雪谷用 codex 的工程时：他给这一件摆的零件跟着收掉（VermilionBuild.lua）
   end
   G.collapseBuilding = collapse   -- 测试用
 
@@ -435,6 +433,7 @@ function Battle.init(G)
         b.m.Parent = b.parent
         if b.ruin then b.ruin:Destroy() end
         b.down, b.ruin = false, nil
+        if G.onBldDown then G.try("房子立回去", G.onBldDown, b.m, false) end
       end
       if b.fire then
         b.fire = false

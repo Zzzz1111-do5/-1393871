@@ -70,8 +70,7 @@ function Imports.init(G)
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
           -- 赤桥雪谷（12-19）：远景林块 P_vpf__…（models/vermilion/vermilion_forest.glb）、谷外的雪山 P_vpm__…（vermilion_far.glb）
           --   → Imported.Terrain.vpf / vpm（客户端 VermilionView.lua 在本机摆）
-          --   地表皮 P_vpg__…（vermilion_ground.glb：带 Blender 地表图的地面网格）→ Imported.Terrain.vpg
-          if key == "dune" or key == "vpf" or key == "vpm" or key == "vpg" then put(d, folder(dest.T, key))
+          if key == "dune" or key == "vpf" or key == "vpm" then put(d, folder(dest.T, key))
           elseif string.sub(key, 1, 2) == "rk" then put(d, folder(dest.R, key))
           else put(d, folder(folder(ServerStorage, "UnusedImported"), "Peaks_" .. key)) end
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end

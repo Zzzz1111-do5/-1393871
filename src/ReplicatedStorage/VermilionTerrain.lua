@@ -179,16 +179,15 @@ function T.material(x, z, h, slope)
   return (slope > 0.8) and "Slate" or "Rock"
 end
 T.COLORS = {
-  Snow = { 222, 231, 237 },
-  Glacier = { 196, 214, 226 },
-  Rock = { 122, 118, 108 },
-  Slate = { 84, 86, 88 },
-  -- 四种软地面的颜色 = Blender 那张地表图上这种地面的平均色（tools/vermilion/build.py mat 打印出来的；12-19 重刷地面时换的：
-  --   原来草 132,137,76、密草 62,78,48、土 169,134,82、沙 205,179,138 是凭感觉配的，比地表图艳）
-  LeafyGrass = { 86, 91, 54 },     -- 密草：深色的草场、林下、深色的田、树篱
-  Grass = { 127, 123, 69 },        -- 草场
-  Ground = { 175, 141, 76 },       -- 金黄的田（收过的茬地）
-  Sand = { 135, 121, 89 },         -- 土路（浅灰褐）、河边的砾石滩
+  -- 地形各种材质的颜色：codex 的 Roblox 工程（VermilionPass_Ready.rbxl 的 Terrain.MaterialColors）里的原样
+  Snow = { 221, 223, 220 },
+  Glacier = { 102, 149, 162 },
+  Rock = { 117, 111, 101 },
+  Slate = { 106, 102, 99 },
+  LeafyGrass = { 97, 107, 63 },
+  Grass = { 132, 137, 76 },
+  Ground = { 169, 134, 82 },
+  Sand = { 205, 179, 138 },
   Mud = { 103, 76, 57 },
   Limestone = { 178, 168, 151 },
   Asphalt = { 73, 71, 68 },

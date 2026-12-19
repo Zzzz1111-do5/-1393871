@@ -21,6 +21,11 @@ local rtsBuild = false
 local medBuild = false
 local outArg = nil
 local mapBuild = nil   -- --map <图的 id>：这张图自己的地点文件
+-- 12-19 晚（用户「codex 直接做了一个 roblox 版本的，你直接沿用那个吧」）：lune run tools/build.luau map=vermilion codex=<目录>
+--   <目录> 里是 tools/vermilion/codex_place.py fetch + prepare 出来的 codex_lz4.rbxl（codex 的 VermilionPass_Ready.rbxl）和 VermilionDetail.lua。
+--   出的是二进制的 TotalBattlefield_VermilionPass.rbxl：游戏的脚本 + codex 的整张地图（零件拼的房子、桥、树、石头、远山 +
+--   内嵌的高精度模型 + 他那段把高精度模型换上去的客户端脚本），打开就能玩，不用导入模型。见下面「codex 的地图」那一段
+local codexDir = nil
 do
 	local args, i = process.args, 1
 	while i <= #args do
@@ -32,6 +37,8 @@ do
 			i += 1
 		elseif string.match(a, "^map=(%w+)$") then
 			mapBuild = string.match(a, "^map=(%w+)$")
+		elseif string.match(a, "^codex=(.+)$") then
+			codexDir = string.match(a, "^codex=(.+)$")
 		elseif not outArg then outArg = a end
 		i += 1
 	end
@@ -43,6 +50,8 @@ if mapBuild then
 		error("没有这张图：" .. tostring(mapBuild) .. "（src/ReplicatedStorage/" .. modName .. ".lua 不存在）")
 	end
 end
+if codexDir and mapBuild ~= "vermilion" then error("codex=<目录> 只和 map=vermilion 一起用") end
+if codexDir then MAP_OUT.vermilion = "TotalBattlefield_VermilionPass.rbxl" end
 local out = outArg or (mapBuild and (MAP_OUT[mapBuild] or ("TotalBattlefield_" .. mapBuild .. ".rbxlx")))
 	or (rtsBuild and "SandtableNations.rbxlx" or (medBuild and "IronCrown.rbxlx" or "RobloxTotalBattlefield.rbxlx"))
 
@@ -193,8 +202,7 @@ do
 	-- 沙盘建国：不长草叶——草叶是固定的真实尺寸，沙盘上的车、楼都缩到四分之一，长出来的草比坦克还高
 	t.Decoration = not rtsBuild
 	t.GrassLength = medBuild and 0.7 or 1   -- 铁冠：草没过脚踝（人高 6.3 格）
-	-- 赤桥雪谷：地面是另铺的一层带 Blender 地表图的网格（地表皮，12-19），体素地形沉在它下面——地形上的草叶不要（草尖会从皮里扎出来）
-	if mapBuild == "vermilion" then t.Decoration = false t.GrassLength = 0.45 end
+	if mapBuild == "vermilion" then t.GrassLength = 0.45 end   -- 赤桥雪谷：高山草场的草短（一格多高：不盖住履带、不挡瞄准镜）
 	-- SmoothVoxelsUpgraded 关着（用户 11-24 晚：沙海卡在「正在生成地图……%」）：Roblox 员工在论坛说这是没做完的功能，开着时 FillBlock 等地形操作慢几千到几万倍，
 	--   「Please keep it as False」；地点文件里不写的话由 Studio 定默认值。Lune 不认这个属性时 build 末尾直接往 XML 里补
 	terrainSV = pcall(function() t.SmoothVoxelsUpgraded = false end)
@@ -290,6 +298,66 @@ do
 	plug0.Name = "全面大战场插件_右键存成本地插件"
 	plug0.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
 	plug0.Parent = SS
+end
+-- ---------------------------------------------------------------- codex 的地图（codex=<目录>）
+--   codex 的工程是 1 米 = 3.2 格（谷地 ±6400 格），游戏里 1 米 = 2.8 格（车、弹道、地图模块 MapVermilion 都照这个）：
+--   · 零件（45.7 万个）整体缩到 0.875：位置、大小都乘；全都不碰撞、不挡射线——碰撞和交互照旧归游戏自己的碰撞盒（VermilionBuild.lua，
+--     就是照 codex 这些零件量出来的），codex 的零件只管看
+--   · 地形不用 codex 写好的那份（缩不了）：游戏照同一份 Blender 高程自己写（插件打开时烘焙 / 开服时写），材质图、颜色都是 codex 的
+--   · VP_Source（内嵌的高精度模型）原样带上；VermilionDetail 换成打过缩放补丁的（tools/vermilion/codex_place.py）
+--   · 四个 SpawnLocation 不要（出生归游戏管）；codex 的光照抄在 LightLooks.lua 的 VERMILION 里，云带上
+if codexDir then
+	local t0 = os.clock()
+	local cg = roblox.deserializePlace(fs.readFile(codexDir .. "/codex_lz4.rbxl"))
+	local cws = cg:GetService("Workspace")
+	local vp = cws:FindFirstChild("VermilionPass")
+	assert(vp and vp.ClassName == "Model", "codex 的工程里没有 Workspace.VermilionPass")
+	local K = 0.875
+	local CFn, V3n = roblox.CFrame.new, roblox.Vector3.new
+	local nPart, nSpawn = 0, 0
+	for _, d in ipairs(vp:GetDescendants()) do
+		local cn = d.ClassName
+		if cn == "SpawnLocation" then
+			d:Destroy()
+			nSpawn += 1
+		elseif cn == "Part" or cn == "WedgePart" then
+			local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = d.CFrame:GetComponents()
+			local sz = d.Size
+			d.Size = V3n(sz.X * K, sz.Y * K, sz.Z * K)
+			d.CFrame = CFn(x * K, y * K, z * K, r00, r01, r02, r10, r11, r12, r20, r21, r22)
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			nPart += 1
+		elseif cn ~= "Model" and cn ~= "Folder" and cn ~= "StringValue" then
+			error("codex 的地图里有没见过的东西：" .. cn .. " " .. d:GetFullName())
+		end
+	end
+	vp.Parent = ws
+	local src = cg:GetService("ReplicatedStorage"):FindFirstChild("VP_Source")
+	assert(src, "codex 的工程里没有 ReplicatedStorage.VP_Source")
+	src.Parent = rs
+	local sps = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
+	assert(sps, "没有 StarterPlayerScripts")
+	local ls = Instance.new("LocalScript")
+	ls.Name = "VermilionDetail"
+	ls.Source = fs.readFile(codexDir .. "/VermilionDetail.lua")
+	ls.Parent = sps
+	local ct = cws:FindFirstChildOfClass("Terrain")
+	local clouds = ct and ct:FindFirstChildOfClass("Clouds")
+	local mt = ws:FindFirstChildOfClass("Terrain")
+	if clouds and mt and not mt:FindFirstChildOfClass("Clouds") then clouds.Parent = mt end
+	ws:SetAttribute("VpCodex", true)
+	-- 四十多万个零件：身边一片才送到客户端（远处的整块模型由 Roblox 换成低精度的替身：codex 给模型设了 LevelOfDetail = StreamingMesh）。
+	--   半径照 codex 的（256 / 2048，缩到 0.875）再放大一点；车、飞机、据点是 Persistent 的，不受这个管
+	ws.StreamingMinRadius = 512
+	ws.StreamingTargetRadius = 2304
+	pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.Opportunistic end)
+	print(string.format("codex 的地图并进来了：零件 %d 个（缩到 %.3f，都不碰撞）、SpawnLocation 去掉 %d 个、VP_Source %d 项，%.1f 秒",
+		nPart, K, nSpawn, #src:GetDescendants(), os.clock() - t0))
+	local bin = roblox.serializePlace(game)
+	fs.writeFile(out, bin)
+	print(string.format("写好了 %s（二进制，%.1f MB；再用 tools/vermilion/codex_place.py pack 压一遍）：Script %d、LocalScript %d、ModuleScript %d、Folder %d；构建标记 %s",
+		out, #bin / 1e6, count.Script, count.LocalScript, count.ModuleScript, count.Folder, stamp))
+	return
 end
 local xml, fixed = protectSource(roblox.serializePlace(game, true))
 if not terrainSV or not string.find(xml, '"SmoothVoxelsUpgraded"', 1, true) then   -- Lune 的属性表里没有它：照 Roblox 地点文件的写法补进 Terrain 的 Properties
