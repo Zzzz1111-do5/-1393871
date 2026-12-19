@@ -1601,7 +1601,8 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     · 不在 `Map.ids`（投票）里，在 `Map.extra`：靠 Workspace 属性 `MapName` 或地点名（Places.lua WORDS：赤桥 / 雪谷 / vermilion）开
   - **服务器 `Main/VermilionBuild.lua`**：每件一个 Atomic 的 Model（属性 `Bld` = `vpt` / `vps`，FarLod 照它在 Imported.Bld 里找同名网格当远景替身——
     所以网格是 Clone 的，模板留在 ReplicatedStorage）；能炸塌的带 `BldBase / BldSize / CityIdx`（Battle.lua 现成的那套）；桥的血量、残骸、
-    `VpBridgeDown / VpBridgeHp` 属性、`G.navPatch`、桥上的车判毁；大石头碰撞体；路灯；`VpFlora / VpForest / VpFar` 告诉客户端哪几样导入了
+    `VpBridgeDown / VpBridgeHp` 属性、`G.navPatch`、桥上的车判毁（`killOnDeck`：**凶手不能传同一队的**——`G.damageEnt` 的队友伤害判断会把这一下
+    挡掉；桥断着的时候每秒再扫一遍悬在缺口上面的车）；大石头碰撞体；路灯；`VpFlora / VpForest / VpFar` 告诉客户端哪几样导入了
   - **客户端 `Client/VermilionView.lua`**：树 / 岩石 / 远景块 / 雪山都在本机画（说明在文件头）。接管了 Scenery.lua 的 `G.treeKnock / onTreeFx / plantState /
     treeIsDown`（按 `st.on` 分派，别的图照旧给 Scenery）；`G.farTiles`（HoggarFar 不拼雪山网格盖着的格）。画多远在开头的 `D0`。
     河水声（`RIVER`，测试看 `G.vpView.river`）：每 0.4 秒在镜头周围三圈找最近的水面（`Map.terrain < −0.6`），一个隐形零件摆过去，挂两层循环的
