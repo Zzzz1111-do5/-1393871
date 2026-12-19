@@ -106,7 +106,7 @@ function Fly.init(G)
     return ((cur or 0) + math.min(rate * dt, 0.4 * (2 * math.pi / math.max(nBlades, 1)))) % (math.pi * 2)
   end
   local CH = { thr = "Thr", gear = "Gear", flap = "Flap", pit = "Pit", rol = "Rol", yaw = "Yaw", bay = "Bay", bayS = "BayS", rpm = "Rpm", col = "Col", can = "Can",
-    hook = "Hook", brk = "Brk", ty = "Ty", gp = "Gp", fold = "Fold" }
+    hook = "Hook", brk = "Brk", ty = "Ty", gp = "Gp", fold = "Fold", chute = "DChute" }
 
   ---------------------------------------------------------------- 被击毁的飞机：坠落（用户 11-23：把宣传片里的动画做进游戏）
   --   照片子里阿帕奇被防空车打中的样子——直升机：尾桨没了，机身越转越快（一开始每秒 2 弧度多、往上加到 9）、机头往下栽、左右晃，
@@ -1642,7 +1642,7 @@ function Fly.init(G)
   G.flyIrRange = function(w, em, root, u)
     if em:GetAttribute("Sun") then return math.huge end   -- 太阳：多远都看得见
     local dd = AD.D[em:GetAttribute("Model") or ""]
-    return AD.irRange(w, root.CFrame.LookVector:Dot(u), em:GetAttribute("Thr"), dd ~= nil and dd.kind == "heli")
+    return AD.irRange(w, root.CFrame.LookVector:Dot(u), em:GetAttribute("Thr"), AD.irK(dd))
   end
   -- 太阳（12-05 照战雷官方「Infrared Missiles in War Thunder」：红外导引头咬任何够强的热源，「this includes friendly aircraft (RB and SB) and the sun」）：
   --   导引头看的方向离太阳不到这一型的 minAngleToSun（AirDefs.sunAngle）就咬太阳——比飞机亮得多，圈被拉过去、锁定音照响，打出去就朝太阳飞。
@@ -2382,7 +2382,7 @@ function Fly.init(G)
     if not root then return end
     local dd = AD.D[st.lock.em:GetAttribute("Model") or ""]
     local r = AD.flareHit(w, wid, st.cf.Position, ev.p, root.CFrame.LookVector, (typeof(ev.v) == "Vector3") and ev.v or Vector3.zero,
-      st.lock.em:GetAttribute("Thr"), dd ~= nil and dd.kind == "heli")
+      st.lock.em:GetAttribute("Thr"), AD.irK(dd))
     if r then
       st.lock, st.lockT = nil, 0
       st.seekBlindT = os.clock() + ((r == "susp") and AD.FLARE.susp or 1.5)
@@ -2787,6 +2787,15 @@ function Fly.init(G)
     local apc = st.gear > 0.9 and not st.ground and not st.out and st.spd < vsFM * 1.3
     st.apc = apc
     st.airbrake = false
+    -- 减速伞（机型表的 chute：F-117A——没有襟翼、没有减速板，真机每次落地都放伞）：从天上下来（chuteArm）、主轮着地、油门收到慢车自己放；
+    --   慢到 20 节上下（30 格 / 秒）抛掉，中途推油门复飞也抛；伞的阻力照真的算（环缝伞直径 5.5 米，阻力面积约 13 m²：
+    --   150 节时约 4 吨的阻力，越慢越小——所以刚着地那一段主要靠它，后半段靠机轮刹车）
+    if d.chute then
+      if not st.ground then st.chuteArm, st.chuteOn = true, false
+      elseif st.chuteOn then
+        if st.spd < 30 or st.thr > 30 then st.chuteOn = false end
+      elseif st.chuteArm and st.thr < 5 and st.spd > 110 then st.chuteOn, st.chuteArm = true, false end
+    end
     if st.trap then   -- 挂着拦阻索：发动机推力不算，地上那段按拦阻索减速
     elseif st.ground then
       -- 地上：推力 − 气动阻力 − 机轮滚动阻力（真的推重比：战斗机开加力十来秒就到离地速度，轰炸机要跑很远）；
@@ -2799,6 +2808,10 @@ function Fly.init(G)
         st.spd += clamp(a, 0, math.max(tgt - st.spd, 0) / math.max(dt, 1e-3)) * dt
       else
         st.spd -= math.min(st.spd - tgt, (((key(Enum.KeyCode.B) or key(Enum.KeyCode.Space)) and 70) or (st.thr < 5 and 36) or 22) * dt)   -- 空格也是机轮刹车
+        if st.chuteOn then   -- 减速伞：½ρv²·(阻力面积) / 质量
+          local V0 = math.max(st.spd, 0) / AD.M
+          st.spd -= math.min(math.max(st.spd - tgt, 0), 0.5 * rho * V0 * V0 * (d.chute.cda or 13) / mass * AD.M * (st.c.chute or 0) * dt)
+        end
       end
       st.spd = clamp(st.spd, -12, d.vMax)
     end
@@ -3714,6 +3727,7 @@ function Fly.init(G)
       st.accV = nil
       if st.fm then st.fm.live = false end   -- 飞行物理按拉回来的姿态、速度重新起步
     elseif m.op == "rwr" then   -- 有导弹朝我来了
+      if st.d and st.d.rwr == false then return end   -- 没有雷达告警器的（F-117A，AirDefs 的 rwr = false：真机靠隐身，被照、被打座舱里都不响）
       st.rwrT = os.clock() + 4
       -- 记下是哪一发（MslMarks 给它画红菱形「导弹 x.xx km」、画面外贴边指过去、顶上「规避导弹」；12-02 用户「包括敌导弹要有标识」）
       if m.id ~= nil then
@@ -3725,6 +3739,7 @@ function Fly.init(G)
     elseif m.op == "storeFix" then   -- 服务器没让发（激光弹：导引头没截获光斑……）：本地先扣的数按服务器下一次推来的重新对
       st.storesSeen = nil
     elseif m.op == "rwrLock" then   -- 被敌机的雷达锁着（战雷的 RWR）：对方半秒报一次，停了一秒多就算丢了
+      if st.d and st.d.rwr == false then return end
       st.rwrLockT = os.clock() + 1.1
       if G.wtRwrEvent then G.wtRwrEvent("rwrLock", m) end
       st.rwrLockFull = m.full == true
@@ -5032,11 +5047,15 @@ function Fly.init(G)
       if rq and (rq.wid ~= wid or tnB - rq.t > 3 or not st.pilot) then st.bayReq, rq = nil, nil end   -- 换了弹 / 等太久作废
       local hold = tnB < (st.bayHoldT or 0)
       local agM = w ~= nil and (w.kind == "bomb" or w.kind == "agm")   -- 对地的：在攻击航路上（开着轰炸瞄准 / 标了投弹点 / 吊舱锁着目标）门先开着
-      local wantM = bm and (rq ~= nil or hold or (agM and (st.bsight == true or st.poiCcrp == true or st.tgp ~= nil)))
+      -- bayLate（F-117A，12-19）：真机是按了投弹许可、计算机到投放点才开门，弹一离舱门就关（门开着雷达上就是一架普通战斗机）——
+      --   攻击航路上不提前开：按了投放（rq）才开；标了自动投弹点的，到点前 0.9 秒开（门 0.36 秒开到位，赶得上那一下）
+      local wantM = bm and (rq ~= nil or hold or (agM and (st.bsight == true or st.poiCcrp == true or st.tgp ~= nil)
+        and (not d.bayLate or (st.ccrp ~= nil and st.ccrpArm == true and st.ccrp.ttr < 0.9))))
       local wantS = bs and (rq ~= nil or hold or (irAam(w) and PD.seekState(w) ~= "off"))
       st.bay = approach(st.bay, wantM and 1 or 0, dt * 2.5)
       st.bayS = approach(st.bayS, wantS and 1 or 0, dt * (d.sideArm and 0.9 or 2.5))   -- 歼-20 侧弹舱：开门、转出、关门三段，一秒多一点
       st.c.bay, st.c.bayS = st.bay, st.bayS
+      st.c.chute = approach(st.c.chute or 0, (st.chuteOn and st.ground) and 1 or 0, dt * 2.2)   -- 减速伞（下面地面滑跑那段定放不放）：半秒放出去张满
       -- 等门的那一发：门开到位就放
       if rq and PD.bayReady(rq.wid) then
         st.bayReq = nil
@@ -5235,7 +5254,8 @@ function Fly.init(G)
       st.sendT = math.max(st.sendT + 1 / 15, 0)   -- 按平均每秒 15 次（原来每次重设，帧率低时间隔拖成两三帧）
       local c = st.c
       G.R.Drive:FireServer({ op = "state", cf = st.cf, v = st.vel, gd = st.ground, aim = st.aimPt, eo = st.eo or nil, stk = st.stick ~= nil, thr = c.thr, gear = c.gear, flap = c.flap, cp = c.pit, cr = c.rol,
-        cy = c.yaw, bay = c.bay, bays = c.bayS, rpm = c.rpm, col = c.col, can = c.can, hook = c.hook, brk = c.brk, ty = c.ty, gp = c.gp, fold = c.fold, gdw = st.gunDirW })
+        cy = c.yaw, bay = c.bay, bays = c.bayS, rpm = c.rpm, col = c.col, can = c.can, hook = c.hook, brk = c.brk, ty = c.ty, gp = c.gp, fold = c.fold, gdw = st.gunDirW,
+        chute = c.chute })
     end
     -- 平显
     local em = st.em

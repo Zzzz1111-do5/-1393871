@@ -876,6 +876,89 @@ SPEC = {
         'pitnode': [r'^F-2-cockpit_2$'], 'pithud': [r'^F-2-hud_3$'],
         'nodes': {},
     },
+    # F-117A「夜鹰」（xFORTUNAx 的「F-117A Nighthawk - Game-Ready Jet」，CC-BY 4.0；用户 12-19：「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」）：
+    #   作者照参考图自己在 Blender 里建的（给手机游戏 Air Superiority 做的），真实尺寸（米：长 20.07、翼展 13.04、放着起落架高 3.84），面朝向本来就对（clean）；
+    #   节点分得很细：机身蒙皮（轮舱、弹舱在蒙皮上是真开了洞的，里面有舱顶）、四片升降副翼、两片 V 尾、座舱盖（框 + 玻璃）、整套座舱内饰
+    #   （仪表板三块显示器 + 下面一块小的、遮光罩、中央杆、左油门、两边控制台、弹射座椅）、两扇弹舱门 + 弹舱里面（白色舱壁、加强筋、两根黑色挂架梁）、
+    #   三条起落架（支柱、撑杆、机轮各一个节点，带刹车管、扭力臂、着陆灯）+ 三扇轮舱门（原模型里门关着、腿放着：门照 gdh 放起落架时打开）。
+    #   原模型坐标：机头 −z、头顶 +y、右边 +x；地面 y = −1.62。下面带 s 的键（as / bs / ps / tos / ws、eye_src、pitscr）都是原模型坐标
+    #   舵面：升降副翼是后掠 46° 的长方形（铰链垂直于自己的弦），铰链按前缘那根圆柱的轴线直接给（作者定的节点支点正好在它中点上）；
+    #     V 尾一片一个节点：真机是下面一小截垂尾根固定、上面整片绕一根顺着垂尾后掠的转轴转——在 |y| 0.95 处切一刀，下面留作固定的根
+    #   弹舱门：真机两个并排的弹舱各一扇门、铰链在机身中线的龙骨上，往下开到竖直（两扇门背靠背垂在中间，弹从两边的挂架放下去）——
+    #     原模型是一个通舱、两扇门在中线对接，照真机绕中线那条边转
+    #   起落架：真机三条腿都往前收（前起落架往前上方；主起落架往前上方、略往里），前轮舱一扇门铰链在左边，主轮舱前面一扇大门铰链在靠机身中线的
+    #     那一边、后面一小块门板固定在支柱上，放下起落架以后门都开着；轮舱、门里面、支柱、机轮是亮白色。
+    #     原模型作者把它做反了：支柱往后斜（主起落架 38°、前起落架 21°）、轮舱开口在支点后面（主轮舱门 z −0.28 … 2.08、支点 z 0.10；
+    #     前轮舱门 z −6.87 … −4.83、支点 z −6.55），只能往后收；门的转轴也在另一边（主轮舱门外侧、前轮舱门右边）。照真机对调（xform）：
+    #     主起落架（支柱、撑杆、机轮）按轮舱前后的中线 z = 0.90 镜像——支点到了轮舱后头（z 1.70）、支柱往前斜、叉臂在支柱后面拖着机轮（z 0.75）；
+    #     前起落架镜像的话支柱上两盏着陆灯就朝后了：改成绕支点往前转 42.4°（往后斜 21° → 往前斜 21°，机轮离地高度不变）、整条往后挪 1.40 米
+    #     （支点 z −5.15、机轮 z −5.65），两盏灯先各自往回转 42.4°（转完还是水平朝前）；后面的折叠撑杆不跟着转，平移到支柱上原来那个接头的新位置。
+    #     往前收好以后整条腿躺在轮舱里、门关上盖住（keep = 'closed'：门全关上才藏）；
+    #     支柱旁边挂着的小门板（原模型和腿一个节点，镜像以后正好在支柱后面，就是真机固定在支柱上的那块后门板）跟着腿转会甩到机腹外面：
+    #     单独挑出来（tag），不跟着转，收好以后贴着蒙皮翻上去（sdoor）
+    'f117': {
+        'ids': ['f117'],
+        'credit': credit('F-117A', 'F-117A Nighthawk - Game-Ready Jet', 'xFORTUNAx', 'f14948348c2f4489aa91f72ce6756b54', 'f-117a-nighthawk-game-ready-jet')
+                  + '（改动：转成 Roblox 坐标，升降副翼、V 尾、座舱盖、弹舱门、起落架、轮舱门拆成会动的块；座舱屏幕贴实时画面）',
+        'fwd': '-z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'clean': True, 'chunk': 15000,
+        'pitnode': [r'^cockpit_int'],
+        # 座舱玻璃：真机镀了一层金膜（把雷达波挡在座舱外面），看上去是琥珀色的——原模型是淡蓝灰的普通玻璃
+        'matfix': {'F117_glass': {'c': [0.62, 0.50, 0.24, 0.30]}},
+        'xform': [
+            {'node': r'^gear_m_|^gear_w_', 'ops': [('mirz', 0.90)]},
+            {'node': r'^gear_m_[lr]_', 'sel': {'ax': [2.115, 2.15], 'y': [-0.47, -0.12], 'z': [-0.34, 0.07]}, 'tag': 'gplate_m', 'ops': [('move', [0, 0, -0.16])]},
+            # 前起落架的两盏着陆灯（灯筒 + 灯罩）：先绕自己的中心往回转，下一条跟着支柱往前转完还是水平朝前
+            {'node': r'^gear_n_27', 'sel': {'x': [0.04, 0.08], 'y': [-0.50, -0.38], 'z': [-6.52, -6.45]}, 'ops': [('rotx', -42.372, [-0.438, -6.47])]},
+            {'node': r'^gear_n_27', 'sel': {'x': [-0.08, -0.04], 'y': [-0.57, -0.46], 'z': [-6.49, -6.41]}, 'ops': [('rotx', -42.372, [-0.515, -6.435])]},
+            {'node': r'^gear_n_27', 'unless': {'x': [0.09, 0.11], 'y': [-0.5, -0.4], 'z': [-6.55, -6.45]},
+             'ops': [('rotx', 42.372, [-0.02, -6.55]), ('move', [0, 0, 1.40])]},
+            {'node': r'^gear_n_27', 'sel': {'x': [0.09, 0.11], 'y': [-0.5, -0.4], 'z': [-6.55, -6.45]}, 'tag': 'gplate_n', 'ops': [('move', [0, 0, 1.40])]},
+            {'node': r'^gear_n_brace', 'ops': [('move', [0, 0.023, 1.021])]},
+        ],
+        'legs': [
+            {'g': 'GearN', 'ps': [0.0, -0.02, -5.15], 'ws': [0.0, -1.31, -5.65], 'tos': [0.0, 0.22, -6.51], 'steer': 'strut', 'keep': 'closed'},
+            {'g': 'GearL', 'mir': True, 'ps': [-2.03, -0.02, 1.70], 'ws': [-2.03, -1.25, 0.75], 'tos': [-2.03, 0.26, 0.17], 'keep': 'closed'},
+        ],
+        'nodes': {
+            r'^elevon_i_l': ('ElvIL', 'elevon', {'as': [-3.243, 0.105, 2.582], 'bs': [-4.668, 0.083, 4.057]}),
+            r'^elevon_i_r': ('ElvIR', 'elevon', {'as': [3.243, 0.105, 2.582], 'bs': [4.668, 0.083, 4.057]}),
+            r'^elevon_o_l': ('ElvOL', 'elevon', {'as': [-4.736, 0.0805, 4.125], 'bs': [-6.145, 0.026, 5.536]}),
+            r'^elevon_o_r': ('ElvOR', 'elevon', {'as': [4.736, 0.0805, 4.125], 'bs': [6.145, 0.026, 5.536]}),
+            r'^canopy_': ('Canopy', 'canopy', {'A': 0.7}),
+            r'^bay_l': ('BayL', 'bay', {'as': [-0.01, -0.1425, -2.89], 'bs': [-0.01, -0.1425, 1.69], 'A': 1.52}),
+            r'^bay_r': ('BayR', 'bay', {'as': [0.01, -0.1425, -2.89], 'bs': [0.01, -0.1425, 1.69], 'A': 1.52}),
+            # 轮舱门（原模型里关着）：主轮舱门绕靠机身中线的那条边、前轮舱门绕左边那条边往下开到竖直
+            r'^door_m_l': ('GDoorML', 'gdh', {'as': [-1.456, -0.145, -0.282], 'bs': [-1.456, -0.145, 2.082], 'A': 1.5}),
+            r'^door_m_r': ('GDoorMR', 'gdh', {'as': [1.456, -0.145, -0.282], 'bs': [1.456, -0.145, 2.082], 'A': 1.5}),
+            r'^door_n': ('GDoorN', 'gdh', {'as': [-0.294, -0.145, -6.872], 'bs': [-0.294, -0.145, -4.828], 'A': 1.5}),
+        },
+        'comp': [
+            # 支柱旁边挂着的小门板（xform 里挑出来的）：主起落架外侧那块 0.60 × 0.44 米、前起落架右边那块 0.46 × 0.70 米，收好以后往机身中线那边翻平
+            {'node': r'^gplate_m', 'sel': {}, 'sdoor': 'GDoorS', 'split': 'y', 'side': 'in', 'axis': 'top'},
+            {'node': r'^gplate_n', 'sel': {}, 'sdoor': 'GDoorSN', 'side': 'in', 'axis': 'top'},
+            # 撑杆、作动筒（收的时候真机折起来）：起落架一动就藏
+            {'node': r'^gear_m_brace|^gear_n_brace', 'sel': {}, 'grp': 'GearB'},
+            {'node': r'^gear_n_27', 'sel': {}, 'leg': 'GearN'},
+            {'node': r'^gear_m_[lr]_|^gear_w_', 'sel': {}, 'leg': 'Gear', 'split': 'y'},
+        ],
+        'surf': [
+            {'g': 'RV', 'k': 'rv', 't': 'box', 'r': [0.95, 2.06], 'x': [-10.2, -3.2], 'w': [2.98, 3.95], 'cut': True, 'pf': 0.5},
+        ],
+        # 两个扁的「鸭嘴」排气口（宽 1.6 米、高 0.24 米，里面一排导流片）：没有加力，这里只给尾气 / 热源的位置
+        'noz': [[-5.9, 0.92, 1.80, 0.16]],
+        # 眼位：坐垫面 y 0.675、头靠前面 z −4.41 → 眼睛在坐垫上面 0.82 米、头靠前 0.2 米
+        'eye_src': [0.0, 1.50, -4.62],
+        'pitscr': {
+            # 仪表板往后仰 18°（法线 0, 0.31, 0.95）：左右两块多功能显示器、中间一块大的红外搜索跟踪显示器（真机 IRADS 的画面在这里）、
+            #   下面中间一块小的；遮光罩上面的平显原模型没做（真机是 F/A-18 那种凯撒平显）——按位置补一块组合玻璃
+            'mfdL': {'c': [-0.235, 1.1075, -5.2335], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.166, 'h': 0.166, 'page': 'f117l'},
+            'mfdC': {'c': [0.0, 1.1265, -5.2395], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.186, 'h': 0.186, 'page': 'f117c'},
+            'mfdR': {'c': [0.235, 1.1075, -5.2335], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.166, 'h': 0.166, 'page': 'f117r'},
+            'low': {'c': [0.0, 0.9365, -5.178], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.116, 'h': 0.116, 'page': 'f117d'},
+            # 平显组合玻璃：立在遮光罩（顶面 y 1.345）前半截上，从眼睛看过去上沿在水平线上面 3°、下沿在下面 11°
+            'hud': {'c': [0.0, 1.445, -5.34], 'n': [0, 0, 1], 'u': [0, 1, 0], 'w': 0.15, 'h': 0.19, 'page': 'hud'},
+        },
+    },
 }
 
 
@@ -1118,6 +1201,66 @@ def components(P, T):
         par[find(rc)] = find(ra)
     roots = np.array([find(i) for i in range(len(par))])
     return roots[TT[:, 0]]
+
+
+def rerig(prims, rules):
+    """原模型的零件先挪一挪 / 对调（SPEC 的 xform，原模型坐标）：F-117 的起落架作者做成往后收的（支柱往后斜、轮舱开在支点后面），
+    真机三条腿都往前收——主起落架按轮舱前后的中线对调（镜像），前起落架绕支点往前转成前倾（镜像的话支柱上的着陆灯就朝后了）。
+    规则 { node 节点名正则, sel 只挑这些连通块（按原来的包围盒中心：x / ax（|x|）/ y / z 各给 [下, 上]）, unless 这个范围里的不算, tag 挑出来另成一个节点
+    （路径后面接上这个名字，后面的 comp / nodes 规则按它找）, ops 依次做 }；ops：
+      ('mirz', z0) 按 z = z0 的平面镜像（绕向跟着反过来）；('move', [dx, dy, dz])；
+      ('rotx', 度, [y0, z0]) 绕过 (y0, z0)、平行 x 轴的轴转（右手，正的 = 机轮往机头方向摆）；('spinx', 度) 绕这一块自己包围盒的中心转"""
+    out = []
+    for p in prims:
+        rs = [r for r in rules if any(re.search(r['node'], n) for n in names_of(p['path']))]
+        if not rs:
+            out.append(p)
+            continue
+        P, N, T = p['P'].copy(), p['N'].copy(), p['T'].copy()
+        lab = components(P, T)
+        tags = {}
+        comps = []
+        for l in np.unique(lab):
+            m = lab == l
+            vi = np.unique(T[m].reshape(-1))
+            comps.append((l, m, vi, (P[vi].min(0) + P[vi].max(0)) / 2))
+        for r in rs:
+            sel, uns = r.get('sel') or {}, r.get('unless')
+            for l, m, vi, c0 in comps:
+                kv = (('x', c0[0]), ('ax', abs(c0[0])), ('y', c0[1]), ('z', c0[2]))
+                if any(k in sel and not (sel[k][0] <= v <= sel[k][1]) for k, v in kv):
+                    continue
+                if uns and all(not (k in uns) or (uns[k][0] <= v <= uns[k][1]) for k, v in kv):   # unless：这个范围里的不动
+                    continue
+                if r.get('tag'):
+                    tags[l] = r['tag']
+                for op in r.get('ops', []):
+                    if op[0] == 'mirz':
+                        P[vi, 2] = 2 * op[1] - P[vi, 2]
+                        N[vi, 2] *= -1
+                        T[m] = T[m][:, ::-1]
+                    elif op[0] == 'move':
+                        P[vi] += np.asarray(op[1], dtype=np.float64)
+                    elif op[0] in ('rotx', 'spinx'):
+                        th = math.radians(op[1])
+                        c_, s_ = math.cos(th), math.sin(th)
+                        y0, z0 = op[2] if op[0] == 'rotx' else ((P[vi].min(0) + P[vi].max(0)) / 2)[1:3]
+                        y, z = P[vi, 1] - y0, P[vi, 2] - z0
+                        P[vi, 1], P[vi, 2] = y0 + y * c_ - z * s_, z0 + y * s_ + z * c_
+                        ny, nz = N[vi, 1].copy(), N[vi, 2].copy()
+                        N[vi, 1], N[vi, 2] = ny * c_ - nz * s_, ny * s_ + nz * c_
+                    else:
+                        raise ValueError('不认识的 xform 操作 ' + str(op[0]))
+        groups = {}
+        for l, m, vi, c0 in comps:
+            groups.setdefault(tags.get(l), []).append(m)
+        for tag, ms in groups.items():
+            m = np.any(ms, axis=0)
+            vi, inv = np.unique(T[m].reshape(-1), return_inverse=True)
+            q = dict(p)
+            q.update({'path': p['path'] + ('/' + tag if tag else ''), 'P': P[vi], 'N': N[vi], 'UV': p['UV'][vi], 'T': inv.reshape(-1, 3)})
+            out.append(q)
+    return out
 
 
 def inbox(lo, hi, sel):
@@ -1372,6 +1515,8 @@ def build(key, path):
     S = SPEC[key]
     J, BIN = load_glb(path)
     prims = gather(J, BIN)
+    if S.get('xform'):
+        prims = rerig(prims, S['xform'])
     Rm, t, s = frame(prims, S)
     nodes = S.get('nodes', {})
     # 两套起落架网格（sf_gear.py）：地面 = 放下的机轮最低点；legs / doors / nozzles / selg 的范围都按离地高度量（z 减了地面）
@@ -1384,7 +1529,16 @@ def build(key, path):
     zoff = np.array([0.0, 0.0, zg if (zg is not None and S.get('selg')) else 0.0])
     G = {'legs': {}, 'doors': {}, 'closed': {}, 'flaps': {}, 'odoors': {}, 'noz': {}, 'sdoors': {}, 'sdspec': {}}   # 部件名 → 顶点（网页版坐标、地面 z = 0）
     legs, doors, flaps = [], [], []
+
+    def src2web(P):   # 原模型坐标 → 网页版坐标（地面 z = 0）
+        q = (np.asarray(P, dtype=np.float64) @ Rm.T + t) * s
+        q[..., 2] -= (zg or 0.0)
+        return [float(v) for v in q]
     for L in S.get('legs', []):
+        L = dict(L)
+        for k_s, k_w in (('ps', 'p'), ('tos', 'to'), ('ws', 'w')):   # 支点、收好以后机轮中心、放下时机轮中心：按原模型坐标给的（原模型作者定的节点支点）
+            if k_s in L:
+                L[k_w] = src2web(L.pop(k_s))
         legs.append(L)
         if L.get('mir'):
             R_ = dict(L)
@@ -1660,8 +1814,12 @@ def build(key, path):
         p_, frames = SG.leg_frames(G['legs'][L['g']], L, log=print)
         # hu：gear 低于它就藏起来——腿收到位（win 的起点）以后关门那段时间腿已经在舱里，藏掉免得舱太浅的地方（米格-29 翼根）蒙皮盖不住
         ex_ = {} if L.get('keep') else {'hu': round(L.get('win', (0.2, 1.0))[0] + 0.01, 3)}   # keep：没有舱门的（苏-25），收好的腿留在舱里不藏
+        if L.get('keep') == 'closed':   # 轮舱够深、门关上能盖住整条腿的（F-117）：关门的那段时间腿照样画着，门全关上（gear 到 0）才藏——飞行中不白画这几万个三角形
+            ex_ = {'hu': 1}
         if L.get('steer'):
             ex_['st'] = 1
+            if L['steer'] == 'strut':   # 支柱是斜的（F-117 前起落架往后斜 21°）：转向绕支柱自己的轴（机轮中心 → 支点），不是绕竖直轴
+                ex_['sa'] = [round(float(v), 4) for v in SG.unit(np.asarray(L['p'], dtype=np.float64) - np.asarray(L['w'], dtype=np.float64))]
         xsurf[L['g']] = SG.kf_entry(p_, frames, extra=ex_)
     for D in doors:
         if D['g'] not in G['doors'] or D['g'] not in G['closed']:
@@ -1824,6 +1982,10 @@ def build(key, path):
             parts[pidx[g]] = {'n': g, 'p': list((spec[2] if len(spec) > 2 else {})['p'])}
             continue
         Q = VBa[np.unique(T3[sel].reshape(-1)), 0:3].astype(np.float64)
+        if len(spec) > 2 and spec[2].get('as') is not None:   # 铰链两端按原模型坐标给的（见 hinge 的 given）
+            ex_ = dict(spec[2])
+            ex_['a'], ex_['b'] = toweb(ex_.pop('as')), toweb(ex_.pop('bs'))
+            spec = (spec[0], spec[1], ex_)
         surf[g] = hinge(g, spec, Q)
     surf.update(xsurf)
     print('  %s：%d 个三角形、%d 种材质、%d 张贴图；全长 %.2f 米、翼展 %.2f 米、高 %.2f 米；节点活动部件 %s' % (
@@ -1877,6 +2039,9 @@ def hinge(g, spec, Q):
         e = {'k': 'noz', 'p': [round(float(x), 4) for x in pf], 'a': [-1.0, 0.0, 0.0], 'A': 15}
         e.update({k_: v for k_, v in extra.items() if k_ not in ('split',)})
         return e
+    # 铰链两端直接给（SPEC 里 as / bs 按原模型坐标量的，build 换成网页版坐标的 a / b）：舵面是斜着的长方形、按包围盒量不准的
+    #   （F-117 后掠 46° 的升降副翼：最靠里的 15% 全是后缘那个角）、原模型作者自己定了转轴的舱门（F-117 弹舱门、前轮舱门）
+    given = extra.get('a') is not None and extra.get('b') is not None
     if k in ('rud', 'fin'):
         lo_, hi_ = Q[:, 2].min(), Q[:, 2].max()
         e0 = Q[Q[:, 2] < lo_ + 0.15 * (hi_ - lo_)]
@@ -1886,7 +2051,11 @@ def hinge(g, spec, Q):
         lo_, hi_ = ay.min(), ay.max()
         e0 = Q[ay < lo_ + 0.15 * (hi_ - lo_)]
         e1 = Q[ay > hi_ - 0.15 * (hi_ - lo_)]
-    if k in ('ail', 'flap', 'flaperon', 'elevon', 'elev', 'rud'):
+    if given:
+        if k not in ('ail', 'flap', 'flaperon', 'elevon', 'elvy', 'elev', 'rud', 'fin', 'slat', 'lev', 'stab', 'can', 'rv', 'canopy', 'gdh', 'abrk', 'bay', 'bayS'):
+            raise ValueError('不认识的动法 ' + k)
+        a, b = np.asarray(extra['a'], dtype=np.float64), np.asarray(extra['b'], dtype=np.float64)
+    elif k in ('ail', 'flap', 'flaperon', 'elevon', 'elev', 'rud'):
         a, b = e0[np.argmax(e0[:, 0])], e1[np.argmax(e1[:, 0])]
     elif k in ('slat', 'lev'):   # 前缘襟翼、LEVCON（苏-57 翼根可动边条）：绕自己的后缘转
         a, b = e0[np.argmin(e0[:, 0])], e1[np.argmin(e1[:, 0])]
@@ -1922,12 +2091,14 @@ def hinge(g, spec, Q):
         probe, want = Q.mean(0), A.DOWN + np.array([0, (1.0 if Q[:, 1].mean() >= 0 else -1.0) * 0.5, 0])
     elif k == 'abrk':   # 背上的往上掀、肚皮下的往下翻
         probe, want = Q.mean(0) - np.array([0.3, 0, 0]), (A.UP if Q[:, 2].mean() > 1.8 else A.DOWN)
+    elif k in ('bay', 'bayS'):   # 弹舱门：门的中间往下翻
+        probe, want = Q.mean(0), A.DOWN
     elif k in ('slat', 'lev'):   # 前缘往下
         probe, want = Q[np.argmax(Q[:, 0])], A.DOWN
     else:
         probe, want = Q[np.argmin(Q[:, 0])], A.DOWN
     e = {'k': k, 's': side, 'a': [round(float(x), 4) for x in a], 'b': [round(float(x), 4) for x in b], 'sg': A.probe_sign(np.asarray(a), np.asarray(b), probe, want)}
-    e.update({k_: v for k_, v in extra.items() if k_ not in ('split',)})
+    e.update({k_: v for k_, v in extra.items() if k_ not in ('split', 'a', 'b', 'as', 'bs')})
     return e
 
 
@@ -2031,7 +2202,8 @@ def main(argv):
         os.makedirs(pdir, exist_ok=True)
         POSES = {'down': {'gear': 1, 'thr': 80}, 'g07': {'gear': 0.7}, 'g04': {'gear': 0.4}, 'g015': {'gear': 0.15}, 'g005': {'gear': 0.05},
                  'up': {'gear': 0, 'thr': 125, 'pit': 1},
-                 'ctrl': {'gear': 1, 'thr': 125, 'pit': 1, 'rol': 1, 'yaw': 1, 'flap': 1, 'can': 1}}
+                 'ctrl': {'gear': 1, 'thr': 125, 'pit': 1, 'rol': 1, 'yaw': 1, 'flap': 1, 'can': 1},
+                 'bay': {'gear': 0, 'thr': 80, 'bay': 1, 'bayS': 1, 'yaw': -1}}   # 弹舱门全开（F-117、歼-20 这些内埋弹舱的）
         for nm, c in POSES.items():
             B.write_glb(S.get('kname', key), meta2, binb2, info, AP.pose(out, info, c), os.path.join(pdir, '%s_%s.glb' % (key, nm)), prefix='A_')
         print('  姿势：' + pdir)

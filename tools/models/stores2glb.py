@@ -3,6 +3,8 @@
 #   不是网上的模型）——这里拿同一套建模导出成 Studio「导入 3D」用的 models/stores/stores.glb，游戏里挂在飞机上的、飞出去的、
 #   导弹视角里看到的、整备编辑器里的弹都换成它（WeaponModels.lua；没导入照旧零件拼）。
 #   用法（要 Blender 的 Python 模块 bpy）：<装了 bpy 的 python> tools/models/stores2glb.py [输出目录，默认 models/stores] [only=aim9l,r73]
+#   以后加新弹（12-19 GBU-10 / GBU-27）：only=gbu10,gbu27 name=stores_f117 merge=1——只做这几枚、另存 models/stores/stores_f117.glb、
+#     并进 StoreMeta.lua（原来那些型号的行不动：整包重做的话 Blender 版本一变块名可能对不上，没重导 stores.glb 的就全退回零件拼）
 #   每枚弹按材质分几块 MeshPart：X_<型号>__<材质>_<号>（开服时 Imports.lua 收进 ReplicatedStorage.Imported.Stores.<型号>），
 #   同一枚弹各块相对弹体中心的位置、颜色、Roblox 材质写进 src/ReplicatedStorage/StoreMeta.lua（导入的网格没有颜色：游戏里照表上色）。
 #   坐标同 tools/models/wpn2glb.py：包围盒中心为原点、弹头朝 −Z、+Y 朝上（挂架那边），真实尺寸 1 米 = 2.8 格；
@@ -221,10 +223,22 @@ def main():
         stores[key] = st
         ntri = sum(len(p['P']) // 3 for p in st['parts'])
         print('%-8s 长 %.2f 格、%d 块、%d 个三角形' % (key, st['L'], len(st['parts']), ntri))
-    glb = os.path.join(OUTDIR, 'stores.glb')
+    glb = os.path.join(OUTDIR, OPT.get('name', 'stores') + '.glb')
     write_glb(stores, glb)
     meta = os.path.join(ROOT, 'src', 'ReplicatedStorage', 'StoreMeta.lua')
-    write_meta(stores, meta)
+    if OPT.get('merge'):   # 只加这几枚（only=…）：并进原来的表——别的型号那几行原样留着（它们的模型在 stores.glb 里，不用重导）
+        import re
+        old = open(meta, encoding='utf-8').read()
+        tmp = meta + '.tmp'
+        write_meta(stores, tmp)
+        new = [ln for ln in open(tmp, encoding='utf-8').read().split('\n') if re.match(r'  [a-z0-9_]+ = \{ L = ', ln)]
+        os.remove(tmp)
+        keep = [ln for ln in old.split('\n') if not any(ln.startswith('  %s = { L = ' % k) for k in stores)]
+        rows = sorted([ln for ln in keep if re.match(r'  [a-z0-9_]+ = \{ L = ', ln)] + new)
+        head = [ln for ln in keep[:keep.index('return {') + 1]]
+        open(meta, 'w', encoding='utf-8').write('\n'.join(head + rows + ['}', '']))
+    else:
+        write_meta(stores, meta)
     print('→ %s（%.1f MB，%d 枚）' % (glb, os.path.getsize(glb) / 1e6, len(stores)))
     print('→ %s' % meta)
 

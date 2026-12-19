@@ -102,6 +102,7 @@ function Perf.init(G)
           local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
           ng.Enabled = vp ~= nil and vp.X >= 1180 and not G.mobile and G.S ~= nil and G.S.alive == true
             and G.S.phase ~= "end" and not G.preload and not (G.menuOpen and G.menuOpen())
+            and not G.uiHidden   -- U 藏了界面（拍片）：这行字每秒自己重开一次，原来藏不住（12-19 测 F-117A 座舱时碰上）
           local t = shortText(workspace:GetAttribute("TerrainPct"))
           if nl.Text ~= t then nl.Text = t end
         elseif not busy and ng then

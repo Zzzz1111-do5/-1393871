@@ -86,6 +86,9 @@ local D = {
   gbu32 = { nose = "jdam", col = OLIVE, bands = { { 0.16, 0.025, YELLOW } }, kit = "jdam" },
   gbu38 = { nose = "jdam", col = OLIVE, bands = { { 0.16, 0.025, YELLOW } }, kit = "jdam" },
   gbu12 = { nose = "laser", col = OLIVE, bands = { { 0.32, 0.025, YELLOW } }, kit = "paveway" },
+  -- 12-19 F-117A 的两种弹（没导入 models/stores/stores_f117.glb 的时候零件拼的样子）：GBU-10 两道黄带（Mk 84 弹体）、GBU-27 细长一道黄带
+  gbu10 = { nose = "laser", col = OLIVE, bands = { { 0.27, 0.016, YELLOW }, { 0.3, 0.016, YELLOW } }, kit = "paveway" },
+  gbu27 = { nose = "laser", col = OLIVE, bands = { { 0.24, 0.014, YELLOW } }, kit = "paveway" },
   lt2 = { nose = "laser", col = DGREEN, bands = { { 0.32, 0.025, YELLOW } }, kit = "paveway" },
   ls6 = { nose = "jdam", col = LGREY, bands = { { 0.18, 0.025, YELLOW } }, kit = "jdam", wing = { at = 0.42, c = 0.09, span = 3.6 } },
   gbu39 = { nose = "jdam", col = GREY, bands = { { 0.16, 0.03, YELLOW } }, kit = "sdb", wing = { at = 0.4, c = 0.12, span = 4.0 } },

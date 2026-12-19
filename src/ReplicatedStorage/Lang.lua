@@ -300,7 +300,7 @@ local VEH = {
   su57 = { "苏-57", "Su-57" }, t50 = { "T-50（苏-57 原型机）", "T-50 (Su-57 prototype)" }, mig29 = { "米格-29", "MiG-29" }, su35 = { "苏-35S", "Su-35S" },
   su27 = { "苏-27", "Su-27" }, su25 = { "苏-25", "Su-25" },
   a10c = { "A-10C 雷电", "A-10C Thunderbolt" }, f35 = { "F-35", "F-35" }, f22 = { "F-22 猛禽", "F-22 Raptor" }, f16 = { "F-16C 战隼", "F-16C Fighting Falcon" }, f15 = { "F-15C 鹰", "F-15C Eagle" }, f14 = { "F-14A 雄猫", "F-14A Tomcat" },
-  mq9 = { "MQ-9 死神", "MQ-9 Reaper" }, b2 = { "B-2 幽灵", "B-2 Spirit" },
+  mq9 = { "MQ-9 死神", "MQ-9 Reaper" }, b2 = { "B-2 幽灵", "B-2 Spirit" }, f117 = { "F-117A 夜鹰", "F-117A Nighthawk" },
   t055 = { "055 型驱逐舰", "Type 055 Destroyer" }, t054a = { "054A 型护卫舰", "Type 054A Frigate" }, t022 = { "022 型导弹艇", "Type 022 Missile Boat" },
   ddg125 = { "DDG-125 驱逐舰", "DDG-125 Destroyer" }, cg47 = { "CG-47 巡洋舰", "CG-47 Cruiser" }, lcs2 = { "LCS-2 濒海战斗舰", "LCS-2 Littoral Combat Ship" }, pbr = { "PBR 巡逻艇", "PBR Patrol Boat" },
   lcm = { "登陆艇", "Landing Craft" }, lcac = { "726 型气垫艇", "Type 726 LCAC" },
@@ -595,6 +595,8 @@ local PRESET = {
   -- 12-01（挂载照战雷）：原来几型用了没起名字的键（sead、wvr、sdb），UH-60JA 只挂油箱
   sead = { "防空压制", "SEAD" }, wvr = { "近距格斗", "Dogfight" }, sdb = { "小直径炸弹", "Small diameter bombs" }, tank = { "副油箱", "Drop tanks" },
   ir = { "红外弹", "IR missiles" },   -- 苏-15TM：R-98MT + R-60
+  -- 12-19 F-117A：两个弹舱各一枚，一个方案一种弹
+  gbu27 = { "GBU-27 钻地弹", "GBU-27 penetrators" }, gbu10 = { "GBU-10 激光制导炸弹", "GBU-10 laser-guided" }, gbu12 = { "GBU-12 激光制导炸弹", "GBU-12 laser-guided" },
 }
 for k, v in pairs(PRESET) do add("preset." .. k, v[1], v[2]) end
 -- 武器型号一律写英文字母缩写（用户 11-27「武器型号用英文字母缩写吧」，同战雷中文版：AIM-9L、R-27ER1、ZB-500）：
@@ -611,7 +613,7 @@ local AW = {
   r98mr = { "R-98MR", "R-98MR" }, r98mt = { "R-98MT", "R-98MT" }, gsh23l = { "UPK-23-250 ×2", "UPK-23-250 ×2" },
   pl2 = { "PL-2", "PL-2" }, pl10 = { "PL-10", "PL-10" }, pl15 = { "PL-15", "PL-15" }, aim9x = { "AIM-9X", "AIM-9X" }, aim120 = { "AIM-120", "AIM-120" }, aim54 = { "AIM-54", "AIM-54" },
   ty90 = { "TY-90", "TY-90" }, aim92 = { "AIM-92", "AIM-92" }, akd10 = { "AKD-10", "AKD-10" }, agm114 = { "AGM-114", "AGM-114" },
-  kd88 = { "KD-88", "KD-88" }, agm65 = { "AGM-65", "AGM-65" }, ls6 = { "LS-6", "LS-6" }, gbu12 = { "GBU-12", "GBU-12" }, gbu31 = { "GBU-31", "GBU-31" },
+  kd88 = { "KD-88", "KD-88" }, agm65 = { "AGM-65", "AGM-65" }, ls6 = { "LS-6", "LS-6" }, gbu12 = { "GBU-12", "GBU-12" }, gbu31 = { "GBU-31", "GBU-31" }, gbu10 = { "GBU-10", "GBU-10" }, gbu27 = { "GBU-27", "GBU-27" },
   mk82 = { "Mk 82", "Mk 82" }, b250 = { "250-2", "250-2" }, hydra = { "Hydra 70", "Hydra 70" }, fl90 = { "90-1", "Type 90-1" },   -- 12-01：中国的 90 毫米火箭叫 90-1（原来写的 FFAR-90 没有这种弹）
   pl12 = { "PL-12", "PL-12" }, yj91 = { "YJ-91", "YJ-91" }, yj83k = { "YJ-83K", "YJ-83K" }, agm88 = { "AGM-88", "AGM-88" },
   gbu32 = { "GBU-32", "GBU-32" }, gbu38 = { "GBU-38", "GBU-38" },
@@ -2352,7 +2354,7 @@ for k, v in pairs({ gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1"
   aim120 = { "AIM-120", "AIM-120" }, ty90 = { "TY-90", "TY-90" }, aim92 = { "AIM-92", "AIM-92" }, aim54 = { "AIM-54", "AIM-54" }, r73 = { "R-73", "R-73" },
   r74 = { "R-74M2", "R-74M2" }, r27r = { "R-27R", "R-27R" }, k77m = { "K-77M", "K-77M" }, r27er = { "R-27ER", "R-27ER" }, r77 = { "R-77-1", "R-77-1" },
   r60 = { "R-60M", "R-60M" }, kh29 = { "Kh-29L", "Kh-29L" }, akd10 = { "AKD-10", "AKD-10" }, agm114 = { "AGM-114", "AGM-114" }, kd88 = { "KD-88", "KD-88" },
-  agm65 = { "AGM-65", "AGM-65" }, hn1 = { "HN-1", "HN-1" }, ls6 = { "LS-6", "LS-6" }, gbu12 = { "GBU-12", "GBU-12" }, gbu31 = { "GBU-31", "GBU-31" },
+  agm65 = { "AGM-65", "AGM-65" }, hn1 = { "HN-1", "HN-1" }, ls6 = { "LS-6", "LS-6" }, gbu12 = { "GBU-12", "GBU-12" }, gbu31 = { "GBU-31", "GBU-31" }, gbu10 = { "GBU-10", "GBU-10" }, gbu27 = { "GBU-27", "GBU-27" },
   gbu32 = { "GBU-32", "GBU-32" }, gbu38 = { "GBU-38", "GBU-38" }, gbu39 = { "GBU-39", "GBU-39" }, lt2 = { "LT-2", "LT-2" }, mk82 = { "Mk 82", "Mk 82" },
   b250 = { "250-2", "250-2" }, hydra = { "Hydra 70", "Hydra 70" }, fl90 = { "90-1", "Type 90-1" }, s8 = { "S-8", "S-8" }, yj91 = { "YJ-91", "YJ-91" },
   yj83k = { "YJ-83K", "YJ-83K" }, agm88 = { "AGM-88", "AGM-88" }, tk800 = { "800 升", "800 L tank" }, tk370 = { "370 加仑", "370 gal tank" },

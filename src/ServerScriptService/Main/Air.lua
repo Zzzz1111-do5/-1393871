@@ -743,7 +743,7 @@ function Air.init(G)
     local dist = to.Magnitude
     if dist < 1 then return true end
     local thr = t.model and t.model:GetAttribute("Thr") or nil
-    return dist <= AD.irRange(w, t.root.CFrame.LookVector:Dot(to / dist), thr, t.def.kind == "heli") * (slack or 1)
+    return dist <= AD.irRange(w, t.root.CFrame.LookVector:Dot(to / dist), thr, AD.irK(t.def)) * (slack or 1)
   end
   G.airIrSees = irSees   -- 地空弹（Armor.lua）、测试也用
 
@@ -801,7 +801,7 @@ function Air.init(G)
     local cc = AD.IRCCM[s.wid or ""]
     local cosF = math.cos(math.rad((type(cc) == "number") and cc or AD.IR.fov))
     local best = nil
-    local bs = AD.irRange(w, t.root.CFrame.LookVector:Dot(u), t.model and t.model:GetAttribute("Thr"), t.def ~= nil and t.def.kind == "heli") / d * AD.IR.swap
+    local bs = AD.irRange(w, t.root.CFrame.LookVector:Dot(u), t.model and t.model:GetAttribute("Thr"), AD.irK(t.def)) / d * AD.IR.swap
     for _, o in ipairs(G.ents or {}) do
       if o ~= t and o.alive and o.air and o.id ~= s.byEnt and o.root and o.root.Parent then
         local to2 = o.root.CFrame.Position - s.pos
@@ -809,7 +809,7 @@ function Air.init(G)
         if d2 > 30 then
           local u2 = to2 / d2
           if u2:Dot(u) > cosF then
-            local sig = AD.irRange(w, o.root.CFrame.LookVector:Dot(u2), o.model and o.model:GetAttribute("Thr"), o.def ~= nil and o.def.kind == "heli") / d2
+            local sig = AD.irRange(w, o.root.CFrame.LookVector:Dot(u2), o.model and o.model:GetAttribute("Thr"), AD.irK(o.def)) / d2
             if sig > 1 and sig > bs then best, bs = o, sig end   -- sig > 1：在导引头看得见它的距离以内
           end
         end
@@ -1141,7 +1141,7 @@ function Air.init(G)
       --   没截获之前就是一枚普通炸弹（所以要投得准）；截获以后丢了光斑按抛物线掉，光斑回到视场里还能再截获（估：宝石路的导引头不记状态）
       local LZ = AD.LASER[s.wid or s.w.id or ""] or AD.LASER.gbu12
       local sp, _, dLtd, _, smoked = laseOf(s)
-      local sees = sp ~= nil and not smoked and s.vel.Magnitude > 1 and AD.laserSees(LZ, s.pos, s.vel, sp, dLtd)
+      local sees = sp ~= nil and not smoked and s.vel.Magnitude > 1 and AD.laserSees(LZ, s.pos, s.vel, sp, dLtd, s.lsr == "trk")   -- 截获以后按云台限位（gim：宝石路 III；没写的同视场）
         and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
       if sees then
         s.aimPt, s.laseLast = sp, s.age
@@ -1163,7 +1163,7 @@ function Air.init(G)
       tFall = math.max(tFall, 0.3)
       local need = V(tp.X - s.pos.X, 0, tp.Z - s.pos.Z) / tFall
       local cur = V(s.vel.X, 0, s.vel.Z)
-      local auth = (s.w.shape and s.w.shape.wing) and 40 or 26
+      local auth = s.w.auth or ((s.w.shape and s.w.shape.wing) and 40 or 26)   -- auth：比例导引的（GBU-27 宝石路 III）修得快
       local dv = need - cur
       if dv.Magnitude > auth * dt then dv = dv.Unit * auth * dt end
       s.vel += dv
@@ -1435,7 +1435,7 @@ function Air.init(G)
       local function drop(j)
         local c2 = stationWorld(e, e.def.st[j])
         local tg = (tgt and tgt.alive) and tgt or nil
-        G.launch({ kind = "bomb", pos = c2.Position - c2.UpVector * 1.5, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 30,
+        G.launch({ kind = "bomb", pos = c2.Position - c2.UpVector * 1.5, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 60,   -- 12-19：原来 30 秒——从七八千米投下去（F-117A 的中空投弹）要落四十多秒，半路就没了
           step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id, wid = wid })
         spend(e, j)
         G.fx({ k = "storeOff", id = e.id, st = j, w = wid })
@@ -1668,7 +1668,7 @@ function Air.init(G)
           -- 红外弹看热诱弹（12-05 照战雷官方文档，AirDefs.flareHit）：诱弹在视场里、信号比飞机强才改追它（看方位、加力、距离）；
           --   带抗干扰的：缩视场的只有顺着航迹看才上当，暂停制导的先按原提前量飞一会儿再找（s.susp，guideMissile 里接）。
           --   原来按导引头分代掷骰子、而且只骗 785 米以内的
-          local r = AD.flareHit(s.w, s.wid or s.w.id, s.pos, p, e.root.CFrame.LookVector, e.vel or V(), e.model:GetAttribute("Thr"), e.def.kind == "heli")
+          local r = AD.flareHit(s.w, s.wid or s.w.id, s.pos, p, e.root.CFrame.LookVector, e.vel or V(), e.model:GetAttribute("Thr"), AD.irK(e.def))
           if r == "susp" then
             if not s.susp then
               s.susp = { t = AD.FLARE.susp, ref = e, p0 = p, v0 = e.vel or V(), age = 0 }
@@ -1823,6 +1823,7 @@ function Air.init(G)
     q("Can", d.can, 10)         -- 座舱盖
     q("Hook", d.hook, 10)
     q("Brk", d.brk, 10)         -- 减速板
+    q("DChute", d.chute, 4)     -- 减速伞（F-117A）0～1；属性名不叫 Chute——那是弹射以后人的降落伞
     q("Ty", d.ty, 2)            -- 机头炮塔：方位、俯仰（度）
     q("Gp", d.gp, 2)
     -- 开火按没取整的角度（12-03：属性取到半度是给别人看炮管用的；一公里多外半度就是好几米，火控解算白算了）

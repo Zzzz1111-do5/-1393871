@@ -2260,6 +2260,67 @@ P.f22_eng = mfd("eng", { "eng", "tsd", "radar", "pfd", "sms" }, NAVY)
 P.f16l = mfd("radar", { "radar", "sa", "sms", "eng", "pfd" })
 P.f16r = mfd("sms", { "sms", "sa", "radar", "eng", "pfd" })
 
+-- F-117A（12-19，原模型的座舱：仪表板上左右两块多功能显示器、正中一块大的红外搜索跟踪显示器、下面中间一块小的）：
+--   · 左右两块（真机 OCIP 以后的霍尼韦尔彩色多功能显示器）：左边默认飞行（真机规定左边那块必须留着主飞行数据）、右边默认水平态势；
+--     显示器两边的键换页（FLT 飞行、HSD 水平态势、SMS 外挂、ENG 发动机燃油、TSD 战术态势）——这架飞机没有雷达，没有雷达页
+--   · 正中（IRADS 传感器显示器，真机是一块约 12 英寸的单色显像管）：机头的前视红外 / 机腹的下视红外看到的热像——
+--     P 键的光电画面稳在哪一点 / 跟着哪辆车，这里就对着哪儿（没稳的时候看机头前下方）；视线压到机头下面 25° 以上自动从前视换成下视
+--     （真机：目标从机头底下过去的时候画面自动交接，轻轻跳一下）；十字线、四个角、距离、激光、视场都叠在画面上
+--   · 下面那块小的：备份飞行显示（姿态、空速、高度）
+P.f117l = mfd("pfd", { "pfd", "sa", "sms", "eng", "tsd" })
+P.f117r = mfd("sa", { "sa", "sms", "eng", "pfd", "tsd" })
+P.f117d = function(s, env, zh) return P.sfd(s, env, zh) end
+P.irads = function(s, env, zh)
+  local W, H = s.px.X, s.px.Y
+  local R = s.root
+  R.ClipsDescendants = true
+  local th = Screens.thermal(R, W, H, { cols = 40 })
+  local G = RGB(200, 255, 200)
+  local cx, cy = W / 2, H / 2
+  -- 十字线（中间留空）、跟踪框的四个角
+  local gap, arm = W * 0.035, W * 0.16
+  F(R, cx - gap - arm, cy - 1, arm, 2, G, 0, 6)
+  F(R, cx + gap, cy - 1, arm, 2, G, 0, 6)
+  F(R, cx - 1, cy - gap - arm, 2, arm, G, 0, 6)
+  F(R, cx - 1, cy + gap, 2, arm, G, 0, 6)
+  local corners = {}
+  local bw, bh = W * 0.1, H * 0.1
+  for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+    local x0, y0 = cx + c[1] * bw, cy + c[2] * bh
+    table.insert(corners, F(R, math.min(x0, x0 - c[1] * bw * 0.45), y0 - 1, bw * 0.45, 2, G, 0, 6))
+    table.insert(corners, F(R, x0 - 1, math.min(y0, y0 - c[2] * bh * 0.45), 2, bh * 0.45, G, 0, 6))
+  end
+  local top = Tx(R, "", 6, 4, W - 12, 14, 12, G, nil, FONTB, 8)
+  local fov = Tx(R, "", W - 96, 4, 90, 14, 12, G, Enum.TextXAlignment.Right, FONTB, 8)
+  local los = Tx(R, "", 6, 20, W - 12, 12, 11, G, nil, FONT, 8)
+  local rng = Tx(R, "", 6, H - 18, W * 0.5, 14, 12, G, nil, FONTB, 8)
+  local lsr = Tx(R, "", W * 0.5, H - 18, W * 0.5 - 6, 14, 12, G, Enum.TextXAlignment.Right, FONTB, 8)
+  local trk = Tx(R, "", 6, H - 34, W - 12, 14, 12, G, nil, FONTB, 8)
+  return function(d)
+    local f = d.eoDir
+    if not (d.eoEye and f) then
+      top.Text = zh and "红外  待机" or "IRADS  STBY"
+      return
+    end
+    local up = (math.abs(f.Y) > 0.985) and (d.fwd or Vector3.zAxis) or Vector3.yAxis   -- 几乎垂直往下看的时候「上」取机头方向
+    local r = f:Cross(up).Unit
+    th.render({ eye = d.eoEye, f = f, r = r, u = r:Cross(f), hfov = d.eoFov or 12, pal = PAL.WHT, ents = d.ents, Map = env.Map, range = 4500 })
+    -- 视线相对机头压了多少度：25° 以上是机腹那个转塔（下视红外）
+    local dep = d.fwd and math.deg(math.acos(math.clamp(f:Dot(d.fwd), -1, 1))) or 0
+    local dlir = dep > 25
+    top.Text = (zh and "红外  " or "IRADS  ") .. (dlir and (zh and "下视" or "DLIR") or (zh and "前视" or "FLIR")) .. (zh and "  白热" or "  WHT")
+    fov.Text = ((d.eoFov or 12) < 6) and (zh and "窄视场" or "NFOV") or (zh and "宽视场" or "WFOV")
+    los.Text = string.format(zh and "俯角 %2d°  方位 %03d°" or "DEP %2d  BRG %03d", math.floor(math.deg(math.asin(math.clamp(-f.Y, -1, 1))) + 0.5),
+      math.floor(math.deg(math.atan2(f.X, -f.Z)) % 360 + 0.5) % 360)
+    rng.Text = d.eoRng and string.format(zh and "距离 %.1f 公里" or "RNG %.1f KM", d.eoRng / 1000) or (zh and "距离 ----" or "RNG ----")
+    lsr.Text = d.laser and (zh and "激光 照射" or "LASER FIRING") or (zh and "激光 待发" or "LASER ARMED")
+    lsr.TextColor3 = (d.laser and (d.t or 0) * 3 % 1 < 0.6) and RGB(255, 120, 90) or G
+    trk.Text = (d.eoMode == "POINT") and (zh and "跟踪 目标" or "TRACK  POINT") or ((d.eoMode == "AREA") and (zh and "跟踪 地面点" or "TRACK  AREA") or (zh and "随动" or "SLAVED  FWD"))
+    for _, c in ipairs(corners) do c.Visible = d.eoMode ~= nil end
+  end
+end
+P.f117c = P.irads
+
 -- 一块宽屏分几个窗口（F-35 的「门户」、歼-20 / 歼-35 / 歼-16 的大屏）：areas = { { 起点, 宽（占屏宽几成）, 页面, 标题, 底色 }, … }，
 --   map[键] = { 第几个窗口, 页面 }；每个窗口顶上一条窄标题（门户的名字），窗口之间一道暗缝；没在 map 里的键交给第一个窗口自己的页面
 local function multi(areas, map)

@@ -207,6 +207,15 @@ AirDefs.W = {
     vs = { inf = 1, light = 1, armor = 1, air = 1, ship = 1, fort = 1 }, shape = { L = 19.5, d = 2.5, fin = 1.6 } },
   ls6 = { kind = "bomb", guided = true, dmg = 1500, splash = 32, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 10.8, d = 1.0, fin = 1.0, wing = 3.6 } },
   gbu12 = { kind = "bomb", guided = true, dmg = 1300, splash = 30, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 9.2, d = 0.9, fin = 1.2 } },
+  --   GBU-10「宝石路 II」（12-19 跟 F-117A 一起加的）：Mk 84 弹体（2000 磅，装药 429 公斤三硝基甲苯铝粉混合炸药）+ 宝石路 II 激光制导组件，
+  --     4.32 米、0.46 米、957 公斤；导引头同 GBU-12（风标式、不带云台，舵面只会打满——弹道一顿一顿的）
+  gbu10 = { kind = "bomb", guided = true, dmg = 2600, splash = 48, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 12.1, d = 1.29, fin = 1.6 } },
+  --   GBU-27「宝石路 III」（专门给 F-117A 的弹舱做的）：BLU-109/B 钻地弹体（锻钢壳 25 毫米厚、装药 250 公斤，延时引信：钻进去再炸，
+  --     能穿 1.8 米钢筋混凝土）+ 宝石路 III 比例导引头 + 宝石路 II 那种折叠尾翼（GBU-24 的大弹翼塞不进弹舱），4.24 米、0.37 米、984 公斤。
+  --     比例导引（auth：舵面按偏差大小打，不像宝石路 II 只会打满）修得快、不掉速度；装药只有 Mk 84 的一半——炸开的范围小，
+  --     打工事、打装甲比 Mk 84 狠（vs：钻进去再炸）
+  gbu27 = { kind = "bomb", guided = true, dmg = 2300, splash = 36, lockTime = 0.8, cone = 60, auth = 44,
+    vs = { inf = 0.85, light = 1.15, armor = 1.25, air = 0.2, ship = 1.3, fort = 2.4 }, shape = { L = 11.9, d = 1.04, fin = 1.5 } },
   gbu31 = { kind = "bomb", guided = true, dmg = 2600, splash = 48, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 10.6, d = 1.4, fin = 1.6 } },
   mk82 = { kind = "bomb", dmg = 1100, splash = 30, vs = VS_BOMB, shape = { L = 6.4, d = 0.75, fin = 1.0 } },
   b250 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.6, d = 0.95, fin = 1.0 } },
@@ -346,6 +355,9 @@ AirDefs.LASER = {
   akd10 = { mode = "salh", loal = true, fov = 30, gim = 45, rng = 7000 },
   kh29 = { mode = "salh", fov = 30, gim = 45, rng = 10000 },
   gbu12 = { mode = "salh", bomb = true, fov = 15, rng = 3657, min = 610 },
+  gbu10 = { mode = "salh", bomb = true, fov = 15, rng = 3657, min = 610 },   -- 宝石路 II：同 GBU-12 的导引头
+  -- 宝石路 III（GBU-27；估——战雷的数没查到）：带云台的扫描式导引头，视场比宝石路 II 宽一点、看得远一点，截获以后跟着光斑转（gim）
+  gbu27 = { mode = "salh", bomb = true, fov = 18, gim = 32, rng = 4500, min = 760 },
   lt2 = { mode = "salh", bomb = true, fov = 15, rng = 6000, min = 610 },
   vikhr = { mode = "beam" },
 }
@@ -370,7 +382,7 @@ end
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
   r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", r98mr = "radar", r98mt = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
-  kd88 = "tv", agm65 = "tv", yj83k = "radar", yj91 = "arm", agm88 = "arm", ls6 = "gps", gbu31 = "gps", gbu32 = "gps", gbu38 = "gps", gbu39 = "gps", gbu12 = "laser", lt2 = "laser",
+  kd88 = "tv", agm65 = "tv", yj83k = "radar", yj91 = "arm", agm88 = "arm", ls6 = "gps", gbu31 = "gps", gbu32 = "gps", gbu38 = "gps", gbu39 = "gps", gbu12 = "laser", lt2 = "laser", gbu10 = "laser", gbu27 = "laser",
   aim9l = "ir", aim9m = "ir", pl8 = "ir", pl5 = "ir", aim7f = "radar", aim7m = "radar", aspide = "radar" }
 for id, w in pairs(AirDefs.W) do
   w.id = id
@@ -1331,6 +1343,36 @@ D.b2 = { kind = "jet", cat = "jet", L = 59, W = 147, H = 14.5, gearH = 9.0, hp =
   st = mirror({ { name = "bay", pos = V(4.6, -2.2, 1.0), bay = "main", opts = { "gbu31", "mk82" }, n = N({ gbu31 = 8, mk82 = 16 }) } }),
   presets = { preset("jdam", { bay = "gbu31" }), preset("mk82", { bay = "mk82" }) } }
 
+-- F-117A「夜鹰」（用户 12-19：「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」）：洛克希德的第一种隐身攻击机，1983 年形成战斗力——
+--   多面体机身（那时候的计算机只算得动平面的雷达反射）、67.5° 后掠的升力体机翼、外倾的 V 形尾翼、进气口盖着格栅、两条扁的「鸭嘴」排气口
+--   （尾气掺冷空气、下唇往后上方翘，从下面和后面看不见），整机贴吸波材料、座舱玻璃镀金膜。
+--   原模型 xFORTUNAx 的「F-117A Nighthawk - Game-Ready Jet」（CC-BY，models/air/f117.glb，tools/models/sf_air.py）：真实尺寸，
+--   全长 20.07 米、翼展 13.04 米、放着起落架高 3.84 米（真机 20.09 / 13.21 / 3.78）；下面的位置按原模型量：
+--   机体坐标 = 模型坐标的高度减 gearH（X = 原模型 x × 2.8，Y =（原模型 y + 1.62）× 2.8 − 6.0，Z =（原模型 z + 0.285）× 2.8）
+--   · 两台不加力的 F404-GE-F1D2（各 48 千牛）：没有加力（ab）、没有炮、没有雷达（Radars.lua 不登记）、没有雷达告警（rwr = false：
+--     真机靠隐身、夜色和航线，被雷达照了、导弹来了座舱里都不响）、没有干扰弹（flares = 0）、没有襟翼 / 减速板（FlightModel 的 sb、flapCL = 0），
+--     落地靠减速伞（chute：主轮着地、收到慢车自己放，Fly.lua）
+--   · 红外（irK）：排气掺冷、被下唇挡着——红外导引头看它的距离打五折（战雷的 F-117 红外特征 × 0.5）；eng 的 cold：喷口不发红、没有热浪
+--   · 光电（eoPos）：机头下面右边的下视红外转塔（DLIR，前轮舱右边）——P 键的光电画面、激光照射都从这儿出去；
+--     真机还有风挡前面的前视红外（FLIR），目标从机头下面过去以后画面自动换到下视的，这里并成一个
+--   · 弹舱：机腹两个并排的弹舱各挂一枚 2000 磅级的弹（一共两枚、2268 公斤）；舱门铰链在机身中线，往下开到竖直。
+--     真机是按了投弹许可、计算机到投放点才开门，弹一离舱门就关（门开着雷达上就是一架普通战斗机）——bayLate：吊舱锁着目标、
+--     开着轰炸瞄准的时候门不提前开，按了投放 / 自动投弹到点前 0.9 秒才开（Fly.lua）
+--   · 挂载照真机：GBU-27（主要的，专门给它做的钻地弹）、GBU-10、GBU-12（1991 年打油沟、输油管用过二十几枚）、Mk 84（用过一次）、
+--     GBU-31 联合直接攻击弹药（2006 年以后）
+D.f117 = { kind = "jet", cat = "jet", L = 56.2, W = 36.5, H = 10.7, gearH = 6.0, hp = 750, stall = 110, vMil = 320, accel = 24, pitch = 30, roll = 110, yaw = 10, g = 6,
+  flares = 0, stealth = true, rwr = false, irK = 0.5, bayLate = true, chute = { z = 16.5, y = 1.6, r = 7.7, len = 34 }, fuel = 1000,
+  eoPos = V(0.84, -2.15, -18.7),
+  fus = { len = 47, w = 9.0, h = 4.6, y = 0 }, nose = 10, canopy = { z = -12.7, len = 10, w = 4.8, h = 2.3, y = 1.8 },
+  wing = { xr = 2.5, zr0 = -19.3, zr1 = 9.5, xt = 18.2, zt0 = 14.6, zt1 = 17.0, y = -1.4 },
+  vtail = { z0 = 9.5, z1 = 16, h = 6.5, angle = 50 },
+  eng = { { x = 2.58, y = -0.96, z = 16.5, r = 0.45, flat = true, cold = true }, { x = -2.58, y = -0.96, z = 16.5, r = 0.45, flat = true, cold = true } },
+  gear = { nose = { z = -15.0, len = 4.5 }, main = { x = 5.4, z = 2.9, len = 4.5 }, r = 1.03 },
+  bays = { main = { z0 = -7.3, z1 = 5.5, w = 5.0, twin = 1.25 } },
+  st = mirror({ { name = "bay", pos = V(1.23, -0.39, -0.88), bay = "main", opts = { "gbu27", "gbu10", "gbu12", "gbu31", "mk84" } } }),
+  presets = { preset("gbu27", { bay = "gbu27" }), preset("gbu10", { bay = "gbu10" }), preset("gbu12", { bay = "gbu12" }),
+    preset("jdam", { bay = "gbu31" }), preset("bomb", { bay = "mk84" }) } }
+
 ---------------------------------------------------------------- 俄罗斯：米格-29、T-50、苏-57（用户 11-26：给了 bohmerang 的三个模型「原封不动导入」、「参数要跟现实中一样」）
 --   原模型三个都放着起落架（另有一套收起时关着的舱门 GearUp），机身尺寸照原模型量的（tools/models/sf_air.py）；性能数值和别的飞机同一个比例尺：
 --   推重比 → accel / abAccel，低空最大速度 → vMil / vAB（×2.25 是真速度），最大滚转率、过载、失速照公开资料
@@ -1780,6 +1822,8 @@ AirDefs.IR = {
   work = 40,                       -- 导引头通电多久自己关（官方文档：有时限，各型不一样；数没公开，估）
 }
 -- 红外导引头多远看得见这个目标（格）：cosT = 目标的机头方向 · 导引头看过去的方向（1 正尾后、−1 迎头）、thr 目标油门（0～100，加力 100～130）
+--   heli：直升机（× IR.heli）；也可以直接给一个系数（机型表的 irK：F-117A 的排气掺冷、被机身挡着，0.5）——AirDefs.irK(型号表) 算好了传进来
+function AirDefs.irK(d) return d ~= nil and (d.irK or (d.kind == "heli")) or false end
 function AirDefs.irRange(w, cosT, thr, heli)
   local I = AirDefs.IR
   local a = math.deg(math.acos(math.clamp(cosT or 1, -1, 1)))
@@ -1787,7 +1831,7 @@ function AirDefs.irRange(w, cosT, thr, heli)
   thr = thr or 100
   local ab = thr > 100
   local sig = ab and I.ab or ((thr < 40) and (I.idle + (1 - I.idle) * math.max(thr, 0) / 40) or 1)
-  if heli then sig = sig * I.heli end
+  if heli then sig = sig * ((type(heli) == "number") and heli or I.heli) end
   local all = w.lockA or 0
   if all <= 0 and ab then all = (w.lockR or 0) * I.abRear end
   return math.max(all, (w.lockR or w.range or 0) * f) * sig

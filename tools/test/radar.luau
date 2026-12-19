@@ -37,7 +37,7 @@ local WANT = {
 	de_mig29g = "n019",   -- 德系米格-29G（11-28 清早加的：东德接收的 9.12A，雷达同 N019）
 	ru_su15tm = "rp26",   -- 苏-15TM（12-01 加的）：RP-26「台风-M」
 }
-local NONE = { cn_j6 = true, cn_h6k = true, us_a10a = true, us_a10c = true, us_b2 = true, us_mq9 = true, ru_su25 = true }
+local NONE = { cn_j6 = true, cn_h6k = true, us_a10a = true, us_a10c = true, us_b2 = true, us_mq9 = true, ru_su25 = true, us_f117a = true }
 local wrong, unknown, nAir = {}, {}, 0
 for _, nat in ipairs(TT.NATIONS) do
 	for _, br in ipairs({ "air", "heli" }) do

@@ -1994,6 +1994,35 @@ function AM.build(d, team, load)
 
   if d.kind == "heli" then heli() else jet() end
   buildStores()
+  -- 减速伞（机型表的 chute = { z、y 伞绳固定在哪, r 伞衣半径, len 伞绳多长 }：F-117A——没有襟翼、没有减速板，真机每次落地都放伞，
+  --   黑色环缝伞、直径 5.5 米，伞舱在两片垂尾根中间）。c.chute 0～1（Fly.lua）：伞衣顺着伞绳往后放出去、到头张满，在尾流里轻轻晃；
+  --   零件拼的（原模型里没有伞）：伞衣两层压扁的球、8 根伞绳
+  if d.chute then
+    local C = d.chute
+    local t0 = TAG
+    TAG = "chute"
+    local at = V(0, C.y or 1.5, C.z)
+    local R, Ln = C.r or 7.5, C.len or 32
+    local function sway(c)
+      local k = math.clamp(c.chute or 0, 0, 1)
+      local t = os.clock()
+      return CF(at) * CFrame.Angles(math.sin(t * 2.3) * 0.035 - 0.09, math.sin(t * 1.7 + 1) * 0.05, 0) * CF(0, 0, Ln * (k - 1)) * CF(-at)
+    end
+    local function on(c) return (c.chute or 0) > 0.05 end
+    local function full(c) return (c.chute or 0) > 0.9 end
+    for _, it in ipairs({
+      ball(V(R * 2, R * 2, R * 0.9), CF(at + V(0, 0, Ln)), RGB(24, 24, 26), MAT.Fabric, "m", { f = sway, vis = on }),
+      ball(V(R * 1.5, R * 1.5, R * 0.5), CF(at + V(0, 0, Ln - R * 0.32)), RGB(12, 12, 13), MAT.Fabric, "m", { f = sway, vis = on }),   -- 伞口里面
+    }) do it.p.CastShadow = false end
+    for i = 0, 7 do
+      local a = i / 8 * math.pi * 2
+      local rim = at + V(math.cos(a) * R * 0.95, math.sin(a) * R * 0.95, Ln - R * 0.18)
+      local it = add(newPart(m, V((rim - at).Magnitude, 0.09, 0.09), RGB(206, 206, 196), MAT.Fabric, CYL), CFrame.lookAt((at + rim) / 2, rim) * ALONG_Z, "m",
+        { f = sway, vis = full })
+      it.p.CastShadow = false
+    end
+    TAG = t0
+  end
   -- 原模型的活动部件：绕铰链转（S.a → S.b，模型坐标；cc0 是这块不转时的样子）
   local function addSurf(mp, cc0, S, I, O, g)
     if S.k == "gdoor" then   -- 起落架舱门、轮舱：不转，收到一半藏起来
@@ -2063,7 +2092,7 @@ function AM.build(d, team, load)
     for i = 1, #items do
       local it = items[i]
       local t = it.tag
-      if it.kind == "ab" or t == "lamp" or t == "store" or t == "tvc" or t == "eng" or (t == "gear" and keepGear) or (t == "pilot" and pit and pit[it.seat]) then
+      if it.kind == "ab" or t == "lamp" or t == "store" or t == "tvc" or t == "eng" or t == "chute" or (t == "gear" and keepGear) or (t == "pilot" and pit and pit[it.seat]) then
         if t == "pilot" then   -- 挪进原模型的座舱：眼位往下 0.3 格、往后 0.3 格是零件拼的那个参考点（头的中心偏下）
           local e = pit[it.seat]
           local mv = CF(V(e[1], e[2] - 0.3, e[3] + 0.3) + imp.O) * it.ref:Inverse()

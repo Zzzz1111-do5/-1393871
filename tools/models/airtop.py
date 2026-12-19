@@ -188,6 +188,9 @@ def ad_for_model(key):
     for id_, k in IA['alias'].items():
         if k.rstrip('~') == key and id_ in AD:
             return id_, AD[id_]
+    for id_, ks in (IA.get('old') or {}).items():   # 换过模型的（12-18 mgg8 那一批）：上一个模型的键在 old 表里
+        if id_ in AD and any(k.rstrip('~') == key for k in ks):
+            return id_, AD[id_]
     return None, None
 
 
@@ -681,7 +684,18 @@ def write_glb_multi(sheets, path, keys, sig):
 
 def main():
     only = os.environ.get('ONLY')
-    keys = sorted({k.rstrip('~') for k in IA['alias'].values()})
+    keys = {k.rstrip('~') for k in IA['alias'].values()}
+    # 换过模型的型号（12-18：歼-10、歼-11、歼-16、歼-8、歼-6、苏-35、苏-57、T-50、米格-29 换成 mgg8 的模型，文件名不一样）：
+    #   没导入新模型的照旧用上一个模型（ImportedAir 的 old 表第一项）——它的俯视图也留着（原来只做现在的键，12-18 以后这九型的损伤图没了）
+    stem = lambda k: re.sub(r'_v\d+$', '', k.rstrip('~'))
+    for id_, ks in (IA.get('old') or {}).items():
+        cur = IA['alias'].get(id_)
+        for k in ks:
+            if cur and stem(k) != stem(cur):
+                if k.rstrip('~') in IA['m'] and os.path.exists(model_file(k.rstrip('~'))):
+                    keys.add(k.rstrip('~'))
+                break
+    keys = sorted(keys)
     if only:
         keys = [k for k in keys if k in only.split(',')]
     models, images, sils = {}, [], {}
@@ -714,6 +728,8 @@ def main():
         print('%-10s %3d × %3d  %s%s' % (key, rec['w'], rec['h'], ' '.join(sorted(rec['parts'])), ('  旋翼 %d 副' % len(rec['rotors'])) if rec.get('rotors') else ''))
     # 兵种图标：都是俯视（小地图上跟着航向转）；直升机 = 机身 + 四片桨叶摆成「X」（16 像素里认得出是直升机）
     for c, src in CLS_SRC.items():
+        if src not in sils:   # 兵种图标照的那一型换了模型键（苏-35 → su35m_v2）：按现在的别名找
+            src = IA['alias'].get(re.sub(r'_v\d+$', '', src), src).rstrip('~')
         m = sils[src]
         add = None
         if c == 'heli':

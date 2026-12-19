@@ -206,6 +206,7 @@ local LIST = {
       { "us_f15e", "F-15E 攻击鹰", "F-15E Strike Eagle", 1988, 6, 2, 13.3, base = "f15" },
       { "us_f22a", "F-22A 猛禽", "F-22A Raptor", 2005, 7, 2, 14.0, veh = "f22" },
       { "us_a10a", "A-10A 雷电II", "A-10A Thunderbolt II", 1977, 5, 3, 10.7, base = "a10c" },
+      { "us_f117a", "F-117A 夜鹰", "F-117A Nighthawk", 1983, 6, 3, 10.3, veh = "f117" },   -- 12-19：战雷里是 VI 级、地面历史模式 10.3
       { "us_b2", "B-2 幽灵", "B-2 Spirit", 1997, 7, 3, 12.0, veh = "b2" },
       { "us_a10c", "A-10C 雷电II", "A-10C Thunderbolt II", 2007, 8, 3, 11.3, veh = "a10c" },
       { "us_mq9", "MQ-9 死神", "MQ-9 Reaper", 2007, 8, 3, 11.0, veh = "mq9" },

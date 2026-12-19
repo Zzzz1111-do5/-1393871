@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十八包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型、航炮照真炮 + 并入 codex 分支），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十九包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型、航炮照真炮 + 并入 codex 分支、F-117A），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,41 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十九包（12-19）**：全面大战场，用户「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」（后来又说「测试不用了」——没跑完整回归）——
+  - **模型**：xFORTUNAx「F-117A Nighthawk - Game-Ready Jet」（Sketchfab uid `f14948348c2f4489aa91f72ce6756b54`，CC-BY 4.0，作者照参考图自己建的；
+    62,058 个三角形、真实尺寸）。比过的别的几个：267,107 / 286,293 个三角形那几份是战雷扒的（不收）、mgg8 的 CC0 那架只有 2.7 万面（备用）。
+    `tools/models/sf_air.py` 的 SPEC `f117`（模型键 `f117_v2`：转完又过了 wingcut）。为它加的转换器功能：
+    · `nodes` 的 extra 里 `as` / `bs`：铰链两端按原模型坐标直接给（后掠 46° 的长方形升降副翼按包围盒量不准；弹舱门、轮舱门作者定了转轴）；
+      `hinge()` 认 `bay` / `bayS` / `rv`
+    · `legs` 的 `ps` / `tos` / `ws`（原模型坐标）、`steer = 'strut'`（前轮绕斜支柱的轴转，kf 的 `sa`，AirModels 照它转）、
+      `keep = 'closed'`（门全关上才藏腿：飞行中不白画 4.7 万个三角形的起落架）
+    · `xform`（`rerig()`）：转换前先把原模型的零件对调 / 挪——**作者把起落架做反了**（支柱往后斜、轮舱在支点后面，只能往后收）；真机三条腿都往前收
+      （古德尔 Walk Around、Aerofax、斯威特曼三本书）：主起落架按轮舱中线镜像，前起落架绕支点往前转 42.4°、整条后挪 1.40 米
+      （镜像的话着陆灯朝后），两盏灯先反转回来保持水平朝前，撑杆平移到新接头；支柱旁的小门板 tag 出来走 sdoor
+    · `sf_gear.sdoor_frames` 的 `side`（竖直门板往里 / 往外翻）、`axis = 'top'`（铰链取最高那两个角的连线）
+    · V 尾：原模型一片一个节点，`surf` 的 box 切法在 |y| 0.95 切一刀留固定的根，上面整片绕顺着垂尾的轴转（`rv`）
+    · 座舱：`pitnode`、`eye_src`、`pitscr`（三块显示器 + 下面小的 + 补的平显）；玻璃 `matfix` 成金膜色
+    · `air_pose.py` 补 `rv` / `bay` / `bayS`，`--pose` 多一个 bay 姿势；`facing.py` 加 `FACEDBG=1`（打印哪一块被整块翻）
+  - **机型数据**：`AirDefs.D.f117`（新字段 `rwr = false`、`irK`、`bayLate`、`chute`、`eoPos`，说明都在那一段注释里）；`FlightModel.AC.f117`
+    （对着战雷 wiki 2.63 的卡调：`tools/test/wtperf.luau` 加了一行，海平面 959 / 973、爬升 28 / 24、盘旋 38.9 / 42.9 秒，都在门槛里）；
+    科技树 `us_f117a`（VI 级、10.3，A-10A 和 B-2 中间——B-2 的上一型现在是它）；`Rcs.lua` 新外形类别 `facet`（多面体：侧面跟迎头差不多、
+    正下方大、长波段打折多）+ `FRONT.f117 = 0.003`；`tools/test/radar.luau` 的 NONE 加了 `us_f117a`
+  - **代码**：`AirDefs.irK()` / `irRange` 第四个参数可以是系数（F-117A 0.5）；`Fly.lua` 弹舱门 `bayLate`（攻击航路上不提前开门）、
+    减速伞（`st.chuteOn` / 通道 `chute` → 属性 `DChute`，地面滑跑加 ½ρv²·13 m²）、`rwr = false` 的不收 rwr / rwrLock；`WtFlight.lua` 不画告警圆盘；
+    `AirModels.lua` 减速伞（零件拼：两层压扁的球 + 8 根伞绳，tag `chute`）；`Air.lua` 炸弹 `life` 30 → 60 秒、`w.auth`（比例导引的舵面权限）、
+    激光炸弹截获以后按云台限位（`gim`）；`Perf.lua` 地形提示认 `G.uiHidden`
+  - **武器**：`gbu10`（Mk 84 + 宝石路 II）、`gbu27`（BLU-109 + 宝石路 III：`auth = 44`、自己的 `vs`、LASER 行带 `gim`）；`WtDamage.W.TNT` 补 `mk84`、
+    `gbu10` 578.61、`gbu27` 286.4；`storepics_blender.py` 加两枚的建模，**`stores2glb.py only=gbu10,gbu27 name=stores_f117 merge=1`**
+    （新选项：只做这几枚、另存一个文件、并进 StoreMeta.lua，原来的型号不动）——这台机器没有 Blender，`pip install --target <目录> bpy`（5.3.1）
+    能跑这套脚本；小图没单独渲（`storepics.py` ALIAS → gbu12，StorePics.lua 的 `w` 手工加了两项：单独渲要重排图集）
+  - **座舱**：`InteriorScreens` 的 `f117l` / `f117r` / `f117d`、`irads`（`Screens.thermal` 画的红外画面，`gatherAir` 新给 `eoEye` / `eoDir` / `eoMode` /
+    `eoRng` / `laser`）；`InteriorDefs.modelPit` 的 `keySide`（键在显示器两边各一列）、`Defs.f117`；**`Config.FirstPerson.only` 加了 `f117`**
+    （用户原话是「坐进去」；11-25 说过别的载具不要第一人称——不对的话删掉这一项就行）
+  - **生成物**：VehPics / HudIcons（`vehicons.mjs` 的 AIR 加 f117；three.js 用 scratchpad 渲染器的 node_modules/three）、PicAtlas + picatlas.glb、
+    AirTop + airtop.glb（**airtop.py 修了**：12-18 换模型以后兵种图标的 `su35` 键没了直接报错，换过模型的九型俯视图也一直没生成——
+    现在新老两个模型的键都做）、ImportedTint
+  - **没做 / 留着**：电脑不会开 F-117A（`Config.Vehicles` 没加：电脑开的飞机不会开弹舱门）；零件拼的后备外形弹舱门是外侧铰链；
+    多语言包没重新生成（新词条退回英文）；没写专门的 f117 模拟测试、没跑完整回归（用户「测试不用了」）
 - **B 第九十八包（12-19）**：全面大战场，用户「飞机的机炮可以做的真实一点，根据每个飞机不一样的那种去设定一下」「类似于 BMPT……你根据另一个 AI 最新提交的内容你去看一下」
   「拟真度给我拉满，现在这个游戏还有一种 AI 感和廉价感」——
   - **合入 codex/ahaggar-gameplay**（另一个 AI 12-14 的 6 个提交，基于第九十二包）：冲突只在多语言包、i18n source.json、导入说明、rbxlx——

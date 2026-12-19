@@ -338,7 +338,8 @@ Config.WtVoice = { off = false, voiceId = "1", volume = 1.4 }
 --   （用户 11-25：「除了m1a1和a2 其他载具不要做第一人称模式」）；only = nil 就全开（测试内饰的老测试用）
 --   11-27：同族变型（VehDefs 的 like：M1、IPM1、科技树的 M1A1、M1A1 HC 退到 m1a1，M1A2、SEP、SEPv3 退到 m1a2——同一个模型、同一套车内）
 --   查不到自己的就看 like 那一型（Interior.lua 的 fpAllowed）；原来拆开以后这 7 项的车内整个没了
-Config.FirstPerson = { only = { m1a1 = true, m1a2 = true } }
+--   12-19：加 F-117A（用户「你把f117下载个很逼真的模型坐进去吧」——原模型自带整套座舱，V 进出）
+Config.FirstPerson = { only = { m1a1 = true, m1a2 = true, f117 = true } }
 -- 地面车的舱盖、车门（用户 11-29「坦克的盖子不要打开」，同战雷）：一直关着——不开舱盖、车长不探身、不画爬进车的小人（Hatch.lua）；
 --   open = true 才照 HatchDefs 开合（测试 ia_hatch 打开）
 Config.Hatch = { open = false }

@@ -2413,6 +2413,18 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     d.pos = body.Position
     d.team = G.S and G.S.team
     d.ents = nearbyEnts(d.pos, st.id)
+    -- 机上的光电传感器（机型表的 eoPos：F-117A 的红外搜索跟踪显示器，InteriorScreens 的 irads 页）：在哪、朝哪看——
+    --   P 键的光电画面稳着一点 / 跟着一辆车就看那儿，没有就看机头前下方 8°；d.laser 激光照射器开没开
+    if st.d.eoPos then
+      d.eoEye = (body * CFrame.new(st.d.eoPos)).Position
+      local tp = st.tgp and st.tgp.p
+      d.eoDir = (tp and (tp - d.eoEye).Magnitude > 1) and (tp - d.eoEye).Unit or (body * CFrame.Angles(-math.rad(8), 0, 0)).LookVector
+      d.eoMode = tp and ((st.tgp.em and "POINT") or "AREA") or nil
+      d.eoRng = tp and (tp - d.eoEye).Magnitude / S or nil
+      d.laser = st.laserOn == true
+    else
+      d.eoEye, d.eoDir, d.eoMode, d.eoRng = nil, nil, nil, nil
+    end
     d.points = {}
     if G.S and G.S.points then
       for _, p in ipairs(G.S.points) do

@@ -1177,9 +1177,11 @@ function WtFlight.init(G)
         end
       end
     end
-    local mslOn = W.mslUntil and t < W.mslUntil
+    local noRwr = d ~= nil and d.rwr == false   -- 没有雷达告警器的（F-117A，AirDefs 的 rwr = false）：圆盘不画、谁照我都不知道
+    setV(rwr, not noRwr)
+    local mslOn = (not noRwr) and W.mslUntil and t < W.mslUntil
     W.gEmit = 0
-    for _, em in ipairs(ents and ents:GetChildren() or {}) do
+    for _, em in ipairs((not noRwr) and ents and ents:GetChildren() or {}) do
       if ti >= #rwrTags then break end
       local mdl = em:GetAttribute("Model")
       -- 敌机的雷达按它的科技树版本取（Radars.lua：F-16A 是 APG-66、苏-30SM 是 N011M），不是只看型号
