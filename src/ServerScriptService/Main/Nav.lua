@@ -30,6 +30,7 @@ function Nav.init(G)
   local H = {}           -- [格号] = 高度（只记陆地）
   local flows = {}       -- [目的地] = { nxt = {}, dist = {} }
   local ready = false
+  local patchQueue, patchGen = {}, 0   -- 开服那一遍没算完时来的改动；第几次改（G.navPatch）
   G.navCell = CELL
 
   local function id(i, k) return k * NX + i end
@@ -184,7 +185,48 @@ function Nav.init(G)
       if Map.CAMP_ATK then buildFlow("camp_atk", Map.CAMP_ATK.x, Map.CAMP_ATK.z) end
       ready = true
       G.navReady = true
+      -- 开服这一遍还在算的时候图就变了（下面 G.navPatch 记下的）：现在补上
+      local q = patchQueue
+      patchQueue = {}
+      for _, b in ipairs(q) do G.navPatch(b[1], b[2], b[3], b[4]) end
     end)
+  end
+
+  -- 图上的路变了（赤桥雪谷 12-19：桥被炸断、新一局修好）：这一块（x0, z0)～(x1, z1)（外扩一格）的格子高度、边重新算，
+  --   所有流场在后台重算——算好一张换一张，没算好的那十几秒照旧的走（电脑车开到断桥前自己会停：AIVeh「前面是水不往下开」）。
+  --   别处的边没变，留着不重算（一张流场主要花在算边上：重算比开服那一遍快得多）
+  function G.navPatch(x0, z0, x1, z1)
+    if not ready then
+      table.insert(patchQueue, { x0, z0, x1, z1 })
+      return false
+    end
+    local i0, i1 = math.max(0, math.floor((x0 - X0) / CELL) - 1), math.min(NX - 1, math.floor((x1 - X0) / CELL) + 1)
+    local k0, k1 = math.max(0, math.floor((z0 - Z0) / CELL) - 1), math.min(NZ - 1, math.floor((z1 - Z0) / CELL) + 1)
+    for k = k0, k1 do
+      for i = i0, i1 do
+        local c = id(i, k)
+        local x, z = center(c)
+        local h = Map.height(x, z)
+        H[c] = (h > 0.4 and not (Map.navBlocked and Map.navBlocked(x, z))) and h or nil
+        for d = 1, 8 do edge[c * 8 + d] = nil end
+      end
+    end
+    patchGen += 1
+    local gen = patchGen
+    G.navPatches = (G.navPatches or 0) + 1   -- 测试用
+    task.spawn(function()
+      sliceT = os.clock()
+      for _, p in ipairs(Map.POINTS) do
+        if gen ~= patchGen then return end   -- 又变了：后面那一次接着算
+        buildFlow(p.id, p.x, p.z)
+      end
+      if gen ~= patchGen then return end
+      buildFlow("camp", Map.CAMP.x, Map.CAMP.z)
+      if gen ~= patchGen then return end
+      if Map.CAMP_ATK then buildFlow("camp_atk", Map.CAMP_ATK.x, Map.CAMP_ATK.z) end
+      if gen == patchGen then G.navPatched = patchGen end   -- 测试用：这一次的流场都换好了
+    end)
+    return true
   end
 
   -- 测试用：流场指纹（改算法、改让帧前后比，应一样）

@@ -50,6 +50,7 @@ Map.SEA_R = 6144       -- 体素地形写到 ±6144（谷地 + 山脚一圈；20
 Map.SEA_LIM = 0
 Map.SEA_DEPTH = 30
 Map.WATER_COLOR = Color3.fromRGB(32, 100, 108)   -- codex 调的冰川水的青绿
+Map.WATER = { tr = 0.27, refl = 0.41, wave = 0.17, speed = 9 }   -- 水面：透明度、反光、浪高、浪速（World.terrain；也是 codex 调的那一套）
 Map.SHELF = 0
 Map.MAXH = VT.MAXH
 Map.RES = 4
@@ -150,10 +151,14 @@ local function matIndex(x, z)
   return byte(matRow(iz), ix + 1) - 47
 end
 local BYNAME = { Snow = MAT.Snow, Glacier = MAT.Glacier, Rock = MAT.Rock, Slate = MAT.Slate, LeafyGrass = MAT.LeafyGrass }
+local MATNAMES = { "Grass", "LeafyGrass", "Ground", "Mud", "Sand", "Rock", "Slate", "Limestone", "Asphalt", "Cobblestone" }
+local mountainMat = VT.material
+VT.valleyMat = function(x, z) return MATNAMES[matIndex(x, z)] end   -- 远处地形（HoggarFar）问谷里的材质名
 function Map.material(x, z, h, slope)
   if x >= -5600 and x <= 5600 and z >= -5600 and z <= 5600 then return MATS[matIndex(x, z)] end
-  return BYNAME[VT.material(x, z, h or terrainH(x, z), slope or slopeAt(x, z))] or MAT.Rock
+  return BYNAME[mountainMat(x, z, h or terrainH(x, z), slope or slopeAt(x, z))] or MAT.Rock
 end
+Map.matName = function(x, z) return MATNAMES[matIndex(x, z)] end   -- 谷里这一点的材质名（小地图兜底画法、测试用）
 function Map.underMat(top)
   if top == MAT.Asphalt or top == MAT.Cobblestone then return MAT.Ground end
   if top == MAT.Grass or top == MAT.LeafyGrass or top == MAT.Ground or top == MAT.Mud or top == MAT.Sand then return MAT.Ground end
@@ -241,11 +246,14 @@ function Map.flatW(x, z) return inBase(x, z, 0) and 1 or 0 end
 Map.FLAT = {}
 
 ---------------------------------------------------------------- 据点（codex 的三面旗）
-local P_A = { id = "A", x = -341.6, z = -3332, name = "quarry" }    -- 北岗采石场：石拱桥西头
-local P_B = { id = "B", x = 0, z = 0, name = "bridge" }             -- 河心赤桥：钢桥正中（在桥面上）
-local P_C = { id = "C", x = 341.6, z = 3276, name = "mill" }        -- 南岸风车：木栈桥东头
+--   flag：旗杆立在哪（World.points；圈还是画在据点正中）——三个点都在路中间 / 桥面上，旗杆立在正中会挡车：A、C 挪到路边，
+--   B 立在桥中间那个桥墩探出桥面的墩头上（桥面宽 ±25.2，墩顶到 ±30.8、高 22.6）
+local P_A = { id = "A", x = -341.6, z = -3332, name = "quarry", flag = { x = -341.6, z = -3360 } }    -- 北岗采石场：石拱桥西头
+local P_B = { id = "B", x = 0, z = 0, name = "bridge", flag = { x = 0, z = -28.5, y = 22.6 } }        -- 河心赤桥：钢桥正中（在桥面上）
+local P_C = { id = "C", x = 341.6, z = 3276, name = "mill", flag = { x = 341.6, z = 3304 } }          -- 南岸风车：木栈桥东头
 Map.POINTS = { P_A, P_B, P_C }
 Map.POINT_R = 90
+Map.POINT_NO_BAGS = true   -- 据点不另摆沙袋圈（codex 在三个点周围摆了自己的掩体；B 在桥面上，一圈沙袋会把桥堵死）
 for _, p in ipairs(Map.POINTS) do p.y = heightAt(p.x, p.z) end
 Map.TOWN = { x = P_B.x, z = P_B.z, y = P_B.y }
 Map.PORT = Map.TOWN
@@ -339,6 +347,15 @@ end
 -- 大石头（服务器摆碰撞体，挡车、挡弹、挡视线）：最窄处 3.5 米以上、露出地面一格以上。两万多块岩石里一万多块在谷边最外面那一圈陡坡上
 --   （离边不到 125 米：车开不上去，只是景）——那一圈不摆碰撞体，摆的一共五千来块
 local ROCK_COL_MIN, ROCK_COL_LIM = 9.8, 5250
+-- 这一点在哪一块远景林块里（谷里 560 格一块，20 × 20 块，从 0 起：列 + 20 × 行）。客户端 VermilionView 按块决定画远景块还是一棵棵画
+local FT = FL.TILE
+local function tileOf(x, z)
+  local c, r = floor(x / FT) + 10, floor(z / FT) + 10
+  if c < 0 then c = 0 elseif c > 19 then c = 19 end
+  if r < 0 then r = 0 elseif r > 19 then r = 19 end
+  return c + 20 * r
+end
+Map.tileOf = tileOf
 local function rocksInCell(cx, cz)
   local r, ci = cz + NC, cx + NC
   if r < 0 or r >= 2 * NC or ci < 0 or ci >= 2 * NC then return nil end
@@ -366,6 +383,8 @@ local function rocksInCell(cx, cz)
     q.top = q.y + 0.42 * sy
     q.h = q.top - gy
     q.col = min(sx, sz) >= ROCK_COL_MIN and q.h >= 3 and abs(x) < ROCK_COL_LIM and abs(z) < ROCK_COL_LIM
+    q.big = max(sx, sz) >= 7          -- 2.5 米以上的：远景林块（vermilion_forest.glb）里也有它
+    q.tile = tileOf(x, z)
     list[#list + 1] = q
   end
   rockCells[key] = list
@@ -466,7 +485,8 @@ Map.NAVBOX = { x0 = -5614, z0 = -5614, x1 = 5614, z1 = 5614 }
 Map.NAVCELL = 28
 
 ---------------------------------------------------------------- 树、灌木、电线杆（Map.TREES）：撞得倒、炸得倒、打得断（Trees.lua），只在本机画（Scenery.lua）
---   { id, x, y 根, z, k 模型键, s 高的倍数, yaw, r 碰得到的半径, h 高, fx / fy 宽、高的倍数, sp 种的序号, fam 族 }
+--   { id, x, y 根, z, k 模型键, s 结实程度（撞上去掉多少速、要打几枪：树 = 高的倍数，灌木 0.15，电线杆 0.6）, yaw, r 碰得到的半径, h 高,
+--     fx / fy 宽、高的倍数, sp 种的序号, fam 族, tile 在哪一块远景林块里 }
 --   按 64 格的格子存在 VermilionFlora.trees 里，问到哪格解哪格（解出来的表留着：同一棵树始终是同一张表，Scenery 往上面记画的是哪一版）
 local SPECIES = FL.species
 local treeRows, treeIds = FL.trees, FL.treeIds
@@ -508,8 +528,9 @@ local function treesInCell(cx, cz)
     if fam == "bush" then rr = sp.w * fx * 0.3
     elseif fam == "pole" then rr = 0.7
     else rr = max(0.7, sp.w * fx * 0.045) end
-    list[i + 1] = { id = id0 + i + 1, x = x, y = terrainH(x, z) - ((fam == "pole") and 0.6 or SINK), z = z, k = sp.key, s = fy, yaw = DEC[h2] * TAU / 92,
-      r = rr + 0.3, h = sp.h * fy, fx = fx, fy = fy, sp = DEC[d], fam = fam }
+    list[i + 1] = { id = id0 + i + 1, x = x, y = terrainH(x, z) - ((fam == "pole") and 0.6 or SINK), z = z, k = sp.key,
+      s = (fam == "bush") and 0.15 or ((fam == "pole") and 0.6 or fy), yaw = DEC[h2] * TAU / 92,
+      r = rr + 0.3, h = sp.h * fy, fx = fx, fy = fy, sp = DEC[d], fam = fam, tile = tileOf(x, z) }
   end
   treeCells[key] = list
   return list

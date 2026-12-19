@@ -17,7 +17,11 @@ return function(mapId, onProgress)
     return
   end
   local World = require(script.Parent:WaitForChild("World"))
-  mapId = mapId or "hoggar"
+  -- 没说烘哪张：这个地点文件指定了图（Workspace 属性 MapName，12-19《赤桥雪谷》的地点文件带着）就烘它，否则阿哈加尔
+  if not mapId then
+    local okA, forced = pcall(function() return workspace:GetAttribute("MapName") end)
+    mapId = (okA and type(forced) == "string" and forced ~= "") and forced or "hoggar"
+  end
   print("[烘焙地形] 开始：" .. mapId .. "（要几分钟，每 5 秒报一次进度；做完会说「烘焙完了」）")
   -- 烘焙这一大片地形不进撤销记录（Ctrl + Z 撤不回整张图，记着反而占内存）；做完重新打开、记一笔，Studio 知道地点改了要存
   local CHS = game:GetService("ChangeHistoryService")

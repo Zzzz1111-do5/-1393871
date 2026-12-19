@@ -157,6 +157,7 @@ function WtSpawn.init(G)
   local on = false
   local lastClick = { key = nil, t = -9 }   -- 双击一张卡直接出（同战雷；单击会重画卡片，所以不记在卡上）
   local sel = nil        -- 选中的那一位：{ key, it, can, sp, ... }（G.techLineup 的一项）
+  local spawnZone = nil  -- 从哪个出生区出（赤桥雪谷 12-19：每边北、南两处车场；1 北 2 南，没选过让服务器挑）
   local lineSig = nil    -- 上次画卡片时的阵容、战况
   G.wtSpawnOn = function() return on end
 
@@ -259,8 +260,25 @@ function WtSpawn.init(G)
       local lb = btn(opts, L("挂载方案…", "Loadout presets…"), U2.new(1, 0, 0, 28), U2.fromOffset(0, y + 2), "OpenLoadout")
       lb.TextSize = TH.S.small
       lb.MouseButton1Click:Connect(function() if G.openLoadout then G.openLoadout(it.key) end end)
+      y += 36
     else
       text(opts, L("弹药：按机库里配的出击", "Ammo: as loaded in the hangar"), U2.new(1, 0, 0, 18), U2.fromOffset(0, y), TH.S.small, MUTE, TH.F.bold)
+      y += 26
+    end
+    -- 出生区（赤桥雪谷 12-19：每边两处车场，北边的离 A 近、南边的离 C 近；固定翼在空中出生，不用选）：
+    --   没选过时哪个也不亮——服务器挑（上次用的那处 / 有空车位的那处，Tech.lua padFor）
+    local MP = G.Map
+    local PD = MP and MP.PADS
+    if PD and it.branch ~= "air" then
+      local pts = MP.POINTS or {}
+      local function near(i) return pts[i] and (" · " .. pts[i].id) or "" end
+      optRow(y, L("出生区", "Spawn zone"), {
+        { v = 1, label = L("北", "North") .. near(1) },
+        { v = 2, label = L("南", "South") .. near(#pts) },
+      }, spawnZone, function(v)
+        spawnZone = v
+        fillOptions()
+      end, "Zone")
     end
   end
 
@@ -392,7 +410,7 @@ function WtSpawn.init(G)
   local function deploy()
     if blocked() or not sel or not sel.can then return end
     pendingUntil = os.clock() + (G.S.wait or 0) + 3
-    if not act("deployVeh", sel.key) then pendingUntil = 0 end
+    if not act("deployVeh", sel.key, spawnZone) then pendingUntil = 0 end
     lastClick.key = nil
     setGo()
   end

@@ -110,6 +110,29 @@ return function(ctx)
 			pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("FidelityFix") end)
 			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（地形网格、大石头 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
 		end
+		-- 第一百包《赤桥雪谷》的网格（一千五百多块）：都不参与碰撞（挡车挡弹的是另摆的方盒；只有石头 N_vprk… 拿网格当碰撞体）——
+		--   碰撞精度改成 Box（导入时默认按外形分解成凸块，白占内存、进游戏多下一份）；树的叶片是单层的面片：两面都画
+		local nb, nd = 0, 0
+		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("MeshPart") then
+					local nm = d.Name
+					local vis = string.match(nm, "^B_vp[ts]__") or string.match(nm, "^P_vp[fm]__") or (string.match(nm, "^N_vp") and not string.match(nm, "^N_vprk"))
+					if vis then
+						local ok, cur = pcall(function() return d.CollisionFidelity end)
+						if ok and cur ~= Enum.CollisionFidelity.Box and pcall(function() d.CollisionFidelity = Enum.CollisionFidelity.Box end) then nb += 1 end
+					end
+					if string.match(nm, "^N_vp[slmpue]%d") then
+						local ok, cur = pcall(function() return d.DoubleSided end)
+						if ok and cur ~= true and pcall(function() d.DoubleSided = true end) then nd += 1 end
+					end
+				end
+			end
+		end
+		if nb + nd > 0 then
+			pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("VermilionMeshFix") end)
+			print("[全面大战场] 更新包：《赤桥雪谷》的网格 " .. nb .. " 块碰撞精度改成 Box、" .. nd .. " 块树叶改成两面都画。记得保存（⌘S / Ctrl+S）")
+		end
 	end
 	-- 地形自动烘焙：等插件把新脚本换上去（PluginTasks 在换之前跑）再开始；游戏在跑、没有烘焙脚本、已经烘好了这一版的都不动
 	task.delay(3, function()
@@ -117,17 +140,24 @@ return function(ctx)
 		if okR and running then return end
 		local main = ctx.SSS:FindFirstChild("Main")
 		local tb = main and main:FindFirstChild("TerrainBake")
-		local ms = ctx.RS:FindFirstChild("MapHoggar")
+		-- 烘哪张图：这个地点文件指定了的那张（Workspace 属性 MapName，第一百包《赤桥雪谷》的地点文件带着 "vermilion"），没指定就是阿哈加尔
+		local mapId, mapZh = "hoggar", "阿哈加尔"
+		pcall(function()
+			local a = workspace:GetAttribute("MapName")
+			if type(a) == "string" and a ~= "" and ctx.RS:FindFirstChild("Map" .. string.upper(string.sub(a, 1, 1)) .. string.sub(a, 2)) then mapId = a end
+		end)
+		if mapId == "vermilion" then mapZh = "赤桥雪谷" elseif mapId ~= "hoggar" then mapZh = mapId end
+		local ms = ctx.RS:FindFirstChild("Map" .. string.upper(string.sub(mapId, 1, 1)) .. string.sub(mapId, 2))
 		if not (tb and tb:IsA("ModuleScript") and ms and ms:IsA("ModuleScript")) then return end
 		local okV, ver = pcall(function() return require(ms).TERRAIN_VER end)
 		if not okV or not ver then return end
 		local cur = nil
 		pcall(function() cur = workspace.Terrain:GetAttribute("Baked") end)
-		if cur == "hoggar|" .. tostring(ver) then
+		if cur == mapId .. "|" .. tostring(ver) then
 			print("[全面大战场] 地形已经烘焙好了（" .. tostring(cur) .. "）")
 			return
 		end
-		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙阿哈加尔图（" .. tostring(ver)
+		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙" .. mapZh .. "图（" .. tostring(ver)
 			.. "）。要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；出现「烘焙完了」以后按 ⌘S 保存——之后开服不再在后台写地形")
 		-- 12-01（用户「然后就是游戏现在非常的卡」）：烘焙要几分钟，原来只在 Output 里报进度——没看 Output 就点了「开始」的话，
 		--   这一局的地形是半截的、服务器还要在后台重写一遍（很卡、地面一块块冒出来）。在 Studio 的画面正上方写一行大字：正在烘焙、到百分之几、完了提醒保存
@@ -156,7 +186,7 @@ return function(ctx)
 		local done = false
 		local phase, last = 1, 0   -- 进度分两段报（先基地一带、再整张图，各从 0 到 1）：拼成一个不回头的百分比（前一段算三成）
 		local okB, err = pcall(function()
-			done = require(tb)("hoggar", function(k)
+			done = require(tb)(mapId, function(k)
 				k = math.clamp(tonumber(k) or 0, 0, 1)
 				if k < last - 0.5 then phase = 2 end
 				last = k
@@ -179,6 +209,53 @@ return function(ctx)
 	task.delay(6, function()
 		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
 		if okR and running then return end
+		-- 第一百包：《赤桥雪谷》的地点文件（Workspace 属性 MapName = vermilion）看的是它自己的六个模型文件
+		local vp = false
+		pcall(function() vp = workspace:GetAttribute("MapName") == "vermilion" end)
+		if vp then
+			local FILES = {
+				{ "^B_vpt__", "镇上的房子 vermilion_town.glb" }, { "^B_vps__", "桥、采石场、农庄、掩体、车场 vermilion_sites.glb" },
+				{ "^N_vp[slmpue]%d", "树、灌木、岩石、电线杆的原型 vermilion_flora.glb" }, { "^P_vpf__", "远景的林子 vermilion_forest.glb" },
+				{ "^P_vpm__", "四周的雪山 vermilion_far.glb" }, { "^N_vpsat", "小地图 vermilion_map.glb" },
+			}
+			local have = {}
+			for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
+				for _, d in ipairs(root:GetDescendants()) do
+					if d:IsA("MeshPart") then
+						for i, f in ipairs(FILES) do
+							if not have[i] and string.match(d.Name, f[1]) then have[i] = true end
+						end
+					end
+				end
+			end
+			local miss = {}
+			for i, f in ipairs(FILES) do if not have[i] then table.insert(miss, f[2]) end end
+			if #miss == 0 then
+				print("[全面大战场] 《赤桥雪谷》的六个模型文件都导入了")
+				return
+			end
+			warn("[全面大战场] 《赤桥雪谷》还没导入：" .. table.concat(miss, "；") .. "。首页「导入 3D」选 models/vermilion/ 下的文件、点导入（导进 Workspace 就行，位置大小不用管），然后保存")
+			pcall(function()
+				local gui = Instance.new("ScreenGui")
+				gui.Name = "TotalWarImportHint"
+				gui.DisplayOrder = 999
+				local label = Instance.new("TextLabel")
+				label.AnchorPoint = Vector2.new(0.5, 0)
+				label.Position = UDim2.new(0.5, 0, 0, 76)
+				label.Size = UDim2.fromOffset(860, 30 + 22 * #miss)
+				label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+				label.BackgroundTransparency = 0.15
+				label.TextColor3 = Color3.fromRGB(255, 214, 120)
+				label.Font = Enum.Font.GothamMedium
+				label.TextSize = 15
+				label.TextWrapped = true
+				label.Text = "全面大战场 · 赤桥雪谷：还没「导入 3D」——" .. table.concat(miss, "；")
+				label.Parent = gui
+				gui.Parent = game:GetService("CoreGui")
+				task.delay(90, function() pcall(function() gui:Destroy() end) end)
+			end)
+			return
+		end
 		local haveDune, haveRock = false, false
 		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
 			for _, d in ipairs(root:GetDescendants()) do

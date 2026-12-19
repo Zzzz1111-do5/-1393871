@@ -120,10 +120,24 @@ HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(232, 170, 128), 1200,
 HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(226, 190, 170), 1200, 88000
 HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200, 88000
 
-L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR }
+---------------------------------------------------------------- 赤桥雪谷（12-19：codex 的阿尔卑斯河谷，秋天）
+-- 谷里是秋天的林子、草场，四周是雪山：太阳暖一点（codex 在 Blender 里就是一盏偏暖的日光，东南方三十多度高），背光面吃偏冷的天光；
+--   雪只在山上——曝光不像雪山那样压一档多，只压一点（雪峰不过曝、谷里不发灰）。大气淡（0.075）：四公里宽的谷看得到对面，
+--   十公里外的雪山靠大气一层层淡下去（山比地平线高，融进去的是天的颜色，不像阿哈加尔的平地融成一片蓝——用大气，不用距离雾）
+local VERMILION = {}
+VERMILION.day = { bright = 3.0, amb = RGB(26, 28, 32), oamb = RGB(92, 100, 114), top = RGB(255, 243, 224), bot = RGB(72, 68, 56),
+  diff = 0.7, spec = 0.7, exp = -0.1, shadow = 0.16, dens = 0.075, off = 0.22, acol = RGB(204, 216, 232), adec = RGB(110, 130, 162),
+  glare = 0.3, haze = 0.5, bloomI = 0.4, bloomS = 22, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
+  ccB = 0, ccC = 0.1, ccS = 0.07, ccTint = RGB(255, 251, 244) }
+-- 黄昏：雪峰染成橙粉（alpenglow），谷里先暗下来
+VERMILION.dusk = with(SNOW.dusk, { bot = RGB(76, 66, 70), exp = 0.02, off = 0.16, ccS = 0.12 })
+VERMILION.night = with(SNOW.night, { bot = RGB(16, 18, 26), exp = 0.42 })
+VERMILION.dawn = with(VERMILION.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, ccS = 0.07 })
+
+L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION }
 L.LEGACY_FOG = { hoggar = true }   -- 这些图不用 Atmosphere、用 Lighting 的距离雾
 -- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
-for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR }) do
+for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION }) do
   for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
     local v = P[k]
     if v.fogc == nil then v.fogc = v.acol end
@@ -134,10 +148,10 @@ end
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40, hoggar = 27 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点
+L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 47 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照多洛米蒂（北纬 46.5°）
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
-L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
 
 -- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
 function L.keyFor(Map, p)

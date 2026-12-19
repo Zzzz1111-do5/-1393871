@@ -171,6 +171,8 @@ function T.snowK(x, z, h, slope)
 end
 function T.material(x, z, h, slope)
   slope = slope or 0
+  -- 谷里：照材质图（MapVermilion 加载时挂上 T.valleyMat；体素没画到的远处，HoggarFar 垫的替身也是草场、土路的颜色）
+  if T.valleyMat and x >= -VH and x <= VH and z >= -VH and z <= VH then return T.valleyMat(x, z) end
   if T.snowK(x, z, h, slope) > 0.5 then return (slope > 0.9) and "Glacier" or "Snow" end
   local hm = h / 2.8
   if hm < 300 + 120 * (vnoise(x / 900 + 3.3, z / 900 + 7.7) - 0.5) and slope < 0.75 then return "LeafyGrass" end

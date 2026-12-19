@@ -1215,10 +1215,11 @@ function World.terrain(onProgress, G, bake)
   end
   pcall(function()
     T.WaterColor = Map.WATER_COLOR or RGB(30, 112, 136)   -- 雪山：冷水的深灰蓝
-    T.WaterTransparency = 0.5
-    T.WaterReflectance = 0.5
-    T.WaterWaveSize = 0.15
-    T.WaterWaveSpeed = 8
+    local WQ = Map.WATER or {}   -- 赤桥雪谷（12-19）：河水照 codex 调的那一套（清一点、浪小）
+    T.WaterTransparency = WQ.tr or 0.5
+    T.WaterReflectance = WQ.refl or 0.5
+    T.WaterWaveSize = WQ.wave or 0.15
+    T.WaterWaveSpeed = WQ.speed or 8
     -- 地形草叶：Roblox 不许脚本改 GrassLength、Decoration（文档写着 Not Scriptable，一改就报错，被 pcall 吞了；以前调过的 0.55 / 0.45 / 0.28 / 0.22、
     --   关 Decoration 都没生效）。用户 11-21 嫌草叶盖住车：writeChunk 改写 LeafyGrass（不长草叶）；用户 11-24 又要回来（发了截图）：
     --   海岛图（Map.GRASS）照写 Grass，开关、草长写在地点文件的 Terrain 上（tools/build.luau：Decoration 开、GrassLength 1）
@@ -1674,14 +1675,19 @@ function World.points(f)
     local ring = part(m, V(0.3, Map.POINT_R * 2, Map.POINT_R * 2), CF(p.x, y + 0.2, p.z) * UP, RGB(64, 186, 92), MAT.Neon, CYL)   -- 开局归守方：守方的绿（同 Config.Teams.def）
     ring.Name = "Ring"
     ring.Transparency = 0.82
-    local pole = cyl(m, 34, 0.9, CF(p.x, y + 17, p.z), C.white, MAT.Metal, true)
+    -- 旗杆：平常立在据点正中；图上给了 p.flag（赤桥雪谷 12-19：三个点都在路中间 / 桥面上，立在正中挡车）就立在那里，圈照旧画在正中
+    local fx, fz = (p.flag and p.flag.x) or p.x, (p.flag and p.flag.z) or p.z
+    local fy = (p.flag and p.flag.y) or ((p.flag and Map.ground(fx, fz)) or y)
+    local pole = cyl(m, 34, 0.9, CF(fx, fy + 17, fz), C.white, MAT.Metal, true)
     pole.Name = "Pole"
-    local flag = part(m, V(10, 6, 0.3), CF(p.x + 5.4, y + 30, p.z), RGB(64, 186, 92), MAT.Fabric)
+    local flag = part(m, V(10, 6, 0.3), CF(fx + 5.4, fy + 30, fz), RGB(64, 186, 92), MAT.Fabric)
     flag.Name = "Flag"
     local _, lbl = sign(pole, p.id, 24, 9, 9, Color3.new(1, 1, 1), 9000)
     lbl.Name = "Letter"
-    sandbags(m, V(p.x, 0, p.z), 16, 0.3, 2.4, 3)
-    sandbags(m, V(p.x, 0, p.z), 16, 3.5, 5.6, 3)
+    if not Map.POINT_NO_BAGS then
+      sandbags(m, V(p.x, 0, p.z), 16, 0.3, 2.4, 3)
+      sandbags(m, V(p.x, 0, p.z), 16, 3.5, 5.6, 3)
+    end
     m:SetAttribute("Id", p.id)
     m:SetAttribute("Owner", "def")
     persist(m)

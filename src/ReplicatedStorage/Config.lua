@@ -500,6 +500,9 @@ Config.Battle = {
   illum = { every = { 14, 24 }, alive = 3, height = { 105, 135 }, burn = 32, fall = 2.6, sea = 0.6, first = 6 },
   -- bld 房子炸塌：血量 = 占地面积 × hpPerArea（hpMin～hpMax）；k 按爆炸种类的伤害倍数；血掉到 fire 以下着火
   bld = { hpPerArea = 1.5, hpMin = 700, hpMax = 4000, fire = 0.55, k = { nade = 0.3, shell = 1, rkt = 0.8, msl = 1, bomb = 1.4 } },
+  -- bridge 桥炸断（赤桥雪谷 12-19，Main/VermilionBuild.lua）：hp 每座的血（石拱桥 / 钢桁架桥 / 木栈桥），k 按爆炸种类的伤害倍数——
+  --   主要靠炸弹（一颗 500 磅 1100、2000 磅 2600：石拱桥要三颗 2000 磅 / 六颗 500 磅），导弹、火箭弹、炮弹只能慢慢磨，手雷不算
+  bridge = { hp = { viaduct = 6000, truss = 7500, causeway = 3000 }, k = { nade = 0, shell = 0.15, rkt = 0.3, msl = 0.5, bomb = 1 } },
   -- storm 暴风雨：开战后 at 秒（随机范围）有 chance 的机会来一场、持续 dur 秒、前后 ramp 秒变大变小
   storm = { chance = 0.85, at = { 150, 420 }, dur = { 150, 230 }, ramp = 25 },
 }

@@ -945,6 +945,7 @@ function HoggarFar.init(G)
     local want = {}
     local dt = (cur == "battle") and G.duneTiles or nil   -- 沙丘地块导入了网格（Client/DuneTiles.lua）：归它画的格子这里不拼
     if dt and not dt.on then dt = nil end
+    if not dt and cur == "battle" and G.farTiles and G.farTiles.on then dt = G.farTiles end   -- 赤桥雪谷：谷外的雪山导入了网格（Client/VermilionView.lua）
     -- 最细那一圈自己：飞得高 / 快时它是第 5、6 圈（格子 512、1024，半边七千到一万四千格）——圈里离镜头远的那一大片，体素一样可能不画。
     --   12-01 夜以前最细那一圈在体素那一块里一律不垫（那时它最多是 128 格的格子、半边不到两千格，都在体素画得到的范围里）；
     --   现在按格子看：这一格离圈中心（最近的那条边）够远就垫替身（预览图里飞机前下方一道蓝缝就是这里）
@@ -1038,6 +1039,7 @@ function HoggarFar.init(G)
     local want = {}
     local dt = (cur == "battle") and G.duneTiles or nil
     if dt and not dt.on then dt = nil end
+    if not dt and cur == "battle" and G.farTiles and G.farTiles.on then dt = G.farTiles end
     for i = FAR.ox - n, FAR.ox + n - 1 do
       local x0 = i * c
       local tX = x0 + c > CX0 and x0 < CX1
@@ -1665,6 +1667,7 @@ function HoggarFar.init(G)
   end))
 
   G.onMap(function() start() end)
+  G.hoggarFarRestart = function() start() end   -- 归网格画的范围变了（赤桥雪谷的雪山网格到齐了）：整个重排一遍
   start()
 
   ---------------------------------------------------------------- 画出来的地面多高（坦克战场外面；判撞地、摆石子用）

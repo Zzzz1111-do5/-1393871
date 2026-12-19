@@ -8,6 +8,9 @@
 --   只换脚本的更新包 ScriptsUpdate.rbxmx 两个游戏共用（模式看 Workspace 的属性，不在脚本里）
 --   第八十八包：lune run tools/build.luau --med [输出文件，默认 IronCrown.rbxlx]——第三个游戏「铁冠」（中世纪即时战斗）：
 --   Workspace 属性 GameMode = "med"、关掉流式加载（战场地形是客户端按种子写的）、地形长草叶（草场）
+--   第一百包：lune run tools/build.luau --map vermilion [输出文件，默认 TotalBattlefield_VermilionPass.rbxlx]——同一个游戏的另一张图
+--   《赤桥雪谷》自己的地点文件：Workspace 带字符串属性 MapName = "vermilion"（开服就开这张图，Main/init.server.lua waitMap；Studio 插件
+--   照它烘焙这张图的地形）、编辑器里的光照照这张图的白天、草叶短一点。脚本和主文件一模一样（更新包 ScriptsUpdate.rbxmx 共用，这一种不另写）
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -16,10 +19,29 @@ local Instance = roblox.Instance
 local rtsBuild = false
 local medBuild = false
 local outArg = nil
-for _, a in process.args do
-	if a == "--rts" then rtsBuild = true elseif a == "--med" then medBuild = true elseif not outArg then outArg = a end
+local mapBuild = nil   -- --map <图的 id>：这张图自己的地点文件
+do
+	local args, i = process.args, 1
+	while i <= #args do
+		local a = args[i]
+		if a == "--rts" then rtsBuild = true
+		elseif a == "--med" then medBuild = true
+		elseif a == "--map" then
+			mapBuild = args[i + 1]
+			i += 1
+		elseif not outArg then outArg = a end
+		i += 1
+	end
 end
-local out = outArg or (rtsBuild and "SandtableNations.rbxlx" or (medBuild and "IronCrown.rbxlx" or "RobloxTotalBattlefield.rbxlx"))
+local MAP_OUT = { vermilion = "TotalBattlefield_VermilionPass.rbxlx" }
+if mapBuild then
+	local modName = "Map" .. string.upper(string.sub(mapBuild, 1, 1)) .. string.sub(mapBuild, 2)
+	if not fs.isFile("src/ReplicatedStorage/" .. modName .. ".lua") then
+		error("没有这张图：" .. tostring(mapBuild) .. "（src/ReplicatedStorage/" .. modName .. ".lua 不存在）")
+	end
+end
+local out = outArg or (mapBuild and (MAP_OUT[mapBuild] or ("TotalBattlefield_" .. mapBuild .. ".rbxlx")))
+	or (rtsBuild and "SandtableNations.rbxlx" or (medBuild and "IronCrown.rbxlx" or "RobloxTotalBattlefield.rbxlx"))
 
 -- 构建标记（用户 11-22：不知道新脚本换没换上）：Config.lua 里的 Config.Build = "dev" 换成「月-日 时:分 提交号」
 local stamp = os.date("%m-%d %H:%M")
@@ -146,6 +168,11 @@ if rtsBuild then
 	ws:SetAttribute("GameMode", "rts")
 	print("沙盘建国：Workspace 属性 GameMode = rts")
 end
+if mapBuild then
+	-- 这张图自己的地点文件：开服就开它（不投票、不看地点名），Studio 插件（PluginTasks）照它烘焙地形、提醒导入这张图的模型
+	ws:SetAttribute("MapName", mapBuild)
+	print("地图 " .. mapBuild .. "：Workspace 属性 MapName = " .. mapBuild)
+end
 ws.StreamingMinRadius = 2048
 ws.StreamingTargetRadius = 16384
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)
@@ -163,6 +190,7 @@ do
 	-- 沙盘建国：不长草叶——草叶是固定的真实尺寸，沙盘上的车、楼都缩到四分之一，长出来的草比坦克还高
 	t.Decoration = not rtsBuild
 	t.GrassLength = medBuild and 0.7 or 1   -- 铁冠：草没过脚踝（人高 6.3 格）
+	if mapBuild == "vermilion" then t.GrassLength = 0.45 end   -- 赤桥雪谷：高山草场的草短（一格多高：不盖住履带、不挡瞄准镜）
 	-- SmoothVoxelsUpgraded 关着（用户 11-24 晚：沙海卡在「正在生成地图……%」）：Roblox 员工在论坛说这是没做完的功能，开着时 FillBlock 等地形操作慢几千到几万倍，
 	--   「Please keep it as False」；地点文件里不写的话由 Studio 定默认值。Lune 不认这个属性时 build 末尾直接往 XML 里补
 	terrainSV = pcall(function() t.SmoothVoxelsUpgraded = false end)
@@ -190,11 +218,12 @@ else
 	local looks = require("@lune/luau").load(fs.readFile("src/ReplicatedStorage/LightLooks.lua"), {
 		environment = { Color3 = roblox.Color3, Vector3 = roblox.Vector3 },
 	})()
+	local lk = (mapBuild and looks.LOOK[mapBuild]) and mapBuild or "hoggar"   -- --map：照那张图的白天
 	L.ClockTime, L.TimeOfDay = 11, "11:00:00"
-	L.GeographicLatitude = looks.LAT.hoggar
+	L.GeographicLatitude = looks.LAT[lk]
 	for k, path in pairs(looks.PROP) do
 		local name = string.match(path, "^Lighting%.(.+)$")
-		if name then L[name] = looks.LOOK.hoggar.day[k] end
+		if name then L[name] = looks.LOOK[lk].day[k] end
 	end
 end
 
@@ -300,5 +329,9 @@ plug.Name = "全面大战场插件_右键存成本地插件"
 plug.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
 local packXml = protectSource(roblox.serializeModel({ pack, plug }, true))
 local packOut = string.gsub(out, "[^/\\]+$", "ScriptsUpdate.rbxmx")
-fs.writeFile(packOut, packXml)
-print("写好了 " .. packOut .. "（只换脚本的更新包）；构建标记 " .. stamp)
+if mapBuild then
+	print("（--map：更新包和主文件共用，这一遍不写 " .. packOut .. "）；构建标记 " .. stamp)
+else
+	fs.writeFile(packOut, packXml)
+	print("写好了 " .. packOut .. "（只换脚本的更新包）；构建标记 " .. stamp)
+end

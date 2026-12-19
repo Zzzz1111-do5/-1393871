@@ -270,6 +270,12 @@ def step_struct():
         n, t = glb[k].save(os.path.join(MODELS, nm))
         print('   %s：%d 块、%d 个三角形、%.1f MB' % (nm, n, t, os.path.getsize(os.path.join(MODELS, nm)) / 1e6))
     json.dump(poles, open(os.path.join(CACHE, 'poles.json'), 'w'))
+    # 路灯（codex 的 Roblox 版里发光的灯泡：镇上两条河边步道各 34 盏、钢桥四个角、采石场石灰窑 3 盏）：夜里点灯用（服务器 VermilionBuild）
+    lamps = []
+    for (top, nm), ps in sorted(cx.items()):
+        for p in ps:
+            if p['mat'] == 288: lamps.append((p['cf'][0] * K, p['cf'][1] * K, p['cf'][2] * K))
+    lamps.sort()
     # 元数据
     def f(v, nd=2): return lua_num(float(v), nd)
     with open(os.path.join(RS, 'VermilionMeta.lua'), 'w', encoding='utf-8', newline='\n') as fo:
@@ -277,6 +283,7 @@ def step_struct():
                  '--   objs[i] = { n 名字（同 Blender）, k 种类, p = { { 文件键, 块名, 中心 x, y, z, 大小 x, y, z, 材质 }… }：导入后 MeshPart 叫 B_vp<文件键>__<块名>，\n'
                  '--     c = { { 形状（0 方块 1 圆柱）, 中心 x, y, z, 大小 x, y, z, rx, ry, rz（CFrame.fromOrientation）}… }：看不见的碰撞体（照 codex 的 Roblox 版里参与碰撞的零件，窗、栏杆这些小件不要），\n'
                  '--     b = { x, 地面 y, z, 朝向, 宽, 高, 深 }：能炸塌的房子（Battle.lua 按它算血量、摆废墟）, lo / hi 外接盒 }\n'
+                 '--   lamps = { { x, y, z }… }：路灯的灯泡在哪（夜里点灯）\n'
                  '--   坐标是游戏里的格（X 东、Y 上、Z 南）；文件键 t = models/vermilion/vermilion_town.glb，s = vermilion_sites.glb\nreturn { objs = {\n')
         for o in objs:
             fo.write('{n="%s",k="%s",p={' % (o['n'], o['k']))
@@ -286,7 +293,8 @@ def step_struct():
             fo.write('}')
             if 'bld' in o: fo.write(',b={%s}' % ','.join(f(v, 3 if j == 3 else 1) for j, v in enumerate(o['bld'])))
             fo.write(',lo={%s},hi={%s}},\n' % (','.join(f(v, 1) for v in o['lo']), ','.join(f(v, 1) for v in o['hi'])))
-        fo.write('} }\n')
+        fo.write('},\nlamps = {' + ','.join('{%s,%s,%s}' % (f(x, 1), f(y, 1), f(z, 1)) for x, y, z in lamps) + '} }\n')
+    print('   路灯 %d 盏' % len(lamps))
     print('   %d 件、%d 块网格、%d 个碰撞体、能炸塌的 %d 座、电线杆 %d 根；VermilionMeta.lua %.2f MB' % (len(objs), nparts, ncol, sum(1 for o in objs if 'bld' in o), len(poles), os.path.getsize(os.path.join(RS, 'VermilionMeta.lua')) / 1e6))
 
 if 'struct' in STEPS: print('建筑'); step_struct()
@@ -556,7 +564,7 @@ def step_flora():
     def f(v, nd=2): return lua_num(float(v), nd)
     with open(os.path.join(RS, 'VermilionFlora.lua'), 'w', encoding='utf-8', newline='\n') as fo:
         fo.write(HEAD + '的树、灌木、电线杆、岩石（照 Blender 里的散布表，一棵不差）。\n'
-                 '--   species[i]（序号从 0 起）= { key 模型键, fam 族（conifer 针叶 / broad 阔叶 / poplar 杨树 / bush 灌木 / pole 电线杆）, h 标准大小时的高（格）, w 冠幅（格）,\n'
+                 '--   species[i]（序号从 0 起）= { key 模型键, fam 族（conifer 针叶 / broad 阔叶 / poplar 杨树 / bush 灌木 / pole 电线杆）, h 标准大小时的高（格）, w 冠幅（格）, col 叶色,\n'
                  '--     near / mid / far = { c 包围盒中心（相对树根）, s 大小, tris }：近处、中等、轮廓三档原型（models/vermilion/vermilion_flora.glb 里的 N_<键>__Body、N_<键>_m__Body、N_<键>_p__Body）}\n'
                  '--   trees：每 64 格一格，一行（Z 方向第几格，从北往南，共 %d 行）一个字符串；行里一格一段：格的 X 序号（两个字符，从 0 起 = 第 −%d 格）、几棵（两个字符）、\n'
                  '--     再每棵 7 个字符：位置（三个字符：格里的 x × 4 + 256 × z × 4）、种（一个字符）、宽的倍数（(q × 0.02 + 0.3)）、高的倍数、朝向（q × 2π / 92）\n'
@@ -569,11 +577,13 @@ def step_flora():
                 p = protos[k]
                 return '{c={%s},s={%s},tris=%d}' % (','.join(f(v, 3) for v in p['c']), ','.join(f(v, 3) for v in p['s']), p['tris'])
             k = sp['key']
-            fo.write('[%d]={key="%s",fam="%s",h=%s,w=%s,n=%d,near=%s,mid=%s,far=%s},\n' % (i, k, sp['fam'], f(sp['h']), f(sp['w']), sp['n'], pr(k), pr(k + '_m') if k + '_m' in protos else pr(k), pr(k + '_p') if k + '_p' in protos else pr(k)))
+            lc = [int(round(float(v) * 255)) for v in mats[sp['leaf']]['col']]      # 叶色（贴图没出来 / 没导入模型时用）
+            fo.write('[%d]={key="%s",fam="%s",h=%s,w=%s,n=%d,col={%d,%d,%d},near=%s,mid=%s,far=%s},\n' % (i, k, sp['fam'], f(sp['h']), f(sp['w']), sp['n'], lc[0], lc[1], lc[2], pr(k), pr(k + '_m') if k + '_m' in protos else pr(k), pr(k + '_p') if k + '_p' in protos else pr(k)))
         fo.write('},\nrockProto = {\n')
         for i in range(8):
             p = protos['vprk%d' % i]
-            fo.write('[%d]={key="vprk%d",c={%s},s={%s}},\n' % (i, i, ','.join(f(v, 3) for v in p['c']), ','.join(f(v, 3) for v in p['s'])))
+            rc = [int(round(float(v) * 255)) for v in mats[rock_mats[i]]['col']]
+            fo.write('[%d]={key="vprk%d",c={%s},s={%s},tris=%d,col={%d,%d,%d}},\n' % (i, i, ','.join(f(v, 3) for v in p['c']), ','.join(f(v, 3) for v in p['s']), p['tris'], rc[0], rc[1], rc[2]))
         fo.write('},\ntreeIds = {' + ','.join(str(v) for v in ids) + '},\nrockIds = {' + ','.join(str(v) for v in rids) + '},\ntrees = {\n')
         for r in rows: fo.write('"' + r + '",\n')
         fo.write('},\nrocks = {\n')
