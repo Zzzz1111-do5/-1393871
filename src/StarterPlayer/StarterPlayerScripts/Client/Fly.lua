@@ -1784,7 +1784,7 @@ function Fly.init(G)
         local p = root.CFrame.Position
         local to = p - p0
         local dist = to.Magnitude
-        if dist > 40 and dist < gw.range * (wt and 1.3 or 1) then
+        if dist > 40 and dist < math.min(gw.range * (wt and 1.3 or 1), gw.real and 1600 * AD.M or math.huge) then   -- 真弹道的炮：1.6 公里以外不画提前量（弹飞三四秒，打不着）
           local c = fwd:Dot(to / dist)
           if c > ((em == keep) and (wt and LEAD_OUT or STICK_OUT) or (wt and LEAD_IN or STICK_IN)) then
             local sc = (1 - c) * 1000 + dist / gw.range - ((em == keep) and 2 or 0) - ((rdl and rdl.em == em) and 1e4 or 0)
@@ -1810,6 +1810,17 @@ function Fly.init(G)
     end
     best.radar = rdl ~= nil and rdl.em == best.em
     if best.radar and rdl.v then vT = rdl.v end
+    -- 照真弹道飞的炮（12-19 起固定翼的航炮也是，AirDefs 的 mv）：按服务器同一条弹道解算（AD.gunSolve：出膛带着自己飞机的速度、
+    --   空气阻力掉速、真重力往下掉）——炮口该朝哪个方向打才落在目标将来的位置，提前量圈画在那个方向上、目标那么远处；
+    --   机头的「+」压上去（炮顺着机头打）就打得中。真机的平显上那个提前量光环也是这么算的（雷达测距 + 弹道表）
+    if gw.real then
+      local d = st.d
+      local o = d.gunPos and (st.cf * CFrame.new(d.gunPos)).Position or p0
+      local dir, tof = AD.gunSolve(o, st.vel or V(), best.p, vT, gw, AD.G_REAL)
+      best.tof = tof
+      best.lead = o + dir * best.dist
+      return best
+    end
     local vr = vT - (st.vel or V())
     local t = best.dist / gw.speed
     local lead = best.p
@@ -3132,7 +3143,11 @@ function Fly.init(G)
       st.fmInp = inp   -- 测试看飞控这一帧拿到的输入
       local dx, dy, dz = FM.step(F, D, dt, inp, env)
       if st.trig and (st.gunAmmo or 0) > 0 then   -- 航炮的后坐：开火时掉一点速度（30 毫米炮的后坐力有几吨）
-        local k = math.max(0, 1 - (5 / AD.M) * dt / math.max(F.Va, 1))
+        -- 12-19：按这门炮的后坐力（AirDefs recoil，千牛）÷ 这架飞机的质量（空重 + 半箱油）：A-10 打 GAU-8 每秒掉 2 米 / 秒多、
+        --   歼-6 三门 30 毫米一起打掉得最狠、F-15 的 M61 几乎觉不出来（原来一律 1.8 米 / 秒²）
+        local gw = AD.W[st.d.gun or ""]
+        local acc = (gw and gw.recoil) and (gw.recoil * 1000 / math.max(3000, (D.m0 or 12000) + 0.5 * (D.fi or 3000))) or (5 / AD.M)
+        local k = math.max(0, 1 - acc * dt / math.max(F.Va, 1))
         F.vx, F.vy, F.vz = F.vx * k, F.vy * k, F.vz * k
       end
       -- 降落辅助：离地 25 格以内把下沉率收到 6～14 格 / 秒（越低越小）——真飞机接地前的拉平（加上地效）；

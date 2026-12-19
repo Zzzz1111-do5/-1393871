@@ -1544,6 +1544,20 @@ function Air.init(G)
   -- 弹链（12-03，AirDefs 的 belt）：一发一发轮，每种弹一份武器表——穿深、装药按那一发自己的（WtDamage.AMMO）；实心的穿甲弹不炸（cls = ap）
   local WDm = require(RS:WaitForChild("WtDamage"))
   local gunRounds = {}
+  -- 弹链里有没有曳光弹（12-19 第九十八包）：有的话只有曳光弹画那道光（客户端看炮弹的 tr：true 画、false 不画），没有的（M197 的弹链）照旧每发都画
+  local trBelt = {}
+  local function beltHasTr(w)
+    local v = trBelt[w]
+    if v == nil then
+      v = false
+      for _, k in ipairs(w.belt or {}) do
+        local a = WDm.AMMO[k]
+        if a and a.tr then v = true break end
+      end
+      trBelt[w] = v
+    end
+    return v
+  end
   local function roundW(w, n)
     local key = w.belt and w.belt[(n - 1) % #w.belt + 1] or nil
     local id = (w.id or "?") .. ":" .. (key or "")
@@ -1555,6 +1569,13 @@ function Air.init(G)
         ww.ammo, ww.tnt = key, a.tnt or 0
         ww.cls = (a.t == "ke") and "ap" or nil
         if a.t == "ke" then ww.splash = 0 end
+        -- 打飞机：榴弹炸开一大片（ak 1），穿甲弹只穿个洞（0.55～0.7）——这门炮的 vs.air 按这一发打折（别的目标照旧）
+        if a.ak and w.vs and w.vs.air then
+          local vs = table.clone(w.vs)
+          vs.air = w.vs.air * a.ak
+          ww.vs = vs
+        end
+        if beltHasTr(w) then ww.tr, ww.tc = a.tr == true, a.tc end
       end
       gunRounds[id] = ww
     end
@@ -1582,9 +1603,15 @@ function Air.init(G)
             e.gunJam = now() + JAM_T
             if e.driver and e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
           end
-          local nShots = math.min(e.gunAmmo, math.floor(e.gunT / w.rate))
+          -- 转管炮的预转（12-19，AirDefs 的 spin）：扣着扳机 spin 秒从两成五的射速转到满（头几发慢）；松开慢慢停（下面 else 那里）
+          local rate = w.rate
+          if w.spin then
+            e.gunSpin = math.min(1, (e.gunSpin or 0) + dt / w.spin)
+            rate = w.rate / (0.25 + 0.75 * e.gunSpin)
+          end
+          local nShots = math.min(e.gunAmmo, math.floor(e.gunT / rate))
           if nShots > 0 then
-            e.gunT -= nShots * w.rate
+            e.gunT -= nShots * rate
             e.gunAmmo -= nShots
             local dir0, o = gunDir(e, w)
             local sp = ((w.disp or 0.0045) + (w.door and 0.01 or 0)) * (1 + math.min(1, e.gunHeat / 2) * 0.9)
@@ -1593,18 +1620,28 @@ function Air.init(G)
             right = right.Unit
             local up = right:Cross(dir0).Unit
             local gs = w.real and AD.gunG() or 0.08
+            -- 几门炮的（歼-6 三门 30 毫米、苏-15 两个炮舱：AirDefs gunPts）：一发一发轮着从各自的炮口出
+            local pts = (not w.turret and not w.door) and e.def.gunPts or nil
+            local cf = pts and e.root.CFrame or nil
             for k = 1, nShots do
               local dir = (dir0 + right * (gauss() * sp) + up * (gauss() * sp)).Unit
               e.gunN = (e.gunN or 0) + 1
               local ww = roundW(w, e.gunN)
-              G.launch({ kind = "shell", pos = o + dir * (2 + (k - 1) * w.rate * w.speed), vel = (e.vel or V()) + dir * w.speed, grav = true, gscale = gs, drag = w.drag, w = ww,
-                xd = w.real or nil, cls = ww.cls, src = src(e.driver) or e.aiSrc, ignore = ignoreOf(e), life = (w.life or (w.range / w.speed)) + 0.2, byEnt = e.id })
+              local o1 = o
+              if pts then o1 = (cf * CF(pts[(e.gunN - 1) % #pts + 1])).Position end
+              G.launch({ kind = "shell", pos = o1 + dir * (2 + (k - 1) * rate * w.speed), vel = (e.vel or V()) + dir * w.speed, grav = true, gscale = gs, drag = w.drag, w = ww,
+                xd = w.real or nil, cls = ww.cls, tracer = ww.tr, tc = ww.tc, src = src(e.driver) or e.aiSrc, ignore = ignoreOf(e), life = (w.life or (w.range / w.speed)) + 0.2, byEnt = e.id })
             end
           end
         end
       else
         e.gunT = 0
         e.gunHeat = math.max(0, (e.gunHeat or 0) - dt * 1.5)
+        if e.gunSpin then   -- 转管炮松开扳机：炮管靠惯性慢慢停（停到一半再扣，转得上来快）
+          local w = AD.W[e.def.gun or ""]
+          e.gunSpin = math.max(0, e.gunSpin - dt / (((w and w.spin) or 0.3) * 2))
+          if e.gunSpin <= 0 then e.gunSpin = nil end
+        end
       end
       if e.alive and e.model then gunAttrs(e) end
     end

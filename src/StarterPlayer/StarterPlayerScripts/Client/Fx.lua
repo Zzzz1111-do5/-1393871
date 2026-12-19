@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
 local Fx = {}
+-- 航炮、机关炮曳光弹的颜色（12-19 第九十八包：服务器给的 tc，WtDamage.AMMO 的曳光弹各自一种）——放在 Fx.init 外面（init 里的局部变量快到 200 的上限）
+local TRC = { r = Color3.fromRGB(255, 72, 48), o = Color3.fromRGB(255, 142, 58), y = Color3.fromRGB(255, 208, 92), w = Color3.fromRGB(255, 238, 214) }
 
 function Fx.init(G)
   local Config = G.Config
@@ -627,6 +629,10 @@ function Fx.init(G)
       -- 第一份从头放（录音开头是自然的头两发）；后面几份从循环段里错开 1/n 发的地方起
       local per = (cut.loop[2] - cut.loop[1]) / math.max(1, math.floor((cut.loop[2] - cut.loop[1]) * MG_RPS + 0.5))
       v.TimePosition = (k == 1) and 0 or (cut.loop[1] + per * (k - 1) / n)
+      if w.spin then   -- 转管炮（12-19，AirDefs 的 spin）：炮管从慢转到满射速——声音也从低往上「嗡」地涨上去（服务器那边头几发同样慢）
+        v.PlaybackSpeed = sp * 0.6
+        TweenService:Create(v, TweenInfo.new(w.spin, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { PlaybackSpeed = sp }):Play()
+      end
       v:Play()
       g.voices[k] = v
       if k == 1 then g.rid, g.cut = rid, cut end
@@ -3165,6 +3171,7 @@ function Fx.init(G)
         wk == "agm" and aw.splash <= 10)
     end
     if kind == "shell" and e.f == "agun" and e.by and not mine(e) then G.gunLoop(e.by, e.w, e.p, true) end   -- 别人的航炮：炮口那里一个循环声
+    if kind == "shell" and e.f == "agun" and G.airMuzzle then G.airMuzzle(e) end   -- 航炮的炮口焰、硝烟（12-19，自己的、别人的都画）
     if aw and (kind == "missile" or kind == "bomb") and typeof(e.v) == "Vector3" and e.v.Magnitude > 0.1 then   -- 机载导弹、炸弹：按型号的外形（折叠翼展开）
       local cf = CFrame.lookAt(e.p, e.p + e.v)
       local mdl = WM.make(FXF, aw, cf, true)
@@ -3237,8 +3244,18 @@ function Fx.init(G)
       -- 钢针（尾翼稳定脱壳穿甲弹的长杆，用户 11-28「钢针打出去的效果跟尾烟要有区别」）/ 旋转稳定的脱壳弹：弹芯又细又快，
       --   只看得见尾巴上一点红的曳光（不冒烟——冒烟的是导弹、火箭弹，MslSmoke.lua）；炮口外面弹托几瓣飞开（sabot 下面）
       local dart = big and (e.sb == "fs" or e.sb == "ds")
-      body = part(CYL, dart and V(6, 0.12, 0.12) or (big and V(5, 0.45, 0.45) or V(3.4, 0.22, 0.22)), CFrame.new(e.p),
-        dart and RGB(255, 246, 228) or (big and RGB(255, 236, 190) or RGB(255, 168, 82)), Enum.Material.Neon, 0)
+      -- 航炮、机关炮（12-19 第九十八包，战雷那样）：弹链里有曳光弹的，只有曳光弹那一发画一道光（服务器给 tr = false 的不画，
+      --   原来每一发都是一道橙光）；曳光的颜色按弹（tc：红 / 橙 / 黄 / 白），粗细按口径（20 毫米细、30 毫米粗一点）
+      local acW, acL, acCol = 0.22, 3.4, RGB(255, 168, 82)
+      if not big then
+        local aw0 = e.w and AD.W[e.w]
+        local cal = (aw0 and aw0.cal) or 0.2
+        acW = math.clamp(cal * 1.15, 0.16, 0.3)
+        acL = 3.0 + cal * 3
+        acCol = (e.tc and TRC[e.tc]) or acCol
+      end
+      body = part(CYL, dart and V(6, 0.12, 0.12) or (big and V(5, 0.45, 0.45) or V(acL, acW, acW)), CFrame.new(e.p),
+        dart and RGB(255, 246, 228) or (big and RGB(255, 236, 190) or acCol), Enum.Material.Neon, (not big and e.tr == false) and 1 or 0)
       if dart then glowOn(body, RGB(255, 150, 110), 6, 1.2)
       elseif big then glowOn(body, RGB(255, 220, 170), 10, 2) end
       if dart and typeof(e.v) == "Vector3" and e.v.Magnitude > 1 then sabot(e.p, e.v, e.sb) end
@@ -3269,7 +3286,7 @@ function Fx.init(G)
         bb.Parent = body
       end
       flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, gs = e.gs or 1, dr = e.dr, xd = e.xd, t = 0, kind = kind, trailT = 0, tracer = big and e.tr or nil,
-        acW = (not big) and 0.22 or nil, acL = 3.4, acK = 1, big = big or nil }   -- big：坦克炮弹（擦身飞过的声音按它分大小）   -- 机关炮 / 航炮：每帧按离镜头多远加粗（stepShots）
+        acW = (not big and e.tr ~= false) and acW or nil, acL = acL, acK = 1, big = big or nil }   -- big：坦克炮弹（擦身飞过的声音按它分大小）   -- 机关炮 / 航炮：每帧按离镜头多远加粗（stepShots；不画光的那几发不用）
       -- 钢针的尾迹（用户 11-28「然后钢针打出去的尾烟也改成战雷那样的」）：战雷里钢针飞过去，曳光剂烧出一道又细又直的淡白烟线，
       --   一两秒里慢慢变宽、淡掉、留在弹道上（打中了也不马上没）——不像导弹那样一团团往外翻、拖很久（MslSmoke.lua）。
       --   一条 Trail（引擎画的面向镜头的带子，一发一个），挂在一个跟着弹走的空零件上：弹没了带子停下来自己淡完；曳光管烧完（3 秒多）不再拖
@@ -4015,6 +4032,30 @@ function Fx.init(G)
   end
   G.muzzleSmall = function(kind, p, dir, key)   -- 测试、别的模块用：kind "r" 7.62 毫米、"h" 12.7 毫米、"a" 机炮
     if kind == "a" then acMuzzle(p, dir, 0.3, key) else mgMuzzle(kind, p, dir, key) end
+  end
+  -- 飞机航炮的炮口焰、硝烟（12-19 第九十八包：原来飞机开炮炮口什么也没有，只有曳光从机头冒出来）：
+  --   每架飞机每 1/30 秒最多一次（M61 一秒一百发）——一团白热的光、顺着炮管的火舌，口径大的大；硝烟留在空中（飞机一下就飞过去了，
+  --   长点射在身后拖出一道淡灰的烟）；转管炮烟多一点。夜里炮口那一下把机身照亮
+  local airMzT = {}
+  G.airMuzzle = function(e)
+    local p, v = e.p, e.v
+    if typeof(p) ~= "Vector3" or typeof(v) ~= "Vector3" or v.Magnitude < 1 then return end
+    local key = e.by or "?"
+    local t = os.clock()
+    if t - (airMzT[key] or 0) < 1 / 30 then return end
+    airMzT[key] = t
+    local tl = VL.lod(p)
+    if tl >= 3 then return end
+    local aw0 = e.w and AD.W[e.w]
+    local cal = (aw0 and aw0.cal) or 0.2
+    local k = math.clamp(cal / 0.2, 0.8, 1.3) * 1.9
+    local dir = v.Unit
+    local m = p - dir * 2   -- 服务器从炮口往前 2 格出弹
+    VL.emit("mzCore", k, CFrame.new(m), 1)
+    VL.emit("mzCone", k, lookCF(m, dir), (tl == 1) and 2 or 1)
+    if tl == 1 then VL.emit("mzFire", k * 0.8, lookCF(m + dir * 0.3 * k, dir), 1) end
+    VL.emit("mzSmk", k * ((aw0 and aw0.spin) and 1.25 or 1), lookCF(m, dir), 1)
+    flash(m, RGB(255, 196, 120), 14 + 8 * cal / 0.2, 3.5, 0.06)
   end
   G.mgMuzzle = mgMuzzle
   G.acMuzzle = acMuzzle

@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十七包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十八包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型、航炮照真炮 + 并入 codex 分支），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,32 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十八包（12-19）**：全面大战场，用户「飞机的机炮可以做的真实一点，根据每个飞机不一样的那种去设定一下」「类似于 BMPT……你根据另一个 AI 最新提交的内容你去看一下」
+  「拟真度给我拉满，现在这个游戏还有一种 AI 感和廉价感」——
+  - **合入 codex/ahaggar-gameplay**（另一个 AI 12-14 的 6 个提交，基于第九十二包）：冲突只在多语言包、i18n source.json、导入说明、rbxlx——
+    source.json 用 `tools/i18n/extract.py` 按合并后的代码重抽、LangPacks 用 `build.py` 重生成（这台机器没有 lua5.4 可执行文件：B 的 scratchpad 有一个
+    ctypes 调 liblua5.4 的替身；opencc 用 pip 装）。回归：两边的 settings、lineupout、techtree、podpanel、spawnpage、i18n、queue、objectives、rockfaces、
+    dunedetail、visuals、match、podshot、podbox、optics、farboom 全过
+  - **固定翼航炮照真炮**（原来 AirDefs.W 的固定翼炮没有 mv：一律 2100 格 / 秒、无阻力、gscale 0.08、每发都画光、vs.air 1.5）：
+    gsh30 / m61 / gau22 / gsh23 / gsh302 / gsh23l / nr30 / gau8 加 `mv kd effM belt disp hot`（文件末尾那段照真弹道算 speed / drag / life / real），
+    新键 `spin`（转管炮预转秒数：Air.lua stepGuns 的 e.gunSpin，射速从 25% 涨到满；松开按 2×spin 慢慢停）、`recoil`（千牛：Fly.lua 后坐 = recoil / (m0 + 0.5 fi)）；
+    AirDefs 的 `gunPts`（几个炮口轮着出：歼-6 三门、苏-15 两个炮舱）；歼-10 的炮改 gsh23（原来 gsh30）。新 vs `VS_AGUN`（air 5.0）
+  - **弹**（WtDamage.AMMO）：ofz30 / or30 / br30、m242、pgu48 / pgu47 / pgu32、pgu14 / pgu13、nr30he / nr30ap；新字段 `tr`（曳光弹）、`tc`（颜色 r / o / y / w）、
+    `ak`（打飞机的效果：榴弹 1、穿甲 0.55～0.7——Air.lua roundW 把这一发的 vs.air 乘它）；m56 / m53 / pgu28 / z23he / z23ap 补了 ak，z23he 标了曳光
+  - **曳光只画曳光弹**：Air.lua roundW 在弹链里有曳光弹时给每发 `ww.tr / ww.tc`，G.launch 带 `tracer / tc`（Ents.lua 发给客户端 tr / tc）；
+    车上的炮：Armor.lua `G.beltRound` 多返回第三个值（弹带里有曳光弹：这一发是不是），`G.trOf(a, trf)`——Armor / AIVeh / Armory 三处发炮弹用它；
+    不是弹带、弹带里没有曳光弹的：nil（客户端照旧画）。客户端 Fx newShot：小口径炮弹 `e.tr == false` 透明、不加粗；颜色按 TRC[e.tc]（模块顶上，
+    Fx.init 的局部变量快满了）、粗细按 AD.W[e.w].cal
+  - **提前量**：Fly.lua gunStick 对 real 的炮用 `AD.gunSolve`（同服务器弹道）——圈画在 o + dir × 距离；1.6 公里以外不画
+  - **炮口焰、硝烟**：Fx `G.airMuzzle(e)`（每架飞机 1/30 秒一次：mzCore、mzCone、mzFire、mzSmk + 灯），newShot 遇到 agun 炮弹就调；
+    转管炮的循环声（fastStart）PlaybackSpeed 从 0.6 倍用 w.spin 秒涨上去
+  - **威力**：打一架 760 血的战斗机 30 毫米榴弹 4 发、20 毫米 9 发、穿甲弹 7 发上下；VehDefs 的防空炮 / 机关炮 vs.air 跟着按口径重定
+    （dmg × air ≈ 20 毫米 85、25 毫米 127、30 毫米 190、35 毫米 250、40 毫米 320）
+  - 新测试 `tools/mock/airguns.lua`（初速、飞行时间、弹链曳光、打飞机发数、F-15C 的 M61 预转和射速、四发一颗曳光、歼-6 三个炮口、提前量要抬）
+  - 顺手修：WtDamage 的 t90he75（三式中战车 75 毫米榴弹，第九十五包加的）穿深 10 → 12（按装药查表，overpressure.lua 那一条原来不过）
+  - 回归：airguns（新）、rugear、aftnoz、wtreal、heligun、heligunfc、abdia、helipyl、cockpit、gbal、bmpt2、bmptwt、aa10、aafcs、aaradar、newveh2、armorhit、
+    overpressure、airnoz、hangarzfight 全过；bmpt 1 条（「八辆平均 6 发以内打掉」平均 7.8 发）早就不过（见第五十多包那条记录）；语法检查过
+
 - **B 第九十七包（12-19）**：全面大战场，用户「目前战斗机整体建模太过粗糙 感觉经过了减面」——转换本来不减面，是原模型粗（歼-16 1.8 万面、歼-6 1.5 万……）：
   换成 mgg8 的 CC0 程序化真机模型（Sketchfab，F-15 早就是他的），舵面、起落架、座舱盖都照原来的规矩拆
   - `tools/models/sf_air.py` 新 SPEC（键名 `<型号>m`，ids 指原来的型号；main() 把原来的 alias 排进 old 表最前面，没导入新 GLB 的照旧用老的）：

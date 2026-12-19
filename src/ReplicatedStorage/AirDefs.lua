@@ -34,16 +34,46 @@ local VS_AAM = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort 
 local VS_AGM = { inf = 1, light = 1.3, armor = 1, air = 0.3, ship = 0.8, fort = 1.2 }
 local VS_BOMB = { inf = 1, light = 1.2, armor = 0.85, air = 0.2, ship = 1, fort = 1.4 }
 local VS_RKT = { inf = 1, light = 1.3, armor = 0.6, air = 0.5, ship = 0.5, fort = 1.0 }   -- 12-02 晚「火箭弹杀伤力偏低」：打车、工事、船都重一档（战雷式的车按 WtDamage 的穿深、装药算）
+-- 固定翼航炮照真炮（12-19 第九十八包，用户「飞机的机炮可以做的真实一点，根据每个飞机不一样的那种去设定一下」「拟真度拉满」）：
+--   跟直升机的炮一样走真弹道（mv 初速、kd 阻力、effM 有效射程，文件末尾那一段算 speed / drag / life）、弹链（belt：WtDamage.AMMO 的弹，
+--   tr 的是曳光弹——客户端只画那几发的光）、散布（disp：真炮 80% 的弹落在多大的圈里折成标准差）、hot（连着打几秒开始可能卡壳：
+--   转管炮能一口气打完，单管 / 双管的气退炮炮管热得快）。新加的：
+--   spin 转管炮的预转（扣扳机以后几秒转到满射速：头几发慢，「嗡——」地加上去）；recoil 后坐力（千牛：Fly.lua 按这架飞机的质量掉速度）；
+--   打飞机：一发榴弹打中战斗机（760 血上下）照战雷的量级——30 毫米四发上下、23 毫米七发、20 毫米九发（vs.air × 弹的 ak）；
+--   原来一律 2100 格 / 秒（约 750 米 / 秒）、没有阻力、重力只有一成、每发都是曳光、30 毫米要打十七发
+local VS_AGUN = { inf = 1, light = 1, armor = 0.18, air = 5.0, ship = 0.3, fort = 0.5 }
 AirDefs.W = {
-  gsh30 = { kind = "gun", rate = 0.04, dmg = 30, speed = 2100, range = 1900, splash = 3, vs = VS_GUN, cal = 0.2 },     -- GSh-30-1 30 毫米
-  m61 = { kind = "gun", rate = 0.012, dmg = 11, speed = 2100, range = 1800, splash = 2, vs = VS_GUN, cal = 0.16 },     -- M61A2 20 毫米
-  gau22 = { kind = "gun", rate = 0.018, dmg = 15, speed = 2100, range = 1800, splash = 2.5, vs = VS_GUN, cal = 0.17 },  -- GAU-22/A 25 毫米
-  gsh23 = { kind = "gun", rate = 0.018, dmg = 15, speed = 1900, range = 1700, splash = 2.5, vs = VS_GUN, cal = 0.17 },  -- 23-3 型双管 23 毫米（歼-8II 机腹）
-  gsh302 = { kind = "gun", rate = 0.02, dmg = 30, speed = 2000, range = 1900, splash = 3, vs = VS_GUN, cal = 0.2 },   -- GSh-30-2 双管 30 毫米（苏-25：250 发，每分钟约 3000 发）
-  gsh23l = { kind = "gun", rate = 0.009, dmg = 15, speed = 1900, range = 1700, splash = 2.5, vs = VS_GUN, cal = 0.17 },  -- 两个 UPK-23-250 炮舱（各一门 GSh-23L 双管 23 毫米、250 发；苏-15TM 机腹，12-01）：两门一起打，每分钟六千多发
-  nr30 = { kind = "gun", rate = 0.024, dmg = 30, speed = 1900, range = 1700, splash = 3, vs = VS_GUN, cal = 0.2 },     -- 30-1 型（НР-30）30 毫米 ×3（歼-6：两门在翼根、一门在机头右下，合起来每分钟两千五百发）
-  gau8 = { kind = "gun", rate = 0.017, dmg = 22, speed = 1900, range = 2000, splash = 3, cal = 0.22,                      -- GAU-8 30 毫米贫铀穿甲弹
-    vs = { inf = 1, light = 1.2, armor = 0.55, air = 1.4, ship = 0.5, fort = 0.7 } },
+  --   GSh-30-1（9A-4071K，30×165）：苏-27 / 30 / 33 / 35、歼-11 / 15 / 16、米格-29、苏-57——单管、水冷，每分钟 1500～1800 发（取 1650），
+  --   初速 860 米 / 秒，弹 390 克；备弹 150 发（一口气打完 5.5 秒）；后坐约 50 千牛。弹链：OFZ、OFZ、BR、OR（每四发一颗曳光）
+  gsh30 = { kind = "gun", rate = 60 / 1650, dmg = 38, speed = 2100, range = 1900, splash = 3, vs = VS_AGUN, cal = 0.2,
+    mv = 860, kd = 0.00032, effM = 2000, belt = { "ofz30", "ofz30", "br30", "or30" }, disp = 0.0025, hot = 6, recoil = 50 },
+  --   M61A1 / A2 火神（20×102，六管转管）：F-15C 940 发、F-16C 511 发、F-14A 675 发、F-22A 480 发——每分钟 6000 发，扣扳机约 0.3 秒转满；
+  --   初速 1030 米 / 秒，20 毫米的弹轻、掉速快（1000 米飞 1.6 秒）；后坐约 18 千牛。弹链：PGU-28、PGU-28、M56、M242 曳光
+  m61 = { kind = "gun", rate = 60 / 6000, dmg = 17, speed = 2100, range = 1800, splash = 2, vs = VS_AGUN, cal = 0.16,
+    mv = 1030, kd = 0.0009, effM = 1800, belt = { "pgu28", "pgu28", "m56", "m242" }, disp = 0.0022, hot = 20, spin = 0.3, recoil = 18 },
+  --   GAU-22/A（25×137，四管转管，F-35A 左肩上，180 发）：每分钟 3300 发，初速约 1050 米 / 秒；F-35A 的炮座公差大、试飞报告里散布偏大。
+  --   弹链：PGU-48 易碎穿甲、PGU-47 穿甲爆破、PGU-48、PGU-32 半穿甲榴弹曳光
+  gau22 = { kind = "gun", rate = 60 / 3300, dmg = 25, speed = 2100, range = 1800, splash = 2.5, vs = VS_AGUN, cal = 0.17,
+    mv = 1050, kd = 0.0006, effM = 1800, belt = { "pgu48", "pgu47", "pgu48", "pgu32" }, disp = 0.0035, hot = 20, spin = 0.25, recoil = 22 },
+  --   23-3 型（仿 GSh-23，23×115 双管气退：歼-8II 机腹、歼-10 左进气道下）：每分钟约 3200 发，初速 715 米 / 秒，弹 175 克、掉速快；
+  --   后坐约 27 千牛。弹链：榴弹燃烧曳光、穿甲燃烧（一发隔一发）
+  gsh23 = { kind = "gun", rate = 60 / 3200, dmg = 22, speed = 1900, range = 1700, splash = 2.5, vs = VS_AGUN, cal = 0.17,
+    mv = 715, kd = 0.0008, effM = 1500, belt = { "z23he", "z23ap" }, disp = 0.003, hot = 6, recoil = 27 },
+  --   GSh-30-2（30×165 双管气退，苏-25 机头左下，250 发）：每分钟约 3000 发，初速 870 米 / 秒；后坐约 55 千牛
+  gsh302 = { kind = "gun", rate = 60 / 3000, dmg = 38, speed = 2000, range = 1900, splash = 3, vs = VS_AGUN, cal = 0.2,
+    mv = 870, kd = 0.00032, effM = 2000, belt = { "ofz30", "br30", "ofz30", "or30" }, disp = 0.003, hot = 6, recoil = 55 },
+  --   两个 UPK-23-250 炮舱（各一门 GSh-23L、250 发；苏-15TM 机腹左右，12-01）：两门一起打，各每分钟 3400 发；炮口在两个炮舱上（AirDefs gunPts）
+  gsh23l = { kind = "gun", rate = 60 / 6800, dmg = 22, speed = 1900, range = 1700, splash = 2.5, vs = VS_AGUN, cal = 0.17,
+    mv = 715, kd = 0.0008, effM = 1500, belt = { "z23he", "z23ap" }, disp = 0.0035, hot = 6, recoil = 54 },
+  --   30-1 型（НР-30，30×155）×3（歼-6：两门在左右翼根、一门在机头右下）：每门每分钟约 850 发，初速 780 米 / 秒，弹 410 克；
+  --   三个炮口轮着出（gunPts）；老式单管炮热得快。弹链：榴弹、榴弹、穿甲曳光
+  nr30 = { kind = "gun", rate = 60 / 2550, dmg = 34, speed = 1900, range = 1700, splash = 3, vs = VS_AGUN, cal = 0.2,
+    mv = 780, kd = 0.00035, effM = 1600, belt = { "nr30he", "nr30he", "nr30ap" }, disp = 0.004, hot = 5, recoil = 36 },
+  --   GAU-8/A 复仇者（30×173，七管转管，A-10 机头，1174 发）：每分钟 3900 发，扣扳机约 0.5 秒转满；PGU-14/B 初速约 1010 米 / 秒，
+  --   弹重、存速好（1200 米飞 1.4 秒）；1200 米外八成的弹落在直径 12 米的圈里；后坐 45 千牛（一口长点射掉好几节速度）。弹链：四穿甲一榴弹
+  gau8 = { kind = "gun", rate = 60 / 3900, dmg = 34, speed = 1900, range = 2000, splash = 3, cal = 0.22,
+    mv = 1010, kd = 0.00028, effM = 2500, belt = { "pgu14", "pgu14", "pgu14", "pgu14", "pgu13" }, disp = 0.0028, hot = 30, spin = 0.5, recoil = 45,
+    vs = { inf = 1, light = 1.2, armor = 0.55, air = 5.0, ship = 0.5, fort = 0.7 } },
   -- 直升机的炮（12-03 用户「操控机枪很鸡肋」「我需要完美还原 百分百还原」）：照真炮真弹——mv 初速（米 / 秒）、kd 阻力系数（每米：速度按 e^(−kd·距离) 掉，
   --   按真弹的飞行时间反推，见各行）、effM 有效射程（米：弹飞到这么远就收，曳光也烧完了）、belt 弹链（一发一发轮，WtDamage.AMMO 的键，
   --   战雷资料卡的默认弹链）、disp 散布（弧度，标准差）、hot 连着打几秒开始有机会卡壳（真炮规定的一次长点射）。
@@ -988,7 +1018,7 @@ D.j11 = { kind = "jet", cat = "jet", L = 61, W = 39, H = 14, gearH = 10, hp = 76
 --   全长 16.9 米、翼展 9.8 米、全高 5.43 米；全动鸭翼、内外两段升降副翼、方向舵、座舱盖（前风挡不动）；腹部进气道、单个喷口（不带推力矢量）；
 --   原模型是飞行状态，起落架用零件拼的
 D.j10 = { kind = "jet", cat = "jet", L = 47, W = 28, H = 13, gearH = 6.4, hp = 620, stall = 92, vMil = 330, vAB = 450, accel = 48, abAccel = 38,
-  pitch = 48, roll = 230, yaw = 20, g = 9, flares = 32, gun = "gsh30", gunAmmo = 200, gunPos = V(-1.5, -2.6, -4), ab = true,
+  pitch = 48, roll = 230, yaw = 20, g = 9, flares = 32, gun = "gsh23", gunAmmo = 200, gunPos = V(-1.5, -2.6, -4), ab = true,   -- 12-19：歼-10 是左进气道下一门 23-3 型双管 23 毫米（原来写成了 GSh-30-1）
   fus = { len = 45, w = 4.4, h = 4.2, y = 0 }, nose = 9, canopy = { z = -10.1, len = 5.0, w = 2.2, h = 2.0, y = 2.1 },
   intake = "box", intakeZ = -2, intakeW = 2.4,
   wing = { xr = 2.4, zr0 = -2, zr1 = 14.5, xt = 13.8, zt0 = 12.3, zt1 = 14.2, y = -2.0 },
@@ -1034,6 +1064,7 @@ D.j36 = { kind = "jet", cat = "jet", L = 64, W = 68, H = 12, gearH = 7.0, hp = 8
 --   速度按真机（最大 1452 千米/时、马赫 1.35）在这张表里的比例：比歼-8II 慢三成，转得比它灵
 D.j6 = { kind = "jet", cat = "jet", L = 35.1, W = 24.5, H = 10.9, gearH = 4.7, hp = 520, stall = 86, vMil = 268, vAB = 328, accel = 40, abAccel = 34,
   pitch = 40, roll = 150, yaw = 15, g = 8, flares = 0, gun = "nr30", gunAmmo = 195, gunPos = V(0, -0.5, -11.5), ab = true,
+  gunPts = { V(-2.4, -0.7, -5.2), V(2.4, -0.7, -5.2), V(0.9, -1.2, -12.5) },   -- 12-19：三门 30 毫米轮着出——左右翼根各一门（各 73 发）、机头右下一门（49 发）
   fus = { len = 34, w = 3.8, h = 3.8, y = 0 }, nose = 1.5, canopy = { z = -9.1, len = 4.6, w = 1.9, h = 0.95, y = 2.1 },
   intake = "nose",
   wing = { xr = 1.3, zr0 = -9.5, zr1 = 2.6, xt = 12.2, zt0 = 5.4, zt1 = 9.4, y = -0.6, dihedral = -4.5 },
@@ -1078,7 +1109,9 @@ D.j8 = { kind = "jet", cat = "jet", L = 60, W = 26, H = 15, gearH = 6.6, hp = 64
 --   武器照战雷：翼下一对 R-98MR / R-98MT（这架专用）、一对 R-60；机腹两个 UPK-23-250 炮舱（原模型自带，游戏里当固定机炮：两门 GSh-23L、各 250 发）；
 --   R-98 的挂架也能换 250 公斤炸弹。飞行物理先借歼-8II 的（like：同是 R-13 一族的双发高空高速截击机，推力、尺寸、重量差不到一成）
 D.su15 = { kind = "jet", cat = "jet", L = 61.7, W = 26.4, H = 13.1, gearH = 5.6, hp = 640, stall = 112, vMil = 315, vAB = 455, accel = 40, abAccel = 36,
-  pitch = 32, roll = 150, yaw = 13, g = 7, flares = 0, gun = "gsh23l", gunAmmo = 500, gunPos = V(0, -3.1, 2.5), ab = true, like = "j8",
+  pitch = 32, roll = 150, yaw = 13, g = 7, flares = 0, gun = "gsh23l", gunAmmo = 500, gunPos = V(0, -3.1, 2.5), ab = true,
+  gunPts = { V(-1.4, -3.1, 2.5), V(1.4, -3.1, 2.5) },   -- 12-19：机腹左右两个 UPK-23-250 炮舱，两门轮着出
+  like = "j8",
   fus = { len = 55, w = 5.9, h = 5.5, y = 0 }, nose = 9, canopy = { z = -9.2, len = 5.0, w = 2.2, h = 1.3, y = 3.1 },
   intake = "box", intakeZ = -6, intakeW = 2.4, nacelle = { x = 1.9, w = 2.6, h = 3.2 },
   wing = { xr = 2.9, zr0 = -4.2, zr1 = 16.8, xt = 13.2, zt0 = 14.4, zt1 = 16.8, y = -1.3 },
@@ -1600,7 +1633,7 @@ end
 
 -- 直升机的炮照真弹道（12-03，上面各行的 mv / kd / effM）：出膛速度就是真初速（格 = 米 × 2.8），一路按空气阻力掉速（a = −kd·v²，
 --   服务器 Ents.lua 的 s.drag、客户端 Fx 的 dr 同一个公式，单位每格），重力按真的（AirDefs.gunG：弹道用的重力是 workspace.Gravity × 0.55，
---   折回 9.81 米 / 秒²）；life 是飞到有效射程 effM 要几秒：t = (e^(kd·R) − 1) / (kd·mv)。固定翼的炮还是原来那套（没写 mv 的不动）
+--   折回 9.81 米 / 秒²）；life 是飞到有效射程 effM 要几秒：t = (e^(kd·R) − 1) / (kd·mv)。12-19 起固定翼的航炮也写了 mv，一样照真弹道（没写 mv 的不动）
 AirDefs.G_REAL = 9.81 * AirDefs.M   -- 真的重力加速度（格 / 秒²）
 function AirDefs.gunG() return AirDefs.G_REAL / (workspace.Gravity * 0.55) end   -- 炮弹的 gscale（Ents.lua：GRAV × gscale）
 for _, w in pairs(AirDefs.W) do

@@ -61,13 +61,27 @@ function Armor.init(G)
     return ammoW[id], a
   end
   -- 这一发是弹带里的哪一种（e.beltN 数着打了第几发，同一辆车的同一门炮接着轮）：不是弹带原样返回
+  --   第三个返回值（12-19 第九十八包，战雷那样只有曳光弹画光）：弹带里有曳光弹的——这一发是曳光弹 true、不是 false（客户端不画那道光）；
+  --   弹带里一发曳光弹都没有的、不是弹带的：nil（照旧每发都画，不然整条弹带打出去什么也看不见）
+  local beltTr = {}
   function G.beltRound(e, wid, w, ww, a)
     if not (a and a.belt) then return ww, a end
     e.beltN = e.beltN or {}
     local n = (e.beltN[wid] or 0) + 1
     e.beltN[wid] = n
-    return roundOf(wid, w, a.belt[(n - 1) % #a.belt + 1])
+    local has = beltTr[a]
+    if has == nil then
+      has = false
+      for _, k in ipairs(a.belt) do
+        local r = BAL.AMMO[k]
+        if r and r.tr then has = true break end
+      end
+      beltTr[a] = has
+    end
+    local ww2, a2 = roundOf(wid, w, a.belt[(n - 1) % #a.belt + 1])
+    return ww2, a2, (has and a2) and (a2.tr == true) or nil
   end
+  G.trOf = function(a, trf) if trf ~= nil then return trf end return (a and a.tr) and true or nil end   -- 发出去的炮弹 tracer 字段
   local V = Vector3.new
   local CF = CFrame.new
   local now = os.clock
@@ -924,7 +938,8 @@ function Armor.init(G)
         am = got
       end
       local ww, a = weaponOf(wid, w, am)
-      ww, a = G.beltRound(e, wid, w, ww, a)   -- 弹带（BMPT 的 2A42）：这一发轮到哪一种
+      local trf
+      ww, a, trf = G.beltRound(e, wid, w, ww, a)   -- 弹带（BMPT 的 2A42）：这一发轮到哪一种（trf：这一发画不画曳光）
       if a and a.pellets then   -- 霰弹（M1028）：出了炮口一锥钨珠——按弹丸射线打（每道一小把），不飞炮弹
         local pw = ww.pelletW
         if not pw then
@@ -938,7 +953,7 @@ function Armor.init(G)
           life = (a.range or 5000) * BAL.S / vm + 2, step = G.atgmStep, byEnt = e.id, vmax = vm, turn = a.turn or 2.2, age = 0, beam = a.beam == true })
       elseif a then
         local v0, drag, gs = BAL.launchArgs(a)
-        G.launch({ kind = "shell", pos = mz.Position, vel = gdir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model, P.char },
+        G.launch({ kind = "shell", pos = mz.Position, vel = gdir * v0, grav = true, gscale = gs, drag = drag, tracer = G.trOf(a, trf), cls = a.cls, w = ww, src = S, ignore = { e.model, P.char },
           life = 60, sab = BAL.sabotOf and BAL.sabotOf(a) or nil })   -- sab：脱壳弹（客户端画弹托飞开、细的弹芯）   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       else
         G.launch({ kind = "shell", pos = mz.Position, vel = gdir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model, P.char },

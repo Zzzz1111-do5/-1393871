@@ -609,10 +609,11 @@ function AIVeh.init(G)
       A0.lastShot = t
       local ww, a = w, nil
       if G.tankWeaponOf then ww, a = G.tankWeaponOf(wid, w, e.ai.ammo) end
-      if G.beltRound then ww, a = G.beltRound(e, wid, w, ww, a) end   -- 弹带（BMPT）：一发一发轮
+      local trf
+      if G.beltRound then ww, a, trf = G.beltRound(e, wid, w, ww, a) end   -- 弹带（BMPT）：一发一发轮（trf：这一发画不画曳光）
       if a then   -- 坦克炮：真实初速、重力、空气阻力（Ballistics.lua），带曳光
         local v0, drag, gs = BAL.launchArgs(a)
-        G.launch({ kind = "shell", pos = mz.Position, vel = dir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model },
+        G.launch({ kind = "shell", pos = mz.Position, vel = dir * v0, grav = true, gscale = gs, drag = drag, tracer = G.trOf and G.trOf(a, trf) or a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model },
           life = 60, sab = BAL.sabotOf and BAL.sabotOf(a) or nil })   -- sab：脱壳弹（客户端画弹托飞开、细的弹芯）   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       else
         G.launch({ kind = "shell", pos = mz.Position, vel = dir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model },

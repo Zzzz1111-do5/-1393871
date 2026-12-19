@@ -118,50 +118,53 @@ VehDefs.W = {
   -- BMP-1 的 2A28「雷」73 毫米低压滑膛炮：PG-15V 火箭增程破甲弹（出膛 665 米 / 秒、火箭发动机再加速，平均按 1000 米 / 秒），自动装弹机 7.5 秒一发、40 发
   gun73 = { kind = "shell", dmg = 330, speed = 2800, drop = 0.3, splash = 5, rate = 7.5, mag = 1, reload = 0, reserve = 40, range = 1300,
     vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.3, ship = 0.5, fort = 1.0 }, fx = "tank", cal = 0.26 },
+  -- 12-19 第九十八包（航炮照真炮那一包）：机关炮、高炮打飞机的倍数（vs.air）跟着航炮一起按口径重定——一发榴弹打中战斗机（760 血上下）
+  --   照战雷的量级：20 毫米九发上下、25 毫米六发、30 毫米四发、35 毫米三发、40 毫米两三发（dmg × air ≈ 85 / 127 / 190 / 250 / 320）；
+  --   原来航炮一律 1.5、防空炮 1.3～2.4，30 毫米要十几发
   ac30 = { kind = "shell", dmg = 60, speed = 2250,   -- M-SHORAD 的 XM914 30×113 毫米约 805 米 / 秒（12-02 晚照真炮，原来 1150）
     drop = 0.2, splash = 4, rate = 0.19, mag = 50, reload = 4.5, reserve = 400, range = 2000,
-    vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
+    vs = { inf = 1, light = 1, armor = 0.22, air = 2.5, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- BMP-2 / BMP-2M 的 2A42 30 毫米机关炮（11-29 用户「步战车是否平衡」查出来的：原来用上面那行 ac30——旧的游戏值，初速只有 411 米 / 秒，
   --   同一门 2A42 在 BMPT 上 1120 米 / 秒、08 式的 ZPT-99 970 米 / 秒，BMP-2 的炮弹慢一倍多、远了很难打中）：
   --   3UBR6 穿甲曳光弹初速 970 米 / 秒；高射速档 550 发 / 分（真炮 550～800）；双路供弹一共 500 发（穿甲弹链 160 发 + 榴弹链 340 发，
   --   游戏里一条 160 发、打完 6 秒换下一条）。ac30 那一行留给 M-SHORAD
   ac2a42 = { kind = "shell", dmg = 60, speed = 2716, drop = 0.18, splash = 4, rate = 0.109, mag = 160, reload = 6, reserve = 340, range = 2800,
-    vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
+    vs = { inf = 1, light = 1, armor = 0.22, air = 3.2, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- BMPT「终结者」的两门 2A42 30 毫米机关炮（11-29）：同一个炮座上并排两门、一起打（高射速每门 550～800 发 / 分，两门按 1100 发 / 分算）；
   --   3UBR8 脱壳穿甲曳光弹初速约 1120 米 / 秒（1 公里约 35～45 毫米，穿深按 ac30 那一行）；车里 850 发，两条弹链各 425 发
   --   11-29（战雷维基 ussr_bmpt）：两条 425 发的弹带一共 850 发（两门交替打、一起打完，不换弹匣）；弹带五种（Ballistics.GUN.ac30x2），换弹带要 6 秒
   ac30x2 = { kind = "shell", dmg = 60, speed = 3136, drop = 0.18, splash = 4, rate = 0.055, mag = 850, reload = 6, reserve = 0, range = 2800,
-    vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
+    vs = { inf = 1, light = 1, armor = 0.22, air = 3.2, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- 08 式轮式步兵战车的 ZPT-99 30 毫米机关炮（仿 2A72，11-29）：双路供弹、约 330 发 / 分；脱壳穿甲弹初速约 970 米 / 秒（1 公里约 40 毫米，
   --   穿深按 ac30 那一行，估）；炮塔里 400 发（两条弹链各 200）
   zpt99 = { kind = "shell", dmg = 58, speed = 2716, drop = 0.18, splash = 4, rate = 0.18, mag = 200, reload = 6, reserve = 200, range = 2800,
-    vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
+    vs = { inf = 1, light = 1, armor = 0.22, air = 3.3, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- 防空炮的初速照真炮（12-02 晚，测试员对照战雷、用户转来：「防空炮弹速只有真实的四成左右」）：35 毫米 1175 米 / 秒、2A38M 960、
   --   博福斯 40 毫米 L/60 880、25 毫米 1050、FK-2000 的 30 毫米约 1000、M61 1030（× 2.8 格 / 米）
   ac35 = { kind = "shell", dmg = 46, speed = 3290, drop = 0.15, splash = 5, rate = 0.07, mag = 120, reload = 5, reserve = 600, range = 2400,
-    vs = { inf = 0.8, light = 0.8, armor = 0.1, air = 2.4, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
+    vs = { inf = 0.8, light = 0.8, armor = 0.1, air = 5.4, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   -- 黄鼠狼 1A3 的莱茵金属 Rh 202 20 毫米机关炮（11-28）：双路供弹，每分钟 800～1000 发；DM63 脱壳穿甲弹初速约 1100 米 / 秒
   --   （1 公里约 40 毫米）；炮塔里 1250 发（成弹链，一条 100 发）
   rh202 = { kind = "shell", dmg = 42, speed = 3080, drop = 0.15, splash = 3, rate = 0.07, mag = 100, reload = 5, reserve = 1150, range = 2000,
-    vs = { inf = 1, light = 1, armor = 0.18, air = 1.5, ship = 0.3, fort = 0.5 }, fx = "ac", cal = 0.16 },
+    vs = { inf = 1, light = 1, armor = 0.18, air = 2.25, ship = 0.3, fort = 0.5 }, fx = "ac", cal = 0.16 },
   -- 87 式侦察警戒车的厄利空 KBA 25 毫米机关炮（日本制钢所特许生产；用户 11-27「很多缺的载具全部做一下」：日本「轻型」一列）：
   --   双路供弹，最高射速约 600 发 / 分；脱壳穿甲曳光弹初速 1335 米 / 秒（1 公里约 50 毫米）——速度按真弹换算成格（ac30 还是旧的游戏值）
   ac25 = { kind = "shell", dmg = 52, speed = 3738, drop = 0.15, splash = 3.5, rate = 0.1, mag = 100, reload = 6, reserve = 300, range = 2400,
-    vs = { inf = 1, light = 1, armor = 0.2, air = 1.3, ship = 0.3, fort = 0.55 }, fx = "ac", cal = 0.18 },
+    vs = { inf = 1, light = 1, armor = 0.2, air = 2.45, ship = 0.3, fort = 0.55 }, fx = "ac", cal = 0.18 },
   -- M2 / M2A2 布雷德利的 M242「大毒蛇」25 毫米链式炮（11-27 拆开重叠的版本）：双路供弹、常用 200 发 / 分（还有 100、500 发 / 分档）；
   --   M791 脱壳穿甲曳光弹 1345 米 / 秒（1 公里约 60 毫米，M919 贫铀是 1990 年代的）；炮塔里 300 发待发、车里 600 发备弹
   m242 = { kind = "shell", dmg = 52, speed = 3766, drop = 0.15, splash = 3.5, rate = 0.3, mag = 300, reload = 6, reserve = 600, range = 2400,
-    vs = { inf = 1, light = 1, armor = 0.2, air = 1.3, ship = 0.3, fort = 0.55 }, fx = "ac", cal = 0.18 },
+    vs = { inf = 1, light = 1, armor = 0.2, air = 2.45, ship = 0.3, fort = 0.55 }, fx = "ac", cal = 0.18 },
   -- M2A3 的 M242（11-27：原来写 30 毫米 ac30）：同一门炮、同样的射速和载弹，穿甲弹换成 M919 贫铀尾翼稳定脱壳穿甲曳光弹——
   --   初速 1385 米 / 秒（公开资料只有一份表格写 4544 英尺 / 秒，估）、穿深见 WtDamage.WPN.m242m919（估）；dmg / 打装甲倍数比 M791 高一点（估）
   m242m919 = { kind = "shell", dmg = 56, speed = 3878, drop = 0.15, splash = 3.5, rate = 0.3, mag = 300, reload = 6, reserve = 600, range = 2400,
-    vs = { inf = 1, light = 1, armor = 0.24, air = 1.3, ship = 0.3, fort = 0.55 }, fx = "ac", cal = 0.18 },
+    vs = { inf = 1, light = 1, armor = 0.24, air = 2.27, ship = 0.3, fort = 0.55 }, fx = "ac", cal = 0.18 },
   -- BRDM-2 的 KPVT 14.5 毫米重机枪（BPU-1 单人炮塔，一节弹链 50 发、车里一共 500 发，约 600 发 / 分；B-32 穿甲燃烧弹 500 米约 32 毫米）
   kpvt = { kind = "gun", dmg = 62, rate = 0.1, mag = 50, reload = 6, reserve = 450, range = 1600, spread = 0.4,
     vs = { inf = 1, light = 0.8, armor = 0.08, air = 0.6, ship = 0.1, fort = 0.25 }, fx = "lmg", snd = "mg145" },
   -- 铠甲-S1 的两门 2A38M 双管 30 毫米高炮（一门一分钟两千五百发，两门一起打）：打飞机为主，地面也能扫
   ac30aa = { kind = "shell", dmg = 44, speed = 2690, drop = 0.15, splash = 4.5, rate = 0.03, mag = 350, reload = 6, reserve = 1050, range = 2600,
-    vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 2.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
+    vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 4.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   -- 铠甲-S1 的 57E6 地空导弹（两级、无线电指令制导：热诱弹骗不了）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），服务器按 AirDefs.W.s57e6
   --   的速度、转弯飞（Armor.lua）；12 枚，打完回基地补
   s57e6 = { kind = "sam", dmg = 520, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 10800,
@@ -174,7 +177,7 @@ VehDefs.W = {
   -- Type 625（PGL-625）弹炮结合（用户 11-28「中系有个防空车 我记得是带导弹的」）：真车一门 25 毫米六管加特林 + 炮塔两侧四联装短程防空导弹
   --   （出口型 625E 用 FB-10A；国内型据说是便携式那一级的弹）——炮一分钟三四千发；导弹红外导引头、Q 锁住飞机再发（同铠甲、箭-1），飞行参数在 AirDefs.W.sfb10
   ac25g = { kind = "shell", dmg = 30, speed = 1150, drop = 0.15, splash = 3.2, rate = 0.017, mag = 400, reload = 6, reserve = 1200, range = 2200,
-    vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 2.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
+    vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 4.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
   sfb10 = { kind = "sam", dmg = 360, rate = 1.2, mag = 4, reload = 0, reserve = 0, range = 4680,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- 12-02（用户发了十个防空车 / 侦察车的 Sketchfab 模型：「加」「这几个都可以直接用 版权已解决 署名加作者就行」）：新加的六辆车的炮、导弹。
@@ -182,10 +185,10 @@ VehDefs.W = {
   -- M42「清道夫」的双联 40 毫米博福斯 M2A1（L/60）：每门约 120 发 / 分（两门轮着打，合起来 0.25 秒一发）、初速 875 米 / 秒，4 发一夹、车里 480 发；
   --   没有雷达、没有火控计算机（光学环形瞄准具 + 机械提前量），打飞机全靠炮手
   bofors40 = { kind = "shell", dmg = 70, speed = 2460, drop = 0.18, splash = 6, rate = 0.25, mag = 8, reload = 2.2, reserve = 472, range = 2400,
-    vs = { inf = 0.9, light = 0.9, armor = 0.14, air = 2.2, ship = 0.3, fort = 0.45 }, fx = "ac", cal = 0.26 },
+    vs = { inf = 0.9, light = 0.9, armor = 0.14, air = 4.6, ship = 0.3, fort = 0.45 }, fx = "ac", cal = 0.26 },
   -- PGZ-95 的四门 87 式 25 毫米高炮（炮塔两侧各两门，每门 600～800 发 / 分，四门轮着打约 2800 发 / 分）：初速 1050 米 / 秒，车里 1000 发
   ac25q = { kind = "shell", dmg = 30, speed = 2940, drop = 0.15, splash = 3.2, rate = 0.0214, mag = 250, reload = 6, reserve = 750, range = 2200,
-    vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 2.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
+    vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 4.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
   -- PGZ-95 炮架上的四枚前卫-2 便携式防空导弹（红外双色导引头，射程约 6 公里、600 米 / 秒）：Q 锁住飞机再发，飞行参数在 AirDefs.W.sqw2
   sqw2 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 4320,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
@@ -195,7 +198,7 @@ VehDefs.W = {
   -- FK-2000（外贸型弹炮结合：8×8 卡车底盘，2021 年珠海航展露面）：两门 30 毫米高炮（两门合起来按约 2000 发 / 分，估）+ 两侧各 6 联装 FK-1000 导弹
   --   （两级、指令制导，射程约 1.2～22 公里；同铠甲-S1 一路）
   ac30fk = { kind = "shell", dmg = 44, speed = 2800, drop = 0.15, splash = 4.5, rate = 0.03, mag = 300, reload = 6, reserve = 700, range = 2600,
-    vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 2.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
+    vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 4.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   sfk1000 = { kind = "sam", dmg = 500, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 11160,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- ADATS（M113 底盘）的 8 枚 MIM-146：激光驾束制导（热诱弹骗不了）、3 马赫以上、对空约 10 公里。真弹是对空 / 反坦克两用的（破甲 900 毫米），
@@ -213,10 +216,10 @@ VehDefs.W = {
   sfim92 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 3960,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   vulcan = { kind = "shell", dmg = 26, speed = 2880, drop = 0.2, splash = 2.5, rate = 0.035, mag = 300, reload = 6, reserve = 1200, range = 1600,
-    vs = { inf = 1, light = 0.6, armor = 0.05, air = 2.0, ship = 0.15, fort = 0.25 }, fx = "ac", cal = 0.14 },
+    vs = { inf = 1, light = 0.6, armor = 0.05, air = 3.3, ship = 0.15, fort = 0.25 }, fx = "ac", cal = 0.14 },
   -- 车顶 GAU-8 加特林附件（坦克改装，TankMods.OPT.gau8）：30 毫米，一秒二十发，2048 发
   gau8 = { kind = "shell", dmg = 52, speed = 1250, drop = 0.18, splash = 3.5, rate = 0.05, mag = 512, reload = 6, reserve = 1536, range = 2200,
-    vs = { inf = 1, light = 1.1, armor = 0.32, air = 1.6, ship = 0.4, fort = 0.9 }, fx = "ac", cal = 0.22 },
+    vs = { inf = 1, light = 1.1, armor = 0.32, air = 3.65, ship = 0.4, fort = 0.9 }, fx = "ac", cal = 0.22 },
   -- 反坦克导弹（用户 11-25「全部都做」⑥：战雷里步战车都带）：半自动有线制导——炮长十字线压着目标，导弹自己往瞄准线上靠（Armor.lua G.atgmStep）
   --   陶式 2A（布雷德利，发射箱两枚、车里再带五枚）：280 米 / 秒、3750 米、串联破甲 900 毫米；
   --   9M14「婴儿」（BMP-1，炮上导轨一枚、车里四枚）：120 米 / 秒、3000 米、400 毫米，又慢又难打

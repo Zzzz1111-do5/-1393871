@@ -632,7 +632,8 @@ function Armory.init(G)
   FIRE.bal = function(S, E, src, o, dir, aim)
     local w = VD.W[E.wid]
     local ww, a = G.tankWeaponOf(E.wid, w, E.am)
-    ww, a = G.beltRound(S.belt, E.wid, w, ww, a)
+    local trf
+    ww, a, trf = G.beltRound(S.belt, E.wid, w, ww, a)
     if a and a.pellets then
       local pw = ww.pelletW
       if not pw then
@@ -648,7 +649,7 @@ function Armory.init(G)
     elseif a then
       local v0, drag, gs = BAL.launchArgs(a)
       local d = aimDir(S, o, dir, aim, v0, gs, drag)
-      G.launch({ kind = "shell", pos = o, vel = d * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = src, ignore = {},
+      G.launch({ kind = "shell", pos = o, vel = d * v0, grav = true, gscale = gs, drag = drag, tracer = G.trOf and G.trOf(a, trf) or a.tr, cls = a.cls, w = ww, src = src, ignore = {},
         life = 60, sab = BAL.sabotOf and BAL.sabotOf(a) or nil })
     end
   end
