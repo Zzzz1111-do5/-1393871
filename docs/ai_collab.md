@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十六包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十七包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,25 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十七包（12-19）**：全面大战场，用户「目前战斗机整体建模太过粗糙 感觉经过了减面」——转换本来不减面，是原模型粗（歼-16 1.8 万面、歼-6 1.5 万……）：
+  换成 mgg8 的 CC0 程序化真机模型（Sketchfab，F-15 早就是他的），舵面、起落架、座舱盖都照原来的规矩拆
+  - `tools/models/sf_air.py` 新 SPEC（键名 `<型号>m`，ids 指原来的型号；main() 把原来的 alias 排进 old 表最前面，没导入新 GLB 的照旧用老的）：
+    j10m、su35m（苏-27 like 也用它）、su57m（ids 加 t50）、mig29m（波兰 105 号机）、j16m（苏-30SM 改）、j11m（su35m 深拷贝 + 浅灰 texfix）、j8m、j6m（越南米格-19S 改）；
+    之后 `wingcut.py j10 j11 j16 su35 su57 t50 mig29 j8 j6` 切外翼（断翼），键名都成了 `*m_v2`；没发出去的 `*m` 那一版从 ImportedAir 的 m / old 里删了
+  - SPEC 新键：`clean`（原模型面朝向就对 → air2glb.CLEAN 跳过 orient.fix 的 26 向投票：它按三角形中心远近画，歼-16 垂尾内外两层蒙皮挨得近，内侧被翻成锯齿状的洞）、
+    `nopyl`（info.nopyl：AirModels 对 own 挂点照普通挂点画挂架、弹不贴原模型挂架）、`chunk`（CHUNKK）、`texfix`（nored / noblue 连 d+8 像素内的白边；
+    disc（圆 / 椭圆）/ seg（线段）按像素补掉画在贴图里的徽章；repaint 重涂一种颜色 + 亮度减 m×m 中值滤波留接缝；补过的地方 _smooth 抹平）
+  - comp 规则 sel 新加 `flat`（单面贴花：面积加权法线和 / 总面积 ≥ 阈值）——mgg8 的国徽、机号、画像、字是贴在蒙皮上的单面薄片（PaletteMaterial001），
+    按范围 + flat 去掉，不会碰到蒙皮（蒙皮也有单面的，范围要窄；歼-8 那条加了 wmax）；hinge 新加 `noz`（整个喷口一起偏：支点在前沿那圈中心，轴朝后，extra 给 A / tv / cant）
+  - 开着的起落架舱门：comp 规则 `g='GDoor', k='gdoor'`（AirModels 收到一半藏）；撑杆归 gear 规则（范围放宽、zmax / zlomax）。歼-16 / 苏-35 前起落架那扇大门是红的
+  - 去掉的：米格-29 波兰方格 / 105 / 垂尾画像和字 / 背上徽章（fus_paint_top 贴图：椭圆 + 两把刀）；苏-30 的俄文字、鸭翼；歼-11 的红 07、俄文字；
+    歼-8 的 0001（一个数字四五千面）、中国航空博物馆、尾喷口红堵盖；米格-19 的越南国徽、0138；各家翼下挂架
+  - 测试：rugear.lua ④ 米格-29 换成 nopyl（另画挂架）、② 没有 GearUp 的新模型收到底腿和 GDoor 都藏（苏-25 照旧留在舱里）；
+    预览：Playwright + three.js 渲 --pose 的姿势 GLB（FrontSide 模拟 Roblox 单面），渲染器在 B 的 scratchpad（render/），以后要看新模型照这个来
+  - 回归：rugear（51 条，喷口：苏-57 / T-50 15°、苏-35S 12.7°、苏-27 0°）、aftnoz、wtreal、airnoz、abdia、helipyl、cockpit、hangarzfight 全过；
+    canopy 2 条（uh60 / ch47 没有座舱盖的块）、air 8 条（选机型卡片、挂载界面那一路）——上一个提交（50c6255）上一模一样，这一包之前就不过；语法检查过
+  - 还没做（上一包留下的）：吊舱藏烟、沙海车道
+
 - **B 第九十六包（12-18）**：全面大战场，用户四个问题——
   - 聊天框挡兑换码：Settings.lua chatHide——设置页开着时关掉 TextChatService 的 ChatWindowConfiguration / ChatInputBarConfiguration 和 CoreGui Chat，
     关设置时只放回原来开着的（车内视角 Interior.lua 会把 CoreGui 整个关掉，原来关着的不动）；mock rbx.lua 加了这两个配置类、GetCoreGuiEnabled；settings.lua 测试
