@@ -100,7 +100,9 @@ function Coins.init(G)
     local menu = (G.menuShown and G.menuShown()) or (G.menuOpen and G.menuOpen()) or false
     -- 开着车 / 飞机打仗时不弹（12-04 用户「文字太尴尬了」：击毁奖励那一列已经写了 +金币，左上角再弹一个框是重复的）
     local inBattle = G.drive ~= nil or G.fly ~= nil
-    badge.Visible = has and (menu or (not inBattle and os.clock() < shownUntil))
+    local covered = (G.wtResultsOn and G.wtResultsOn()) or (G.wtMapOpen and G.wtMapOpen())
+      or (G.wtSpawnOn and G.wtSpawnOn()) or (G.settingsShown and G.settingsShown())
+    badge.Visible = has and not covered and (menu or (not inBattle and os.clock() < shownUntil))
   end)
 end
 

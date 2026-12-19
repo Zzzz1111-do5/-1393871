@@ -99,7 +99,6 @@ function DuneTiles.init(G)
   local function sandFar()
     return Color3.new(math.clamp(SANDC0.R * FAR_K[1], 0, 1), math.clamp(SANDC0.G * FAR_K[2], 0, 1), math.clamp(SANDC0.B * FAR_K[3], 0, 1))
   end
-  local sandS = nil
   local function HT() return Map.HT end
   local OPX, OPZ = 0, 0
   local CI0, CI1, CK0, CK1 = 0, -1, 0, -1   -- 体素那一块占哪几格（整格在里面的）
@@ -168,6 +167,7 @@ function DuneTiles.init(G)
         cells[key] = nil
       else
         local w = lodOf(d)
+        c.next = nil   -- 上次调档还没轮到，镜头又回来了：取消过时的请求
         if w ~= c.set then   -- 换档：新的摆上再收旧的（work 里）
           c.next = w
           queue[#queue + 1] = c
@@ -238,11 +238,6 @@ function DuneTiles.init(G)
   local acc, scanT, scanN = 0, 2, 0   -- 一进来就先看一次
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("duneTiles", function(dt)
     acc += dt
-    if sandS ~= (tonumber(G.sandToneS) or -0.2) then   -- 「交战区沙色」改了：已经铺着的这些跟着换色
-      sandS = tonumber(G.sandToneS) or -0.2
-      SANDC = sandFar()
-      for _, c in pairs(cells) do if c.part and c.part.Color ~= SANDC then c.part.Color = SANDC end end
-    end
     if not sets then
       -- 还没用上：隔一会儿再看（进服时几百块零件是陆续传到的；训练场 / 别的图不看）
       scanT += dt
@@ -283,6 +278,12 @@ function DuneTiles.init(G)
       end
       if show then
         local ci, ck0 = floor(p.X / PS), floor(p.Z / PS)
+        -- 镜头在格线两边小幅摆动时不反复换掉整圈网格。保留原来的三圈半径和每帧上限。
+        if center then
+          local band = 0.5 + min(0.08, 64 / PS)
+          if abs(p.X / PS - center[1] - 0.5) < band then ci = center[1] end
+          if abs(p.Z / PS - center[2] - 0.5) < band then ck0 = center[2] end
+        end
         if not center or center[1] ~= ci or center[2] ~= ck0 then plan(ci, ck0) end
       end
     end

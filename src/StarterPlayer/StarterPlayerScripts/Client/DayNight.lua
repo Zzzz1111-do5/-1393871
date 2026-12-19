@@ -10,7 +10,7 @@
 --     镜头在训练场那块用训练场那套，别处用这一局的战场；纬度（太阳低一点、影子长一点）、全局风按图设
 --   · 钟点跳了（每局开局拨回早上、PvE 关卡、测试拨钟）：几个混合权重一秒左右缓过去，不一下跳
 --   · 后期效果只在用得上的时候开：太阳光束天黑了关（夜里本来就是 0）、机器跟不上（自动画质 G.perfK 低）也关；
---     远处景深（FarBlur，用户 11-22「远处模糊这样」）地面上照旧开着 0.06、开飞机 0.035，开镜、看光电吊舱、画面卡的时候关
+--     远处景深（FarBlur）阿哈加尔地面 0.026、空中 0.015；其他区域地面 0.06、空中 0.035。低档和手机自动档关闭。
 --   开飞机飞得越高大气越淡（用户：飞机视野有点近）。夜视仪（Night.lua）开着时在这上面加亮、变绿，白天开夜视只亮一点点
 --   G.dayK()：0 夜里 ～ 1 白天；G.isNight()：天黑了（出生自动开夜视看这个）
 local Lighting = game:GetService("Lighting")
@@ -141,6 +141,7 @@ function DayNight.init(G)
   local lat = LL.LAT0
   local function applyLook(key)
     look = key
+    G.lightKey = key   -- 云量也按镜头所在的区域切换
     lat = pickLat(LL.LAT[key] or LL.LAT0)
     local w = LL.WIND[key]
     if w then
@@ -176,13 +177,20 @@ function DayNight.init(G)
     lat = LL.LAT0
   end
 
-  -- 手机、自己把画质调到 3 档以下的：太阳光束不开（少一遍整屏后期；Roblox 画质 4 以下本来也没有阴影）
-  local lowGfx = G.mobile == true
+  -- Roblox 画质 1～3 档、游戏低档、手机自动档不做泛光和远景模糊。运行中调整也立即更新。
+  local lowGfx = false
   pcall(function()
-    local lv = UserSettings():GetService("UserGameSettings").SavedQualityLevel
-    local n = tonumber(string.match(tostring(lv), "(%d+)$"))
-    if n and n <= 3 then lowGfx = true end
+    local cfg = UserSettings():GetService("UserGameSettings")
+    local function readQuality()
+      local n = tonumber(string.match(tostring(cfg.SavedQualityLevel), "(%d+)$"))
+      lowGfx = n ~= nil and n > 0 and n <= 3
+    end
+    readQuality()
+    cfg:GetPropertyChangedSignal("SavedQualityLevel"):Connect(readQuality)
   end)
+  local function reducePostEffects()
+    return lowGfx or (G.perfK or 1) < 0.7 or (G.mobile and (G.gfx == nil or G.gfx == "auto"))
+  end
 
   ---------------------------------------------------------------- 每 0.1 秒更新一次
   local EASE = 0.8   -- 钟点跳了（每局开局拨回早上、PvE 关卡、测试拨钟）：混合权重按这个时间常数缓过去（秒）；平常钟点走得慢，只落后一点点
@@ -282,7 +290,7 @@ function DayNight.init(G)
       put(Lighting, "FogEnd", (v.foge or 100000) * (1 - 0.7 * wk) * (1 + 1.5 * podK))
     end)
     pcall(function()
-      -- 这张图用不用 Atmosphere：不用的（阿哈加尔）先收到一边（本机；服务器那份不动），换到别的图 / 区块再放回来
+      -- 阿哈加尔用距离雾，暂存本机的大气，换区时复用。
       local legacy = LL.LEGACY_FOG and LL.LEGACY_FOG[key] == true
       local atm = Lighting:FindFirstChildOfClass("Atmosphere")
       if legacy then
@@ -294,11 +302,8 @@ function DayNight.init(G)
         return
       end
       G.fogLegacy = false
-      if not atm and atmKept then
-        atmKept.Parent = Lighting
-        atm = atmKept
-      end
-      if not atm then return end
+      -- 阿哈加尔开服时不再下发大气。首次到训练场时本地创建，来回切换复用同一份。
+      atm = atm or atmKept or Instance.new("Atmosphere")
       local dens = v.dens * (1 - 0.5 * hk)
       if nv then dens = math.max(0.035, dens * 0.6) end
       put(atm, "Density", dens + 0.12 * wk)
@@ -307,10 +312,13 @@ function DayNight.init(G)
       put(atm, "Decay", v.adec)
       put(atm, "Glare", ir and 0 or v.glare)
       put(atm, "Haze", (v.haze * (1 - 0.5 * hk) + 1.2 * wk) * (ir and 0.3 or 1))
+      if not atm.Parent then atm.Parent = Lighting end
     end)
     pcall(function()
       local bloom = Lighting:FindFirstChild("NightBloom")
       if bloom then
+        local on = not reducePostEffects()
+        if bloom.Enabled ~= on then bloom.Enabled = on end
         put(bloom, "Intensity", v.bloomI)
         put(bloom, "Threshold", v.bloomT)
         put(bloom, "Size", v.bloomS)
@@ -327,7 +335,7 @@ function DayNight.init(G)
       local rays = Lighting:FindFirstChild("SunShafts")
       if rays then
         local ri = v.rays * (nv and 0.3 or 1) * (ir and 0 or 1)
-        local on = ri > 0.004 and (G.perfK or 1) >= 0.7 and not lowGfx
+        local on = ri > 0.004 and not reducePostEffects() and not G.mobile
         if rays.Enabled ~= on then rays.Enabled = on end
         if on then
           put(rays, "Intensity", ri)
@@ -371,34 +379,30 @@ function DayNight.init(G)
 
   -- 远处模糊（景深，用户 11-22：「视野给我改成无限远好了，然后远处模糊这样」）：近处清楚、越远越糊（Roblox 景深的对焦距离、清楚范围最多 200 + 50 格）；
   --   要看清远处的时候关掉：步兵开镜 / 举枪瞄准、望远镜、坦克瞄准镜、车里的观瞄设备、飞机光电吊舱、阵亡镜头（它自己有景深）；画面卡（自动画质低）也关
-  -- 用户 11-25「画质一般」：原来远处糊 0.2——两百五十格（九十米）以外整片发糊，一两公里外的坦克、房子、山都是一团，画面看着「低清」；
-  --   压到 0.06（只把很远的地平线柔一点）；开飞机 0.035（看的本来就是几公里外：糊得更轻）。
-  --   11-27 光影那一版把地面上的整个关了（省一遍整屏后期），审查时恢复：这是用户要过的，远近的层次一半靠它、一半靠大气（LightLooks 只有 0.07～0.09）；
-  --   机器跟不上的时候照样先关它（G.perfK < 0.7）
   local far = Instance.new("DepthOfFieldEffect")
   far.Name = "FarBlur"
-  far.FocusDistance, far.InFocusRadius, far.NearIntensity, far.FarIntensity = 200, 50, 0, 0.06
+  far.FocusDistance, far.InFocusRadius, far.NearIntensity, far.FarIntensity = 200, 50, 0, 0.026
+  far.Enabled = false
   far.Parent = Lighting
   G.farBlur = far   -- 测试用
   G.frameConn("FarBlur", function()
     local dr, fl = G.drive, G.fly
     local sharp = G.scopeOn == true or G.fpsAiming == true or (dr ~= nil and (dr.sight or dr.eo)) or G.interiorOptic ~= nil
       or (fl ~= nil and fl.eo == true) or (G.killcamOn ~= nil and G.killcamOn()) or (G.perfK or 1) < 0.7
-    local want = not sharp
+    -- 阿哈加尔的山脊已经有距离雾分层，减轻正常视角的模糊，低档和手机自动档省掉整屏景深。
+    local want = not sharp and not reducePostEffects()
+    local base = (look == "hoggar") and (fl and 0.015 or 0.026) or (fl and 0.035 or 0.06)
     -- 按住 X 看自己的车（XrayOwn 的 G.xrayFocus，11-28）：对焦到车上、远处虚掉一些，部件跳出来；松手渐渐回到平时的远处微糊
     local xr = G.xrayFocus
     if xr and xr.k > 0 and want then
       if not far.Enabled then far.Enabled = true end
       far.FocusDistance, far.InFocusRadius = xr.dist, xr.rad
-      far.FarIntensity = 0.06 + 0.36 * xr.k
+      far.FarIntensity = base + (0.42 - base) * xr.k
       return
     end
     if far.FocusDistance ~= 200 then far.FocusDistance, far.InFocusRadius = 200, 50 end
     if far.Enabled ~= want then far.Enabled = want end
-    if want then
-      local k = fl and 0.035 or 0.06
-      if math.abs(far.FarIntensity - k) > 0.005 then far.FarIntensity = k end
-    end
+    if want and math.abs(far.FarIntensity - base) > 0.001 then far.FarIntensity = base end
   end)
 end
 

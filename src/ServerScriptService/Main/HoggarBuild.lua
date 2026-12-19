@@ -7,7 +7,7 @@
 --     碰撞体只摆交战区和界外 2600 格以内的（q.col，一千七百来块：出了界读 30 秒，车开不远；再远的只在客户端画）。
 --     导入过 models/rocks/rocks.glb（Sketchfab 上 CC BY 的石头，RockMeta.lua）：用中档的网格当碰撞体，看不见（全透明），
 --     画面在客户端按远近换粗细（Client/BigRocks.lua：近 / 中 / 远三档，整个战区一直画着——流式加载只送身边约三公里的零件，
---     远处的石头得在本机另画）。没导入：用圆球（半埋在沙里的圆石头，球是光滑的）代替，看得见、也挡车
+--     远处的石头得在本机另画）。没导入时用半埋的圆石，客户端 RockFaces 给近处的圆石换上砂岩棱面。
 --   · 仙人掌、枯树、枯灌木（Map.TREES）不在这里：只在客户端画（Scenery.lua），谁倒了由 Trees.lua 同步
 --   · 交战区四周原来有一道看不见的墙（±8400 格的方框，只挡人和车）——12-06 拆了：照战雷，边上没有墙，出了界读 30 秒（Armor.lua）
 local RS = game:GetService("ReplicatedStorage")
@@ -55,7 +55,8 @@ function HoggarBuild.build(World, root, G)
     end
     return t
   end
-  local ROCKC = RGB(188, 142, 96)
+  -- 近景的岩面与远处的简化形状共用同一底色，按编号固定，不影响地图随机数。
+  local tones = { RGB(176, 126, 86), RGB(188, 142, 96), RGB(166, 122, 91), RGB(155, 113, 82), RGB(181, 135, 99) }
   local nMesh, nBall = 0, 0
   for _, q in ipairs(Map.ROCKS or {}) do
     local m = RM[q.k]
@@ -77,17 +78,19 @@ function HoggarBuild.build(World, root, G)
       p.Parent = rf
       nMesh += 1
     elseif m then
+      local tone = tones[1 + (q.id * 13) % #tones]
       -- 没导入模型：圆球（球冠：占地半径 r、露出地面 h）；高的（石柱）上面再叠一个小的
       local r, h = math.max(4, q.r), math.max(3, q.h)
       local hh = math.min(h, r * 1.3)
       local Rb = math.min(1000, (r * r + hh * hh) / (2 * hh))
-      local b = part(rf, V(Rb * 2, Rb * 2, Rb * 2), CF(q.x, q.gy + hh - Rb, q.z), ROCKC, MAT.Sandstone, Enum.PartType.Ball, true)
+      local b = part(rf, V(Rb * 2, Rb * 2, Rb * 2), CF(q.x, q.gy + hh - Rb, q.z), tone, MAT.Sandstone, Enum.PartType.Ball, true)
       b.Name = "Rock_" .. q.id
+      b:SetAttribute("RockIndex", q.id)
       b.CastShadow = true
       b:SetAttribute("RockK", q.k)
       if h > hh + 2 then
         local r2 = math.max(3, r * 0.55)
-        local b2 = part(rf, V(r2 * 2, r2 * 2, r2 * 2), CF(q.x + r * 0.12, q.gy + (hh + h) / 2, q.z - r * 0.1), ROCKC, MAT.Sandstone, Enum.PartType.Ball, true)
+        local b2 = part(rf, V(r2 * 2, r2 * 2, r2 * 2), CF(q.x + r * 0.12, q.gy + (hh + h) / 2, q.z - r * 0.1), tone, MAT.Sandstone, Enum.PartType.Ball, true)
         b2.Name = "Rock_" .. q.id .. "b"
         b2.Size = V(r2 * 2, r2 * 2, r2 * 2)
         local st = Instance.new("SpecialMesh")
@@ -98,11 +101,17 @@ function HoggarBuild.build(World, root, G)
       nBall += 1
     end
   end
-  -- 客户端看这个知道服务器摆的是哪一种（网格的碰撞体看不见，要客户端画；圆球自己看得见，客户端不用再画）
+  -- 只导入了部分种类时也逐种处理，不能让缺少的一种挡住所有已导入的网格。
+  local missing = {}
+  for k in pairs(RM) do
+    if not template(k) then table.insert(missing, k) end
+  end
+  table.sort(missing)
+  workspace:SetAttribute("HoggarMissingRocks", table.concat(missing, ","))
   workspace:SetAttribute("HoggarRocks", (nMesh > 0) and "mesh" or "ball")
   G.hoggarRocks = function() return { n = #(Map.ROCKS or {}), mesh = nMesh, ball = nBall } end   -- 测试用
   if nMesh == 0 and #(Map.ROCKS or {}) > 0 then
-    warn("[阿哈加尔] 大石头的模型还没导入：现在用圆球代替。在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
+    warn("[阿哈加尔] 未导入 rocks.glb，使用简化岩石。可在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
   end
 
   local n = 0

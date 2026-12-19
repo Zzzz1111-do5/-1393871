@@ -682,11 +682,11 @@ function TechUI.init(G)
       bb.MouseLeave:Connect(function() TH.grad(bb, GO0, GO1) end)
       H.goBtn = bb
       -- 用户 11-26「点开战先匹配」：匹配中点一下排上（带着选中的这一辆）、再点取消；已经打起来了就直接加入（WtMatch.lua）
-      bb.MouseButton1Click:Connect(function()
+      bb.Activated:Connect(function()
         local S = G.S or {}
         if S.phase == "queue" or S.phase == "boot" then   -- boot：图还没定 / 还在建——点了先排上（服务器按选的图开，WtMatch.lua）
           if S.queued then act("matchCancel") elseif H.goKey then act("matchJoin", H.goKey) end
-        elseif H.goKey then
+        elseif S.phase ~= "end" and H.goKey then
           act("deployVeh", H.goKey)
         end
       end)
@@ -770,7 +770,13 @@ function TechUI.init(G)
       H.phaseT = text(card, "", UDim2.new(1, -16, 0, 16), UDim2.new(0, 8, 0, mobile and 22 or 26), TH.S.small, TH.C.MUTE, Enum.TextXAlignment.Center)
       H.phaseT.Name = "Phase"
       H.phaseT.Font = TH.F.mono
-      H.brT = H.phaseT   -- 战斗等级和阶段写在同一行（refreshMode 里拼）
+      -- 只显示自己正在等的进度，地图建成后从匹配计时重新起算。
+      H.queueTrack = frame(card, UDim2.new(1, -8, 0, 2), UDim2.new(0, 4, 1, -2), TH.C.MUTE, 0.75)
+      H.queueTrack.Name, H.queueTrack.Visible = "QueueProgress", false
+      H.queueFill = frame(H.queueTrack, UDim2.fromScale(0, 1), nil, AMBER)
+      H.queueFill.Name = "Fill"
+      H.terrain = text(card, "", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 1, 3), TH.S.small, TH.C.MUTE, Enum.TextXAlignment.Center)
+      H.terrain.Name = "TerrainStatus"
     end
     x = JW / 2 + (mobile and 14 or 22)   -- 相对屏幕中线
     local TOP_DUP = { ModsBtn = true, InfoBtn = true }   -- 和右边那列菜单重复的（下面藏起来）；弹药键不算：飞机、直升机按它进整备的挂载页，右边那列只有地面车的「弹药」
@@ -939,12 +945,19 @@ function TechUI.init(G)
     menuBtn("MenuMods", L("改装", "Modifications"), 3, icons[1][4])
     -- （12-13：这一列原来还有一行「乘员」——和正上方那块「乘员 +」框是同一个功能，摆两份去掉；框照旧点开乘员技能）
     menuBtn("MenuInfo", L("资料卡", "Stats"), 5, icons[5][4])
+    function H.testDrive(key)
+      if G.S and G.S.queued then
+        G.toast(L("先取消匹配，再开始试驾", "Cancel matchmaking before a test drive"), "info")
+        return
+      end
+      act("testDrive", key)
+    end
     local tb = button(sbox, L("试驾", "Test drive"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -84, 0, 108))
     tb.Name = "HangarTest"
     tb.TextSize = TH.S.small
     tb.MouseButton1Click:Connect(function()
       local _, key = selIt()
-      if key then act("testDrive", key) end
+      if key then H.testDrive(key) end
     end)
     H.testBtn = tb   -- 局内选车（S.pick）藏起来：下面按阶段刷新那段
     tb.Parent, tb.Size, tb.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 6
@@ -1212,7 +1225,7 @@ function TechUI.init(G)
     end
     local n = (w.ln and w.ln[it.key]) or 0
     if n >= 1 + (w.backup or 1) then return L("备用也用完了", "Used up"), BAD end
-    if n == 0 and #(w.order or {}) >= (w.max or 5) then return L("这一局阵容满了", "Lineup full"), FAINT end
+    if n == 0 and #(w.order or {}) >= (w.max or 5) then return L("这一局阵容满了", "Lineup full"), BAD end
     local air = it.branch == "air" or it.branch == "heli"
     -- 飞机（同服务器 WtMatch：用户 11-25「第一辆必须是地面车，飞机要攒点数才能出」）：先出一辆地面车；一直要 SP，不免费
     --   用户 11-26「不要写先出击地面车 你直接禁止选飞机就行」：不写字，第三个返回值说这张卡禁选（卡片压暗、点了不理）——只在局内选车（S.pick）禁选。
@@ -1237,6 +1250,8 @@ function TechUI.init(G)
   end
   -- 这一局的战斗等级（服务器 Tech.lua 写 workspace 属性 WtBr）：能出到 BR + brUp
   local function brCap()
+    -- 排队期间等级取决于已排队的阵容，服务器允许新玩家带更高等级的阵容加入。
+    if G.S and (G.S.phase == "boot" or G.S.phase == "queue") then return nil, nil end
     local rb = workspace:GetAttribute("WtBr")
     if type(rb) ~= "number" then return nil, nil end
     return rb, rb + ((Config.Wt or {}).brUp or 1.0)
@@ -1625,10 +1640,12 @@ function TechUI.init(G)
       if spC == BAD then can = false end
     end
     H.goKey = can and key or nil
-    H.goT.TextColor3 = can and RGB(24, 18, 8) or RGB(80, 70, 50)
-    if H.goBtn then H.goBtn.BackgroundTransparency = can and 0 or 0.45 end
-    H.goSub.Text = it and (why or nm(it)) or L("没有载具", "No vehicle")
-    H.goSub.TextColor3 = (it and not can) and RGB(150, 30, 20) or RGB(60, 42, 14)
+    if not (G.S and G.S.queued) then
+      H.goT.TextColor3 = can and RGB(24, 18, 8) or RGB(80, 70, 50)
+      if H.goBtn then H.goBtn.BackgroundTransparency = can and 0 or 0.45 end
+      H.goSub.Text = it and (why or nm(it)) or L("没有载具", "No vehicle")
+      H.goSub.TextColor3 = (it and not can) and RGB(150, 30, 20) or RGB(60, 42, 14)
+    end
     -- 顶上这一局那块的第二行：阶段和时间（每次推状态写）后面接战斗等级
     H.brStr = rb and ("BR " .. TT.brText(rb) .. " – " .. TT.brText(cap))
       or ("BR " .. TT.brText(TT.lineupBr(keys)))
@@ -1784,46 +1801,67 @@ function TechUI.init(G)
       local S = G.S
       if S then
         local fmt = function(s) s = math.max(0, math.floor(s or 0)) return string.format("%d:%02d", s // 60, s % 60) end
-        local Q = S.queue
-        if S.phase == "boot" then   -- 图还没定（等人选，11-28 晚起不再替人定）/ 定了还在建
-          if not S.map then
-            local V = S.vote
-            local vl = (V and V.left) and ("   " .. fmt(V.left)) or ""
-            H.phaseT.Text = (S.myVote and L("已投票", "Voted") or L("选择地图", "Choose a map")) .. vl
-          else
-            H.phaseT.Text = L("地图载入 ", "Loading map ") .. tostring(math.floor((S.progress or 0) * 100)) .. "%"
-          end
-        elseif S.phase == "queue" then   -- 匹配中（用户 11-26）：还剩几秒、排了几个人（人不够补人机）
-          H.phaseT.Text = ((Q and Q.left) and (L("匹配中 ", "Matchmaking ") .. fmt(Q.left) .. "   " .. tostring(Q.n or 0) .. "/" .. tostring(Q.need or 16))
-            or L("等待匹配", "Ready")) .. (H.brStr and ("     " .. H.brStr) or "")
-        else
-          H.phaseT.Text = ((S.phase == "prep") and (L("准备阶段 ", "Preparing ") .. fmt(S.left)) or fmt(S.left))
-            .. (H.brStr and ("     " .. H.brStr) or "")
-        end
         -- 这一局的账（SP、免费那一辆、出过几次）、战斗等级变了：卡片上的「免费 / SP / 备用 / 用完」跟着刷新
         local w = S.wt or {}
-        local sig = table.concat({ tostring(S.phase), tostring(w.sp), tostring(w.free), tostring(w.paid), tostring(#(w.order or {})), tostring(workspace:GetAttribute("WtBr")), tostring(S.pick) }, "|")
+        local sig = table.concat({ tostring(S.phase), tostring(w.sp), tostring(w.free), tostring(w.paid), tostring(#(w.order or {})), tostring(workspace:GetAttribute("WtBr")), tostring(S.pick), tostring(S.queued) }, "|")
         if sig ~= lastSig then
           lastSig = sig
           refreshHangar()
         end
-        -- 主按钮：匹配中是「开战」（排着的时候「取消匹配」+ 倒计时），打起来以后「加入战斗」
-        if S.phase == "queue" or S.phase == "boot" then
+        local Q = S.queue
+        local progress
+        local br = H.brStr and ("  ·  " .. H.brStr) or ""
+        H.goBtn.Active = S.phase ~= "end"
+        if S.phase == "end" then
+          H.goT.Text = L("本局结算", "RESULTS")
+          H.goSub.Text = L("下一局 ", "Next round ") .. fmt(S.left)
+          H.phaseT.Text = L("下一局开放后可匹配", "Queue opens next round")
+          H.goBtn.BackgroundTransparency = 0.45
+        elseif S.phase == "queue" or S.phase == "boot" then
           H.goT.Text = S.queued and L("取消匹配", "CANCEL") or L("开战", "TO BATTLE")
-          if S.queued and S.phase == "boot" then
-            H.goSub.Text = L("地图载入 ", "Loading map ") .. tostring(math.floor((S.progress or 0) * 100)) .. "%"
-            H.goSub.TextColor3 = RGB(60, 42, 14)
-            if H.goBtn then H.goBtn.BackgroundTransparency = 0 end
-          elseif S.queued then
-            H.goSub.Text = L("匹配中 ", "Matching ") .. fmt((Q and Q.left) or 0)
-            H.goSub.TextColor3 = RGB(60, 42, 14)
-            if H.goBtn then H.goBtn.BackgroundTransparency = 0 end
+          local status
+          if S.phase == "boot" then
+            if S.map then
+              local k = math.clamp(S.progress or 0, 0, 1)
+              status = L("生成地图 ", "Loading ") .. math.floor(k * 100) .. "%"
+              H.phaseT.Text = S.queued and L("地图就绪后自动匹配", "Auto-queue when ready") or status
+              if S.queued then progress = k end
+            else
+              local vote = S.vote
+              status = L("选图中", "Voting")
+              local clock = vote and vote.left and ("  ·  " .. fmt(vote.left)) or ""
+              H.phaseT.Text = (S.queued and L("选图后自动匹配", "Auto-queue after vote") or L("点上方选择地图", "Select a map above")) .. clock
+            end
+          elseif Q and Q.left ~= nil then
+            local count = string.format("%d/%d", Q.n, Q.need)
+            status = fmt(Q.left)
+            if S.queued then
+              H.phaseT.Text = count .. L(" 人   倒计时结束后人机补位", " players   Bots fill gaps")
+              progress = 1 - math.clamp(Q.left / math.max(1, Q.wait), 0, 1)
+            else
+              H.phaseT.Text = L("可加入  ·  ", "Open  ·  ") .. count .. "  ·  " .. status
+            end
+          else
+            status = L("匹配中", "Matching")
+            H.phaseT.Text = S.queued and status or L("等待开战", "Ready") .. br
+          end
+          if S.queued then
+            local queuedIt = TT.get(S.queued)
+            H.goSub.Text = status .. (queuedIt and ("  ·  " .. nm(queuedIt)) or "")
+            H.goT.TextColor3, H.goSub.TextColor3 = RGB(24, 18, 8), RGB(60, 42, 14)
+            H.goBtn.BackgroundTransparency = 0
           end
         else
-          -- 局内选车（用户 11-26「匹配完之后 两边再开始在局内有一个界面选择载具」，同战雷）：这一局算他的、现在没车（服务器 S.pick）——
-          --   机库就是选车页（同一套外观：用户「你这个做的风格跟我目前的主界面风格完全不一样」），主按钮是「出击」，顶上多一个「退出战斗」
+          H.phaseT.Text = ((S.phase == "prep") and L("准备阶段 ", "Preparing ") or L("剩余时间 ", "Time left ")) .. fmt(S.left) .. br
           H.goT.Text = S.pick and L("出击", "SPAWN") or L("加入战斗", "TO BATTLE")
         end
+        H.terrain.Visible = S.phase ~= "boot" and workspace:GetAttribute("TerrainBusy") == true
+        if H.terrain.Visible then
+          local pct = math.clamp(math.floor(workspace:GetAttribute("TerrainPct") or 0), 0, 100)
+          H.terrain.Text = L("地形载入", "Loading terrain") .. " " .. pct .. "%"
+        end
+        H.queueTrack.Visible = progress ~= nil
+        if progress then H.queueFill.Size = UDim2.fromScale(progress, 1) end
         if H.leaveBtn then H.leaveBtn.Visible = S.pick == true and not H.wsOn end
         -- 局内选车：「出击」放到右下角（用户 11-26「出击的按钮放到右下角吧」，同战雷的出击页），和阵容卡一样高；不在局里放回顶栏正中
         --   整备开着时（H.wsOn）照旧放在顶栏正中：右下是整备的底部条
@@ -2446,7 +2484,7 @@ function TechUI.init(G)
     -- 试驾：随便哪一辆都能试（服务器 Tech.lua testDrive：东边单独一块场地、三辆靶车、改装全装；下车回机库）
     btn(L("试驾", "Test drive"), false, function()
       closeTree()
-      act("testDrive", it.key)
+      H.testDrive(it.key)
     end).Name = "TestBtn"
     if stt == "can" then
       btn(L("研究这一辆", "Research"), true, function() act("treeResearch", it.key) end).Name = "Research"

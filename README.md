@@ -1,5 +1,58 @@
 # 全面大战场 / Island Assault
 
+## 阿哈加尔载具对局
+
+本分支以第 92 包 `6aaff27` 为基础。默认地图是阿哈加尔，突破、统治和征服三种任务轮换。文末保留旧版登陆战的开发资料。
+
+- **已有导入模型或烘焙地形的地点**，先保存副本，再用 [ScriptsUpdate.rbxmx](ScriptsUpdate.rbxmx) 更新《全面大战场》。具体步骤见 [导入说明](docs/import_guide.txt) 中的「三、只换脚本」。
+- **新建测试地点**，用 Roblox Studio 打开 [RobloxTotalBattlefield.rbxlx](RobloxTotalBattlefield.rbxlx)。未导入原模型时会显示替代模型，未烘焙的地形由服务器在运行时生成。
+
+在机库选中载具后点「开战」。匹配期间可查看排队人数、所选载具和倒计时。进入据点后，比分条下方显示从本队角度计算的进度。触屏点小地图展开，地面载具按 B 展开，点右上角的关闭键收起。结算时可以滚动查看双方名单和自己的队内名次。
+
+### 阿哈加尔画质
+
+默认仍是上午 11 点。沙地保留暖色日照，背光面偏冷。远处的沙丘减少了泛光和模糊。镜头在沙丘地块边缘轻微移动时，周围的网格会保持稳定。设置里的「交战区沙色」只调整内圈地形。
+
+已导入的岩石根据屏幕分辨率、岩体大小和画质选择网格。没有导入的种类在近处用程序生成的砂岩棱面，远处保留简化形状。F7 性能面板显示各档网格的数量和近景砂岩的用量。
+
+| 画质 | 缺少模型时最多细画的岩石 | 效果与细节 |
+| --- | ---: | --- |
+| 低 | 0 | 关闭场景阴影、泛光、景深和太阳光束 |
+| 中 | 5 | 恢复阴影、泛光和轻微景深 |
+| 高 | 10 | 大岩石保留更多细节 |
+| 极高 | 14 | 把高精度网格保留到更远处 |
+| 手机自动 | 3 | 保留调色，关闭泛光、景深和太阳光束 |
+
+手机各档均关闭太阳光束。Roblox 手动画质在 1 至 3 档时，游戏会关闭泛光、太阳光束和景深。已有模型和烘焙地形的工程可用脚本包升级，运行时会应用新的光照。新打包的完整地点在编辑模式下也采用白天光照。
+
+### 光电吊舱界面
+
+侧栏用相机图标和标题标出当前界面，标签与等宽数字分列显示。空行自动隐藏，状态栏收起时标题和数据保持原位。窄屏使用双栏，短竖屏把状态并入标题行。图标由 Roblox 界面组件绘制，无需另行上传图片。按键与操作方式保持原样。
+
+### 回归测试
+
+在装有 Python 3 和 Lua 5.4 运行库的环境里，从仓库根目录运行。去掉 `touch` 或 `mobile` 参数可检查桌面布局。
+
+```sh
+python3 tools/mock/run.py tools/mock/queue.lua touch
+python3 tools/mock/run.py tools/mock/spawnpage.lua mobile
+python3 tools/mock/run.py tools/mock/objectives.lua touch
+python3 tools/mock/run.py tools/mock/settings.lua touch
+python3 tools/mock/run.py tools/mock/match.lua
+python3 tools/mock/run.py tools/mock/visuals.lua
+python3 tools/mock/run.py tools/mock/visuals.lua touch
+python3 tools/mock/run.py tools/mock/podpanel.lua
+python3 tools/mock/run.py tools/mock/rockfaces.lua
+python3 tools/mock/run.py tools/mock/dunedetail.lua
+python3 tools/mock/run.py tools/mock/hoggarclient.lua
+python3 tools/mock/run.py tools/mock/hoggarclient.lua noimp=1
+python3 tools/mock/run.py tools/mock/hoggarfar.lua
+```
+
+发布前还需在 Studio 和真机核对地形载入、多点触控、画面帧率和多人同步。模拟器只能近似计算界面位置和游戏时序。
+
+## 旧版登陆战开发资料
+
 百人同服的攻防登岛战。原来的「军事大亨」已经整个换掉。名字里不带 Roblox（平台规则）和 Battlefield（EA 的商标），2026-11-18 从「Roblox全面大战场」改过来。
 
 - 两个虚构的阵营：**登陆联军**（COALITION LANDING FORCE，进攻方）和**岛屿守备军**（ISLAND GARRISON COMMAND，防守方）。不用真实国家的名字、国旗、军徽（降低被审核下架的风险）；坦克、飞机、军舰还是真实型号。

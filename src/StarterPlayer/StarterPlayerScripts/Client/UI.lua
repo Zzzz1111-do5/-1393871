@@ -672,6 +672,7 @@ function UI.init(G)
   -- 开着菜单（挂载编辑器、部署界面）：鼠标要放出来点东西
   function G.menuOpen()
     return (G.hangarOpen ~= nil and G.hangarOpen()) or (G.pickerOpen ~= nil and G.pickerOpen()) or deploy.Visible
+      or (G.wtMapOpen ~= nil and G.wtMapOpen()) or (G.wtResultsOn and G.wtResultsOn())
       or (G.tacOpen ~= nil and G.tacOpen())   -- 战术平板开着：鼠标放出来点地图、不开枪
       or (G.gunsmithOpen ~= nil and G.gunsmithOpen())   -- 改枪界面
       or (G.garageOpen ~= nil and G.garageOpen())   -- 坦克改装界面（用户 11-21：鼠标不显示——没算进来，步行第一人称时 stepUI 把鼠标图标藏了）
@@ -1300,6 +1301,7 @@ function UI.init(G)
     if io.KeyCode == Enum.KeyCode.Tab then G.uiShow(board, false) end
   end)
   local boardBtn = button(hud, "≡", UDim2.fromOffset(36, 36), UDim2.new(0, 16, 0, 70), RGB(8, 10, 12))   -- 顶栏下面：左上角是 Roblox 自带的菜单、聊天按钮
+  G.hudParts.boardBtn = boardBtn
   boardBtn.BackgroundTransparency = 0.5
   boardBtn.TextColor3 = RGB(200, 206, 210)
   for _, c in ipairs(boardBtn:GetChildren()) do if c:IsA("UICorner") then c:Destroy() end end   -- 直角，跟新界面一样
@@ -1346,7 +1348,6 @@ function UI.init(G)
 
   ---------------------------------------------------------------- 刷新（收到服务器状态时）
 
-  local mapMountedIn = nil
   function G.refresh()
     local S = G.S
     if not S then return end
@@ -1361,19 +1362,20 @@ function UI.init(G)
     if G.refreshFaction then G.refreshFaction(S) end   -- 选阵营界面（Faction.lua）：主菜单点了「进入战斗」还没选、或者点了「换阵营」
     -- 阵亡效果（DeathFx.lua，用户 11-23：死亡不要瞬间切到部署画面）放着的时候部署界面、平显都先不出来
     local dying = G.deathFxOn ~= nil and G.deathFxOn() == true
-    local showDeploy = not S.alive and S.phase ~= "end" and not dying
+    local roundOver = S.phase == "end" and S.showResults ~= false
+    local showDeploy = not S.alive and not roundOver and not dying
     if S.alive then sel.pageUser, sel.slot = nil, nil end   -- 下次阵亡：上次出击过就先给生成点页
     local menuOn = G.menuShown and G.menuShown()
     -- 机库（TechUI.lua，用户 11-25「就跟战雷完全一样 不要让玩家作为个体活动」）：开着 Config.Wt.noInfantry 时盖住步兵部署页，从出击阵容里挑车出击
     if G.hangarSet then G.hangarSet(showDeploy and not menuOn) end   -- 局内选车也是这一页（TechUI.lua：服务器 S.pick 时主按钮「出击」）
     deploy.Visible = showDeploy and not menuOn and not (G.hangarActive and G.hangarActive())   -- 主菜单开着（背景是透明的 3D 场景）：部署界面先不画
     hud.Visible = not showDeploy and not dying
-    results.Visible = S.phase == "end" and not (G.wtResultsOn and G.wtResultsOn())   -- 战雷式结算页（WtBattle.lua）开着就不画这张
+    results.Visible = roundOver and not (G.wtResultsOn and G.wtResultsOn())
       and not (G.inTestDrive and G.inTestDrive())   -- 还在试驾场里：这一局的结算都不弹
     -- 地图放在部署界面或小地图里
     local want = showDeploy and mapHolder or miniClip
-    if mapMountedIn ~= want then
-      mapMountedIn = want
+    local fullMap = (G.wtMapOpen and G.wtMapOpen()) or (G.wtSpawnOn and G.wtSpawnOn())
+    if not fullMap and G.mapRoot.Parent ~= want then
       local _, marks = G.mapMount(want, UDim2.fromScale(1, 1))
       spawnLayer = marks
     end
@@ -1404,13 +1406,13 @@ function UI.init(G)
     counts.Text = T("team.atk") .. " " .. (S.nAtk or 0) .. "    " .. T("team.def") .. " " .. (S.nDef or 0)
     roleText.Text = (S.role and T("role." .. S.role) or "") .. "    " .. T("team." .. (S.team or "atk"))
     roleText.TextColor3 = teamColor(S.team)
-    if S.phase == "end" then
+    if results.Visible then
       local won = S.winner == S.team
       resLine.BackgroundColor3 = teamColor(S.winner)
       resCap.Text = T("ui.roundOver")
       resTitle.Text = T(won and "ui.youWon" or "ui.youLost")
       resTitle.TextColor3 = won and TEXT or RGB(236, 120, 108)
-      resSub.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def")
+      resSub.Text = T("result." .. (S.endReason or "complete"))
       local me = S.me or {}
       local vals = { me.k or 0, me.d or 0, me.c or 0, me.s or 0 }
       for i, r in ipairs(resNums) do

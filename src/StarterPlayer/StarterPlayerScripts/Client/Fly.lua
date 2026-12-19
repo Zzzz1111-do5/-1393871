@@ -999,21 +999,11 @@ function Fly.init(G)
       W.ticks[i] = f
     end
     for i = 1, 7 do W.labs[i] = W.txt("PodHdgLabel", MOB and 12 or 20, nil, 0.5, nil, W.tape) end
-    -- 状态行（导引头：搜索 / 跟踪 / 跟踪点；白色比例字，左边一列下面）
-    W.stat = ui.label(W.layer, "", UDim2.fromOffset(520, 22), nil, MOB and 12 or 17, WHT, Enum.Font.SourceSans, Vector2.new(0, 0.5), Enum.TextXAlignment.Left)
-    W.stat.Name, W.stat.ZIndex = "PodStatus", 12
-    W.stat.TextStrokeTransparency = 0.6
-    W.info = {}
-    -- 左边一列：节流阀、表速、速度，空一点，挂着的武器（最多四行），- 热焰弹、- 干扰箔
-    for i, k in ipairs({ "thr", "ias", "spd", "w1", "w2", "w3", "w4", "flr", "chf" }) do
-      W.info[k] = { cap = W.txt("PodInfoCap", MOB and 12 or 20, PARAM, 0, Enum.TextXAlignment.Left),
-        val = W.txt("PodInfoVal", MOB and 12 or 20, PARAM, 0, Enum.TextXAlignment.Left),
-        nm = W.txt("PodInfoName", MOB and 12 or 20, PARAM, 0, Enum.TextXAlignment.Left),
-        pre = W.txt("PodInfoPre", MOB and 12 or 20, PARAM, 0, Enum.TextXAlignment.Left), row = i, gap = i >= 4 }
-    end
-    W.info.thr.cap.Text, W.info.ias.cap.Text, W.info.spd.cap.Text = G.L("节流阀", "THR"), G.L("表速", "IAS"), G.L("速度", "SPD")
-    W.info.flr.cap.Text, W.info.chf.cap.Text = G.L("热焰弹", "FLR"), G.L("干扰箔", "CHFF")
-    W.info.flr.pre.Text, W.info.chf.pre.Text = "-", "-"
+    -- 文字与图标单独排版，复用已有的显示数据。
+    local PodPanel = require(script.Parent:WaitForChild("PodPanel"))
+    W.panel = PodPanel.new(G, W.layer, UIS.TouchEnabled)
+    W.layoutStrip = PodPanel.strip(W.tape, W.labs)
+    W.info, W.stat = W.panel.info, W.panel.stat
     TG.boxStroke.Color = GRN
     -- 收起原来的 MFD 那套
     for _, x in ipairs({ eoMode, TG.zoom, TG.fov, TG.ag, TG.northN, TG.north, TG.brg, TG.track, TG.rng, TG.laser, TG.alt, TG.tti, side, eoHint, TG.gimTxt, TG.hdg }) do
@@ -1078,14 +1068,9 @@ function Fly.init(G)
       W.gateArm = 0.0049 * H
       -- 航向带
       local half = 0.194 * H
-      local top = 0.14 * H
-      W.tape.Position = UDim2.fromOffset(cx - half, top)
-      W.tape.Size = UDim2.fromOffset(half * 2, 0.1861 * H - top + 1)
       W.tapeK, W.tapeHalf = 0.01472 * H, half
-      W.tapeBase = 0.1861 * H - top
       W.tapeLong, W.tapeShort = 0.0194 * H, 0.0108 * H
-      W.tapeLabY = 0.1507 * H + 0.0066 * H - top
-      for _, lb in ipairs(W.labs) do lb.TextSize = tsz end
+      W.tapeBase, W.tapeLabY = W.layoutStrip(cx, half, H, tsz, W.tapeLong)
       local cw, ch, ct = 0.00625 * H, 0.0118 * H, 0.191 * H
       seg(L.car1, cx - cw, ct + ch, cx, ct)
       seg(L.car2, cx, ct, cx + cw, ct + ch)
@@ -1095,20 +1080,6 @@ function Fly.init(G)
       W.seekStroke.Thickness = th
       -- 左边一列：字头列在中心往左 0.4469 H，第一行大写字母顶在中心往上 0.0913 H，行距 0.0208 H，飞行那几行和武器之间多空 0.0118 H；
       --   数值列 +0.0799 H、武器名列 +0.1132 H、热焰弹 / 干扰箔前面的「-」在 −0.0139 H
-      local x0 = cx - 0.4469 * H
-      local y0 = cy - 0.0913 * H + 0.0066 * H
-      local lastY = y0
-      for _, r in pairs(W.info) do
-        local y = y0 + (r.row - 1) * 0.0208 * H + (r.gap and 0.0118 * H or 0)
-        if y > lastY then lastY = y end
-        r.cap.Position = UDim2.fromOffset(x0, y)
-        r.val.Position = UDim2.fromOffset(x0 + 0.0799 * H, y)
-        r.nm.Position = UDim2.fromOffset(x0 + 0.1132 * H, y)
-        r.pre.Position = UDim2.fromOffset(x0 - 0.0139 * H, y)
-        r.cap.TextSize, r.val.TextSize, r.nm.TextSize, r.pre.TextSize = tsz, tsz, tsz, tsz
-      end
-      W.stat.Position = UDim2.fromOffset(x0, lastY + 0.034 * H)
-      W.stat.TextSize = math.max(12, math.floor(0.0172 * H + 0.5))
     end
   end
   -- 光电的画面效果：电视（黑白、对比高一点）、热成像白热 / 黑热（所有实体高亮成白 / 黑）
@@ -4310,6 +4281,7 @@ function Fly.init(G)
       end
       I.flr.val.Text = tostring(st.flares or 0)
       I.chf.val.Text = tostring(st.chaff or st.flares or 0)
+      Wp.panel.layout(vs)
     end
     local lv = cam.CFrame.LookVector
     TG.north.Rotation = -90 - math.deg(math.atan2(lv.X, -lv.Z))

@@ -127,17 +127,8 @@ function HoggarFar.init(G)
   local DUNE1 = nil   -- 这张图的沙丘地块从离中心多远起是「纯」的（HoggarTerrain.DUNE1；没有的图 nil）
   local COL, MATE = {}, {}
   local P = V(0, 400, 0)
-  -- 远处的沙色和近处统一（12-02 用户「远处的沙地和近处的颜色不一样」「我想看到颜色统一」，发了截图：近处金黄、远处一片发白）：
-  --   近处是体素地形，Settings.lua 的「交战区沙色」默认把体素沙子压深压黄一档（−20，用户 12-01、12-02 两回说交战区发白）；远处零件原来照原色、
-  --   零件的沙子材质本来就画得比体素淡——截图上近处约 (232, 172, 82)、四五公里外约 (240, 205, 145)（其中一成多是距离雾）。
-  --   远处零件的沙色按 FAR_K 压到和近处一样的金黄；「交战区沙色」调了，远处按同样的比例跟着变（默认 −20 时正好是 FAR_K）。
-  --   设置改了：顶点颜色缓存清掉、整片按新颜色慢慢重上一遍（同太阳转了）
-  -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
-  --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
+  -- 外圈的颜色独立于「交战区沙色」（同 DuneTiles）。内圈滑条只改体素，不必重算整个远景。
   local FAR_K = { 0.85, 0.745, 0.545 }
-  local function sandS() return tonumber(G.sandToneS) or -0.2 end
-  -- 12-06（用户截图「颜色不一样」「指的是交战区内外地图颜色」）：「交战区沙色」只调交战区里面（体素），外面不再按同样的比例跟着变——
-  --   原来两边一起变，拖滑条永远对不齐；现在拖它就是在把里面往外面对。外面固定照默认（−20）时的 FAR_K
   local function sandFar(c)
     return { math.clamp(c[1] * FAR_K[1], 0, 1), math.clamp(c[2] * FAR_K[2], 0, 1), math.clamp(c[3] * FAR_K[3], 0, 1) }
   end
@@ -300,30 +291,7 @@ function HoggarFar.init(G)
   end
 
   ---------------------------------------------------------------- 三角形 → 两块楔形
-  -- EgoMoose 的拆法：最长边为底，对面的顶点往底边作垂线，拆成两个直角三角形，各用一块楔形的侧面（三角形那一面）；
-  --   楔形厚 t，往三角形下面长（上表面正好落在三角形上）
-  local function tri(a, b, c, t)
-    local ab, ac, bc = b - a, c - a, c - b
-    local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
-    if abd > acd and abd > bcd then
-      c, a = a, c
-    elseif acd > bcd and acd > abd then
-      a, b = b, a
-    end
-    ab, ac, bc = b - a, c - a, c - b
-    local right = ac:Cross(ab)
-    local rl = right.Magnitude
-    local bl = bc.Magnitude
-    if rl < 1e-6 or bl < 1e-6 then return nil end
-    right = right / rl
-    local back = bc / bl
-    local up = back:Cross(right)
-    local height = abs(ab:Dot(up))
-    local l1, l2 = abs(ab:Dot(back)), abs(ac:Dot(back))
-    local nUp = (right.Y >= 0) and right or -right
-    local off = nUp * (-0.5 * t)
-    return fromMatrix((a + b) * 0.5 + off, right, up, back), height, l1, fromMatrix((a + c) * 0.5 + off, -right, up, -back), l2
-  end
+  local tri = require(script.Parent:WaitForChild("TrianglePair"))
   local function setW(p, big, cf, t, h, l)
     h, l = max(h, 0.05), max(l, 0.05)
     -- 大小一样就不写（12-02：重拼的格子大多几何没变，原来每块照写一遍）
@@ -1313,12 +1281,6 @@ function HoggarFar.init(G)
     st.lastT = t
     st.camP = inBattle and p or nil   -- voxNear 每帧用（镜头 0.1 秒挪不了几块）
     sunNow()
-    if COL.Sand0 and st.sandS ~= sandS() then   -- 「交战区沙色」改了：远处的沙子跟着重上色（同太阳转了那样慢慢扫一遍）
-      st.sandS = sandS()
-      COL.Sand = sandFar(COL.Sand0)
-      for L = 1, FL do table.clear(lv[L].vc) lv[L].nv = 0 end
-      st.shadeSeq += 1
-    end
     -- 太阳转了：手上没活的时候一点点把老版本的格子重新上色（一次看 240 格）
     if #st.queue == 0 then
       local L, key = st.sweepL, st.sweepKey
@@ -1649,9 +1611,7 @@ function HoggarFar.init(G)
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
-    COL.Sand0 = COL.Sand   -- 调之前的（设置改了按它重算）
     COL.Sand = sandFar(COL.Sand)
-    st.sandS = sandS()
     -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石，换成 Pebble（一地小圆石子）
     pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     if not folder then

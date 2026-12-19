@@ -5,7 +5,7 @@
 --   · 镜头周围 160 格里按 7 格的格子撒：每格有没有、几颗、多大、朝哪按格子号查随机数（同一个地方每次都一样，来回飞不会变）
 --   · 疏密按地面：砾石平原、火山高原最密，石头城附近（落下来的碎块）密，开阔的沙地稀，沙海里几乎没有；路、基地、盐沼、菜园里没有
 --   · 大多是深褐发黑的（太阳晒黑的沙漆），一成多是砂岩色的；方块、楔形、角锥混着摆，半埋在沙里
---   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线、不投影子
+--   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线，桌面只给较大的碎石投影
 --   12-01 晚 用户「碎石子可以做流体优化」——照流式加载那一套做（同一天另一个对话给房子、本机摆的石头做了「平滑的 streaming」）：
 --   · 镜头走一两格只补走进圈的那几条、收走出圈的那几条（原来每过一格把三千来格整个重扫一遍、重排队）；一下子换了地方才整圈重扫
 --   · 新摆出来的那一格淡入（Client/Stream.lua 的 G.fadeIn），不一颗颗蹦出来；进场时身边那一圈一次摆满，不淡
@@ -19,7 +19,7 @@ function Pebbles.init(G)
   local Map = G.Map
   local RunService = game:GetService("RunService")
   local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
-  local floor, max, min, sqrt = math.floor, math.max, math.min, math.sqrt
+  local floor, sqrt = math.floor, math.sqrt
   local now = os.clock
 
   local CELL, RAD, POOL = 7, 160, 2600
@@ -87,6 +87,11 @@ function Pebbles.init(G)
     if m == MAT.Slate or m == MAT.Basalt then return 0.6 end
     if m == MAT.Sandstone or m == MAT.Rock then return 0.14 end
     if m == MAT.Sand then
+      -- 纯沙丘地图没有砾石分区。沿主风向拉长噪声，形成疏密不同的砾石带，平均密度仍在 7% 左右。
+      if Map.NAME == "hoggar" and HT and not HT.cluster then
+        local patch = math.noise((x - z * 0.55) / 115, (z + x * 0.55) / 38, 0.43)
+        return math.clamp(0.07 + patch * 0.15, 0.012, 0.19)
+      end
       local c = (HT and HT.cluster) and HT.cluster(x, z) or 0
       local erg = (HT and HT.ergMask) and HT.ergMask(x, z) or 0
       return (0.07 + 0.55 * c ^ 1.2) * (1 - 0.92 * erg)
@@ -136,15 +141,18 @@ function Pebbles.init(G)
     local cx, cz = x0 + CELL * (0.15 + 0.7 * rnd(i, k, 3)), z0 + CELL * (0.15 + 0.7 * rnd(i, k, 4))
     local out = outside(cx, cz)
     if out then nOut += 1 end
-    local h = (not out) and gh(cx, cz) or 0
-    local m = (not out) and Map.material(cx, cz, h, 0) or nil
+    -- 阿哈加尔全是沙地，先挑出有石子的格子再查高度，空格子不打射线。
+    local sandOnly = Map.NAME == "hoggar" and Map.HT and Map.HT.DUNE ~= nil
+    local h = (not out and not sandOnly) and gh(cx, cz) or nil
+    local m = (not out) and (sandOnly and MAT.Sand or Map.material(cx, cz, h, 0)) or nil
     local d = m and density(cx, cz, m) or 0
     if d > 0.005 then
       for q = 0, 2 do
         if rnd(i, k, 10 + q) < d * (1 / (1 + q * 1.4)) then
-          local x = x0 + CELL * rnd(i, k, 20 + q)
-          local z = z0 + CELL * rnd(i, k, 30 + q)
-          local y = (q == 0) and h or gh(x, z, h)
+          -- 第一颗也在自己的坐标取高。其他两颗靠在它周围，坡上分别贴地。
+          local x = (q == 0) and cx or (cx + (rnd(i, k, 20 + q) - 0.5) * 5.2)
+          local z = (q == 0) and cz or (cz + (rnd(i, k, 30 + q) - 0.5) * 5.2)
+          local y = (q == 0 and h) or gh(x, z, h)
           local u = rnd(i, k, 40 + q)
           local s = 0.45 + 1.7 * u ^ 2.2
           if m ~= MAT.Sand and rnd(i, k, 45 + q) < 0.12 then s *= 1.8 end
@@ -153,11 +161,12 @@ function Pebbles.init(G)
           if not p then break end
           local sx, sy, sz = s * (0.8 + 0.5 * rnd(i, k, 60 + q)), s * (0.42 + 0.35 * rnd(i, k, 70 + q)), s * (0.8 + 0.5 * rnd(i, k, 80 + q))
           p.Size = V(sx, sy, sz)
+          p.CastShadow = not G.mobile and s >= 1.55
           local light = rnd(i, k, 90 + q) < 0.14
           local pal = light and LIGHT or DARK
           p.Color = pal[1 + floor(rnd(i, k, 95 + q) * #pal) % #pal]
           p.Material = light and MAT.Sandstone or MAT.Slate
-          local cf = CF(x, y - sy * 0.28, z) * CFrame.Angles((rnd(i, k, 100 + q) - 0.5) * 0.5, rnd(i, k, 110 + q) * 6.283, (rnd(i, k, 120 + q) - 0.5) * 0.5)
+          local cf = CF(x, y - sy * 0.18, z) * CFrame.Angles((rnd(i, k, 100 + q) - 0.5) * 0.5, rnd(i, k, 110 + q) * 6.283, (rnd(i, k, 120 + q) - 0.5) * 0.5)
           moveL[#moveL + 1] = p
           moveCF[#moveCF + 1] = cf
           list = list or {}

@@ -1,14 +1,12 @@
 --!optimize 2
--- 全面大战场（客户端）——M 键大地图页（用户 11-25：「交战给我改成这样的画面 按m放大地图」「按m打开地图是这样的」——
---   战雷那张图：左边一栏这一局的情况、出击阵容、任务目标；右边一张带网格坐标的大地图）
---   · 战斗中按 B 打开 / 关上（开坦克时 M 是烟幕弹——用户 11-25「烟幕改成m」；开喷气机 B 是机轮刹车、M 是鼠标瞄准，不开）；
---     观战、开直升机时 M 也能开；Esc 关；机库里不开
+-- 战场地图：地面按 B、飞行中按 M、触屏点小地图。左栏显示任务，右边是与小地图共用的地图。
 --   · 右边：MapUI 那张图（同小地图、部署界面是同一张，挂过来、关的时候挂回小地图），盖 10 × 10 的网格，行 A～J、列 1～10
---   · 左边：模式和阶段、剩余时间、我的 SP；目标据点（谁的、在不在争夺）；出击阵容出过的车（出了几次、备用还剩几次）
+--   · 左边：模式和阶段、剩余时间、我的 SP 和据点控制进度
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 
+local ObjectiveView = require(script.Parent:WaitForChild("ObjectiveView"))
 local WtMap = {}
 
 function WtMap.init(G)
@@ -22,12 +20,13 @@ function WtMap.init(G)
   gui.Name = "WtMap"
   gui.ResetOnSpawn = false
   gui.IgnoreGuiInset = true
-  gui.DisplayOrder = 9
+  gui.DisplayOrder = 16   -- 在观战层上面，设置和过场下面
   gui.Enabled = false
   gui.Parent = me:WaitForChild("PlayerGui")
   local dim = Instance.new("Frame")
   dim.Size = UDim2.fromScale(1, 1)
-  dim.BackgroundColor3, dim.BackgroundTransparency, dim.BorderSizePixel = RGB(6, 8, 10), 0.25, 0
+  dim.BackgroundColor3, dim.BackgroundTransparency, dim.BorderSizePixel = TH.C.BG, 0.16, 0
+  dim.Active = true
   dim.Parent = gui
   local function frame(parent, size, pos, col, tr)
     local f = Instance.new("Frame")
@@ -55,25 +54,26 @@ function WtMap.init(G)
   left.Name = "Side"
   TH.corner(left)
   TH.stroke(left)
-  local title = text(left, L("战场地图", "BATTLE MAP"), UDim2.new(1, -24, 0, 30), UDim2.new(0, 12, 0, 8), TH.S.title, TH.C.TEXT, TH.F.title)
-  title.Name = "Title"
-  title.Visible = false   -- 12-06：不写「战场地图」标题（战雷没有）
-  local info = text(left, "", UDim2.new(1, -24, 0, 22), UDim2.new(0, 12, 0, 12), TH.S.small, TH.C.MUTE, TH.F.bold)
+  local info = text(left, "", UDim2.new(1, -62, 0, 42), UDim2.fromOffset(12, 2), TH.S.body, TH.C.TEXT, TH.F.bold)
   info.Name = "Info"
-  info.TextYAlignment = Enum.TextYAlignment.Top
-  info.TextWrapped = true
-  local sec1 = text(left, L("目标", "OBJECTIVES"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 42), TH.S.sub, TH.C.TEXT, TH.F.bold)
-  local objList = frame(left, UDim2.new(1, -24, 0, 150), UDim2.new(0, 12, 0, 66), TH.C.BG, 1)
+  info.TextTruncate = Enum.TextTruncate.AtEnd
+  local close = Instance.new("TextButton")
+  close.Name = "MapClose"
+  close.Size, close.Position = UDim2.fromOffset(44, 44), UDim2.new(1, -44, 0, 0)
+  close.BackgroundTransparency = 1
+  close.Text, close.TextColor3, close.TextSize, close.Font = "×", TH.C.TEXT, TH.S.big, TH.F.body
+  close.Parent = left
+  local body = Instance.new("ScrollingFrame")
+  body.Name = "Details"
+  body.Position, body.Size = UDim2.fromOffset(0, 46), UDim2.new(1, 0, 1, -48)
+  body.CanvasSize = UDim2.new()
+  body.ScrollBarThickness = 4
+  body.ScrollBarImageColor3 = TH.C.MUTE
+  body.ScrollingDirection = Enum.ScrollingDirection.Y
+  body.BackgroundTransparency, body.BorderSizePixel, body.ClipsDescendants = 1, 0, true
+  body.Parent = left
+  local objList = frame(body, UDim2.new(1, -24, 0, 150), UDim2.fromOffset(12, 0), TH.C.BG, 1)
   objList.Name = "Objectives"
-  local sec2 = text(left, L("出过的车", "SPAWNED"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 292), TH.S.sub, TH.C.TEXT, TH.F.bold)
-  local vehList = frame(left, UDim2.new(1, -24, 0, 200), UDim2.new(0, 12, 0, 316), TH.C.BG, 1)
-  vehList.Name = "Spawned"
-  local hint = text(dim, L("B / Esc 关闭", "B / Esc to close"), UDim2.new(0, 300, 0, 20), UDim2.new(0, 28, 1, -50), TH.S.small, TH.C.MUTE, TH.F.bold)
-  hint.Name = "Hint"
-  sec1.Name, sec2.Name = "SecObj", "SecVeh"
-  -- 12-06 用户「现在的文字和ui ai感强」：战雷的战术地图没有这些字——标题「战场地图」、「出过的车」那一栏（出击页里有）、「B / Esc 关闭」不显示
-  for _, x in ipairs({ sec2, vehList, hint }) do x.Visible = false end
-  sec1.Text = L("据点", "OBJECTIVES")
   -- 右边：大地图 + 网格
   local mapBox = frame(dim, UDim2.fromOffset(600, 600), UDim2.fromOffset(28 + LW + 40 + 300, 60 + 300), RGB(0, 0, 0), 0.2)
   mapBox.AnchorPoint = Vector2.new(0.5, 0.5)   -- 同左栏：锚点在中间（大小在 layout 里按屏幕定，位置跟着摆）
@@ -98,12 +98,30 @@ function WtMap.init(G)
     local c = text(mapBox, tostring(i), UDim2.new(0.1, 0, 0, 18), UDim2.new((i - 1) / 10, 0, 0, -20), TH.S.small, TH.C.TEXT, TH.F.bold, Enum.TextXAlignment.Center)
     c.Name = "Col_" .. i
   end
-  -- 按屏幕大小摆：地图是正方形，左栏右边能放多大放多大
-  local function layout()
-    local vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-    local s = math.max(200, math.min(vs.Y - 110, vs.X - (28 + LW + 40) - 28))
+  -- 左栏保留可滚动的详情区。短横屏让地图占满高度，竖屏时把详情放到地图下方。
+  local function layout(vs, count)
+    local compact = vs.Y < 610 or vs.X < 840
+    local pad = compact and 12 or 28
+    local top, bottom = compact and 48 or 60, compact and 12 or 60
+    local width = compact and math.clamp(math.floor(vs.X * 0.37), 208, LW) or LW
+    local x, y = pad + width + (compact and 28 or 40), top
+    local h = math.max(1, vs.Y - top - bottom)
+    local s = math.min(h, vs.X - x - pad)
+    if vs.X < 478 or vs.X < vs.Y then
+      width = vs.X - pad * 2
+      s = math.min(width - 24, math.floor(h * 0.53))
+      x = (vs.X - s + 24) / 2
+      top = top + s + 12
+      h = math.max(1, vs.Y - top - bottom)
+    elseif compact then
+      x += math.max(0, (vs.X - x - pad - s) / 2)
+    end
+    s = math.max(1, s)
+    h = math.min(h, 54 + count * 30)
+    left.Size = UDim2.fromOffset(width, h)
+    left.Position = UDim2.fromOffset(pad + width / 2, top + h / 2)
     mapBox.Size = UDim2.fromOffset(s, s)
-    mapBox.Position = UDim2.fromOffset(28 + LW + 40 + s / 2, 60 + s / 2)   -- 左上角照旧在 (28 + LW + 40, 60)
+    mapBox.Position = UDim2.fromOffset(x + s / 2, y + s / 2)
   end
   -- 格子坐标（小地图、地图上的点说位置用）：世界坐标 → 「C7」
   function G.mapGridRef(x, z)
@@ -114,80 +132,97 @@ function WtMap.init(G)
     return ROWS[row] .. col
   end
 
-  local function sideName(t)
-    local mine = me:GetAttribute("Side")
-    if t == nil or t == "none" or t == "" then return L("中立", "Neutral"), TH.C.MUTE end
-    if t == mine then return L("我方", "Ours"), TH.C.FRIEND end
-    return L("敌方", "Enemy"), TH.C.FOE
+  -- 每次只更新战况，保留列表和滚动位置。
+  local pointRows = {}
+  local function pointRow(i)
+    if pointRows[i] then return pointRows[i] end
+    local row = frame(objList, UDim2.new(1, 0, 0, 27), UDim2.fromOffset(0, (i - 1) * 30), TH.C.BG, 0.5)
+    local badge = frame(row, UDim2.fromOffset(22, 22), UDim2.fromOffset(1, 1))
+    TH.corner(badge, 2)
+    local id = text(badge, "", UDim2.fromScale(1, 1), nil, TH.S.small, TH.C.BG, TH.F.title, Enum.TextXAlignment.Center)
+    local status = text(row, "", UDim2.new(1, -64, 1, 0), UDim2.fromOffset(30, 0), TH.S.small, nil, TH.F.bold)
+    status.Name = "Control"
+    status.TextTruncate = Enum.TextTruncate.AtEnd
+    local ref = text(row, "", UDim2.new(0, 32, 1, 0), UDim2.new(1, -36, 0, 0), TH.S.small, TH.C.MUTE, TH.F.mono, Enum.TextXAlignment.Right)
+    local progress = frame(row, UDim2.new(), UDim2.new(0, 26, 1, -2), TH.C.WARN)
+    pointRows[i] = { root = row, badge = badge, id = id, status = status, ref = ref, progress = progress }
+    return pointRows[i]
   end
   local function fill()
-    local S = G.S or {}
-    for _, c in ipairs(objList:GetChildren()) do c:Destroy() end
-    for _, c in ipairs(vehList:GetChildren()) do c:Destroy() end
-    local modeName = L("历史", "Realistic")   -- 只有历史（11-27）
-    local left = S.left and string.format("%d:%02d", math.floor(S.left / 60), math.floor(S.left % 60)) or "--:--"
-    local w = S.wt
-    -- 12-06 用户「现在的文字和ui ai感强」：原来两行「陆战 · 历史 · 交战中 / 剩余 5:56 · 我的 SP 0」——只留时间和 SP
-    local _ = modeName
-    info.Text = ((S.phase == "prep") and (L("准备阶段  ", "Preparation  ")) or "") .. left .. "        SP " .. tostring(w and w.sp or 0)
-    -- 目标据点
-    local y = 0
-    for _, p in ipairs(S.points or {}) do
-      if y > 130 then break end
-      local nm, col = sideName(p.owner)
-      local row = frame(objList, UDim2.new(1, 0, 0, 24), UDim2.fromOffset(0, y), TH.C.BG, 0.5)
-      row.Name = "Point_" .. tostring(p.id)
-      local badge = frame(row, UDim2.fromOffset(22, 22), UDim2.fromOffset(1, 1), col, 0.15)
-      TH.corner(badge, 2)
-      text(badge, tostring(p.id), UDim2.fromScale(1, 1), nil, TH.S.small, RGB(16, 18, 20), TH.F.title, Enum.TextXAlignment.Center)
-      local st = nm
-      if p.act and (p.prog or 0) > 0 and (p.prog or 0) < 1 then st = st .. "  " .. math.floor((p.prog or 0) * 100) .. "%" end
-      if p.locked then st = st .. L("  未开放", "  locked") end
-      local where = ""
-      local MP = G.Map and G.Map.POINTS
-      if MP then
-        for _, q in ipairs(MP) do if q.id == p.id and q.x then where = "    " .. G.mapGridRef(q.x, q.z) end end
-      end
-      text(row, st .. where, UDim2.new(1, -32, 1, 0), UDim2.fromOffset(30, 0), TH.S.small, col, TH.F.bold)
-      y += 26
+    local S = G.S
+    local seconds = math.max(0, math.floor(S.ot or S.left or 0))
+    local mission = S.mission or (S.mode == "conquest" and "conq" or "break")
+    local tag = S.ot and G.T("hud.ot") or (S.phase == "prep" and L("准备", "Prep") or G.T("wtm.mi." .. mission))
+    info.Text = string.format("%s    %d:%02d    SP %d", tag, seconds // 60, seconds % 60, (S.wt and S.wt.sp) or 0)
+    local points = S.points or {}
+    for i, p in ipairs(points) do
+      local r = pointRow(i)
+      local status, color, amount, barColor, ref = ObjectiveView.point(G, S, p)
+      local partial = p.act and not p.locked and amount > 0 and amount < 1
+      if partial then status ..= string.format("  %d%%", math.floor(amount * 100 + 0.5)) end
+      r.progress.BackgroundColor3 = barColor
+      r.progress.Size = UDim2.new(amount, -26 * amount, 0, 2)
+      r.progress.Visible = partial == true
+      r.root.Name, r.root.Visible = "Point_" .. p.id, true
+      r.badge.BackgroundColor3, r.id.Text = color, p.id
+      r.status.Text, r.status.TextColor3 = status, p.act and TH.C.TEXT or TH.C.MUTE
+      r.ref.Text = ref
     end
-    if y == 0 then text(objList, "—", UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
-    -- 出过的车（WtMatch 推的 S.wt：出了几次、备用还剩几次）
-    y = 0
-    for _, k in ipairs(w and w.order or {}) do
-      if y > 180 then break end
-      local n = (w.ln and w.ln[k]) or 0
-      local left2 = math.max(0, 1 + (w.backup or 1) - n)
-      local nm = (G.T and G.T("tree." .. k)) or k
-      if nm == "tree." .. k then nm = (G.T and G.T("veh." .. k)) or k end
-      local row = text(vehList, string.format("%s    %d / %d", nm, n, n + left2),
-        UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, y), TH.S.small, (left2 > 0) and TH.C.TEXT or TH.C.MUTE, TH.F.bold)
-      row.Name = "Veh_" .. k
-      y += 24
-    end
-    if y == 0 then text(vehList, "—", UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
+    for i = #points + 1, #pointRows do pointRows[i].root.Visible = false end
+    body.CanvasSize = UDim2.fromOffset(0, #points * 30)
   end
 
+  local function canOpen()
+    local S = G.S
+    if not G.mapRoot or not G.mapMount then return false end
+    if not S or (S.phase ~= "battle" and S.phase ~= "prep") or G.preload then return false end
+    if not S.alive and not (G.wtSpectating and G.wtSpectating()) then return false end
+    if G.hangarGui and G.hangarGui.Visible then return false end
+    if G.wtSpawnOn and G.wtSpawnOn() then return false end
+    if G.menuShown and G.menuShown() then return false end
+    if G.settingsShown and G.settingsShown() then return false end
+    if G.deathFxOn and G.deathFxOn() then return false end
+    if G.boardShown and G.boardShown() then return false end
+    if G.inTestDrive and G.inTestDrive() then return false end
+    return true
+  end
+
+  local lastView, lastState, lastLang, lastSpan, lastCount
+  local function refresh()
+    local vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+    local count = #(G.S.points or {})
+    if vs and (vs ~= lastView or count ~= lastCount) then
+      layout(vs, count)
+      lastView, lastCount = vs, count
+    end
+    if G.S ~= lastState or G.lang ~= lastLang or G.mapSpan ~= lastSpan then
+      fill()
+      lastState, lastLang, lastSpan = G.S, G.lang, G.mapSpan
+    end
+  end
   local TweenService = game:GetService("TweenService")
   local DIM_T = TweenInfo.new((TH.T and TH.T.ui) or 0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)   -- Theme.T.ui、EASE.out（docs/style.md「动效」）
   local function setOpen(on)
-    if on == open then return end
+    if on == open or (on and not canOpen()) then return end
     open = on
     gui.Enabled = on
     if on then
-      layout()
-      fill()
-      if G.mapMount then G.mapMount(holder, UDim2.fromScale(1, 1)) end
+      lastView, lastState = nil, nil
+      body.CanvasPosition = Vector2.new()
+      refresh()
+      G.mapMount(holder, UDim2.fromScale(1, 1))
+      G.mapRoot.Visible = true
       -- 打开（11-27「动画做出丝滑感」）：原来一下子盖满屏——背后暗下来（0.22 秒）、左栏和地图从 0.96 弹到 1（0.18 秒，从各自的中心长开）
       if G.uiPop and not (G.reducedMotion and G.reducedMotion()) then
         dim.BackgroundTransparency = 1
-        TweenService:Create(dim, DIM_T, { BackgroundTransparency = 0.25 }):Play()
+        TweenService:Create(dim, DIM_T, { BackgroundTransparency = 0.16 }):Play()
         G.uiPop(left, 0.96, true)
         G.uiPop(mapBox, 0.96, true)
       end
     else
       local P = G.hudParts
-      if G.mapMount and P then G.mapMount(P.miniClip or P.miniBox, UDim2.fromScale(1, 1)) end
+      -- 阵亡或出击时，新的页面可能已接管同一个根节点。
+      if G.mapRoot.Parent == holder and P then G.mapMount(P.miniClip or P.miniBox, UDim2.fromScale(1, 1)) end
     end
   end
   G.wtMapOpen = function() return open end
@@ -213,30 +248,44 @@ function WtMap.init(G)
     if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.MouseButton2 then pcall(mapClick, io) end
   end)
   G.wtMapToggle = function(on) if on == nil then on = not open end setOpen(on) end
-  local function canOpen()
-    if G.hangarActive and G.hangarActive() then return false end
-    if G.settingsShown and G.settingsShown() then return false end
-    local S = G.S
-    return S ~= nil and (S.phase == "battle" or S.phase == "prep")
+  close.Activated:Connect(function() setOpen(false) end)
+  local expand
+  if G.mobile then
+    -- 点整个小地图都能打开，角上的标识只占一小块。
+    expand = Instance.new("TextButton")
+    expand.Name = "MapExpand"
+    expand.BackgroundTransparency, expand.Text, expand.ZIndex = 1, "", 30
+    expand.Size = UDim2.fromScale(1, 1)
+    expand.Visible = false
+    expand.Parent = G.hudParts.miniBox
+    local corner = frame(expand, UDim2.fromOffset(23, 23), UDim2.new(1, -24, 1, -24), TH.C.PANEL, 0.14)
+    corner.ZIndex = 31
+    for _, sign in ipairs({ -1, 1 }) do
+      local x = sign * 6
+      local h = frame(corner, UDim2.fromOffset(7, 2), UDim2.new(0.5, x - (sign > 0 and 6 or 0), 0.5, -x), TH.C.TEXT)
+      local v = frame(corner, UDim2.fromOffset(2, 7), UDim2.new(0.5, x, 0.5, -x - (sign < 0 and 5 or 0)), TH.C.TEXT)
+      h.ZIndex, v.ZIndex = 32, 32
+    end
+    expand.Activated:Connect(function() setOpen(true) end)
   end
   UIS.InputBegan:Connect(function(io, gp)
     if gp or UIS:GetFocusedTextBox() then return end
     local k = io.KeyCode
     if k == Enum.KeyCode.Escape and open then setOpen(false) return end
     local jet = G.fly ~= nil and G.fly.d and G.fly.d.kind == "jet"
-    local ground = G.drive ~= nil
+    local ground = G.drive ~= nil and not G.fly
     -- 12-02 用户「按m能放大地图 标点」：开喷气机也是 M（鼠标瞄准挪到 K）；开着的时候在地图上点一下 = 标目标点（CCRP 自动投弹）
     if (k == Enum.KeyCode.B and not jet and not (G.interiorOn and G.interiorOn())) or (k == Enum.KeyCode.M and not ground) then
-      if open then setOpen(false) elseif canOpen() then setOpen(true) end
+      setOpen(not open)
     end
   end)
-  -- 开着的时候每秒刷新一次左栏；机库开了 / 一局结束就关
-  task.spawn(function()
-    while true do
-      task.wait(1)
-      if open then
-        if not canOpen() then setOpen(false) else fill() layout() end
-      end
+  G.frameConn("WtMap", function()
+    if open then
+      if not canOpen() or G.mapRoot.Parent ~= holder then setOpen(false) else refresh() end
+    end
+    if expand then
+      local visible = not open and canOpen()
+      if expand.Visible ~= visible then expand.Visible = visible end
     end
   end)
 end

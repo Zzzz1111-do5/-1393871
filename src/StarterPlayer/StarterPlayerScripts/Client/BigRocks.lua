@@ -7,7 +7,7 @@
 --   （H 近处七百格以内、M 到两千六百格、L 再远：models/rocks/rocks.glb 里每种石头自带的三档，Imported.Rocks），
 --   同一种网格重复摆，引擎合并着画；全用远档时一共十八万片三角形。只有近处那一档投影子
 --   · 不挡人、不挡射线、不碰撞（挡的是服务器那份碰撞体：中档的网格，全透明）
---   · 没导入 rocks.glb：服务器摆的是看得见的圆球（workspace 属性 HoggarRocks = "ball"），这里不画
+--   · 没导入或只导入一部分 rocks.glb 时，缺少的种类在近处由 RockFaces 画棱面
 --   · 镜头在大厅 / 训练场：收起来
 --   · 12-06（用户「交战区有点小 衔接有点不自然」）：石头越过交战区慢慢变稀、整张图零星散着岩体（Map.ROCKS 七千来块）——
 --     交战区和界外 2600 格以内的（q.col）照旧一直画着；再远的按大小定多远以内画（占地半径 × 450 格：碎石四五千格、
@@ -21,6 +21,7 @@ function BigRocks.init(G)
   local V, CF = Vector3.new, CFrame.new
   -- （12-06 起石头按距离收起来，不再按交战区的方框：math.max / abs 不用了）
   local RM = require(RS:WaitForChild("RockMeta"))
+  local stepFaces = require(script.Parent:WaitForChild("RockFaces")).init(G)
   local TURN = require(RS:WaitForChild("ImportTurn")).TURN
   local D_H, D_M = 700, 2600       -- 近档 / 中档画到多远（格）；换档有一成多的滞回
   local HYST = 1.14
@@ -35,26 +36,29 @@ function BigRocks.init(G)
 
   local tmpl = nil   -- [键][档] = { part, lod }
   local function scan()
-    if workspace:GetAttribute("HoggarRocks") ~= "mesh" then return nil, "服务器摆的是圆球（没导入 rocks.glb）" end
+    if workspace:GetAttribute("HoggarRocks") ~= "mesh" then return nil, "采用简化岩石" end
     local imp = RS:FindFirstChild("Imported")
     local f = imp and imp:FindFirstChild("Rocks")
     if not f then return nil, "没导入" end
-    local t = {}
+    local missing, t = {}, {}
+    for k in string.gmatch(workspace:GetAttribute("HoggarMissingRocks") or "", "[^,]+") do missing[k] = true end
     for k, m in pairs(RM) do
-      local kf = f:FindFirstChild(m.key)
-      if not kf then return nil, "少了 " .. m.key end
-      local nWant = kf:GetAttribute("N")
-      if type(nWant) == "number" and #kf:GetChildren() < nWant then return nil, "还在传" end
-      t[k] = {}
-      for _, tag in ipairs({ "H", "M", "L" }) do
-        local p = kf:FindFirstChild("P_" .. m.key .. "__" .. tag)
-        if p and p:IsA("BasePart") then t[k][tag] = { part = p, lod = m.lods[tag], pool = {} } end
+      if not missing[k] then
+        local kf = f:FindFirstChild(m.key)
+        if not kf then return nil, "少了 " .. m.key end
+        local nWant = kf:GetAttribute("N")
+        if type(nWant) == "number" and #kf:GetChildren() < nWant then return nil, "还在传" end
+        t[k] = {}
+        for _, tag in ipairs({ "H", "M", "L" }) do
+          local p = kf:FindFirstChild("P_" .. m.key .. "__" .. tag)
+          if p and p:IsA("BasePart") then t[k][tag] = { part = p, lod = m.lods[tag], pool = {} } end
+        end
+        -- 少一档的拿旁边那一档顶
+        t[k].M = t[k].M or t[k].H or t[k].L
+        t[k].H = t[k].H or t[k].M
+        t[k].L = t[k].L or t[k].M
+        if not t[k].M then return nil, "少了 " .. m.key .. " 的网格" end
       end
-      -- 少一档的拿旁边那一档顶
-      t[k].M = t[k].M or t[k].H or t[k].L
-      t[k].H = t[k].H or t[k].M
-      t[k].L = t[k].L or t[k].M
-      if not t[k].M then return nil, "少了 " .. m.key .. " 的网格" end
     end
     return t
   end
@@ -116,10 +120,19 @@ function BigRocks.init(G)
     end
     table.clear(queue)
   end
-  local function wantOf(r, d)
+  -- 屏幕高、岩体大的场合让细网格保留得久一点。远处整体收起的边界仍按真实距离。
+  local function detail(cam)
+    local k = G.perfK or 1
+    if G.mobile and (not G.gfx or G.gfx == "auto") then k = math.min(0.85, k) end
+    local pixels = cam.ViewportSize and cam.ViewportSize.Y or 900
+    local scale = (pixels > 0) and math.clamp(math.sqrt(pixels / 900), 0.9, 1.2) or 1
+    return math.clamp(k * scale, 0.62, 1.4)
+  end
+  local function wantOf(r, d, scale)
     local cur = r.tag
     local cd = r.cull
     if cd and d > (cur and cd * 1.1 or cd) then return false end   -- 远处的小石头：在屏幕上只剩几个像素，不画
+    d /= scale * r.sizeK
     if cur == "H" then
       if d < D_H * HYST then return "H" end
       return (d < D_M) and "M" or "L"
@@ -133,6 +146,7 @@ function BigRocks.init(G)
 
   local acc, scanT, scanN = 0, 2, 0   -- 一进来就先看一次
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("bigRocks", function(dt)
+    stepFaces(dt)
     if not tmpl then
       scanT += dt
       if scanT < ((scanN < 30) and 2 or 15) then return end
@@ -145,9 +159,14 @@ function BigRocks.init(G)
       tmpl = t
       folder = Instance.new("Folder")
       folder.Name = "BigRocks"
-      for _, q in ipairs(Map.ROCKS) do rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil } end
+      for _, q in ipairs(Map.ROCKS) do
+        if tmpl[q.k] then
+          local sizeK = math.clamp(math.sqrt(math.max(q.r, q.h * 0.5) / 18), 0.9, 1.45)
+          rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil, sizeK = sizeK }
+        end
+      end
       state.on = true
-      print("[全面大战场] 大石头的模型导入了：整个交战区 " .. #Map.ROCKS .. " 块石头一直画着（近 / 中 / 远三档）")
+      print("[全面大战场] 已启用岩石模型，按岩体大小、分辨率和画质切换近 / 中 / 远三档")
       return
     end
     local cam = workspace.CurrentCamera
@@ -166,13 +185,15 @@ function BigRocks.init(G)
         if not show then clear() end
       end
       if show then
-        -- 一遍看完所有石头该用哪一档（八百来块，算个距离而已）：要换的排上，近的先
+        local scale = detail(cam)
+        state.detail = scale
+        -- 一遍看完所有石头该用哪一档，要换的排上，近的先
         table.clear(queue)
         for _, r in pairs(rocks) do
           local q = r.q
           local dx, dy, dz = q.x - p.X, q.gy - p.Y, q.z - p.Z
           local d = math.sqrt(dx * dx + dy * dy + dz * dz) - q.r
-          local w = wantOf(r, d)
+          local w = wantOf(r, d, scale)
           if w ~= (r.tag or false) then
             r.want, r.d = w, d
             queue[#queue + 1] = r

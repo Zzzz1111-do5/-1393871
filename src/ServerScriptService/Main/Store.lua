@@ -65,8 +65,11 @@ function Store.init(G)
 
   -- 设置（客户端 Settings.lua，用户 11-25「那个设置界面不好看 重做」）：灵敏度、反转 Y、视野、镜头晃动、音量、车组语音——
   --   只收认得的键、数字夹在范围里；存在 P.data.prefs，给客户端写玩家属性 Prefs（JSON）；改了 10 秒后存一次档（连着拖滑块只存一次）
+  local Lang = require(game:GetService("ReplicatedStorage"):WaitForChild("Lang"))
+  local languages = { [""] = true }   -- 空字符串跟随系统，其他选项和设置页共用同一份名单
+  for _, entry in ipairs(Lang.LIST) do languages[entry.code] = true end
   local PREFS = { sens = { 0.25, 2.5 }, aim = { 0.25, 2.0 }, fov = { 60, 90 }, fovAir = { 60, 90 }, vol = { 0, 1 }, ui = { 0.85, 1.3 }, gamma = { -0.1, 0.1 },
-    invY = true, shake = true, voice = true, lang = { s = { [""] = true, zh = true, en = true } },
+    invY = true, shake = true, voice = true, lang = { s = languages }, sand = { -50, 20 },
     airAim = { s = { mouse = true, kb = true } }, camRoll = { 0, 1 }, autoGear = true,   -- 空战：操纵方式、镜头滚转、自动收起落架
     sensAir = { 0.25, 2.5 }, sensVeh = { 0.25, 2.5 },   -- 开飞机 / 开车的鼠标灵敏度（用户 11-28「玩家要能调灵敏度」）
     pv = { 1, 99 },   -- 设置的版本（Settings.lua：老存档的默认值换新默认时用）

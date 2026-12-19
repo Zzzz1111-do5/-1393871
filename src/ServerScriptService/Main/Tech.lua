@@ -1249,9 +1249,13 @@ function Tech.init(G)
     P.preSeen, P.preReady = nil, nil
     local info = { tok = tok, cf = (typeof(opt.cf) == "CFrame") and opt.cf or CFrame.new(at), spd = tonumber(opt.spd) or 0, where = opt.where or "test" }
     local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key, info) end
-    local function gone() return G.P[pl] ~= P or P.alive end
+    local function gone()
+      return G.P[pl] ~= P or P.alive or (opt.round and (P.match ~= opt.round or G.round.n ~= opt.round
+        or (G.round.phase ~= "prep" and G.round.phase ~= "battle")))
+    end
     local function hold()
-      P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等的这几秒里再点一下不算
+      -- 进局也复用预加载，只有试驾才需要续期。普通出击不能留下试驾中的标记。
+      if P.testBusy then P.testBusy = now() end
       if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
       if opt.hold then opt.hold() end
     end
@@ -1329,6 +1333,7 @@ function Tech.init(G)
     return CFrame.lookAt(pos - flat * 36 + Vector3.new(0, 14, 0), pos + flat * 80 + Vector3.new(0, 4, 0))
   end
   local function testDriveNow(P, key)
+    if P.queued then return end   -- 包括训练场加载完的延迟回调，不能和匹配出击重叠
     local it = type(key) == "string" and TT.byKey[key]
     if not it or P.alive or not G.ACT.deploy then return end
     -- 局内（这一局算他的、准备 / 战斗阶段：机库是局内选车页，Round.lua G.inMatch）不能试驾，同战雷的出击页：TechUI 在局内选车页藏了「试驾」、
@@ -1551,6 +1556,7 @@ function Tech.init(G)
   end
   G.ACT.deployVeh = function(P, key)
     local R0 = G.round
+    if not R0 or R0.phase == "end" then return end
     if R0 and R0.phase == "queue" and G.matchOn and G.matchOn() and not P.testDeploy then   -- 还在匹配：先排上（用户 11-26「点开战先匹配」）
       if G.ACT.matchJoin then G.ACT.matchJoin(P, key) end
       return
@@ -1577,7 +1583,9 @@ function Tech.init(G)
     local okSp = not G.wtSpawnOk or G.wtSpawnOk(P, vid, kind)
     P.wtKey = nil
     if not okSp then return end
-    if R0 and (R0.phase == "prep" or R0.phase == "battle") then P.match = R0.n end   -- 这一局真打的人（AIVeh 按每队的人数补电脑车）
+    if R0.phase ~= "prep" and R0.phase ~= "battle" then return end
+    local roundId = R0.n
+    P.match = roundId
     -- 进图前先加载好（12-01 深夜用户「你改成 我进地图前 先让地图预加载好再进去」）：人还在机库 / 局内选车页（没出生）的时候点了出击——
     --   先走一遍试驾那套 prepArea（上面）：客户端盖上加载画面、镜头先到出车的地方把那一带铺好，这边把那一片的体素写出来、送过去，
     --   客户端说好了才出人出车（下面 covered = 盖着加载画面：出没出成都要告诉客户端一声，不然一直盖着）
@@ -1660,12 +1668,14 @@ function Tech.init(G)
       local wait = (P.canDeployAt or 0) - os.clock()
       if wait > 0.05 then
         G.msg(P.pl, "info", "tree.waitDeploy", math.ceil(wait))
-        P.treeQueued = key
+        local pending = { round = roundId }
+        P.treeQueued = pending
         task.delay(wait + 0.05, function()
-          if P.treeQueued == key and not P.alive and G.P[P.pl] == P then
-            P.treeQueued = nil
-            G.ACT.deployVeh(P, key)
-          end
+          if P.treeQueued ~= pending then return end
+          P.treeQueued = nil
+          local R = G.round
+          if not R or R.n ~= pending.round or (R.phase ~= "prep" and R.phase ~= "battle") then return end
+          if P.match == pending.round and not P.alive and G.P[P.pl] == P then G.ACT.deployVeh(P, key) end
         end)
         return
       end
@@ -1678,13 +1688,14 @@ function Tech.init(G)
           covered = true
           -- 空中出生的（固定翼：自己一侧后方四万格、海拔一千六百米）脚下没有体素：不等服务器写地形，只等客户端铺远处的
           local pts = aloft and {} or { { p = pos, rad = 6 } }
-          local okP, res = pcall(prepArea, P, pos, pts, key, { cf = viewCF(pos, dir, aloft), spd = spd, where = "battle",
+          local okP, res = pcall(prepArea, P, pos, pts, key, { cf = viewCF(pos, dir, aloft), spd = spd, where = "battle", round = roundId,
             hold = function() P.prepBusy = now() end })
           P.prepBusy = nil
           if not okP then warn("[科技树] 进图前加载出错：" .. tostring(res)) end
           if not (okP and res) then sayFail() return end
         end
       end
+      if P.match ~= roundId or G.round.n ~= roundId or G.round.phase == "end" then sayFail() return end
       local function goFresh() return go(true) end
       G.ACT.deploy(P, "crew", air and "baseAir" or "base", goFresh)
       -- 出人没成（阶段过了、出生点关了、兵力打光……Round.lua deploy 拦下了）：加载画面别一直盖着

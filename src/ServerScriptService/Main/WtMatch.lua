@@ -574,7 +574,9 @@ function WtMatch.init(G)
   function G.queueState()
     local R = G.round
     if not R or R.phase ~= "queue" then return nil end
-    return { n = #queuedList(), need = full(), left = R.queueEnds and math.max(0, math.ceil(R.queueEnds - now())) or nil, wait = MC.wait or 60 }
+    local duration = MC.wait or 60
+    local left = R.queueEnds and math.clamp(math.ceil(R.queueEnds - now()), 0, duration) or nil
+    return { n = #queuedList(), need = full(), left = left, wait = duration }
   end
   -- 进局（这一局算他的）：客户端机库变成局内选车页（Round.lua 推 C.pick），先把自己基地一带的地图传过来（开着 streaming 时，选车的这几秒里出生点一带都到位）
   local function enterMatch(P)
@@ -591,7 +593,9 @@ function WtMatch.init(G)
   G.wtEnterMatch = enterMatch
   G.ACT.matchJoin = function(P, key)
     local R = G.round
-    if not R or type(key) ~= "string" then return end
+    if not R or type(key) ~= "string" or R.phase == "end" then return end
+    if P.testBusy or P.inTest or P.testDeploy or P.vehicle or P.alive then return end
+    if P.queued == key then return end   -- 同一次加入重复送达，保留原来的倒计时
     -- 训练场服务器（Places.lua）不打对战：「开战」传送到想打的那张图的服务器（没选过、那张图没有自己的地点：回起始服务器），到了自动排上
     if G.placeRole == "range" and G.teleport and G.placeFor then
       local want = P.wantMap
@@ -602,11 +606,12 @@ function WtMatch.init(G)
     end
     -- 这个服务器的图还没定 / 还在建（用户 11-28 晚「然后目前没法切地图」：不再进来二十秒就替人定图，init.server.lua）：
     --   点「开战」= 投自己在「这一局」那块选过的那张（没选过：默认那张），先排上；图建好、开局（匹配中）时接着倒计时（下面 roundStart）
+    if R.phase == "boot" and not G.mapId and G.voteMap then
+      local want = (G.mapVotes and G.mapVotes[P.pl]) or P.wantMap or (Config.MapDefault or "hoggar")
+      if not G.voteMap(P.pl, want) then G.voteMap(P.pl, Config.MapDefault or "hoggar") end
+    end
+    if P.inTest or P.testBusy or P.armBusy or (G.armoryOf and G.armoryOf(P)) then return end
     if R.phase == "boot" then
-      if not G.mapId and G.voteMap then   -- 先投图（这辆车排不上也照样开图：Tech.lua 自己说为什么排不上）
-        local want = (G.mapVotes and G.mapVotes[P.pl]) or P.wantMap or (Config.MapDefault or "hoggar")
-        if not G.voteMap(P.pl, want) then G.voteMap(P.pl, Config.MapDefault or "hoggar") end
-      end
       if G.treeCanQueue and not G.treeCanQueue(P, key) then G.pushAll() return end
       P.queued = key
       G.msg(P.pl, "info", "map.buildThenMatch", { k = "map." .. tostring(G.mapId or (G.mapVotes and G.mapVotes[P.pl]) or Config.MapDefault or "hoggar") .. ".name" })
@@ -614,7 +619,6 @@ function WtMatch.init(G)
       return
     end
     if R.phase ~= "queue" then   -- 已经在打（准备 / 战斗）：进局、出选车界面（同战雷：「加入战斗」以后在局里选车）
-      if P.testDeploy then if G.ACT.deployVeh then G.ACT.deployVeh(P, key) end return end
       if G.treeCanQueue and not G.treeCanQueue(P, key) then return end
       P.pickPref = key
       enterMatch(P)
@@ -625,15 +629,21 @@ function WtMatch.init(G)
     if not R.queueEnds then R.queueEnds = now() + (MC.wait or 60) end
     G.pushAll()
   end
+  -- 最后一人离开时当场停表，避免同一帧再次加入沿用上一批的剩余时间。
+  local function unqueue(P)
+    P.queued = nil
+    local R = G.round
+    if R and R.phase == "queue" and #queuedList() == 0 then R.queueEnds = nil end
+  end
   G.ACT.matchCancel = function(P)
     if not P.queued then return end
-    P.queued = nil
+    unqueue(P)
     G.pushAll()
   end
   -- 局内选车页（机库）上的「退出战斗」：这一局不打了（车没了才能退；坐在车里的不理）
   G.ACT.matchLeave = function(P)
     if P.vehicle then return end
-    P.match, P.pickPref = nil, nil
+    P.match, P.pickPref, P.treeQueued = nil, nil, nil
     G.pushOne(P)
   end
   -- 匹配够了没有（Round.lua 每步问）：没人排了就停表（下一个人点了重新起算）
@@ -662,7 +672,7 @@ function WtMatch.init(G)
     if G.treeRoundBr then pcall(G.treeRoundBr) end
     -- 不再在屏幕正中写「匹配完成：进入战斗（人不够的位置由人机补上）」（用户 11-26「把那串字去掉太难看」）：机库的主按钮变成「出击」就说明了
   end)
-  G.on("left", function(P) P.queued = nil end)
+  G.on("left", unqueue)
   -- 开局（匹配中）时已经有人排着（图还在建的时候点了「开战」）：接着起算匹配的倒计时（原来只在点开战那一下起算，开局又清掉了）
   G.on("roundStart", function()
     local R = G.round
@@ -675,7 +685,8 @@ function WtMatch.init(G)
     local R = G.round
     local n = 0
     for _, Q in pairs(G.P) do
-      if Q.team == team and Q.pl and Q.pl.Parent and ((R and Q.match == R.n) or Q.vehicle or Q.alive) then n += 1 end
+      local testing = Q.inTest or Q.testDeploy or (Q.vehicle and Q.vehicle.testDrive)
+      if not testing and Q.team == team and Q.pl and Q.pl.Parent and ((R and Q.match == R.n) or Q.vehicle or Q.alive) then n += 1 end
     end
     return n
   end

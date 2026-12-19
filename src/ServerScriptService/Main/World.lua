@@ -192,14 +192,20 @@ function World.lighting()
     Lighting.EnvironmentSpecularScale = v.spec
     Lighting.ShadowSoftness = v.shadow
     Lighting.ExposureCompensation = v.exp
-    Lighting.FogColor = v.acol
-    Lighting.FogStart = 900
-    Lighting.FogEnd = 100000   -- 视野放到很远（用户 11-22：「视野给我改成无限远」；远处的层次交给大气）
+    Lighting.FogColor = v.fogc or v.acol
+    Lighting.FogStart = v.fogs or 900
+    Lighting.FogEnd = v.foge or 100000
   end) end
   -- 全局风（格/秒）：WindAffectsDrag 的烟尘、地形的草、云都顺着它；暴风雨（客户端 Warfx.lua）在这个基础上往大了插
   if LL then pcall(function() workspace.GlobalWind = LL.WIND[key] end) end
   pcall(function()
-    local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+    -- 距离雾与 Atmosphere 互斥。第一帧就按地图选，避免客户端就绪前远山被天空盒染成深蓝。
+    local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+    if LL and LL.LEGACY_FOG and LL.LEGACY_FOG[key] then
+      if atm then atm.Parent = nil end
+      return
+    end
+    atm = atm or Instance.new("Atmosphere")
     if v then atm.Density, atm.Offset, atm.Color, atm.Decay, atm.Glare, atm.Haze = v.dens, v.off, v.acol, v.adec, v.glare, v.haze end
     atm.Parent = Lighting
   end)

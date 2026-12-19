@@ -374,7 +374,7 @@ function Coach.init(G)
     end
     return nil
   end
-  -- 指哪个：当前阶段开放的据点里，攻方先指还没拿下的、守方先指正被攻的，同样的取最近
+  -- 双方都按自己的视角判断。先提示正在失守的点，再指向未控制的主目标。
   local function objective()
     local S = G.S
     local mine = (S and S.team) or me:GetAttribute("Side") or "atk"
@@ -384,7 +384,10 @@ function Coach.init(G)
       if s.act ~= false and not s.locked then
         local pos = pointPos(s.id)
         if pos then
-          local pri = (mine == "atk") and ((s.owner ~= "atk") and 1 or 0) or (((s.atk or 0) > 0) and 1 or 0)
+          local enemy = mine == "atk" and s.def or s.atk
+          local pri = s.owner ~= mine and 1 or 0
+          if s.owner == mine and (enemy or 0) > 0 then pri = 2 end
+          if not s.flank then pri += 3 end
           local d = (V3(pos.X, cp.Y, pos.Z) - cp).Magnitude
           if pri > bp or (pri == bp and d < bd) then best, bd, bs, bp = pos, d, s, pri end
         end
@@ -641,8 +644,8 @@ function Coach.init(G)
       bar.Visible = false
     end
     -- 目标箭头、队友、空车
-    local showWorld = hudOn and alive and S.phase ~= "end"
-    stepArrow(showWorld and not G.scopeOn and not (d and (d.sight or d.eo)) and not mwt)
+    local showWorld = hudOn and alive and (S.phase == "prep" or S.phase == "battle") and not (G.inTestDrive and G.inTestDrive())
+    stepArrow(showWorld and not S.captureZone and not G.scopeOn and not (d and (d.sight or d.eo)) and not mwt)
     stepMarks(dt, showWorld)
   end
 end

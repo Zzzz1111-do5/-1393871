@@ -181,11 +181,22 @@ end) then
 	L.Technology = roblox.Enum.Technology.Future   -- 老版本的 Lune 不认这两项：照旧写 Future
 	print("注意：这个 Lune 不认 LightingStyle / PrioritizeLightingQuality，地点文件里照旧写 Technology = Future（Studio 里把 Lighting 的 PrioritizeLightingQuality 取消勾选）")
 end
-L.ClockTime = 2.3   -- 夜战（开服时 World.lighting 还会再设一遍）
-L.Brightness = 2.2
 L.GlobalShadows = true
-L.EnvironmentDiffuseScale = 1
-L.EnvironmentSpecularScale = 1
+if rtsBuild or medBuild then
+	L.ClockTime, L.Brightness = 2.3, 2.2
+	L.EnvironmentDiffuseScale, L.EnvironmentSpecularScale = 1, 1
+else
+	-- 编辑器和加载画面沿用开服的阿哈加尔白天参数。LightLooks 只依赖颜色和向量类型。
+	local looks = require("@lune/luau").load(fs.readFile("src/ReplicatedStorage/LightLooks.lua"), {
+		environment = { Color3 = roblox.Color3, Vector3 = roblox.Vector3 },
+	})()
+	L.ClockTime, L.TimeOfDay = 11, "11:00:00"
+	L.GeographicLatitude = looks.LAT.hoggar
+	for k, path in pairs(looks.PROP) do
+		local name = string.match(path, "^Lighting%.(.+)$")
+		if name then L[name] = looks.LOOK.hoggar.day[k] end
+	end
+end
 
 -- 新版（2022）材质（12-01 深夜用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：交战区是 Roblox 的体素地形、外面是零件 / 网格，
 --   两边给的是同一个沙色（HoggarTerrain.COLORS.Sand）、同一种材质，可是这个地点文件一直没写 MaterialService.Use2022Materials——没写就是旧版材质：
