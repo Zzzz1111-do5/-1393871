@@ -442,7 +442,8 @@ if (LIVE and not LIVE_ON) or EMPTY then
 		for _, line in ipairs(printed) do
 			if string.find(line, "Keeping native", 1, true) or string.find(line, "Native ", 1, true) then nat += 1 end
 		end
-		check(nat >= 4, "各段都退回了零件拼的那一版（脚本打印了 " .. nat .. " 条 Keeping native / Native … active）")
+		-- 桥、房子、林子各打印一条；地表连着两块造不成就自己收了、雪山那几片造不成就留着零件拼的，这两段不打印
+		check(nat >= 3, "桥、房子、林子都退回了零件拼的那一版（脚本打印了 " .. nat .. " 条 Keeping native / Native … active）")
 		check(nArt == 0, "没有留下空的高精度零件（" .. nArt .. " 个）")
 	end
 	check(hid == 0 and vis > 60000, string.format("零件拼的那一版一个没藏（露着 %d 个、藏了 %d 个）", vis, hid))

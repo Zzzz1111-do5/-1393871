@@ -1605,13 +1605,19 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     零件拼的二元矢量喷口 `tvcVec`（`d.tvc and not imp`，绕 `V(E.x, E.y, E.z − 3)` 偏 `−pit·18°`，同壳的铰链）；每台发动机 `P.ph = j·2.39996`
     （火舌抖动、马赫环闪烁的相位）；点火前沿（`age − 0.017·(k−1)`，0.052 秒渐显，`1 + 0.57·spark·e^(−18t)`）和再点火 `P.spark`
     （熄了不到 0.6 秒按比例、最少 0.3）。它的 `Afterburner.lua` 整个模块没搬（它的画法是 11-27 那套三段 Beam，这边是 12-03 的柔边贴图光带）。
-  - **《赤桥雪谷》线上的高精度模型**：用户的账号没实名，游戏没开「允许网格 / 图像 API」（本地话题的记录：EditableImage 在没开的
-    游戏里建得出来、写像素不报错、显示成紫黑格）。codex 的 `VermilionDetail` 在没开的情况下到底是干净退回零件版还是藏了零件又画不出，
-    **这边验证不了**，等本地话题在 Studio / 线上试的结果；真画不出就给 Workspace 设 `VpDetailOff = true`。用户要线上也高精度又开不了
-    这个开关的话：把 `VP_Source` 里的 VPM1 网格（建筑 VPX / VPB、原型 VPN、地表、远山）原样导成 GLB 走「导入 3D」（还没做，等用户回话）。
+  - **《赤桥雪谷》线上的高精度模型**（提交 `2a8f3046`，地点文件重出）：用户的账号没实名，游戏没开「允许网格 / 图像 API」。
+    没开时接口怎么表现**没有实测**，查到的两处都是「不报错、画不出来」（DevForum「EditableMesh API not working on my account」：
+    "no errors… the cube stays grey"；本地话题 12-18 的记录：EditableImage 建得出来、写像素不报错、显示成紫黑格）。codex 的
+    `VermilionDetail` 只防了报错 / 返回空（开头 `pcall(CreateEditableMesh)`、`CreateDataModelContentAsync` 不是 Success），
+    静默画不出的话它照样 `LocalTransparencyModifier = 1` 把零件版藏掉——线上镇子就没了。上一包文档里「不开就看到零件版」没有依据。
+    `tools/vermilion/codex_place.py` 的补丁加到 15 处：开头 `if not RunService:IsStudio() and workspace:GetAttribute("VpDetailLive") ~= true then return end`
+    （线上默认只看零件版，拥有者开了开关再设这个属性）；`vpSolid(part)`：三处 `CreateMeshPartAsync` 之后 `MeshSize` 是 0 就 `error`
+    （各段自己的 pcall 接住）。`sim_detail.luau` 加 `live=1` / `liveon=1` / `empty=1`，四种情况都对。**本地话题手里那个地点文件
+    还是上一包的 VermilionDetail**（它只换了游戏脚本）：发布前要么给 Workspace 设 `VpDetailOff = true`，要么把那个 LocalScript 换成这一包的。
+    用户要线上也高精度又开不了开关的话：把 `VP_Source` 里的 VPM1 网格（建筑 VPX / VPB、原型 VPN、地表、远山）原样导成 GLB 走「导入 3D」（还没做，等用户回话）。
   - **测试**：新 `tools/mock/vermilionrange.lua [hoggar=1] [lanes=N]`（不开服，直接拿地图模块算靶道，两张图都全过）；
     `rangeday.lua part=1 / part=2` 全过（part=2 现在开的是赤桥雪谷）；`abdia.lua` 加 ⑧⑨⑩ 全过；`airnoz` / `aftnoz` / `jeteng` / `airfx` 全过；
-    `places.lua`（3 处）、`air.lua`（8 处）本来就不过，和上一包一样。长测试 `vermilionai.lua`（电脑打一整局）、`vermilionbridge.lua` 在上一包的代码上单独重跑全过。
+    `wttestair` / `usheli` / `tdshots` / `tdload` / `queue` / `testsky` 全过；`places.lua`（3 处）、`air.lua`（8 处）、`range.lua`、`wttest.lua` 本来就不过，和上一包一样。长测试 `vermilionai.lua`（电脑打一整局）、`vermilionbridge.lua` 在上一包的代码上单独重跑全过。
 - **B 第一百包（12-19）**：全面大战场，新地图《赤桥雪谷》（地图 id `vermilion`）。用户「你看一下 codex做了个100多mb的地图模型 你给我想办法一比一把这个blender变成我的游戏地图」
   「小地图你直接用这个就行」（发了那张 4096² 地表图）「整个地图各个维度的交互逻辑都给我做出来」——
   - **12-19 晚改了做法：直接沿用 codex 的 Roblox 工程**（用户看了自己转换的那一套说「还是不如codex做的那个blender」，接着
