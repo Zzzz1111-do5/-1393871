@@ -53,8 +53,20 @@ function Imports.init(G)
     end
     d.Parent = f
   end
-  for _, root in ipairs({ ServerStorage, RS, workspace }) do
-    for _, d in ipairs(root:GetDescendants()) do
+  -- 赤桥雪谷用 codex 的工程时 Workspace.VermilionPass 里有四十五万个零件（codex 拼的整张图，不是导入的模型）：不翻它
+  local roots = { ServerStorage, RS }
+  local codexMap = workspace:FindFirstChild("VermilionPass")
+  if codexMap then
+    for _, ch in ipairs(workspace:GetChildren()) do
+      if ch ~= codexMap then roots[#roots + 1] = ch end
+    end
+  else
+    roots[#roots + 1] = workspace
+  end
+  for _, root in ipairs(roots) do
+    local list = root:GetDescendants()
+    if root ~= ServerStorage and root ~= RS and root ~= workspace then table.insert(list, 1, root) end   -- 直接摆在 Workspace 下面的零件自己也算
+    for _, d in ipairs(list) do
       if d:IsA("BasePart") and not d:IsDescendantOf(imported) then
         -- 块名里允许有减号（赤桥雪谷谷外的远景林块按格子号起名，有负的：P_vpf__o06_-1）
         local kind, key = string.match(d.Name, "^([VASONWBPTX])_([%w_]-)__[%w_%-]+$")
@@ -111,7 +123,7 @@ function Imports.init(G)
     local moved = {}
     local holder = nil
     for _, ch in ipairs(workspace:GetChildren()) do
-      if (ch:IsA("Model") or ch:IsA("Folder")) and not ch:IsA("Terrain") then
+      if (ch:IsA("Model") or ch:IsA("Folder")) and not ch:IsA("Terrain") and ch.Name ~= "VermilionPass" then
         local meshes, bad = 0, false
         for _, x in ipairs(ch:GetDescendants()) do
           if x:IsA("MeshPart") then meshes += 1

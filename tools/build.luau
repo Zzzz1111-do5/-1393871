@@ -449,6 +449,18 @@ if codexDir then
 			error("codex 的地图里有没见过的东西：" .. cn .. " " .. d:GetFullName())
 		end
 	end
+	-- 房子、桥、掩体、车场这几类（零件拼的那一份，八千来个零件）整张图一直在：codex 的高精度模型还没造好的头一两分钟、
+	--   或者那段脚本没跑起来时，远处的镇子、桥也看得见（别的——细件、林子——照旧只送身边一片）
+	local nPersist = 0
+	for _, fname in ipairs({ "Bridges", "Village", "Farm", "Works", "Cover", "Spawns" }) do
+		local f = vp:FindFirstChild(fname)
+		for _, m in ipairs(f and f:GetChildren() or {}) do
+			if m.ClassName == "Model" then
+				m.ModelStreamingMode = roblox.Enum.ModelStreamingMode.Persistent
+				nPersist += 1
+			end
+		end
+	end
 	vp.Parent = ws
 	src.Parent = rs
 	local sps = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
@@ -463,13 +475,16 @@ if codexDir then
 	if clouds and mt and not mt:FindFirstChildOfClass("Clouds") then clouds.Parent = mt end
 	ws:SetAttribute("VpCodex", true)
 	-- 四十多万个零件：身边一片才送到客户端（远处的整块模型由 Roblox 换成低精度的替身：codex 给模型设了 LevelOfDetail = StreamingMesh）。
-	--   半径照 codex 的（256 / 2048，缩到 0.875）再放大一点；车、飞机、据点是 Persistent 的，不受这个管
-	ws.StreamingMinRadius = 512
-	ws.StreamingTargetRadius = 2304
-	pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.Opportunistic end)
+	--   codex 定的是 256 / 2048（他的尺子；这边的 224 / 1792）。游戏别的图是 2048 / 16384——这张图零件太多，取中间：
+	--   一定送到的 1536 格（约 550 米）、尽量送到的 3072 格（约 1.1 公里）。再远处的地面由 HoggarFar 照真高度垫替身（体素没送到的块它认得出）；
+	--   车、飞机、据点、上面那几类房子是 Persistent 的，不受这个管。嫌远处空 / 嫌卡：Studio 里改 Workspace 的这两项
+	ws.StreamingMinRadius = 1536
+	ws.StreamingTargetRadius = 3072
+	-- 卸的办法照游戏别的图：只在内存紧的时候才卸（LowMemory）。出了目标半径就卸（Opportunistic）飞机上会一直进进出出（12-02 改掉过）
 	print(string.format("codex 的地图并进来了：零件 %d 个（缩到 %.3f，都不碰撞）、SpawnLocation 去掉 %d 个、用不上的去掉 %d 个、VP_Source %d 项，%.1f 秒",
 		nPart, K, nSpawn, nDrop, #src:GetDescendants(), os.clock() - t0))
 	print("   " .. patchNote)
+	print(string.format("   房子、桥这几类 %d 个模型设成一直在（Persistent）；流式加载半径 %d / %d", nPersist, ws.StreamingMinRadius, ws.StreamingTargetRadius))
 	local bin = roblox.serializePlace(game)
 	fs.writeFile(out, bin)
 	print(string.format("写好了 %s（二进制，%.1f MB；再用 tools/vermilion/codex_place.py pack 压一遍）：Script %d、LocalScript %d、ModuleScript %d、Folder %d；构建标记 %s",

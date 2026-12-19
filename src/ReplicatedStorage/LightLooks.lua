@@ -124,11 +124,16 @@ HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200,
 -- 谷里是秋天的林子、草场，四周是雪山：太阳暖一点（codex 在 Blender 里就是一盏偏暖的日光，东南方三十多度高），背光面吃偏冷的天光；
 --   雪只在山上——曝光不像雪山那样压一档多，只压一点（雪峰不过曝、谷里不发灰）。大气淡（0.075）：四公里宽的谷看得到对面，
 --   十公里外的雪山靠大气一层层淡下去（山比地平线高，融进去的是天的颜色，不像阿哈加尔的平地融成一片蓝——用大气，不用距离雾）
+--   12-19 晚（用户「codex 直接做了一个 roblox 版本的，你直接沿用那个吧」）：白天这一套换成 codex 在他的 Roblox 工程里调的
+--   （VermilionPass_Ready.rbxl 的 Lighting / Atmosphere「Autumn haze」/ ColorCorrection「Late light」）：亮度 2.72、环境光 76,88,97、
+--   天光 119,136,157、漫反射 0.54、高光 0.74、曝光 +0.02、阴影 0.22、大气颜色 195,222,247、衰减 231,186,150、偏移 0.138、眩光 0.136、
+--   对比 0.093、饱和 0.13、色调 255,247,237。只有两项没照抄：他的大气密度 0.221、霾 1.02——两三公里外就灰成一片，
+--   用户 11-22 要过「视野无限远」（各图白天密度 ≤ 0.1、霾 ≤ 0.8，tools/mock/lightreal.lua 查着），这里取到上限 0.1 / 0.8
 local VERMILION = {}
-VERMILION.day = { bright = 3.0, amb = RGB(26, 28, 32), oamb = RGB(92, 100, 114), top = RGB(255, 243, 224), bot = RGB(72, 68, 56),
-  diff = 0.7, spec = 0.7, exp = -0.1, shadow = 0.16, dens = 0.075, off = 0.22, acol = RGB(204, 216, 232), adec = RGB(110, 130, 162),
-  glare = 0.3, haze = 0.5, bloomI = 0.4, bloomS = 22, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
-  ccB = 0, ccC = 0.1, ccS = 0.07, ccTint = RGB(255, 251, 244) }
+VERMILION.day = { bright = 2.72, amb = RGB(76, 88, 97), oamb = RGB(119, 136, 157), top = RGB(255, 243, 224), bot = RGB(72, 68, 56),
+  diff = 0.54, spec = 0.74, exp = 0.02, shadow = 0.22, dens = 0.1, off = 0.138, acol = RGB(195, 222, 247), adec = RGB(231, 186, 150),
+  glare = 0.136, haze = 0.8, bloomI = 0.4, bloomS = 22, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
+  ccB = 0, ccC = 0.093, ccS = 0.13, ccTint = RGB(255, 247, 237) }
 -- 黄昏：雪峰染成橙粉（alpenglow），谷里先暗下来
 VERMILION.dusk = with(SNOW.dusk, { bot = RGB(76, 66, 70), exp = 0.02, off = 0.16, ccS = 0.12 })
 VERMILION.night = with(SNOW.night, { bot = RGB(16, 18, 26), exp = 0.42 })
@@ -148,7 +153,7 @@ end
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 47 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照多洛米蒂（北纬 46.5°）
+L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 39 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照 codex 的工程（39°）
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
 L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹

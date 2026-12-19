@@ -58,7 +58,7 @@ Map.SEA_R = 6144       -- 体素地形写到 ±6144（谷地 + 山脚一圈；20
 Map.SEA_LIM = 0
 Map.SEA_DEPTH = 30
 Map.WATER_COLOR = Color3.fromRGB(32, 100, 108)   -- codex 调的冰川水的青绿
-Map.WATER = { tr = 0.27, refl = 0.41, wave = 0.17, speed = 9 }   -- 水面：透明度、反光、浪高、浪速（World.terrain；也是 codex 调的那一套）
+Map.WATER = { tr = 0.265, refl = 0.41, wave = 0.17, speed = 11 }   -- 水面：透明度、反光、浪高、浪速（World.terrain；也是 codex 调的那一套）
 Map.SHELF = 0
 Map.MAXH = VT.MAXH
 Map.RES = 4

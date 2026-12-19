@@ -163,6 +163,6 @@ do
   check(World.bakeKey() == "vermilion|" .. tostring(VER), "烘焙记的键：" .. tostring(World.bakeKey()))
   -- 水面的样子照图上给的
   local Tr = R.workspace.Terrain
-  check(Map.WATER ~= nil and Map.WATER.tr == 0.27, "图上给了水面的参数（透明 0.27、反光 0.41、浪 0.17）")
+  check(Map.WATER ~= nil and Map.WATER.tr == 0.265 and Map.WATER.speed == 11, "图上给了水面的参数（codex 的工程里的：透明 0.265、反光 0.41、浪 0.17、浪速 11）")
 end
 T.summary()

@@ -218,6 +218,11 @@ return function(ctx)
 				{ "^N_vp[slmpue]%d", "树、灌木、岩石、电线杆的原型 vermilion_flora.glb" }, { "^P_vpf__", "远景的林子 vermilion_forest.glb" },
 				{ "^P_vpm__", "四周的雪山 vermilion_far.glb" }, { "^N_vpsat", "小地图 vermilion_map.glb" },
 			}
+			-- 12-19 晚：地点文件拿 codex 的 Roblox 工程当底（Workspace 属性 VpCodex）——房子、树、雪山都是 codex 的，不用导入；
+			--   只有小地图用的那张地表图要导（一个小文件，16 张图；不导小地图也能用，只是没有那张图）
+			local codexMap = false
+			pcall(function() codexMap = workspace:GetAttribute("VpCodex") == true end)
+			if codexMap then FILES = { { "^N_vpsat", "小地图用的地表图 vermilion_map.glb（只这一个；别的模型不用导，这张图上的房子、树、雪山是 codex 的）" } } end
 			local have = {}
 			for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
 				for _, d in ipairs(root:GetDescendants()) do
@@ -231,7 +236,7 @@ return function(ctx)
 			local miss = {}
 			for i, f in ipairs(FILES) do if not have[i] then table.insert(miss, f[2]) end end
 			if #miss == 0 then
-				print("[全面大战场] 《赤桥雪谷》的七个模型文件都导入了")
+				print(codexMap and "[全面大战场] 《赤桥雪谷》（codex 的地图）：小地图的地表图导入了" or "[全面大战场] 《赤桥雪谷》的六个模型文件都导入了")
 				return
 			end
 			warn("[全面大战场] 《赤桥雪谷》还没导入：" .. table.concat(miss, "；") .. "。首页「导入 3D」选 models/vermilion/ 下的文件、点导入（导进 Workspace 就行，位置大小不用管），然后保存")
