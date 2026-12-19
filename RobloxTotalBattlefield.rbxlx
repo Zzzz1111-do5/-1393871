@@ -5748,7 +5748,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-19 17:12 00993149"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-19 21:38 89aa96af"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -5762,7 +5762,7 @@ Config.Mode = "wt"
 --   Config.Map 是现在这张；跟着地图变的数（阶段表）由 Config.useMap(id) 换（服务器、客户端换地图时都调）
 Config.Map = "hoggar"
 Config.MapDefault = "hoggar"
-Config.RangeMap = "hoggar"   -- 训练场服务器（Places.lua）开的那张
+Config.RangeMap = "vermilion"   -- 训练场服务器（Places.lua）开的那张；12-19 用户「训练场自动默认那个小镇地图吧」：赤桥雪谷（原来 hoggar）
 -- 选地图投票（用户 11-23：「三张地图改成投票制，进去投票选地图」）：进服在选地图界面投票（能改票）——第一票投出后 time 秒按票数最多的开（平票随机挑），
 --   在场的人都投了就再等 grace 秒（还能改）提前开；没人投：空服几秒、有人不投 MapWaitMax 秒后按 MapDefault 开
 Config.MapVote = { time = 25, grace = 3 }   -- 有人在却没人投：等他选（11-28 晚起不再进来二十秒就替人定，见 init.server.lua waitMap）
@@ -17061,7 +17061,7 @@ add("place.all", "大厅", "lobby")
 add("place.city", "钢城", "Steel City")
 add("place.snow", "雪山", "Snow Peaks")
 add("place.sands", "沙海", "Sea of Sand")
-add("place.here.range", "训练场服务器 · 阿哈加尔", "Test range server · Ahaggar")
+add("place.here.range", "训练场服务器 · 赤桥雪谷", "Test range server · Vermilion Pass")
 add("map.goto", "前往", "Go to")
 add("map.gotoNote", "点击前往该地图", "Click to travel to this map")
 -- 开战倒计时（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：WtBattle.lua）
@@ -89764,6 +89764,8 @@ return Shop
           <string name="Name">SnowRange</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 全面大战场——训练场服务器（Places.lua 的 range 地点）在雪山图上试驾：出车点、靶车摆哪儿
+--   12-19：训练场用的图换成赤桥雪谷（Config.RangeMap，用户「训练场自动默认那个小镇地图吧」）——同一套算法，射击位落在镇子正中那一带、
+--   顺着河谷往北 / 往南打；多了「要在干地上、不压石头、身边没有树」几条（下面 dry / open），空中靶区从河里挪到岸上
 --   用户 11-28「试驾你就让我在雪山地图试驾吧搞点靶车」「训练场 还有各种地图单独做成一个服务器」：训练场服务器开的就是雪山图（MapSnow），
 --   试驾照 Tech.lua 那一套（每人一条靶道、靶车、靶机），这里给同 MapRange 一样的几个函数（lane / heliPad / runwayStart /
 --   runwaySide / airTarget），外加按地形挑好的靶车位置：
@@ -89788,11 +89790,25 @@ function SR.new(Map)
   local ground = Map.ground or Map.height
   local function bldNear(x, z, pad) return Map.bldAt and Map.bldAt(x, z, pad or 10) ~= nil end
   local function flatEnough(x, z, s) return (not Map.slope) or Map.slope(x, z) < (s or 0.22) end
+  -- 12-19 训练场改在赤桥雪谷（用户「训练场自动默认那个小镇地图吧」，Config.RangeMap = vermilion）：这张图正中是河（水深 20 格，
+  --   车摆进去就淹了）、镇子里有房子、石头、几万棵树——射击位、靶车、空中靶区的地面靶都要在干地上，不压着石头，出车的地方身边没有树
+  local function dry(x, z)
+    if Map.isLand and not Map.isLand(x, z) then return false end
+    if Map.inWater and Map.inWater(x, z) then return false end
+    return true
+  end
+  local treeBuf = {}
+  local function open(x, z, pad)   -- 身边 pad 格里没有石头、树
+    if Map.rockAt and Map.rockAt(x, z, pad) then return false end
+    if Map.TREES and Map.treesNear and #Map.treesNear(x, z, pad, treeBuf) > 0 then return false end
+    return true
+  end
 
   ---------------------------------------------------------------- 射击线：两头基地各一排（攻方基地北边朝北、守方基地南边朝南），每排 8 条
   --   用户 11-28「如果这个游戏里有两个人同时选择开始试驾怎么办」：每人一条靶道；一个服务器里开坦克试驾的超过 8 个，第 9 个起去另一头那排——
   --   两排都朝着河谷中间打，靶车最远 2000 米：两边的靶车区隔着几百格，不重叠
   R.LANE_W = 330   -- 一条靶道约 118 米宽（河谷里一排八条）
+  R.LANE_MIN = 90  -- 两个射击位最少隔这么多格（约 32 米）
   local PER = 8
   R.LANES = PER * 2
   local lanes, dirs = {}, {}
@@ -89808,6 +89824,18 @@ function SR.new(Map)
     end
     return fz
   end
+  -- 两排的标称位置差不到 ROW_GAP 格的图（赤桥雪谷：两头基地一东一西，两排都落在镇子正中 z = 0 那条线上——12-19 核对时
+  --   1 和 9、2 和 10、4 和 12、7 和 15 号射击位一格不差，第九个人开坦克试驾会出在第一个人的车里）：两排各往自己打的方向挪开，
+  --   背对背隔着 ROW_GAP 格（一排往北打、一排往南打，谁也打不着谁）。阿哈加尔两头基地隔着整条河谷，不动
+  local ROW_GAP = 400
+  local function splitRows(z1, z2)
+    if math.abs(z2 - z1) >= ROW_GAP then return end
+    local mid = (z1 + z2) / 2
+    for i = 1, R.LANES do
+      local n = nominal[i]
+      if n then n[2] = mid + dirs[i].Z * ROW_GAP / 2 end
+    end
+  end
   -- 看不看得见：炮手的瞄准镜在炮塔上（离地约 2.1 米 = 6 格），看得到靶车的炮塔顶（离地 5 格）就算——车体藏在小坡后面、露出炮塔
   --   （战雷里叫车体隐蔽）照样打得着；按车身正中看，雪山河谷里一两公里外几乎都被挡住
   R.EYE, R.AIM = 6.0, 5.0
@@ -89819,20 +89847,45 @@ function SR.new(Map)
     local dir = dirs[i]
     local best, bestS = nil, -1
     local nT = 0
+    -- 别跟别的射击位挤在一起（别的那条算过了按算出来的位置、没算过按标称位置；隔不到 LANE_MIN 格的不要）：靶道一条 330 格宽，
+    --   各自往两边最多挪 225 格，相邻两条挪到一块儿去就车挨着车出来了（12-19 核对：阿哈加尔 9、10 号只隔 30 格）
+    local function apartLanes(x, z)
+      for j = 1, R.LANES do
+        local q, n = lanes[j], nominal[j]
+        if j ~= i and (q or n) then
+          local qx, qz = q and q.X or n[1], q and q.Z or n[2]
+          if (qx - x) ^ 2 + (qz - z) ^ 2 < R.LANE_MIN ^ 2 then return false end
+        end
+      end
+      return true
+    end
     for _, fwd in ipairs({ 0, 150, 300, 450, 600, 800 }) do
       for _, side in ipairs({ 0, 75, -75, 150, -150, 225, -225 }) do
         local x, z = nx + side, nz + dir.Z * fwd
-        if flatEnough(x, z, 0.12) and not bldNear(x, z, 18) then
+        if flatEnough(x, z, 0.12) and not bldNear(x, z, 18) and dry(x, z) and open(x, z, 16) and apartLanes(x, z) then
           local eye = eyeOf(V3(x, ground(x, z), z))
           local sc = 0
           for _, d in ipairs({ 300, 700, 1300 }) do
             if sees(eye, x, z + dir.Z * d * M) then sc += 1 end
           end
           sc -= (math.abs(side) + fwd) / 2000   -- 一样远的挑离标称位置近的
+          if Map.onRoad and Map.onRoad(x, z) then sc += 0.15 end   -- 差不多的挑路上的（镇子里：街上比院子里、河边步道上好开出去）
           if sc > bestS then best, bestS = { x, z }, sc end
           nT += 1
           if nT % 4 == 0 then task.wait() end
         end
+      end
+    end
+    -- 标称位置一圈都不行（落在河里、林子里）：往外一圈圈找一处干的、平的、不压东西的（最远 1200 格）；实在没有才用标称位置
+    if not best then
+      for _, r in ipairs({ 300, 450, 600, 800, 1000, 1200 }) do
+        for k = 0, 11 do
+          local a = k / 12 * math.pi * 2
+          local x, z = nx + math.cos(a) * r, nz + math.sin(a) * r
+          if flatEnough(x, z, 0.2) and not bldNear(x, z, 18) and dry(x, z) and open(x, z, 16) and apartLanes(x, z) then best = { x, z } break end
+        end
+        if best then break end
+        task.wait()
       end
     end
     best = best or { nx, nz }
@@ -89843,7 +89896,7 @@ function SR.new(Map)
   local fz = row(B, 1, DIR)                                    -- 1～8：攻方基地北边，朝北
   R.FIRE_Z = fz
   local Bd = Map.BASES.def
-  if Bd then row(Bd, PER + 1, V3(0, 0, 1)) else R.LANES = PER end   -- 9～16：守方基地南边，朝南
+  if Bd then splitRows(fz, row(Bd, PER + 1, V3(0, 0, 1))) else R.LANES = PER end   -- 9～16：守方基地南边，朝南
   function R.lane(i)
     i = ((i - 1) % R.LANES) + 1
     return laneAt(i), dirs[i]
@@ -89876,7 +89929,7 @@ function SR.new(Map)
         for _, ds in ipairs({ 0, 40, -40, 80, -80, 120, -120, 160, -160, 220, -220, 280, -280 }) do
           local c = p0 + dir * (f * M) + right * ((side + ds) * M)
           local x, z = c.X, c.Z
-          if apart(x, z) and flatEnough(x, z, 0.3) and not bldNear(x, z, 14) and not (Map.inBase and Map.inBase(x, z, 40)) then
+          if apart(x, z) and flatEnough(x, z, 0.3) and not bldNear(x, z, 14) and not (Map.inBase and Map.inBase(x, z, 40)) and dry(x, z) and open(x, z, 9) then
             nT += 1
             if nT % 6 == 0 then task.wait() end   -- 算地形挺贵（雪山的高度函数）：隔几次让一帧
             if sees(eye, x, z) then found = V3(x, ground(x, z), z) break end
@@ -89889,7 +89942,7 @@ function SR.new(Map)
         if swing then
           for _, sg in ipairs({ 1, -1 }) do
             local q = found + right * (swing * M * sg)
-            if not (flatEnough(q.X, q.Z, 0.3) and not bldNear(q.X, q.Z, 14) and sees(eye, q.X, q.Z)) then swing = nil break end
+            if not (flatEnough(q.X, q.Z, 0.3) and not bldNear(q.X, q.Z, 14) and dry(q.X, q.Z) and sees(eye, q.X, q.Z)) then swing = nil break end
           end
         end
         out[#out + 1] = { k = k, pos = found, swing = swing, dist = (found - p0).Magnitude / M }
@@ -89902,7 +89955,7 @@ function SR.new(Map)
       for _, ds in ipairs({ 0, 60, -60, 120, -120, 180, -180, 240, -240 }) do
         local c = p0 + dir * (f * M) + right * (ds * M)
         local x, z = c.X, c.Z
-        if apart(x, z) and flatEnough(x, z, 0.3) and not bldNear(x, z, 14) and not (Map.inBase and Map.inBase(x, z, 40)) then
+        if apart(x, z) and flatEnough(x, z, 0.3) and not bldNear(x, z, 14) and not (Map.inBase and Map.inBase(x, z, 40)) and dry(x, z) and open(x, z, 9) then
           nT += 1
           if nT % 6 == 0 then task.wait() end
           if sees(eye, x, z) then
@@ -89948,15 +90001,45 @@ function SR.new(Map)
     local x, z = startX(k) + ((k % 2 == 0) and -8 or 8), RW.z + RW.wid / 2 + 60
     return V3(x, ground(x, z), z)
   end
+  -- 直升机位：三个一排、一排排往北摆。压着房子、在水里、太陡的那一格跳过，往后顺延（赤桥雪谷的基地里有房子：12-19 核对时
+  --   第四个位置正好在一栋房子里）；阿哈加尔的那一片是空地，一格不跳、位置同原来
   local hx, hz = B.heli.x, B.heli.z
+  local pads, padScan = {}, 0
+  local function padOk(x, z) return dry(x, z) and not bldNear(x, z, 14) and flatEnough(x, z, 0.2) end
   function R.heliPad(k)
     k = k or 0
-    local x, z = hx + (k % 3 - 1) * 70, hz - floor(k / 3) * 70
+    while #pads <= k and padScan < 60 do
+      local x, z = hx + (padScan % 3 - 1) * 70, hz - floor(padScan / 3) * 70
+      padScan += 1
+      if padOk(x, z) then pads[#pads + 1] = { x, z } end
+    end
+    local q = pads[k + 1]
+    local x, z = hx + (k % 3 - 1) * 70, hz - floor(k / 3) * 70   -- 二十排都摆不下（不会有）：照原来的格子
+    if q then x, z = q[1], q[2] end
     return V3(x, ground(x, z), z), DIR
   end
   -- 空中靶区：河谷正中，锯木厂和山村之间（地上的靶车、靶机绕着它）
   local tz = fz - 3300
   local tx = Map.valleyX and Map.valleyX(tz) or 0
+  -- 地面靶摆在靶区中心往北 0～520 米、左右 160 米以内（Tech.lua AIRGROUND）：这一片得是干的、不压房子（赤桥雪谷的河谷正中就是河，
+  --   标称位置在水里）——不行就往四周挪着找（最远 1700 格），都不行照旧用标称位置
+  local function fieldOk(x, z)
+    for _, o in ipairs({ { 0, 0 }, { 0, -150 }, { 60, 160 }, { 250, -100 }, { 500, 0 }, { 520, 120 } }) do
+      local px, pz = x + o[2] * M, z - o[1] * M
+      if not dry(px, pz) or bldNear(px, pz, 14) or not flatEnough(px, pz, 0.35) then return false end
+    end
+    return true
+  end
+  if not fieldOk(tx, tz) then
+    local found = false
+    for _, r in ipairs({ 300, 600, 900, 1300, 1700 }) do
+      for _, a in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+        local x, z = tx + a[1] * r, tz + a[2] * r
+        if fieldOk(x, z) then tx, tz, found = x, z, true break end
+      end
+      if found then break end
+    end
+  end
   function R.airTarget() return V3(tx, ground(tx, tz), tz) end
   R.dir = DIR
   return R
@@ -91622,12 +91705,16 @@ function Tech.init(G)
     local R0 = G.round
     return not (R0 and (R0.phase == "prep" or R0.phase == "battle"))
   end
-  -- 战场是不是雪山图（开服时图还没定：只剩雪山这一张就算是——马上就定成它）
+  -- 战场这张图上能不能直接试驾（开服时图还没定：只剩一张就算是——马上就定成它）。
+  --   原来只认 Config.RangeMap 那一张（那时候只有雪山图有靶道的算法）。12-19 训练场服务器的图换成赤桥雪谷（Config.RangeMap = "vermilion"）
+  --   以后，照原来的写法主地点（阿哈加尔）就不算了：开服改去建老的训练场区块（11-28 嫌卡才不建的）、试驾落到那块平地上——
+  --   阿哈加尔、赤桥雪谷都有基地和按地形挑靶道的算法（SnowRange.lua），两张都算；Config.RangeMap 只管训练场服务器开哪张
+  local ON_MAP = { hoggar = true, vermilion = true }
   local function battleSnow()
     if G.placeRole == "range" then return false end
     local id = G.mapId
     if not id and G.Map.ids and #G.Map.ids == 1 then id = G.Map.ids[1] end
-    return id ~= nil and id == (Config.RangeMap or "hoggar")
+    return id ~= nil and (ON_MAP[id] == true or id == (Config.RangeMap or "hoggar"))
   end
   G.testBattleSnow = battleSnow
   local function chooseRM()   -- 靶场、哪一种（"range" 训练场服务器 / "battle" 战场的雪山图 / "zone" 训练场区块）、好了没有
@@ -101922,7 +102009,7 @@ function AM.plumeInfo(M)
   local out = {}
   for _, P in ipairs(M.plumes or {}) do
     local o = { D = P.D, style = P.style, on = P.layers.outer.on == true, core = P.layers.core.on == true, Lv = P.Lv, src = P.src,
-      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk }
+      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk, ph = P.ph, spark = P.spark, flash = P.flash }
     for _, dm in ipairs(P.dia) do
       if dm.on then table.insert(o.dia, { z = dm.z, a = dm.a, w = dm.w, wp = (dm.a0.WorldPosition + dm.a1.WorldPosition) / 2, bm = dm.bm }) end
     end
@@ -102875,6 +102962,12 @@ function AM.build(d, team, load)
           d.tvc and { hp = V(E.x, E.y, E.z - 3), ax = V(1, 0, 0), f = function(c) return -(c.pit or 0) * rad(18) end } or nil)
         box(V(E.r * 2.2, E.r * 0.9, 0.2), base * CF(0, 0, 0.05), DARK, MAT.SmoothPlastic, d.tvc and "h" or "b",
           d.tvc and { hp = V(E.x, E.y, E.z - 3), ax = V(1, 0, 0), f = function(c) return -(c.pit or 0) * rad(18) end } or nil)
+        -- 零件拼的二元矢量喷口（F-22 没导入原模型的时候）：喷口的壳绕铰链偏，热芯、加力火焰、马赫环也绕同一根铰链偏——
+        --   原来壳偏了、火还朝正后方喷（codex 12-19 的提交 c1e1acb4 里修的，照搬过来）。导入了原模型的用原模型自己的喷口（上面 NozL / NozR）
+        if d.tvc and not imp and not tvcVec then
+          local pivot = V(E.x, E.y, E.z - 3)
+          tvcVec = function(c) return CF(pivot) * CFrame.Angles(-(c.pit or 0) * rad(18), 0, 0) * CF(-pivot) end
+        end
       else
         cylZ(3.2, E.r * 2.05, base * CF(0, 0, -1.6), E.cold and skinD or RGB(86, 82, 78), MAT.Metal)
         cylZ(0.2, E.r * 1.7, base * CF(0, 0, 0.02), DARK, MAT.SmoothPlastic)
@@ -103052,6 +103145,7 @@ function AM.build(d, team, load)
             return { bm = bm, a0 = a0, a1 = a1 }
           end
           local P = { D = E.flat and r * 1.3 or r * 2, flat = E.flat, style = AM.plumeStyle(d), src = src, dia = {}, aft = aft ~= nil }   -- 二元喷口按等面积的圆：2.1r × 0.85r
+          P.ph = j * 2.39996   -- 每台发动机自己的相位（黄金角）：双发的火各跳各的（原来两台一模一样地同步抖，一看就是假的；codex 12-19 的提交里的做法）
           P.layers = { outer = strip("AbFlame", 0), mid = strip("AbFlame", 0.05), core = strip("AbCore", 0.1) }
           local gl = Instance.new("ParticleEmitter")   -- 喷口的柔光：一直待在出口、朝着镜头
           gl.Name = "AbGlow"
@@ -103994,9 +104088,15 @@ function AM.pose(M, cf, c, now, world)
         local lowQ = AM.lowQ()
         -- 点着那一下（第七十三包）：加力点火的瞬间喷口「砰」地一团白光、火舌鼓一下，零点四五秒退回去（真机点加力的那一下）；
         --   火舌从短到长是油门的事：Fly.lua 的尾焰油门用的是发动机真实的状态（转速、加力点火延时、加力级慢慢推上去），不是油门杆
-        if on and not P.wasOn then P.onT = now or 0 end
+        -- 再点火（codex 12-19 的提交里的做法）：刚收了加力、喷口还烫着又推上去，那一下没有冷着点火亮（熄了不到 0.6 秒的按比例收，最少三成）
+        if on and not P.wasOn then
+          P.onT = now or 0
+          P.spark = math.clamp(((now or 0) - (P.offT or -9)) / 0.6, 0.3, 1)
+        elseif P.wasOn and not on then
+          P.offT = now or 0
+        end
         P.wasOn = on
-        local flash = on and math.clamp(1 - ((now or 0) - (P.onT or -9)) / 0.45, 0, 1) or 0
+        local flash = on and math.clamp(1 - ((now or 0) - (P.onT or -9)) / 0.45, 0, 1) * (P.spark or 1) or 0
         local fq = math.floor(flash * 4 + 0.5)
         local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0) + fq * 21504) or -1
         if key ~= P.key then
@@ -104022,7 +104122,7 @@ function AM.pose(M, cf, c, now, world)
           for _, R in ipairs(P.rear) do if R.pe.Enabled then R.pe.Enabled = false end end
         end
         if on and near then   -- 近处：火舌长短抖一点（只挪尾巴那头的挂点）
-          local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D) + 0.03 * math.sin((now or 0) * 61)
+          local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D + (P.ph or 0)) + 0.03 * math.sin((now or 0) * 61 + (P.ph or 0) * 1.7)
           for _, name in ipairs(LAYERS) do
             local B = P.layers[name]
             if B.on then B.a1.Position = V(0, 0, B.vis * 1.1 * fl) end
@@ -104030,15 +104130,26 @@ function AM.pose(M, cf, c, now, world)
           if P.light and P.light.Enabled and P.lightB then   -- 火光跟着火舌一跳一跳（±两成）
             P.light.Brightness = P.lightB * (1 + 3 * (fl - 1))
           end
-          -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖
+          -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖；每台发动机相位不同（P.ph）
+          --   点火前沿（codex 12-19 的提交 c1e1acb4：马赫环是喷流里的驻波，点着的那一下一道亮峰从喷口往后扫过去）：
+          --   第 k 颗比前一颗晚 0.017 秒亮起来（0.05 秒渐显），前沿扫过的那一下比平时亮五成多、随即退回去；再点火（P.spark 小）亮得少
           local tnow = now or 0
+          local ph = P.ph or 0
+          local age = tnow - (P.onT or -9)
+          local spark = P.spark or 1
           for k, dm in ipairs(P.dia) do
             if dm.on and dm.hl then
-              local f = 0.88 + 0.12 * math.sin(tnow * 29 + k * 1.7) * math.sin(tnow * 13 + k)
-              local dz = P.D * 0.04 * math.sin(tnow * 23 + k * 2.3)
+              local f = 0.88 + 0.12 * math.sin(tnow * 29 + k * 1.7 + ph) * math.sin(tnow * 13 + k + ph * 0.6)
+              if age < 0.6 then   -- 点着以后零点几秒里才算（之后都是 1）
+                local ak = age - 0.017 * (k - 1)
+                local front = math.clamp(ak / 0.052, 0, 1)
+                front = front * front * (3 - 2 * front)
+                f = f * front * (1 + 0.57 * spark * math.exp(-math.max(ak, 0) * 18))
+              end
+              local dz = P.D * 0.04 * math.sin(tnow * 23 + k * 2.3 + ph)
               local z = dm.z + dz
               dm.a0.Position, dm.a1.Position = V(0, 0, z - dm.hl), V(0, 0, z + dm.hl)
-              local a = dm.a * (dm.vk or 1) * f
+              local a = math.min(1, dm.a * (dm.vk or 1) * f)
               dm.bm.Transparency = NumberSequence.new(1 - a)
               local C = dm.core
               if C then
