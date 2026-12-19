@@ -84,7 +84,21 @@ PATCHES = [
 --     （VPK；量远近的地方把镜头的位置换回 codex 的尺子，别的算法不动）
 --   · workspace 的属性 VpDetailOff = true：整段不跑（只看零件拼的那一版）；VpDetailK：树换成高精度模型的那一圈画多远的倍数
 --     （游戏照帧率自己调，0.2～1.5，默认 1）；VpLandLift：地表铺得比地形高多少（游戏的格，默认 0.14 = codex 的 0.16 缩过以后）
+--   · 上线的游戏里默认不跑，Workspace 的属性 VpDetailLive = true 才跑（12-19 夜）：这段脚本靠 EditableMesh / EditableImage 现造模型，
+--     上线的游戏要在 游戏设置 → 安全 里开「允许网格 / 图像 API」（拥有者要实名）才用得了。没开的时候查到的说法是这些接口不报错、
+--     造出来的东西却画不出来（官方论坛上没实名账号的案例；这个游戏 12-18 的小地图也是：图建得出来、显示成紫黑格）——
+--     那样下面会把零件拼的房子、树藏掉，高精度的又看不见，整个镇子就没了。所以线上要拥有者确认开了那个开关、自己设这个属性；
+--     Studio 里照旧直接跑（画不对就设 VpDetailOff）
 if workspace:GetAttribute("VpDetailOff") == true then return end
+if not game:GetService("RunService"):IsStudio() and workspace:GetAttribute("VpDetailLive") ~= true then
+    print("Vermilion Pass | Native detail active (live: set Workspace attribute VpDetailLive = true after enabling Mesh / Image APIs)")
+    return
+end
+-- 造出来的网格是空的（接口没报错、可是没有东西）：当成没造成，留着零件拼的那一版
+local function vpSolid(part)
+    local ok, size = pcall(function() return part.MeshSize end)
+    if ok and typeof(size) == "Vector3" and size.Magnitude < 1e-4 then error("Empty static mesh") end
+end
 local VPK = 0.875
 local function vpQ() return math.clamp(tonumber(workspace:GetAttribute("VpDetailK")) or 1, 0.2, 1.5) end
 local function vpLift() return math.clamp(tonumber(workspace:GetAttribute("VpLandLift")) or 0.14, 0, 3) / VPK end
@@ -172,6 +186,21 @@ local map = workspace:WaitForChild("VermilionPass", 25)'''),
     # ⑦ 地表铺得比地形高多少：能调（体素地形冒出来的地方多就调高）
     ('''            part.CFrame=CFrame.new(center+Vector3.new(0,.16,0))
 ''', '''            part.CFrame=CFrame.new(center+Vector3.new(0,vpLift(),0))   -- [全面大战场]
+'''),
+    # ⑧ 三处造网格零件：造出来是空的就算没造成（下面各自的 pcall 接住，留着零件拼的那一版）
+    ('''        local obj = Assets:CreateMeshPartAsync(mesh,{CollisionFidelity=Enum.CollisionFidelity.Box})
+        obj.Anchored = true
+''', '''        local obj = Assets:CreateMeshPartAsync(mesh,{CollisionFidelity=Enum.CollisionFidelity.Box})
+        vpSolid(obj)   -- [全面大战场]
+        obj.Anchored = true
+'''),
+    ('''            local part=Assets:CreateMeshPartAsync(mesh,{CollisionFidelity=Enum.CollisionFidelity.Box})
+''', '''            local part=Assets:CreateMeshPartAsync(mesh,{CollisionFidelity=Enum.CollisionFidelity.Box})
+            vpSolid(part)   -- [全面大战场]
+'''),
+    ('''                local m=Assets:CreateMeshPartAsync(mesh,{CollisionFidelity=Enum.CollisionFidelity.Box})
+''', '''                local m=Assets:CreateMeshPartAsync(mesh,{CollisionFidelity=Enum.CollisionFidelity.Box})
+                vpSolid(m)   -- [全面大战场]
 '''),
     # ④ 树换成高精度模型的那一圈：乘上游戏给的倍数
     ('''                if active[o] and dist > 945 then

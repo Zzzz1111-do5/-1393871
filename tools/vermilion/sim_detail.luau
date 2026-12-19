@@ -3,7 +3,10 @@
 --   并好的地点文件里的 VP_Source、Workspace.VermilionPass（房子那几类全带、林子只带镜头附近的格、雪山全带）。
 --   查的是：脚本从头跑到尾不报错、不退回「Keeping native …」；补丁改的几处对不对（缩到 0.875、房子一座一块、电线杆是第 31 种树、
 --   地表高出多少）；造出来的零件位置和数据对得上。引擎接口本身在真机上的表现这里查不了。
---     lune run tools/vermilion/sim_detail.luau <目录> [镜头 x] [镜头 z]
+--     lune run tools/vermilion/sim_detail.luau <目录> [镜头 x] [镜头 z] [等几秒] [live=1] [liveon=1] [empty=1]
+--   live=1：当成上线的游戏（RunService:IsStudio() 是假）——没设 VpDetailLive 的话脚本一开头就该退出、什么都不造、零件拼的一个不藏；
+--   liveon=1：再给 Workspace 设上 VpDetailLive = true，该照常跑；empty=1：造出来的网格零件是空的（MeshSize 是 0，
+--   模拟「接口没报错可是没东西」）——该退回零件拼的那一版、零件一个不藏
 --   <目录>：codex_place.py prepare + simdata 出的那个（里面有 sim.bin，还有 out_lz4.rbxl：tools/build.luau map=vermilion codex=<目录> <目录>/out_lz4.rbxl）
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -13,6 +16,17 @@ local process = require("@lune/process")
 local CFrame, Vector3, Vector2, Color3 = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.Color3
 
 local dir = process.args[1]
+local OPT = {}
+do   -- 带等号的是开关，别的照位置（目录、镜头 x、镜头 z、等几秒）
+	local pos = {}
+	for _, a in ipairs(process.args) do
+		local k, v = string.match(a, "^(%a+)=(.*)$")
+		if k then OPT[k] = v else pos[#pos + 1] = a end
+	end
+	process = { args = pos, exit = process.exit }
+	dir = pos[1]
+end
+local LIVE, LIVE_ON, EMPTY = OPT.live == "1", OPT.liveon == "1", OPT.empty == "1"
 assert(dir and fs.isFile(dir .. "/out_lz4.rbxl") and fs.isFile(dir .. "/sim.bin"), "用法：lune run tools/vermilion/sim_detail.luau <目录>（里面要有 out_lz4.rbxl、sim.bin）")
 local K = 0.875
 
@@ -290,6 +304,7 @@ function Assets.CreateMeshPartAsync(self, mesh, opts)
 	local p = rawget(part, "_p")
 	p.CFrame = CFrame.new()
 	p.Size = Vector3.new(m.x1 - m.x0, m.y1 - m.y0, m.z1 - m.z0)
+	p.MeshSize = EMPTY and Vector3.new(0, 0, 0) or p.Size
 	rawset(part, "_mesh", { nv = m.nv, nf = m.nf, size = p.Size, mid = Vector3.new((m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, (m.z0 + m.z1) / 2) })
 	stats.meshes += 1
 	stats.verts += m.nv
@@ -341,6 +356,7 @@ function game.GetService(self, name)
 	if name == "AssetService" then return Assets end
 	if name == "EncodingService" then return Encoding end
 	if name == "ReplicatedStorage" then return rs end
+	if name == "RunService" then return { IsStudio = function() return not LIVE end } end
 	error("没搭这个服务的替身：" .. name)
 end
 function game.IsLoaded() return true end
@@ -365,19 +381,24 @@ local function check(ok, msg)
 	if not ok then fails += 1 end
 	print((ok and "  通过 " or "  不对 ") .. msg)
 end
+if LIVE_ON then ws:SetAttribute("VpDetailLive", true) end
 local source = detail.Source
 local fn = luau.load(source, { debugName = "VermilionDetail", environment = env })
 local t1 = os.clock()
 local mainErr = nil
+local mainDone = false
 task.spawn(function()
 	local ok, err = pcall(fn)
 	if not ok then mainErr = tostring(err) end
+	mainDone = true
 end)
 -- 等房子那一段跑完（Settlements 出现）、林子 / 地表 / 雪山转几轮
 local art
-for _ = 1, 600 do
+for i = 1, 600 do
 	art = ws:FindFirstChild("VermilionPass_ClientArt")
 	if mainErr or (art and art:FindFirstChild("Settlements") and art:FindFirstChild("Landscape") and art:FindFirstChild("Alps")) then break end
+	if mainDone and not art and i > 10 then break end   -- 脚本一开头就退出了（上线没设 VpDetailLive）
+	if EMPTY and i > 250 then break end                 -- 造不成的：不会有 Settlements，等够了就查
 	task.wait(0.1)
 end
 local waitMore = tonumber(process.args[4]) or 25
@@ -394,6 +415,40 @@ print(string.format("跑了 %.1f 秒：造网格 %d 块（顶点 %d、三角形 
 
 print("① 脚本从头跑到尾")
 check(mainErr == nil, "主线没有报错" .. (mainErr and ("：" .. mainErr) or ""))
+-- 零件拼的那一版还露着几个、藏了几个（LocalTransparencyModifier = 1 算藏）
+local function nativeShown()
+	local hid, vis = 0, 0
+	for _, d in ipairs(vp:GetDescendants()) do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			if d.LocalTransparencyModifier == 1 then hid += 1 else vis += 1 end
+		end
+	end
+	return hid, vis
+end
+if (LIVE and not LIVE_ON) or EMPTY then
+	local hid, vis = nativeShown()
+	local nArt = 0
+	for _, f in ipairs(art and art:GetChildren() or {}) do nArt += #f:GetDescendants() end
+	if LIVE and not LIVE_ON then
+		print("① 上线的游戏、没设 VpDetailLive")
+		check(art == nil, "脚本一开头就退出了：没有造 VermilionPass_ClientArt")
+		local said = false
+		for _, line in ipairs(printed) do if string.find(line, "VpDetailLive", 1, true) then said = true end end
+		check(said, "输出里说了为什么（要设 VpDetailLive）")
+		check(stats.meshes == 0, "一个网格都没造（" .. stats.meshes .. "）")
+	else
+		print("① 造出来的网格是空的")
+		local nat = 0
+		for _, line in ipairs(printed) do
+			if string.find(line, "Keeping native", 1, true) or string.find(line, "Native ", 1, true) then nat += 1 end
+		end
+		check(nat >= 4, "各段都退回了零件拼的那一版（脚本打印了 " .. nat .. " 条 Keeping native / Native … active）")
+		check(nArt == 0, "没有留下空的高精度零件（" .. nArt .. " 个）")
+	end
+	check(hid == 0 and vis > 60000, string.format("零件拼的那一版一个没藏（露着 %d 个、藏了 %d 个）", vis, hid))
+	print(fails == 0 and "全部通过" or ("不对 " .. fails .. " 条"))
+	process.exit(fails == 0 and 0 or 1)
+end
 local bad = {}
 for _, line in ipairs(printed) do
 	if string.find(line, "Keeping native", 1, true) or string.find(line, "Native ", 1, true) then bad[#bad + 1] = line end
