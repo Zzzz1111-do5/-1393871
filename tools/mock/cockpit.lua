@@ -42,7 +42,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8101, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]
@@ -234,8 +234,8 @@ for _, k in ipairs(keys) do
   if KW[k.label] then want = k break end
 end
 if want then
-  -- 看过去：直升机头跟着镜头方向；固定翼（用户 11-21：WASD 飞、没有准心）按住 Alt 用鼠标转头，中间小点对准按键
-  if not cur.spec.heli then T.key(Enum.KeyCode.LeftAlt, true) end
+  -- 看过去：直升机头跟着镜头方向；固定翼（用户 11-21：WASD 飞、没有准心）按住 C 用鼠标转头（原来按 Alt，用户 11-29「不要用到alt建」），中间小点对准按键
+  if not cur.spec.heli then T.key(Enum.KeyCode.C, true) end
   for _ = 1, 60 do   -- 每帧按眼睛现在的位置重算
     local dir = (want.part.Position - cam.CFrame.Position).Unit
     if cur.spec.heli then fst.camYaw, fst.camPitch = math.atan2(-dir.X, -dir.Z), math.asin(dir.Y)
@@ -277,7 +277,7 @@ if want then
     end
   end
   check(radar, "按「" .. want.label .. "」：这块屏换成" .. (cur.spec.noRadar and "外挂" or "雷达") .. "页面")
-  if not cur.spec.heli then T.key(Enum.KeyCode.LeftAlt, false) end
+  if not cur.spec.heli then T.key(Enum.KeyCode.C, false) end
 else check(false, cur.spec.noRadar and "找到 DSMS 键" or "找到雷达键") end
 local lk0 = fst.cf.LookVector
 fst.aimYaw, fst.aimPitch = math.atan2(-lk0.X, -lk0.Z), 0

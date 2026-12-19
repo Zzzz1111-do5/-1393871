@@ -9,6 +9,8 @@ local VehModels = {}
 -- 原模型（网页版装备模型原样转的 models/veh/<模型键>.glb，Studio 里导入后由 Imports.lua 收进 ReplicatedStorage.Imported.Veh.<模型键>）：
 --   有就整辆换成它（真实尺寸，不缩放；车体、炮塔、炮、各个车轮照元数据 ImportedMeta 摆、按各自的转轴动），没有就用下面零件拼的
 local RS = game:GetService("ReplicatedStorage")
+local VL = nil   -- 同模型各型的外观微调（VariantLooks，用户 11-29）
+pcall(function() VL = require(game:GetService("ReplicatedStorage"):WaitForChild("VariantLooks", 5)) end)
 local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没出来时的底色（原贴图的平均色）
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈（ImportTurn.lua）：摆的时候转回来
 local TM = require(RS:WaitForChild("TankMods"))   -- 坦克改装：爆反块、主动防御、车顶加特林（用户 11-19）
@@ -44,6 +46,10 @@ local CF = CFrame.new
 local RGB = Color3.fromRGB
 local MAT = Enum.Material
 local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
+-- 「窗帘-1」红外干扰灯在各原模型上的位置（车坐标，炮塔转角 0；用户 11-28「t90我记得有一对红色的车灯 这个一定要还原的跟原车一样」）：
+--   gx 炮的横坐标、sx 灯离炮多远、y 灯的中心高、zf 灯盒正面（朝前 −Z）、w / h / d 灯盒宽高深——tools/models 的射线量的：
+--   坐在炮塔正面防护块的上沿、紧挨着炮盾两边（T-90A 借 T-90M 的模型）
+local SHTORA = { t90m = { gx = -0.094, sx = 1.5, y = 5.86, zf = -4.35, w = 0.85, h = 0.72, d = 0.75 } }
 local ALONG_Z = CFrame.Angles(0, math.pi / 2, 0)   -- 圆柱的轴（X）转到 Z（炮管、烟幕弹管）
 local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)  -- 圆柱的轴转到 Y（竖着的圆盘、舱盖）
 
@@ -142,6 +148,11 @@ function VehModels.build(d, team, mods, paint)
   local ikey, info, folder = importedFor(d)
   if ikey then
     local function v3(t) return V(t[1], t[2], t[3]) end
+    -- 同一个原模型的几型车各自的外观微调（VariantLooks：炮管长短粗细、车顶机枪换手动的、补的小件、整车色调；用户 11-29）
+    local LK = VL and VL.get(d.id) or nil
+    local lkGun = LK and LK.gun
+    local lkHide = LK and LK.hide or {}
+    local lkManual = LK and LK.rws == "manual"
     local tpiv = info.tur and v3(info.tur) or d.turret.pivot
     local gpiv = info.gun and v3(info.gun) or (tpiv + d.gun.pivot)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
@@ -151,6 +162,9 @@ function VehModels.build(d, team, mods, paint)
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
     if noMg then rpiv, rgpiv = nil, nil end
+    if lkManual and rpiv and rgpiv then   -- CROWS 换成手动机枪：原模型的武器站、机枪不画（下面照 99A 拼一挺）
+      lkHide = setmetatable({ Rws = true, RwsGun = true }, { __index = lkHide })
+    end
     -- 车轮：每个轮一个弹簧（中心、半径照原模型）；轮式车最前面 d.steer 排转向
     local wix, names = {}, {}
     for g in pairs(info.wheels or {}) do table.insert(names, g) end
@@ -191,6 +205,8 @@ function VehModels.build(d, team, mods, paint)
       for _, w in ipairs(wheels) do w.steer = w.z <= lim end
     end
     local carve = { cav = {}, glass = {}, inside = {} }
+    local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
+    local hasAgl = nil     -- 车头的自动榴弹发射器单独拆出来了（BMPT 的 Agl1 / Agl2）
     -- carve.py 改过的块换了新名字（rep = 它顶替的旧块）：导入了新块就不用旧块；没重新导入的照旧用旧块
     local replaced = {}
     for name, p in pairs(info.parts) do
@@ -198,13 +214,32 @@ function VehModels.build(d, team, mods, paint)
         for _, old in ipairs(p.rep) do replaced[old] = true end
       end
     end
+    -- 车顶机枪拆出来了（tools/models/vehrws.py，元数据里改过的块带着拆之前的 c0 / s0）：Studio 里还没重新导入这个 GLB（找不到拆出来的 RwsGun 块）
+    --   就按拆之前的中心、大小摆旧块（不然旧块被拉成新块的大小、变形）；机枪还是焊在炮塔上，等重新导入
+    local splitIn = false
+    for name, p in pairs(info.parts) do
+      if p.g == "RwsGun" and folder:FindFirstChild("V_" .. ikey .. "__" .. name) then splitIn = true break end
+    end
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
+      if p.s0 and not splitIn then p = setmetatable({ s = p.s0, c = p.c0 }, { __index = p }) end
+      if p.old and splitIn then src = nil end   -- 整块拆走了的旧块（元数据标 old）：导入了拆过的新块就不画它
       -- k = int：原模型自带的车内（M1A1 的炮塔内饰，拆成 Int_* 十几块）不放进车模——坐进车里时内饰（InteriorAbrams）自己克隆、按组摆（炮尾后坐、握把摆）
-      if src and src:IsA("BasePart") and not (noMg and p.g == "RwsGun") and not replaced[name] and p.k ~= "int" then
+      if src and src:IsA("BasePart") and not (noMg and p.g == "RwsGun") and not replaced[name] and p.k ~= "int" and not lkHide[p.g] and not lkHide[name] then
         local mp = Tint.fix(src:Clone(), src)
         mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
         mp.Size = v3(p.s)
+        -- 炮管长短粗细（VariantLooks.gun）：只动长条的那几块（长 ≥ 宽、高的 2.5 倍），沿炮管方向从耳轴往前伸缩
+        local gunScaled = nil
+        if lkGun and (p.g == "Gun" or p.g == "Gun1" or p.g == "Gun2") then
+          local sz = v3(p.s)
+          if sz.Z >= 2.5 * math.max(sz.X, sz.Y) then
+            local kl, kd = lkGun.len or 1, lkGun.dia or 1
+            mp.Size = V(sz.X * kd, sz.Y * kd, sz.Z * kl)
+            local c0 = v3(p.c)
+            gunScaled = V(c0.X, c0.Y, gpiv.Z + (c0.Z - gpiv.Z) * kl)
+          end
+        end
         -- 原模型里这块本来就没贴图（JLTV、M270 整车都是）：照原材质的颜色上色——Studio 导入时不一定把材质颜色带过来
         local okT, tid = pcall(function() return mp.TextureID end)   -- 不是 MeshPart 的没有这个属性
         if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") and (not okT or (tid or "") == "") then
@@ -212,12 +247,20 @@ function VehModels.build(d, team, mods, paint)
           mp.Material = p.met and Enum.Material.Metal or Enum.Material.SmoothPlastic
           if p.a then mp.Transparency = 1 - p.a end
         end
-        local c = v3(p.c)
+        local c = gunScaled or v3(p.c)
         local grp, off, wi = "hull", CF(c), nil
         if p.g == "Turret" or (noMg and p.g == "Rws") then grp, off = "turret", CF(c - tpiv)
         elseif p.g == "Gun" then grp, off = "gun", CF(c - gpiv)
+        elseif p.g == "Gun1" or p.g == "Gun2" then   -- 双联炮单独拆出来的两根炮管（blveh.json split；BMPT）：跟着炮俯仰、各自后坐（View vehRecoil）
+          grp, off, wi = "gun", CF(c - gpiv), (p.g == "Gun1") and 1 or 2
+          nBarrels = math.max(nBarrels or 0, wi)
+        elseif (p.g == "Agl1" or p.g == "Agl2") and d.agl and d.agl.piv then   -- BMPT 车头两具 AG-30M 的炮管、炮座（blveh.json）：绕各自的转轴转（View 的 agl 组）
+          wi = (p.g == "Agl1") and 1 or 2
+          grp, off = "agl", CF(c - d.agl.piv[wi])
+          hasAgl = true
         elseif p.g == "Rws" and rpiv then grp, off = "rws", CF(c - rpiv)
         elseif p.g == "RwsGun" and rgpiv then grp, off = "rwg", CF(c - rgpiv)
+        elseif p.g == "Rws" or p.g == "RwsGun" then grp, off = "turret", CF(c - tpiv)   -- 元数据里没写转轴的车顶机枪：至少跟着炮塔转（原来落到车体上，转炮塔它不动；用户 11-29「机枪不会旋转」）
         elseif wix[p.g] then
           wi = wix[p.g]
           local w = wheels[wi]
@@ -241,6 +284,9 @@ function VehModels.build(d, team, mods, paint)
           table.insert(carve.inside, mp)
         elseif p.k == "radar" then   -- 原模型拆出来的搜索雷达天线（铠甲-S1，blveh.json 的 label Radar）：View.lua 让带 Radar 的块一直转
           mp:SetAttribute("Radar", true)
+          -- 12-02：天线的转轴不在这一块的中心的（红旗-17、猎豹：天线面板在桅杆的一侧，绕自己的中心转就成了原地打转、离了桅杆）——
+          --   元数据 ax = 转轴相对这块中心的偏移（blveh.json spinAxis），换到这一块自己的坐标里（导入时转掉的半圈）给 View 用
+          if p.ax then mp:SetAttribute("RadarAx", TURN:Inverse():VectorToWorldSpace(v3(p.ax))) end
         end
         mp.Parent = m
         table.insert(parts, { mp, grp, off, wi })
@@ -266,8 +312,32 @@ function VehModels.build(d, team, mods, paint)
     -- 原模型上没有机枪（或者去掉了）的坦克：元数据的 rws.mk——在座圈上拼一个遥控武器站（tools/models/vehrws.py）
     if info.rws and info.rws.mk and rpiv and rgpiv then
       if info.rws.mk == "manual" then manualMg(rgpiv - rpiv, info.rws.muz or 2.45) else rwsMg(rgpiv - rpiv, info.rws.muz or 2.45) end
+    elseif lkManual and rpiv and rgpiv then   -- 早期型没有 CROWS（M1A2、SEP）：车长舱口一挺手动 M2
+      manualMg(rgpiv - rpiv, (info.rws and info.rws.muz) or 2.45)
     end
-    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel,
+    -- 补的小件（VariantLooks.add）：红外探照灯、激光测距机、侧裙板、导弹发射筒……按组跟着炮塔、炮、车体
+    if LK and LK.add then
+      for _, a in ipairs(LK.add) do
+        local at, sz = v3(a.at), v3(a.s)
+        local col = (a.col == "dark" and C.dark) or (type(a.col) == "table" and RGB(a.col[1], a.col[2], a.col[3])) or C.base
+        local mat = (a.mat and MAT[a.mat]) or MAT.Metal
+        local shape, rot = nil, CFrame.new()
+        if a.shape == "cylz" then shape, rot = CYL, ALONG_Z elseif a.shape == "cyly" then shape, rot = CYL, UPRIGHT end
+        local g = a.g or "hull"
+        local base = (g == "turret" and (at - tpiv)) or (g == "gun" and (at - gpiv)) or at
+        local bp = add(g, sz, CF(base) * rot, col, mat, shape)
+        if a.mat == "Glass" then bp.Transparency = 0.25 end
+      end
+    end
+    -- 整车色调（VariantLooks.tint）：贴图乘一个颜色（机库里自己选了涂装的，View.lua 随后照涂装再乘一遍）
+    if LK and LK.tint then
+      local tc = RGB(LK.tint[1], LK.tint[2], LK.tint[3])
+      for _, it in ipairs(parts) do
+        local sa = it[1]:FindFirstChildOfClass("SurfaceAppearance")
+        if sa then pcall(function() sa.Color = tc end) end
+      end
+    end
+    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl,
       rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
@@ -491,12 +561,15 @@ function VehModels.build(d, team, mods, paint)
         tube(gun, math.cos(a) * Gd.cal * 0.55, math.sin(a) * Gd.cal * 0.55, -0.6, -Gd.len, Gd.cal * 0.32, RGB(40, 40, 42))
       end
       tube(gun, 0, 0, -0.6, -1.6, Gd.cal * 1.7, RGB(50, 50, 52))
-    elseif T.twin then   -- 双管高炮：炮塔两侧各一门
+    elseif T.twin then   -- 双管高炮：炮塔两侧各一门（零件标上第几门：开火时左右各自后坐，同 VehDefs gun.barrels 的左右交替）
       for sx = -1, 1, 2 do
-        gun(V(1.1, 1.3, 3.0), CF(sx * T.twin / 2, 0, -0.6), C.dark)
-        tube(gun, sx * T.twin / 2, 0, -2.0, -Gd.len, Gd.cal, RGB(46, 48, 50))
-        tube(gun, sx * T.twin / 2, 0, -Gd.len + 0.6, -Gd.len, Gd.cal * 1.6, RGB(46, 48, 50))
+        local bi = (sx < 0) and 1 or 2
+        local function gunB(size, off, color, mat, shape) return add("gun", size, off, color or C.base, mat or MAT.Metal, shape, bi) end
+        gunB(V(1.1, 1.3, 3.0), CF(sx * T.twin / 2, 0, -0.6), C.dark)
+        tube(gunB, sx * T.twin / 2, 0, -2.0, -Gd.len, Gd.cal, RGB(46, 48, 50))
+        tube(gunB, sx * T.twin / 2, 0, -Gd.len + 0.6, -Gd.len, Gd.cal * 1.6, RGB(46, 48, 50))
       end
+      extra.nBarrels = 2
     else
       tube(gun, 0, 0, -0.6, -Gd.len, Gd.cal, RGB(52, 54, 52))
       tube(gun, 0, 0, -0.9, -Gd.len * 0.5, Gd.cal * 1.18, C.base)   -- 热护套
@@ -560,9 +633,10 @@ function VehModels.build(d, team, mods, paint)
   end
 
   -- 排气（用户 11-20：载具照 UE5 的水平升级）：车尾两侧两个排气口——柴油机加油门、换挡那一下喷一股浓黑烟，怠速淡淡一缕；
-  --   燃气轮机（M1 系列）是淡灰的热气。浓淡在 View.lua 按油门 / 加速度调
+  --   燃气轮机（M1 系列、T-80 系列：VehDefs 的 turbine）是淡灰的热气。浓淡在 View.lua 按油门 / 加速度调
+  --   （原来写死 m1a1 / m1a2：拆出来的 M1、IPM1、M1A1 HC、M1A2 / SEP / SEPv3 照样是燃气轮机，同 Drive.lua 的发动机声）
   local exhaust = {}
-  local turbine = d.id == "m1a1" or d.id == "m1a2"
+  local turbine = d.turbine == true
   for _, s2 in ipairs({ -1, 1 }) do
     local p = hull(V(0.2, 0.2, 0.2), CF(s2 * W * 0.3, hh * 0.92, L * 0.44), C.base)
     p.Transparency = 1
@@ -642,10 +716,25 @@ function VehModels.build(d, team, mods, paint)
   --   车底防雷板：车底一整块（从侧面低处才看得到）
   --   车顶加特林（kit 组）：坦克不带机枪以后不用了，代码留着
   local era, kpiv, plowPiv = {}, nil, nil
+  local slatParts = {}   -- 栅栏每一段的零件（TankMods.slatSecs 的段号；View 按属性 SlatX 把打掉的那段藏起来）
   local mm = TM.applyDef(d, mods)
   mm = mm and mm.mods
   local L = TM.eraOf(d.id)
   local tp = extra.tpiv or (d.turret and d.turret.pivot) or V()
+  -- 没有爆反布局（EraMeta）、但能装改装件的（11-28 夜：豹 2A7V 的 Trophy）：按炮塔、车体的尺寸摆一份——
+  --   两侧发射器在炮塔侧面中段偏上、四角雷达板，车体 / 炮塔盒子给栅栏、伪装网那些用
+  if not L and mm and d.turret then
+    local ts = d.turret.size or V(d.W * 0.6, 2, d.L * 0.4)
+    local hb = { -d.W / 2, d.clear or 1.2, -d.L / 2, d.W / 2, d.hullH or d.H * 0.55, d.L / 2 }
+    local tb = { tp.X - ts.X / 2, tp.Y, tp.Z - ts.Z / 2, tp.X + ts.X / 2, tp.Y + ts.Y, tp.Z + ts.Z / 2 }
+    local yT = tp.Y + ts.Y * 0.72
+    local zm = tp.Z + ts.Z * 0.08
+    L = { b = {}, hb = hb, tb = tb, roof = tp.Y + ts.Y, synth = true,
+      aps = { l = { { tb[1] - 0.05, yT, zm, -1, 0, 0 }, { tb[4] + 0.05, yT, zm, 1, 0, 0 } },
+        r = { { tb[1] + 0.3, yT - 0.4, tb[3] + 1.2, -0.7, 0, -0.7 }, { tb[4] - 0.3, yT - 0.4, tb[3] + 1.2, 0.7, 0, -0.7 },
+          { tb[1] + 0.2, yT - 0.4, tb[6] - 1.0, -0.7, 0, 0.7 }, { tb[4] - 0.2, yT - 0.4, tb[6] - 1.0, 0.7, 0, 0.7 } } } }
+  end
+  local apsPiv, apsMuz = {}, {}   -- Trophy 发射器的转轴（炮塔系，拦截时转过去打：组 aps）；各发射单元的口（炮塔系，拦截特效从这里出）
   if L then
     local kit = RS:FindFirstChild("Imported") and RS.Imported:FindFirstChild("Veh") and RS.Imported.Veh:FindFirstChild("kitera")
     local brickMesh = kit and kit:FindFirstChild("V_kitera__Body_1")
@@ -726,15 +815,20 @@ function VehModels.build(d, team, mods, paint)
     local roofY = L.roof or (tb and tb[5] - 0.8) or (tp.Y + 2)
     -- 主动防护
     if mm and mm.aps == "trophy" and L.aps then
-      for _, a in ipairs(L.aps.l or {}) do   -- 两侧能转的发射器（带圆顶的弹仓、两根朝外上斜的发射管、探测窗）
+      for j, a in ipairs(L.aps.l or {}) do   -- 两侧能转的发射器（带圆顶的弹仓、两根朝外上斜的发射管、探测窗）
         local f = CF(-tp) * frameAt(V(a[1], a[2], a[3]), V(a[4], a[5], a[6]).Unit)
-        tur(V(0.5, 0.42, 1.0), f * CF(0, 0, 0.2), dark)   -- 支架
-        tur(V(1.2, 0.95, 1.55), f * CF(0, 0.05, 0.95), olive)   -- 发射器
-        tur(V(1.1, 0.48, 1.45), f * CF(0, 0.52, 0.95), olive:Lerp(RGB(0, 0, 0), 0.15), MAT.Metal, BALL)   -- 圆顶盖
+        tur(V(0.5, 0.42, 1.0), f * CF(0, 0, 0.2), dark)   -- 支架（不转）
+        -- 转的那部分（组 aps：View 按 v.apsYaw[j] 绕支架顶上的竖轴转，拦截时转向来袭弹那边打，ArmorFx）
+        local piv = f * CF(0, 0.2, 0.55)
+        apsPiv[j] = piv
+        apsMuz[j] = piv * CF(0, 0.05, 1.35)
+        local function ap(size, off, color, mat2, shape) return add("aps", size, off, color, mat2 or MAT.Metal, shape, j) end
+        ap(V(1.2, 0.95, 1.55), CF(0, -0.15, 0.4), olive)   -- 发射器
+        ap(V(1.1, 0.48, 1.45), CF(0, 0.32, 0.4), olive:Lerp(RGB(0, 0, 0), 0.15), MAT.Metal, BALL)   -- 圆顶盖
         for k = -1, 1, 2 do
-          tur(V(0.62, 0.34, 0.34), f * CF(k * 0.3, 0.2, 1.75) * CFrame.Angles(math.rad(-30), math.pi / 2, 0), dark, MAT.Metal, CYL)
+          ap(V(0.62, 0.34, 0.34), CF(k * 0.3, 0, 1.2) * CFrame.Angles(math.rad(-30), math.pi / 2, 0), dark, MAT.Metal, CYL)
         end
-        tur(V(0.5, 0.22, 0.04), f * CF(0, -0.18, 1.74), RGB(10, 12, 14), MAT.Glass)
+        ap(V(0.5, 0.22, 0.04), CF(0, -0.38, 1.19), RGB(10, 12, 14), MAT.Glass)
       end
       for _, a in ipairs(L.aps.r or {}) do   -- EL/M-2133 四块平板天线（四角各一块，斜着朝外）
         local f = CF(-tp) * frameAt(V(a[1], a[2], a[3]), V(a[4], a[5], a[6]).Unit)
@@ -742,9 +836,36 @@ function VehModels.build(d, team, mods, paint)
         tur(V(1.18, 0.8, 0.05), f * CF(0, 0, 0.24), RGB(20, 22, 24), MAT.SmoothPlastic)
         tur(V(0.3, 0.3, 0.5), f * CF(0, -0.6, -0.05), dark)
       end
+    elseif mm and mm.aps == "arenam" and tb then
+      -- 竞技场-M（T-90M）：炮塔座圈一圈往外上斜的对抗弹发射盒（前左、前右、左、右四组，各两格盖板），炮塔顶后部一根桅杆、顶上雷达头
+      local y0 = tb[2] + 0.55
+      local sets = {
+        { V(tb[1] + 0.9, y0, tb[3] + 0.5), V(-0.55, 0, -0.85) }, { V(tb[4] - 0.9, y0, tb[3] + 0.5), V(0.55, 0, -0.85) },
+        { V(tb[1] - 0.1, y0, (tb[3] + tb[6]) * 0.5 - 0.6), V(-1, 0, -0.2) }, { V(tb[4] + 0.1, y0, (tb[3] + tb[6]) * 0.5 - 0.6), V(1, 0, -0.2) },
+      }
+      -- 扇区顺序同 TM.APS.arenam.launchers（左后侧、左前、右前、右后侧）
+      local order = { 3, 1, 2, 4 }
+      for j, si in ipairs(order) do
+        local c, nrm = sets[si][1], sets[si][2].Unit
+        local f = CF(-tp) * frameAt(c, nrm)
+        tur(V(1.9, 0.55, 0.7), f * CF(0, 0, 0.2) * CFrame.Angles(math.rad(-35), 0, 0), olive)   -- 发射盒（往外上斜）
+        for k = -1, 1, 2 do
+          tur(V(0.78, 0.06, 0.5), f * CF(k * 0.45, 0.2, 0.33) * CFrame.Angles(math.rad(-35), 0, 0), olive:Lerp(RGB(0, 0, 0), 0.18), MAT.Metal)   -- 两格盖板
+        end
+        tur(V(0.3, 0.4, 0.3), f * CF(0, -0.35, 0), dark)   -- 托架
+        apsMuz[j] = f * CF(0, 0.45, 0.4)
+      end
+      local mx, mz = tb[1] + (tb[4] - tb[1]) * 0.72, tb[6] - 1.3
+      tur(V(0.22, 2.6, 0.22), CF(-tp) * CF(mx, roofY + 1.3, mz), dark, MAT.Metal)   -- 桅杆
+      tur(V(0.9, 0.7, 0.9), CF(-tp) * CF(mx, roofY + 2.85, mz), olive)                          -- 雷达头
+      for k = 0, 3 do   -- 四面雷达窗
+        local a2 = k * math.pi / 2
+        tur(V(0.62, 0.5, 0.04), CF(-tp) * CF(mx, roofY + 2.85, mz) * CFrame.Angles(0, a2, 0) * CF(0, 0, 0.47), RGB(20, 22, 24), MAT.SmoothPlastic)
+      end
     elseif mm and mm.aps == "gl5" and L.aps then
-      for _, a in ipairs(L.aps.r or {}) do   -- GL5：四角各一个方盒（前面一块毫米波雷达面、上面斜着一个发射筒）
+      for j, a in ipairs(L.aps.r or {}) do   -- GL5：四角各一个方盒（前面一块毫米波雷达面、上面斜着一个发射筒）
         local f = CF(-tp) * frameAt(V(a[1], a[2] - 0.15, a[3]), V(a[4], a[5], a[6]).Unit)
+        apsMuz[j] = f * CF(0, 0.82, 0.72)
         tur(V(1.3, 1.0, 1.1), f * CF(0, 0, 0.35), olive)
         tur(V(1.08, 0.72, 0.05), f * CF(0, 0.02, 0.92), RGB(24, 26, 28), MAT.SmoothPlastic)   -- 雷达面
         tur(V(0.9, 0.46, 0.46), f * CF(0, 0.62, 0.3) * CFrame.Angles(math.rad(-25), math.pi / 2, 0), dark, MAT.Metal, CYL)   -- 发射筒（朝外上）
@@ -752,8 +873,8 @@ function VehModels.build(d, team, mods, paint)
         tur(V(0.4, 0.3, 0.6), f * CF(0, -0.55, -0.05), dark)   -- 托架
       end
     end
-    -- 激光告警探头（四个角的侧墙上，不在车顶）；JD-3 多一个激光干扰头（炮塔左前侧墙）
-    if mm and (mm.ew == "lws" or mm.ew == "jd3") and L.aps then
+    -- 激光告警探头（四个角的侧墙上，不在车顶）；JD-3 多一个激光干扰头（炮塔左前侧墙）；「窗帘-1」也带激光告警
+    if mm and (mm.ew == "lws" or mm.ew == "jd3" or mm.ew == "shtora") and L.aps then
       for _, a in ipairs(L.aps.r or {}) do
         local f = CF(-tp) * frameAt(V(a[1], a[2] - 0.85, a[3]), V(a[4], a[5], a[6]).Unit)
         tur(V(0.42, 0.34, 0.3), f * CF(0, 0, 0.15), dark)
@@ -766,31 +887,71 @@ function VehModels.build(d, team, mods, paint)
         tur(V(0.04, 0.42, 0.42), f * CF(0, 0, 0.6) * CFrame.Angles(0, math.pi / 2, 0), RGB(90, 20, 18), MAT.Glass, CYL)
       end
     end
+    -- 「窗帘-1」（T-90A）：炮两边各一个 OTShU-1-7 红外干扰灯——车身色的方盒、上沿一道遮光檐、正面黑圈里一个大圆灯。
+    --   开着的样子（用户 11-28 给的图「它开起来是这个效果」）：中心白热、往外金黄 → 橙 → 红的一圈，外面一团光晕把灯框都映红了，
+    --   往前照出一片橙红的光；车活着就开着（残骸上灭掉：View.lua），被打的时候干扰（服务器 dazzle）闪一下更亮
+    local SH = mm and mm.ew == "shtora" and SHTORA[extra.imported or ""] or nil
+    if SH then
+      local R90 = CFrame.Angles(0, math.pi / 2, 0)   -- 圆柱的轴（X）转到朝前
+      for sx = -1, 1, 2 do
+        local box = CF(-tp) * CF(SH.gx + sx * SH.sx, SH.y, SH.zf + SH.d / 2)
+        local hb = tur(V(SH.w, SH.h, SH.d), box, olive)
+        hb.Name = "ShtoraBox"
+        tur(V(SH.w * 0.98, 0.06, 0.26), box * CF(0, SH.h / 2 - 0.03, -SH.d / 2 - 0.12), olive)   -- 遮光檐
+        tur(V(0.06, 0.64, 0.64), box * CF(0, -0.02, -SH.d / 2 - 0.03) * R90, RGB(14, 14, 14), MAT.Metal, CYL)   -- 黑圈
+        local rim = tur(V(0.05, 0.56, 0.56), box * CF(0, -0.02, -SH.d / 2 - 0.07) * R90, RGB(255, 78, 28), MAT.Neon, CYL)   -- 橙红的一圈
+        rim.Name = "ShtoraLens"
+        local mid = tur(V(0.05, 0.42, 0.42), box * CF(0, -0.02, -SH.d / 2 - 0.09) * R90, RGB(255, 168, 70), MAT.Neon, CYL)   -- 金黄
+        mid.Name = "ShtoraMid"
+        local core = tur(V(0.05, 0.24, 0.24), box * CF(0, -0.02, -SH.d / 2 - 0.11) * R90, RGB(255, 244, 222), MAT.Neon, CYL)   -- 白热的芯
+        core.Name = "ShtoraCore"
+        -- 光晕：贴在灯上的一团柔光（粒子锁在零件上、几颗叠着淡进淡出，看上去一直亮着）
+        local at = Instance.new("Attachment")
+        at.Name = "ShtoraGlow"
+        at.Parent = core
+        local pe = Instance.new("ParticleEmitter")
+        pe.Name = "ShtoraHalo"
+        pe.Texture = "rbxasset://textures/particles/explosion01_implosion_main.dds"
+        pe.LightEmission, pe.LightInfluence = 1, 0
+        pcall(function() pe.Brightness = 2.2 end)
+        pe.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, RGB(255, 196, 120)), ColorSequenceKeypoint.new(1, RGB(255, 110, 50)) })
+        pe.Size = NumberSequence.new(1.9)
+        pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.55), NumberSequenceKeypoint.new(0.75, 0.55), NumberSequenceKeypoint.new(1, 1) })
+        pe.Lifetime = NumberRange.new(1.1, 1.3)
+        pe.Rate = 4
+        pe.Speed = NumberRange.new(0)
+        pe.LockedToPart = true
+        pe.ZOffset = 0.6
+        pe.Parent = at
+        -- 往前照的光（照亮车前一片地；不投影子）
+        local sl = Instance.new("SpotLight")
+        sl.Name = "ShtoraLight"
+        sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Front, 70, 18, 1.6, RGB(255, 120, 56), false
+        sl.Parent = hb
+      end
+    end
     -- 栅栏装甲：扁钢条竖着排（间距约 0.9 格 ≈ 32 厘米），上下两道横框、几根撑杆；离车身 1.4 格（半米）
     if mm and mm.slat == "slat" and hb then
       local SC = C.base:Lerp(RGB(60, 62, 56), 0.25)
-      local function grille(group, o, along, wid, hei, depth)
+      -- 一段一段画（TankMods.slatSecs：车尾、两侧后段、炮塔尾；服务器按同一份判打中 / 打掉哪一段——用户 11-29「很多坦克带的栏栅可以被打掉的」），
+      --   每段的零件记进 slatParts[段号]，打掉了（属性 SlatX）View 把那一段藏起来、画掉下来的钢条
+      local function grille(group, o, along, wid, hei, depth, list)
         local fn = (group == "turret") and tur or hull
+        local function put(...) local p = fn(...) if p then list[#list + 1] = p end end
         local n = math.max(2, math.floor(wid / 0.9))
         for k = 0, n do
           local x = -wid / 2 + wid * k / n
-          fn(V(0.07, hei, 0.32), o * CF(along * x, 0, 0), SC, MAT.Metal)
+          put(V(0.07, hei, 0.32), o * CF(along * x, 0, 0), SC, MAT.Metal)
         end
-        for sy = -1, 1, 2 do fn(V(wid + 0.1, 0.12, 0.12), o * CF(0, sy * hei / 2, 0), SC, MAT.Metal) end
-        for k = -1, 1, 2 do fn(V(0.12, 0.12, depth), o * CF(k * wid * 0.42, hei * 0.3, -depth / 2), SC, MAT.Metal) end   -- 撑杆（往车身那边）
+        for sy = -1, 1, 2 do put(V(wid + 0.1, 0.12, 0.12), o * CF(0, sy * hei / 2, 0), SC, MAT.Metal) end
+        for k = -1, 1, 2 do put(V(0.12, 0.12, depth), o * CF(k * wid * 0.42, hei * 0.3, -depth / 2), SC, MAT.Metal) end   -- 撑杆（往车身那边）
       end
-      local rz = hb[6] + 1.4
-      local y0, y1 = 1.4, hb[5] - 0.2
-      grille("hull", CF(0, (y0 + y1) / 2, rz), 1, hb[4] - hb[1] - 0.6, y1 - y0, 1.4)   -- 车尾
-      local sl = (hb[6] - hb[3]) * 0.3
-      for sx = -1, 1, 2 do   -- 侧面后段（发动机舱外，裙板外面）
-        local x = (sx > 0) and (hb[4] + 1.2) or (hb[1] - 1.2)
-        grille("hull", CF(x, (y0 + 1.1 + y1) / 2, hb[6] - sl / 2) * CFrame.Angles(0, math.pi / 2, 0), 1, sl, y1 - y0 - 1.1, 1.2)
-      end
-      if tb then   -- 炮塔尾部后面
-        local tz = tb[6] + 1.0
-        local ty0, ty1 = tb[2] + 0.3, roofY - 0.25
-        grille("turret", CF(-tp) * CF((tb[1] + tb[4]) / 2, (ty0 + ty1) / 2, tz), 1, (tb[4] - tb[1]) * 0.78, ty1 - ty0, 1.0)
+      for i, sec in ipairs(TM.slatSecs(d, L)) do
+        local list = {}
+        local o = CF(sec.c) * CFrame.Angles(0, math.rad(sec.yaw or 0), 0)
+        if sec.g == "turret" then o = CF(-tp) * o end
+        grille(sec.g, o, 1, sec.w, sec.h, sec.dep, list)
+        slatParts[i] = list
       end
     end
     -- 车底防雷板：车底一整块，四角加强筋
@@ -870,7 +1031,10 @@ function VehModels.build(d, team, mods, paint)
 
   return { model = m, parts = parts, wheels = wheels, dust = dust, exhaust = exhaust, fire = fire, black = black, def = d, lamps = lamps,
     imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
-    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm }
+    nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
+    agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
+    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
+    slat = (next(slatParts) ~= nil) and slatParts or nil }
 end
 
 -- 爆反块被炸掉的样子（View 调）：砖藏起来，原地一块焦黑的底板、几片翻卷的钢皮、一圈熏黑——返回新加的零件 { 零件, 组, 相对位置 }
@@ -894,6 +1058,18 @@ function VehModels.eraBlown(M, i)
     return p
   end
   local w, h, t = e.w, e.h, e.t
+  -- 原模型自带、凸出来的爆反盒（BMPT 侧裙那一排，用户 11-29「侧面贴的那几个 你看建模能看出来」）：那块藏不掉（跟车身是一整块网格）——
+  --   整块罩一层焦黑炸裂的残壳（比盒子大一圈、熏黑、表面翻起几片），一眼看得出少了哪块
+  if e.own and t > 0.2 then
+    put(V(w * 1.06, h * 1.05, t * 1.08), CF(0, 0, 0.02), RGB(30, 28, 25), Enum.Material.Slate)
+    put(V(w * 1.3, h * 1.25, 0.05), CF(0, 0, -t / 2 + 0.03), RGB(22, 20, 18), Enum.Material.Slate, 0.2)
+    for k = 1, 3 do
+      local a = (i * 13 + k * 29) % 17 / 17
+      put(V(w * 0.3, h * 0.2, 0.05), CF((a - 0.5) * w * 0.7, ((k % 2) - 0.5) * h * 0.55, t / 2 + 0.06) * CFrame.Angles(math.rad(30 + 35 * a), math.rad(25 * k - 50), 0),
+        RGB(64, 60, 52), Enum.Material.CorrodedMetal)
+    end
+    return out
+  end
   -- 砖底下（贴着车身那一面）：焦黑的底板、熏黑的一圈
   put(V(w * 1.25, h * 1.25, 0.05), CF(0, 0, -t / 2 + 0.03), RGB(24, 22, 20), Enum.Material.Slate, 0.15)
   put(V(w * 0.92, h * 0.88, 0.09), CF(0, 0, -t / 2 + 0.07), RGB(40, 37, 33), Enum.Material.CorrodedMetal)
@@ -924,6 +1100,7 @@ function VehModels.pose(M, d)
     elseif grp == "gun" then cf = gF * off
     elseif grp == "rws" then cf = rF * off
     elseif grp == "rwg" then cf = rgF * off
+    elseif grp == "aps" then cf = tF * ((M.apsPiv and M.apsPiv[idx]) or CF()) * off   -- Trophy 发射器（不转）
     elseif grp == "kit" then cf = kF * off
     elseif grp == "wheel" then
       local w = M.wheels[idx]

@@ -38,7 +38,7 @@ function Menu.init(G)
     local l = Instance.new("TextLabel")
     l.Size, l.Position = size, pos or UDim2.new()
     l.BackgroundTransparency = 1
-    l.Text, l.TextSize, l.TextColor3, l.Font = str or "", ts or 14, color or TEXT, font or Enum.Font.BuilderSansMedium
+    l.Text, l.TextSize, l.TextColor3, l.Font = str or "", ts or 14, color or TEXT, font or Enum.Font.BuilderSans
     l.TextXAlignment = xa or Enum.TextXAlignment.Left
     l.TextTruncate = Enum.TextTruncate.AtEnd
     if anchor then l.AnchorPoint = anchor end
@@ -82,15 +82,15 @@ function Menu.init(G)
 
   -- 左上：玩家名、军衔、经验条
   local X0, CW = 48, 440
-  local who = text(content, "", UDim2.fromOffset(CW, 26), UDim2.fromOffset(X0, 92), 22, WHITE, Enum.Font.BuilderSansBold)
-  local rankLine = text(content, "", UDim2.fromOffset(CW - 140, 14), UDim2.fromOffset(X0, 122), 11, MUTE, Enum.Font.BuilderSansMedium)
-  local xpLine = text(content, "", UDim2.fromOffset(160, 14), UDim2.fromOffset(X0 + CW, 122), 11, MUTE, Enum.Font.BuilderSansMedium, V2(1, 0), Enum.TextXAlignment.Right)
+  local who = text(content, "", UDim2.fromOffset(CW, 26), UDim2.fromOffset(X0, 92), 22, WHITE, Enum.Font.BuilderSansMedium)
+  local rankLine = text(content, "", UDim2.fromOffset(CW - 140, 14), UDim2.fromOffset(X0, 122), 11, MUTE, Enum.Font.BuilderSans)
+  local xpLine = text(content, "", UDim2.fromOffset(160, 14), UDim2.fromOffset(X0 + CW, 122), 11, MUTE, Enum.Font.BuilderSans, V2(1, 0), Enum.TextXAlignment.Right)
   local xpBg = frame(content, UDim2.fromOffset(CW, 2), UDim2.fromOffset(X0, 142), WHITE, 0.85)
   local xpFill = frame(xpBg, UDim2.fromScale(0, 1), nil, WHITE, 0)
 
   -- 模型署名（「模型与授权」面板用）
   local META = {}
-  for _, k in ipairs({ "ImportedMeta", "ImportedAir", "ImportedShip" }) do
+  for _, k in ipairs({ "ImportedMeta", "ImportedAir" }) do
     local ok, r = pcall(function() return require(RS:WaitForChild(k, 3)) end)
     if ok and type(r) == "table" then META[k] = r end
   end
@@ -113,11 +113,11 @@ function Menu.init(G)
     b.Parent = content
     local st = stroke(b, 0.88)
     local K = { b = b, st = st }
-    K.cat = text(b, "", UDim2.fromOffset(260, 12), UDim2.fromOffset(20, 24), 10, MUTE, Enum.Font.BuilderSansMedium)
-    K.title = text(b, "", UDim2.fromOffset(300, 30), UDim2.fromOffset(19, 40), 24, WHITE, Enum.Font.BuilderSansBold)
-    K.sub = text(b, "", UDim2.fromOffset(300, 14), UDim2.fromOffset(20, 74), 10, MUTE, Enum.Font.BuilderSansMedium)
-    K.tag = text(b, "", UDim2.fromOffset(180, 16), UDim2.new(1, -18, 0, 36), 13, WHITE, Enum.Font.BuilderSansBold, V2(1, 0), Enum.TextXAlignment.Right)
-    K.subtag = text(b, "", UDim2.fromOffset(180, 12), UDim2.new(1, -18, 0, 56), 10, MUTE, Enum.Font.BuilderSansMedium, V2(1, 0), Enum.TextXAlignment.Right)
+    K.cat = text(b, "", UDim2.fromOffset(260, 12), UDim2.fromOffset(20, 24), 10, MUTE, Enum.Font.BuilderSans)
+    K.title = text(b, "", UDim2.fromOffset(300, 30), UDim2.fromOffset(19, 40), 24, WHITE, Enum.Font.BuilderSansMedium)
+    K.sub = text(b, "", UDim2.fromOffset(300, 14), UDim2.fromOffset(20, 74), 10, MUTE, Enum.Font.BuilderSans)
+    K.tag = text(b, "", UDim2.fromOffset(180, 16), UDim2.new(1, -18, 0, 36), 13, WHITE, Enum.Font.BuilderSansMedium, V2(1, 0), Enum.TextXAlignment.Right)
+    K.subtag = text(b, "", UDim2.fromOffset(180, 12), UDim2.new(1, -18, 0, 56), 10, MUTE, Enum.Font.BuilderSans, V2(1, 0), Enum.TextXAlignment.Right)
     for _, l in ipairs({ K.tag, K.subtag, K.title }) do
       l.TextStrokeTransparency = 0.6
       l.TextStrokeColor3 = Color3.new(0, 0, 0)
@@ -133,11 +133,11 @@ function Menu.init(G)
   local panel = frame(content, UDim2.fromOffset(560, 560), UDim2.fromOffset(1232, 92), RGB(8, 10, 12), 0.08, V2(1, 0))
   panel.Visible = false
   stroke(panel, 0.86)
-  local pTitle = text(panel, "", UDim2.new(1, -120, 0, 24), UDim2.fromOffset(24, 20), 18, WHITE, Enum.Font.BuilderSansBold)
+  local pTitle = text(panel, "", UDim2.new(1, -120, 0, 24), UDim2.fromOffset(24, 20), 18, WHITE, Enum.Font.BuilderSansMedium)
   local pClose = Instance.new("TextButton")
   pClose.Size, pClose.Position, pClose.AnchorPoint = UDim2.fromOffset(80, 24), UDim2.new(1, -20, 0, 20), V2(1, 0)
   pClose.BackgroundTransparency = 1
-  pClose.TextColor3, pClose.TextSize, pClose.Font = MUTE, 12, Enum.Font.BuilderSansMedium
+  pClose.TextColor3, pClose.TextSize, pClose.Font = MUTE, 12, Enum.Font.BuilderSans
   pClose.TextXAlignment = Enum.TextXAlignment.Right
   pClose.Parent = panel
   frame(panel, UDim2.new(1, -48, 0, 1), UDim2.fromOffset(24, 56), WHITE, 0.88)
@@ -162,7 +162,7 @@ function Menu.init(G)
   pBody.TextSize = 13
   pBody.LineHeight = 1.25
   pBody.TextColor3 = TEXT
-  pBody.Font = Enum.Font.BuilderSansMedium
+  pBody.Font = Enum.Font.BuilderSans
   pBody.Parent = pScroll
   local panelKind = nil
   local function head(s) return '<font color="#FFFFFF" size="14"><b>' .. s .. "</b></font>" end
@@ -179,7 +179,7 @@ function Menu.init(G)
     else
       pTitle.Text = T("menu.c4.title")
       local lines = {}
-      for _, k in ipairs({ "ImportedMeta", "ImportedAir", "ImportedShip" }) do
+      for _, k in ipairs({ "ImportedMeta", "ImportedAir" }) do
         local m = META[k]
         if m and m.m then
           local keys = {}
@@ -203,8 +203,8 @@ function Menu.init(G)
       end
       local okW, WMeta = pcall(function() return require(RS:WaitForChild("ImportedWpn", 3)) end)   -- 导弹合集（CC BY-NC-SA）
       if okW and type(WMeta) == "table" and WMeta.credit then table.insert(lines, (string.gsub(WMeta.credit, "（https?://[^）]*）", ""))) end
-      -- 地图：钢城的楼、雪山的房子、合掌村、山体（元数据里各带 credit），雪山的树、云、天空（SnowCredits）
-      for _, name in ipairs({ "CityMeta", "SnowMeta", "VillageMeta", "SnowPeaksMeta" }) do
+      -- 地图：雪山的房子、合掌村、山体（元数据里各带 credit），雪山的树、云、天空（SnowCredits）
+      for _, name in ipairs({ "SnowMeta", "VillageMeta" }) do
         local ok, M = pcall(function() return require(RS:WaitForChild(name, 3)) end)
         if ok and type(M) == "table" then
           local keys = {}
@@ -244,7 +244,7 @@ function Menu.init(G)
   --   点了地图、地图生成好就快速加入；原来第二张「选择阵营」去掉（自动分队）
   local function play()
     panel.Visible = false
-    if G.showMapPick then G.showMapPick() else quick() end
+    quick()
   end
   G.menuPlay = play
   card(1, play)
@@ -257,13 +257,13 @@ function Menu.init(G)
   end)
 
   -- 右下：游戏名、测试版、版本号
-  local gTitle = text(content, "", UDim2.fromOffset(400, 24), UDim2.fromOffset(1232, 624), 20, WHITE, Enum.Font.BuilderSansBold, V2(1, 0), Enum.TextXAlignment.Right)
-  local gSub = text(content, "", UDim2.fromOffset(400, 14), UDim2.fromOffset(1232, 652), 11, MUTE, Enum.Font.BuilderSansMedium, V2(1, 0), Enum.TextXAlignment.Right)
-  local gVer = text(content, "", UDim2.fromOffset(400, 12), UDim2.fromOffset(1232, 668), 10, FAINT, Enum.Font.BuilderSansMedium, V2(1, 0), Enum.TextXAlignment.Right)
+  local gTitle = text(content, "", UDim2.fromOffset(400, 24), UDim2.fromOffset(1232, 624), 20, WHITE, Enum.Font.BuilderSansMedium, V2(1, 0), Enum.TextXAlignment.Right)
+  local gSub = text(content, "", UDim2.fromOffset(400, 14), UDim2.fromOffset(1232, 652), 11, MUTE, Enum.Font.BuilderSans, V2(1, 0), Enum.TextXAlignment.Right)
+  local gVer = text(content, "", UDim2.fromOffset(400, 12), UDim2.fromOffset(1232, 668), 10, FAINT, Enum.Font.BuilderSans, V2(1, 0), Enum.TextXAlignment.Right)
 
   ---------------------------------------------------------------- 刷新
 
-  function G.stepMenu(dt) if stageOn then Stage.step(dt) end end
+  function G.stepMenu(dt) if stageOn and not G.preload then Stage.step(dt) end end   -- G.preload：进图前先加载，镜头在出生点（TestLoad.lua）
   function G.refreshMenu(S)
     if not S then return end
     -- 只开车的对局（机库）：服务器进服就自动分好队（S.picked 一开始就是真）。用户 11-25「把游戏界面开头那个 play 啥的界面删了 进去直接到那个工厂吧」：
@@ -282,7 +282,7 @@ function Menu.init(G)
     local live = Stage.active()
     bg.BackgroundTransparency = live and 1 or 0
     shade.BackgroundTransparency = live and 0.4 or 0
-    content.Visible = not (G.mapPickShown and G.mapPickShown())   -- 选地图开着：菜单的字先藏起来（原来从地图卡片后面透出来）
+    content.Visible = true
     if not show then return end
     local mine = S.me or {}
     who.Text = me.DisplayName

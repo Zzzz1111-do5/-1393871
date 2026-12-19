@@ -15,10 +15,12 @@ function MapUI.init(G)
   -- 地图范围（世界坐标）：所有岛和舰队都在里面
   -- 范围按当前地图（换了地图以后 rebuild 重算）：沙海按 Map.UIBOX（战区那一片，整张图太大，看不清据点）
   local X0, X1, Z0, Z1, SPAN
+  local airView = false   -- 开飞机时看整张图（Map.AIRBOX，阿哈加尔 65 × 65 公里）；12-01 用户「我要65x65」
   local function extent()
     local K = Map.K or 1   -- 地图放大的倍数（Map.lua）
-    if Map.UIBOX then
-      X0, X1, Z0, Z1 = Map.UIBOX.x0, Map.UIBOX.x1, Map.UIBOX.z0, Map.UIBOX.z1
+    local box = (airView and Map.AIRBOX) or Map.UIBOX
+    if box then
+      X0, X1, Z0, Z1 = box.x0, box.x1, box.z0, box.z1
     else
       X0, X1, Z0, Z1 = -3000 * K, 3000 * K, -2500 * K, 3600 * K
     end
@@ -69,11 +71,11 @@ function MapUI.init(G)
 
   -- 陆地：按高度分几档颜色
   local function band(y)
-    if Map.DESERT then   -- 沙漠：盐滩、平原、沙丘 / 沙墙、台地、方山顶
-      if y < 10 then return 1 end
-      if y < 20 then return 2 end
-      if y < 50 then return 3 end
-      if y < 90 then return 4 end
+    if Map.SNOW or Map.HOGGAR then   -- 雪山 / 阿哈加尔（没有海）：谷底、谷边、山麓、高处、山尖
+      if y < 30 then return 1 end
+      if y < 120 then return 2 end
+      if y < 400 then return 3 end
+      if y < 1200 then return 4 end
       return 5
     end
     if y <= 0.3 then return nil end
@@ -90,14 +92,23 @@ function MapUI.init(G)
   --   （有 EditableImage 时上面盖一张 MapPaint 画的卫星图，这些色块只在用不了时看得到）
   local MINI = { RGB(146, 136, 110), RGB(76, 90, 58), RGB(68, 82, 54), RGB(92, 94, 82), RGB(100, 98, 92), RGB(60, 74, 48) }
   local SEA = { map = RGB(14, 24, 32), radar = RGB(3, 14, 8), mini = RGB(22, 36, 50) }
-  local function sandsPalette()   -- 沙海（MapSands）的色块：暗沙色（盐滩发白、台地灰、方山顶偏红褐）；换地图时（下面 G.onMap）再套一次
-    if not Map.DESERT then return end
-    BAND = { RGB(150, 146, 132), RGB(128, 110, 84), RGB(140, 118, 86), RGB(124, 116, 98), RGB(116, 88, 70), RGB(128, 110, 84) }
-    MINI = { RGB(160, 156, 142), RGB(138, 118, 90), RGB(150, 126, 92), RGB(134, 126, 106), RGB(126, 96, 76), RGB(138, 118, 90) }
-    SEA.map, SEA.mini = RGB(128, 110, 84), RGB(138, 118, 90)
+  -- 雪山（MapSnow）的色块（用户 11-29「小地图为什么是绿色的」：原来照草地配色画成了暗绿）：雪白、往高处偏灰蓝，雪峰灰白；
+  --   谷外的雪原（原来是海）是底色
+  local function snowPalette()
+    if Map.HOGGAR then   -- 阿哈加尔：赭黄的沙原、红褐的谷底、往高处越来越深的玄武岩（12-01）
+      BAND = { RGB(150, 116, 80), RGB(138, 104, 74), RGB(118, 90, 66), RGB(86, 70, 60), RGB(66, 56, 52), RGB(138, 104, 74) }
+      MINI = { RGB(184, 146, 102), RGB(170, 132, 94), RGB(146, 114, 84), RGB(108, 90, 76), RGB(84, 72, 66), RGB(170, 132, 94) }
+      SEA.map, SEA.mini = RGB(156, 120, 82), RGB(186, 148, 104)
+      root.BackgroundColor3 = SEA.map
+      return
+    end
+    if not Map.SNOW then return end
+    BAND = { RGB(168, 174, 182), RGB(156, 163, 173), RGB(142, 150, 162), RGB(128, 134, 146), RGB(150, 156, 166), RGB(156, 163, 173) }
+    MINI = { RGB(198, 204, 212), RGB(186, 193, 203), RGB(170, 178, 190), RGB(150, 156, 168), RGB(178, 184, 194), RGB(186, 193, 203) }
+    SEA.map, SEA.mini = RGB(168, 174, 182), RGB(198, 204, 212)
     root.BackgroundColor3 = SEA.map
-  end   -- 海是地图本身的颜色，不跟着界面改绿（用户 11-19：小地图不要黑绿、要拟真）
-  sandsPalette()
+  end
+  snowPalette()
   local theme = "map"
   local landBand = {}   -- 陆地块 → 档（换配色用）
   local roads = {}
@@ -181,7 +192,7 @@ function MapUI.init(G)
     f.Text = text or ""
     f.TextColor3 = Color3.new(1, 1, 1)
     f.TextScaled = true
-    f.Font = Enum.Font.BuilderSansExtraBold
+    f.Font = Enum.Font.BuilderSansBold
     f.ZIndex = z or 4
     f.Parent = parent
     local c = Instance.new("UICorner")
@@ -293,15 +304,108 @@ function MapUI.init(G)
   end
   local baseLab = nil
   local satGen = 0
+  -- 提前烘好的卫星图（用户 11-29「Studio 可以运行小地图，但是进游戏小地图就会变成紫色黑色的色块」）：上线的游戏里 EditableImage 要实名 +
+  --   游戏设置 → 安全里开「允许网格 / 图像 API」，客户端还有内存上限（Studio 都没有），画不出来就是紫黑的错误贴图。
+  --   雪山的卫星图用同一套 MapPaint 提前烘成 4 × 4 张 1024² 的图（tools/snow/minimap_bake.lua → tools/snow/minimap.py → models/snow/minimap.glb，
+  --   每像素约 4.5 格，比现画的细节块还细），Studio「导入 3D」时上传成普通图片（块叫 N_msat<行><列>__Body，Imports.lua 收进 Imported.Scenery）；
+  --   这里读出贴图编号，用普通 ImageLabel 显示，不用 EditableImage。导入了就一直用它（Studio 里也是）；
+  --   没导入：Studio 照旧现画（EditableImage），上线的游戏里只用色块（不再冒出紫黑块），输出窗口提示去导入 minimap.glb
+  local BAKED = { snow = { prefix = "msat", n = 4 } }
+  local tiles, nTiles = {}, 0   -- 细节块（现画的）：[键] = { img, lab, used, sea }
+  local queue = {}              -- [键] = { tx, tz }
+  local baked = nil   -- 用着烘好的图时：{ labs = { ImageLabel… } }
+  local isStudio = false
+  pcall(function() isStudio = game:GetService("RunService"):IsStudio() end)
+  local function bakedTex(key)
+    local imp = RS:FindFirstChild("Imported")
+    local sc = imp and imp:FindFirstChild("Scenery")
+    local f = sc and sc:FindFirstChild(key)
+    local p = f and f:FindFirstChildWhichIsA("BasePart")
+    if not p then return nil end
+    local id = nil
+    local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+    if sa then
+      pcall(function() id = sa.ColorMap end)
+      if (id or "") == "" then pcall(function() id = sa.ColorMapContent.Uri end) end
+    end
+    if (id or "") == "" and p:IsA("MeshPart") then
+      pcall(function() id = p.TextureID end)
+      if (id or "") == "" then pcall(function() id = p.TextureContent.Uri end) end
+    end
+    if (id or "") == "" then return nil end
+    return id
+  end
+  local function clearBaked()
+    if not baked then return end
+    for _, l in ipairs(baked.labs) do l:Destroy() end
+    baked = nil
+  end
+  -- 这张图有没有烘好的、导入了没有：全齐了就铺上（返回 true），少一张都不用
+  local function useBaked()
+    local B = BAKED[Map.id or ""]
+    if not B then return false end
+    local ids = {}
+    for r = 0, B.n - 1 do
+      for c = 0, B.n - 1 do
+        local id = bakedTex(B.prefix .. r .. c)
+        if not id then return false end
+        ids[#ids + 1] = { r = r, c = c, id = id }
+      end
+    end
+    clearBaked()
+    baked = { labs = {} }
+    local k = 1 / B.n
+    for _, t in ipairs(ids) do
+      local l = Instance.new("ImageLabel")
+      l.Name = "SatBaked"
+      l.BackgroundTransparency = 1
+      l.BorderSizePixel = 0
+      l.Image = t.id
+      l.Position = UDim2.fromScale(t.c * k, t.r * k)
+      l.Size = UDim2.fromScale(k, k)
+      l.ZIndex = 1
+      l.Parent = land
+      table.insert(baked.labs, l)
+    end
+    -- 现画的（Studio 里先画上的底图、细节块）收起来
+    if baseLab then baseLab:Destroy() baseLab = nil end
+    for key0, t in pairs(tiles) do
+      if t.lab then t.lab:Destroy() end
+      if t.img then pcall(function() t.img:Destroy() end) end
+      tiles[key0] = nil
+    end
+    nTiles = 0
+    table.clear(queue)
+    satReady = true
+    bands.Visible = false
+    return true
+  end
+  G.mapSatBaked = function() return baked ~= nil end   -- 测试用
+  local warnedBaked = false
   local function startSat(delay)
     satGen += 1
     local my = satGen
     satReady = false
     bands.Visible = true
+    clearBaked()
     if baseLab then baseLab:Destroy() baseLab = nil end
     task.spawn(function()
       task.wait(delay or 1)   -- 开局别的先跑
       if my ~= satGen then return end
+      if useBaked() then return end
+      -- 导入的块可能还在往下传（进服头几秒）：一边等一边照旧（Studio 现画、上线的游戏是色块），等到了换上
+      task.spawn(function()
+        for _ = 1, 60 do
+          task.wait(3)
+          if my ~= satGen or baked then return end
+          if useBaked() then return end
+        end
+        if not baked and BAKED[Map.id or ""] and not warnedBaked then
+          warnedBaked = true
+          warn("[全面大战场] 小地图的卫星图还没导入：Studio「导入 3D」导入 models/snow/minimap.glb（16 张图），上线的游戏里才有卫星图（没导入只有色块）")
+        end
+      end)
+      if not isStudio then return end   -- 上线的游戏不现画（EditableImage 画不出来就是紫黑块）
       local NB = 512
       local img = newImage(NB)
       local lab = img and satLabel(img, 0, 0, 1, 1)
@@ -310,7 +414,7 @@ function MapUI.init(G)
         return
       end
       baseLab = lab
-      if paintInto(img, { x0 = X0, z0 = Z0, step = SPAN / NB, w = NB, h = NB, detail = false, exag = 2.6 }, function() return my == satGen end) then
+      if paintInto(img, { x0 = X0, z0 = Z0, step = SPAN / NB, w = NB, h = NB, detail = false, exag = 2.6 }, function() return my == satGen and not baked end) and not baked then
         satReady = true
         bands.Visible = false
       end
@@ -321,12 +425,10 @@ function MapUI.init(G)
   local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
   local TPX = touch and 80 or 128
   local TILE = 800
-  local tiles, nTiles = {}, 0   -- [键] = { img, lab, used, sea }
-  local queue = {}              -- [键] = { tx, tz }
   local focusX, focusZ = nil, nil
   local function key(tx, tz) return tx * 100000 + tz end
   function G.mapFocus(x, z, radius)
-    if not satReady then return end
+    if not satReady or baked then return end   -- 用着烘好的图：不用现画细节块
     focusX, focusZ = x, z
     local R = math.min((radius or 600) * 1.5, TILE * 2.5)
     local now = os.clock()
@@ -465,22 +567,30 @@ function MapUI.init(G)
   end
   G.mapThemeNow = function() return theme end   -- 测试用
   -- 换了地图（选地图界面选了沙漠，init.client.lua 的 G.onMap）：范围、色块、据点、卫星图都重来
-  if G.onMap then
-    G.onMap(function()
-      extent()
-      sandsPalette()
-      for k, t in pairs(tiles) do
-        if t.lab then t.lab:Destroy() end
-        if t.img then pcall(function() t.img:Destroy() end) end
-        tiles[k] = nil
-      end
-      nTiles = 0
-      table.clear(queue)
-      drawBase()
-      drawMarks()
-      startSat(0.2)
-    end)
+  local function rebuildAll()
+    extent()
+    snowPalette()
+    for k, t in pairs(tiles) do
+      if t.lab then t.lab:Destroy() end
+      if t.img then pcall(function() t.img:Destroy() end) end
+      tiles[k] = nil
+    end
+    nTiles = 0
+    table.clear(queue)
+    drawBase()
+    drawMarks()
+    startSat(0.2)
   end
+  if G.onMap then G.onMap(rebuildAll) end
+  -- 上了飞机 / 下了飞机：地图范围在整张图和坦克那一块之间换
+  game:GetService("RunService").Heartbeat:Connect(function()
+    local want = (G.fly ~= nil) and Map.AIRBOX ~= nil
+    if want ~= airView then
+      airView = want
+      rebuildAll()
+    end
+  end)
+  G.mapAirView = function() return airView end   -- 测试用
 end
 
 return MapUI

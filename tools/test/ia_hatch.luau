@@ -82,6 +82,8 @@ H.run(2.5)
 local A, B = pls[1], pls[2]
 local PA, PB = G.P[A], G.P[B]
 local CA, CB = H.Gs[A.Name], H.Gs[B.Name]
+-- 11-29 起舱盖默认一直关着（Config.Hatch.open，用户「坦克的盖子不要打开」）：这个测试测开合动画，两个客户端都打开
+for _, c in ipairs({ CA, CB }) do if c and c.Config and c.Config.Hatch then c.Config.Hatch.open = true end end
 check(PA.alive and PB.alive, "两个人都在营地出生了")
 
 local cam = H.workspace.CurrentCamera

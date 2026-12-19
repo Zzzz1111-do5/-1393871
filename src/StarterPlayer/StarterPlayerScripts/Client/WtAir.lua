@@ -23,7 +23,7 @@ function WtAir.init(G)
   local RGB = Color3.fromRGB
   local me = Players.LocalPlayer
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD = Enum.Font.BuilderSansBold
+  local BOLD = Enum.Font.BuilderSansMedium
   local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
   local FIRE = "rbxasset://textures/particles/fire_main.dds"
   local NEAR = 2500
@@ -74,7 +74,7 @@ function WtAir.init(G)
   end
   local function build(v)
     local M, d = v.M, v.def
-    local S = { M = M, fire = {}, smoke = {}, haze = {}, dark = {} }
+    local S = { M = M, fire = {}, smoke = {}, haze = {}, dark = {}, side = {} }
     -- 每个喷口一组：火、着火的黑烟、轻伤的淡灰烟、重伤 / 熄火的深灰烟（喷口往后半个喷口直径，烟不从机身里冒出来）
     for _, nz in ipairs(AM.nozzles and AM.nozzles(M) or { { p = V(0, 0, d.L * 0.4), r = 0.8 } }) do
       local r = math.max(0.4, nz.r)
@@ -83,6 +83,7 @@ function WtAir.init(G)
       table.insert(S.smoke, emitter(m, SMOKE, RGB(40, 38, 36), { r * 3, r * 13 }, { 2.5, 4.5 }, 30))
       table.insert(S.haze, emitter(m, SMOKE, RGB(176, 178, 180), { r * 1.4, r * 6 }, { 1.2, 2.2 }, 10))
       table.insert(S.dark, emitter(m, SMOKE, RGB(74, 72, 70), { r * 2.2, r * 10 }, { 2, 3.6 }, 22))
+      table.insert(S.side, (nz.p.X < -0.1) and "L" or ((nz.p.X > 0.1) and "R" or false))   -- 双发：这个喷口是哪一台（服务器 engL / engR）
     end
     for _, pe in ipairs(S.haze) do pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }) end
     local wingX = (d.W or 20) * 0.28
@@ -98,10 +99,11 @@ function WtAir.init(G)
       for _, x in ipairs(pe) do if x.Enabled ~= on then x.Enabled = on end end
     end
   end
-  -- 发动机那块的血（WtaP 里 eng 那一位，0～9；没有就 9）
+  -- 发动机那块的血（WtaP 里 eng 那一位，0～9；没有就 9）；双发（8 块：wingL, wingR, tail, engL, engR…）取伤得重的那台
   local function engDigit(em)
     local wp = em:GetAttribute("WtaP")
     if type(wp) ~= "string" then return 9 end
+    if #wp == 8 then return math.min(tonumber(wp:sub(4, 4)) or 9, tonumber(wp:sub(5, 5)) or 9) end
     local i = (#wp == 6) and 3 or 4   -- 直升机 6 块（rotor, tail, eng…），固定翼 7 块（wingL, wingR, tail, eng…）
     return tonumber(wp:sub(i, i)) or 9
   end
@@ -164,12 +166,15 @@ function WtAir.init(G)
   part("pilot", UD2(0, 8, 0, 14), UD2(0, CX, 0, CY - 34))
   part("fuel", UD2(0, 10, 0, 22), UD2(0, CX, 0, CY - 6))
   part("eng", UD2(0, 10, 0, 22), UD2(0, CX, 0, CY + 22))
+  part("engL", UD2(0, 6, 0, 22), UD2(0, CX - 4, 0, CY + 22))   -- 双发：两台各一块（12-01 晚）
+  part("engR", UD2(0, 6, 0, 22), UD2(0, CX + 4, 0, CY + 22))
   part("wingL", UD2(0, 44, 0, 18), UD2(0, CX - 28, 0, CY + 2))
   part("wingR", UD2(0, 44, 0, 18), UD2(0, CX + 28, 0, CY + 2))
   part("tail", UD2(0, 34, 0, 9), UD2(0, CX, 0, CY + 40))
   part("ctrl", UD2(0, 4, 0, 4), UD2(0, CX + 52, 0, CY + 52))   -- 操纵面：只在受损时亮（一个小点 + 字）
   part("rotor", UD2(0, 92, 0, 4), UD2(0, CX, 0, CY - 8))   -- 直升机的旋翼：一道横条
   PL.fuse.f.ZIndex, PL.fuel.f.ZIndex, PL.eng.f.ZIndex, PL.pilot.f.ZIndex = 1, 3, 3, 3
+  PL.engL.f.ZIndex, PL.engR.f.ZIndex = 3, 3
   local fireDot = round(frame(DI, UD2(0, 16, 0, 16), UD2(0, CX, 0, CY + 22), RGB(255, 120, 30), 0.1, V2(0.5, 0.5)), UDim.new(0.5, 0))
   fireDot.ZIndex = 5
   local tip = label(DI, "", UD2(0, 110, 0, 100), UD2(0, 118, 0, 12), 12)
@@ -183,6 +188,7 @@ function WtAir.init(G)
   local koSince = nil
 
   local ORDER_JET = { "wingL", "wingR", "tail", "eng", "fuel", "pilot", "ctrl" }
+  local ORDER_JET2 = { "wingL", "wingR", "tail", "engL", "engR", "fuel", "pilot", "ctrl" }   -- 双发（服务器 WtAir.lua JET2）
   local ORDER_HELI = { "rotor", "tail", "eng", "fuel", "pilot", "ctrl" }
   local function stepHud(st)
     local em = st and st.em
@@ -196,8 +202,10 @@ function WtAir.init(G)
     scale.Scale = touch and 0.8 or math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.8, 1.25)
     DI.Visible = not st.eo
     local heli = st.d and st.d.kind == "heli"
-    local order = heli and ORDER_HELI or ORDER_JET
+    local twin2 = not heli and #wp == 8
+    local order = heli and ORDER_HELI or (twin2 and ORDER_JET2 or ORDER_JET)
     PL.wingL.f.Visible, PL.wingR.f.Visible, PL.rotor.f.Visible = not heli, not heli, heli
+    PL.eng.f.Visible, PL.engL.f.Visible, PL.engR.f.Visible = not twin2, twin2, twin2
     local t = os.clock()
     local states = {}
     for i, k in ipairs(order) do
@@ -229,7 +237,12 @@ function WtAir.init(G)
     if em:GetAttribute("WtaWing") then add("wta.tWing", M_DEAD) end
     if heli and (states.rotor or 9) <= 0 then add("wta.tRotor", M_DEAD) end
     local eng = em:GetAttribute("WtaEng") or 1
-    if eng <= 0 then add("wta.tEngDead", M_DEAD) elseif eng < 1 then add("wta.tEng", M_HURT) end
+    if twin2 then   -- 双发：哪一台坏了写哪一台（一台打坏还剩一半推力）
+      for _, sd in ipairs({ "L", "R" }) do
+        local s = states["eng" .. sd] or 9
+        if s <= 0 then add("wta.tEng" .. sd .. "Dead", M_DEAD) elseif s < 7 then add("wta.tEng" .. sd, M_HURT) end
+      end
+    elseif eng <= 0 then add("wta.tEngDead", M_DEAD) elseif eng < 1 then add("wta.tEng", M_HURT) end
     if em:GetAttribute("WtaTail") then add(heli and "wta.tTailRotor" or "wta.tTail", M_DEAD) end
     if (states.ctrl or 9) < 7 then add("wta.tCtrl", M_HURT) end
     tip.Text = table.concat(lines, "\n")
@@ -251,8 +264,10 @@ function WtAir.init(G)
     local ok, h = pcall(function() return Map and AD.ground(Map, p.X, p.Z) end)
     return (ok and type(h) == "number") and h or -1e9
   end
-  local function spawnDebris(list, v, side)
+  -- o（可选）：vel 甩出去的速度、spin 翻滚、noSmoke 不拖烟（桨叶）
+  local function spawnDebris(list, v, side, o)
     if #list == 0 then return end
+    o = o or {}
     local cf0 = v.cf or list[1].cf
     local c = V()
     for _, x in ipairs(list) do c += x.cf.Position end
@@ -270,7 +285,7 @@ function WtAir.init(G)
       if s.X * s.Y * s.Z > bigV then big, bigV = x.p, s.X * s.Y * s.Z end
     end
     m.Parent = workspace
-    if big then   -- 断口那头拖油雾、烟（几秒后淡掉）
+    if big and not o.noSmoke then   -- 断口那头拖油雾、烟（几秒后淡掉）
       local att = Instance.new("Attachment")
       att.Parent = big
       local sx = (side == "L") and 1 or -1   -- 断口在靠机身那边
@@ -282,8 +297,8 @@ function WtAir.init(G)
       task.delay(7, function() pe2.Enabled = false end)
     end
     local sgn = (side == "L") and -1 or 1
-    local vel = (v.vel or V()) + cf0.RightVector * sgn * 16 + cf0.UpVector * 6
-    local spin = V((math.random() - 0.5) * 2, (math.random() - 0.5) * 1.5, -sgn * (2.5 + math.random() * 2.5))
+    local vel = o.vel or ((v.vel or V()) + cf0.RightVector * sgn * 16 + cf0.UpVector * 6)
+    local spin = o.spin or V((math.random() - 0.5) * 2, (math.random() - 0.5) * 1.5, -sgn * (2.5 + math.random() * 2.5))
     table.insert(debris, { m = m, plist = plist, rel = rel, cf = piv, vel = vel, spin = spin, t = 0, clist = {} })
   end
   local function stepDebris(dt)
@@ -313,6 +328,56 @@ function WtAir.init(G)
     end
   end
   G.wtaDebris = function() return #debris end   -- 测试用
+
+  -- 空中炸开（WreckFx.lua G.airBlastFx；用户 11-28 夜发的战雷 P-61 截图：机翼从中间断开、碎片四散往下掉）：
+  --   固定翼——没断过的话断一边外翼（随机一边），带着飞机的速度往外甩、翻滚着掉、断口拖烟（同断翼）；
+  --   直升机——主旋翼、尾桨的桨叶一片片沿着各自的方向甩飞（转得快的桨叶整片飞出去、翻滚），桨盘没了
+  G.airBreakApart = function(v, W)
+    local M = v.M
+    if not (M and v.def) then return end
+    local cp = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or V()
+    local pos = v.cf and v.cf.Position or cp
+    local near = (pos - cp).Magnitude < NEAR
+    local v0 = (W and W.vel) or v.vel or V()
+    if v.def.kind == "heli" then
+      local RD = v.def.rotor
+      local hub = (RD and typeof(RD.hub) == "Vector3" and v.cf) and v.cf:PointToWorldSpace(RD.hub) or (pos + (v.cf and v.cf.UpVector or V(0, 1, 0)) * ((v.def.H or 8) * 0.4))
+      for _, it in ipairs(M.blades or {}) do
+        local ok, q = pcall(function() return it.p:Clone() end)
+        if ok and q and near then
+          q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch = true, false, false, false
+          q.Transparency = 0
+          local cf = it.p.CFrame
+          local out = cf.Position - hub
+          out = V(out.X, 0, out.Z)
+          out = (out.Magnitude > 0.1) and out.Unit or V(math.random() - 0.5, 0, math.random() - 0.5).Unit
+          spawnDebris({ { p = q, cf = cf } }, v, "R", {
+            vel = v0 * 0.8 + out * (35 + math.random() * 25) + V(0, 10 + math.random() * 15, 0),
+            spin = V((math.random() - 0.5) * 6, (math.random() - 0.5) * 14, (math.random() - 0.5) * 6), noSmoke = true })
+        elseif ok and q then
+          q:Destroy()
+        end
+        it.p.Transparency = 1
+        it.tr0 = 1
+      end
+      for _, it in ipairs(M.discs or {}) do it.p.Transparency = 1 it.tr0 = 1 end
+      M.blades, M.discs = {}, {}   -- AM.pose 不再按转速改它们的透明度
+      M.bladesGone = true
+    else
+      local gone = M.wingGone or {}
+      if gone.L or gone.R then return end
+      local want = v.em and v.em:GetAttribute("WtaWing")   -- 最后那一下打断的是哪边（服务器 WtAir），没有就随机一边
+      local side = (want == "L" or want == "R") and want or ((math.random() < 0.5) and "L" or "R")
+      local list = AM.breakWing(M, side)
+      if near then
+        local sgn = (side == "L") and -1 or 1
+        local cf0 = v.cf or CFrame.new()
+        spawnDebris(list, v, side, { vel = v0 * 0.85 + cf0.RightVector * sgn * 22 + cf0.UpVector * 12 })
+      else
+        for _, x in ipairs(list) do x.p:Destroy() end
+      end
+    end
+  end
 
   ---------------------------------------------------------------- 每帧
   local acc = 0
@@ -347,7 +412,22 @@ function WtAir.init(G)
           S = build(v)
           fx[v] = S
         end
-        if S then
+        local wp8 = em:GetAttribute("WtaP")
+        if S and type(wp8) == "string" and #wp8 == 8 then
+          -- 双发（12-01 晚）：每个喷口按自己那一台——打坏的那台冒烟、烧的那台喷火，好的那台照常
+          local dL, dR = tonumber(wp8:sub(4, 4)) or 9, tonumber(wp8:sub(5, 5)) or 9
+          if wreck then dL, dR = 9, 9 end
+          local fe = em:GetAttribute("WtaFireE")
+          for i = 1, #S.fire do
+            local sd = S.side[i]
+            local di = (sd == "L") and dL or ((sd == "R") and dR or math.min(dL, dR))
+            local fi = fire and (fe == nil or fe == sd)
+            setOn(S.fire[i], fi and near)
+            setOn(S.smoke[i], fi and near)
+            setOn(S.haze[i], near and not fi and di >= 4 and di <= 6)
+            setOn(S.dark[i], near and not fi and di <= 3)
+          end
+        elseif S then
           setOn(S.fire, fire and near)
           setOn(S.smoke, fire and near)
           setOn(S.haze, near and not fire and ed >= 4 and ed <= 6)

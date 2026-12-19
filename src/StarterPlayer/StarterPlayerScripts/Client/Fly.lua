@@ -3,13 +3,13 @@
 --     （Thr、Gear、Pit、Rol、Yaw、Bay、BayS、Rpm、Ty、Gp……）摆；自己开的用本地的；被击毁的往下掉、冒火冒黑烟，落地炸一下
 --   驾驶（服务器推来的 S.veh.air）：位置在本地算，每秒 15 次报给服务器（Air.lua 查速度、查撞地）
 --     固定翼（用户 11-21：改成 WASD 控制方向、不要准心控制；飞机太灵活）：键盘就是驾驶杆——S 拉杆抬头、W 推杆低头、A / D 滚转、
---       Q / E 方向舵（杆量 0.3 秒推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g，小坡度自己慢慢摆平；
---       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住 Alt 鼠标自由看；
+--       Q / E 方向舵（杆量按住 0.25～0.3 秒匀速推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g、保持坡度（不回正）；
+--       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住右键拖动自由看；
 --       滚转、俯仰角速度和最大过载收到真飞机的五六七成（AGIL）。无人机（平板上飞）照旧鼠标给方向、W / S 油门；
 --       开着光电吊舱、飞出作战区自动掉头时也是按给的方向自动飞（教官）；
 --       速度不够失速（机头往下掉）、爬升掉速、俯冲加速、拉杆转弯掉能量；跑道 / 甲板上：油门加速，速度够了按 S 抬头离地；
 --       放着起落架、下沉不快、速度不快、姿态平就能落地（落在自己的机场 / 甲板上停 5 秒补弹修理）
---     直升机：W / S 前后、A / D 转向（快的时候压坡度转弯）、E 升 / Q 降，旋翼先转起来才飞得动；鼠标转镜头、机头炮塔跟着镜头瞄
+--     直升机（11-28 起照战雷的鼠标瞄准）：鼠标准心定方向（往下往前飞、往上减速）、W 升 / S 降、A / D 侧飞、Q / E 转机头（快的时候压坡度转弯），旋翼先转起来才飞得动；机头炮塔跟着镜头瞄
 --     武器：鼠标左键 机炮（直升机机头炮塔跟着鼠标瞄）；F 发导弹 / 火箭 / 炸弹（1～6 选用哪种；导弹、制导炸弹要锁定：目标在导引头视场里待够锁定时间），
 --       R 换目标；X 热诱弹；G 起落架；空格 下飞机（在天上跳伞）
 --     平显：速度、高度、油门、准星（机头指向）、锁定框、炸弹落点、失速 / 拉起 / 导弹来袭 / 飞出作战区警告（鼠标瞄准圈只有无人机画）
@@ -42,6 +42,22 @@ function Fly.init(G)
   local function angDiff(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end
   local function smooth(a, b, v) local t = clamp((v - a) / (b - a), 0, 1) return t * t * (3 - 2 * t) end
   local function ground(x, z) return AD.ground(Map, x, z) end
+  -- 看得见的地面（用户 11-28 夜「目前飞机开一会就自动爆炸显示被ground击杀」）：雪山图的地形开服以后在后台写十几二十分钟（服务器在
+  --   workspace 上挂着 TerrainBusy），没写到的地方真的山还没出来——只有垫底的一层雪、或者什么都没有；原来按地图的高度函数判撞地，
+  --   一头撞进看不见的山。地形还在写时：高度函数说碰到地了，再从上往下打一条射线看那里真有没有地形 / 零件，没有就按看得见的算
+  --   （服务器 Air.lua 按 World.lua 记的写没写到判，同一个意思）；海上、甲板不用看；地形写完了（烘焙过的地点文件开服就是）照旧
+  local seenParams = RaycastParams.new()
+  seenParams.FilterType = Enum.RaycastFilterType.Include
+  local function seenGround(x, z, y, g)
+    if g <= 2 or workspace:GetAttribute("TerrainBusy") ~= true or AD.onDeck(Map, x, z) then return g end
+    local m = workspace:FindFirstChild("Map")
+    seenParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
+    local top, bot = math.max(g, y) + 40, y - 80
+    local res = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, bot - top, 0), seenParams)
+    if res then return math.min(g, res.Position.Y) end
+    return math.min(g, bot)
+  end
+  G.flySeenGround = seenGround   -- 测试用
 
   local st = nil   -- 正在开 / 坐的飞机
   G.fly = nil
@@ -129,6 +145,29 @@ function Fly.init(G)
     light.Parent = h
     W.h, W.fire, W.smoke, W.light = h, fire, smoke, light
     W.hold = heli and CF(0, d.H * 0.18, d.L * 0.36) or CF(0, 0, d.L * 0.46)   -- 尾梁 / 尾喷口（机头是 −Z）
+    -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
+    --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
+    --   ko 飞行员昏迷：飞机是好的，不着火、不冒烟，滑下去；burn / wing / crash：照旧尾梁、尾喷口着火往下掉。落地都照坦克殉爆（G.airCrashFx）
+    local em = v.em
+    local why = em and em:GetAttribute("WreckWhy")
+    W.why = why
+    if why == "ko" then
+      fire.Enabled, smoke.Enabled, light.Enabled = false, false, false
+    elseif why == "blast" then
+      W.hold = CF(0, d.H * 0.1, 0)   -- 油箱在机身正中
+      fire.Rate = 110
+      fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(0.4, 9), NumberSequenceKeypoint.new(1, 2.5) })
+      fire.Lifetime = NumberRange.new(0.3, 0.75)
+      smoke.Rate = 40
+      smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 34) })
+      smoke.Lifetime = NumberRange.new(4, 7.5)
+      light.Range, light.Brightness = 50, 6
+      local g = ground(v.cf.Position.X, v.cf.Position.Z)
+      if v.cf.Position.Y - g > 8 and G.airBlastFx then   -- 贴着地被打爆的不在空中炸：马上落地那一下照坦克殉爆
+        local ok, err = pcall(G.airBlastFx, v, W)
+        if not ok then warn("[飞机空中炸开] " .. tostring(err)) end
+      end
+    end
   end
   local function wreckMove(v, dt)
     local W, d = v.wreck, v.def
@@ -136,6 +175,7 @@ function Fly.init(G)
     W.t += dt
     if W.down then   -- 躺在地上烧：火慢慢小下去
       W.burn = (W.burn or 0) + dt
+      if W.big and G.airBurnStep then G.airBurnStep(W.big, W.burn) end   -- 照坦克残骸的大火、烟柱（WreckFx），72 秒停、80 秒收掉
       local k = math.max(0, 1 - W.burn / 15)
       if W.fire then W.fire.Rate = 45 * k end
       if W.smoke then W.smoke.Rate = 6 + 14 * k end
@@ -149,8 +189,19 @@ function Fly.init(G)
     if p.Y < g + 1 then   -- 砸到地上：炸开，残骸躺下、歪着
       W.down = true
       p = V(p.X, g + 1, p.Z)
-      if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
-      if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
+      -- 用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」：照坦克殉爆炸（WreckFx G.airCrashFx），残骸接着大火、浓烟烧一分多钟
+      local B = nil
+      if G.airCrashFx then
+        local ok, res = pcall(G.airCrashFx, v, p, W)
+        if ok then B = res else warn("[飞机坠地爆炸] " .. tostring(res)) end
+        W.crashed = ok
+      end
+      W.big = B
+      W.burnMax = B and 80 or 16
+      if not W.crashed then
+        if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
+        if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
+      end
       v.cf = CF(p) * CFrame.Angles(0, W.yaw, 0) * CFrame.Angles(0.1, 0, W.heli and 0.5 or 0.2)
       if W.h then W.h.CFrame = v.cf * (W.heli and CF(0, 0, 0) or W.hold) end
       return
@@ -184,19 +235,41 @@ function Fly.init(G)
         if v.M then AM.pose(v.M, v.cf, v.c or {}, now) end
       end)
       local W = v.wreck
-      if not ok or not W or (W.down and (W.burn or 0) > 16) or W.t > 60 then
+      if not ok or not W or (W.down and (W.burn or 0) > (W.burnMax or 16)) or (not W.down and W.t > 60) then
         if v.model then v.model:Destroy() end
         table.remove(falling, i)
       end
     end
   end)
 
+  -- Fx.lua 的 boom：服务器 crash()（撞地、出界）、空中相撞发的那一下 c = "wreck"——这边的残骸自己会照坦克殉爆炸（空中炸开 / 落地：
+  --   WreckFx airBlastFx / airCrashFx），不再叠一个。只认刚被打掉的（还没开始掉、掉了不到 1.5 秒）
+  G.airWreckNear = function(p, r)
+    for em, v in pairs(G.views or {}) do
+      if v.kind == "air" and v.def and em.Parent ~= nil and em:GetAttribute("WreckWhy") ~= nil and (not v.wreck or v.wreck.t < 1.5) then
+        local q = (v.cf and v.cf.Position) or (v.root and v.root.CFrame.Position)
+        if q and (q - p).Magnitude < r then return true end
+      end
+    end
+    return false
+  end
+
+  -- 阵亡镜头跟着自己那架往下掉的残骸（DeathFx.lua，用户 11-27「飞机被干掉后不要立马爆炸 先跟随视角」）：
+  --   实体还在就是 View 里那一份，服务器收走以后在上面的 falling 里接着演
+  G.airWreckView = function(id)
+    if id == nil then return nil end
+    local v = G.viewById and G.viewById(id)
+    if v and v.def then return v end
+    for _, f in ipairs(falling) do if f.id == id then return f end end
+    return nil
+  end
+
   G.viewKind = G.viewKind or {}
   G.viewKind.air = {
     importReady = function(v) return v.M ~= nil and not v.M.imported and v.def ~= nil and AM.importedFor(v.def) ~= nil end,   -- 原模型后来才复制齐：View 重建
     -- 实体被服务器收走：被击毁、还在往下掉 / 躺着烧的留下来接着演（上面的 falling），别的照常删
     remove = function(v)
-      if v.wreck and not (v.wreck.down and (v.wreck.burn or 0) > 16) then
+      if v.wreck and not (v.wreck.down and (v.wreck.burn or 0) > (v.wreck.burnMax or 16)) then
         if v.bb then v.bb:Destroy() v.bb = nil end
         table.insert(falling, v)
         return true
@@ -240,13 +313,11 @@ function Fly.init(G)
       local engK = em:GetAttribute("WtaEng")
       local engDead = (engK ~= nil and engK <= 0) or em:GetAttribute("Fuel") == 0 or em:GetAttribute("Wreck") == true
       if engDead then c.thr = 0 end
-      v.canS = approach(v.canS or c.can, c.can, dt * 0.7)   -- 座舱盖开关是 0 / 1：显示时一秒多一点慢慢掀开、合上
-      c.can = v.canS
+      c.can = 0   -- 座舱盖全程关着（用户 12-01「全部全程关闭」）：自己的、别人的、没人开的飞机都一样，不看服务器发来的 Can
       v.foldS = approach(v.foldS or c.fold, c.fold, dt / 4.5)   -- 折叠机翼（用户：折叠机翼没有动画）：也是 0 / 1，显示时四秒多慢慢折起、展开
       c.fold = v.foldS
       local onGround = c.gear > 0.9 and (v.cf.Position.Y - ground(v.cf.Position.X, v.cf.Position.Z) - d.gearH) < 1.5
-      c.door = (d.sideDoor and onGround) and 1 or 0
-      c.ramp = (d.ramp and onGround) and 1 or 0
+      c.door, c.ramp = 0, 0   -- 直升机的滑门、后跳板也全程关着（用户 12-01「所有飞机的座舱都要全程关闭」；原来落地就打开）
       -- 旋翼、螺旋桨转（看着慢一点，免得一格一格跳）
       local rpm = c.rpm or 0
       if d.rotor then v.spin1 = spinStep(v.spin1, rpm / 100 * d.rotor.rpm / 60 * math.pi * 2 * 0.3, d.rotor.blades or 4, dt) end
@@ -269,7 +340,8 @@ function Fly.init(G)
       -- 远的少摆几次（一架几百个零件）
       v.frame += 1
       local dist = (v.cf.Position - camPos).Magnitude
-      local every = (own or dist < 1500) and 1 or ((dist < 4000) and 2 or 4)
+      local tracked = st and st.eo and st.tgp and st.tgp.em == em
+      local every = (own or tracked or dist < 1500) and 1 or ((dist < 4000) and 2 or 4)
       if v.frame % every == 0 then AM.pose(M, v.cf, c, os.clock()) end
       if G.aeroStep then G.aeroStep(v, dt, own or nil, camPos) end   -- 机翼凝结雾、翼尖涡流、蒸汽锥、音爆（Aero.lua）
       -- 旋翼下洗（用户 11-20：载具照 UE5 的水平升级）：直升机离地 / 水面 70 格以内，正下方往四周吹起一圈尘土（陆地）或水雾（海面），越低越浓
@@ -342,11 +414,11 @@ function Fly.init(G)
   dcs.Visible = false
   local panel = ui.frame(gui, UDim2.fromOffset(460, 86), UDim2.new(0.5, 0, 1, -24), RGB(12, 16, 20), 0.35, Vector2.new(0.5, 1))   -- 操作说明在屏幕最下面一行（UI.lua，st.help）
   panel.Visible = false
-  local aName = ui.label(panel, "", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(10, 6), 16, Color3.new(1, 1, 1), Enum.Font.BuilderSansBold, nil, Enum.TextXAlignment.Left)
+  local aName = ui.label(panel, "", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(10, 6), 16, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
   local hpBg = ui.frame(panel, UDim2.new(1, -20, 0, 8), UDim2.fromOffset(10, 30), RGB(0, 0, 0), 0.4)
   local hpBar = ui.frame(hpBg, UDim2.fromScale(1, 1), nil, RGB(90, 210, 110), 0)
-  local aInfo = ui.label(panel, "", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 44), 14, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
-  local aWpn = ui.label(panel, "", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 62), 14, RGB(255, 220, 120), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local aInfo = ui.label(panel, "", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 44), 14, Color3.new(1, 1, 1), Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+  local aWpn = ui.label(panel, "", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 62), 14, RGB(255, 220, 120), Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
   ui.flatPanel(panel, { hp = hpBg, name = aName })   -- 跟新界面一个样子（UI.lua）
   local bore = hud("+", UDim2.fromOffset(40, 40), UDim2.fromScale(0.5, 0.5), 34, Vector2.new(0.5, 0.5))   -- 机头指向
   local aimRing = hud("◯", UDim2.fromOffset(36, 36), UDim2.fromScale(0.5, 0.5), 30, Vector2.new(0.5, 0.5))   -- 鼠标想去的方向
@@ -500,11 +572,14 @@ function Fly.init(G)
     end
   end
 
-  -- 光电吊舱的画面（P 键；用户给的参考：F-16 的瞄准吊舱页面 TGP）：
-  --   中间 4:3 的显示器（外面全黑），四边是多功能显示器的按键字（上 A-G / NARO 1.0x / OVRD / CNTL，左 WHOT / SP / CZ，下 SWAP / HSD / SMS / [TGP] / DCLT），
-  --   贯穿全屏、中间留空的细十字；跟踪到车、船、飞机就套一个 POINT 方框，没跟踪是 AREA；右上指北箭头；
-  --   左下激光编码 L 1688、目标斜距 T（海里），右下高度（英尺）、TTI 弹着时间；
-  --   显示器右边一栏：投放方式 · 武器、TTI 大字和进度条、武器状态（投出去了 AWAY、激光 ARM、LST）、一句提示、按键说明
+  -- 光电吊舱的画面（P 键）。用户 11-28「吊舱ui和战雷对其」：照战雷的瞄准吊舱画面重排（原来照 F-16 多功能显示器的 TGP 页：中间 4:3 的框、
+  --   四边一圈 A-G / NARO / OVRD / SWAP / HSD 之类的按键字）——
+  --   · 整屏就是吊舱的画面，四边一圈渐暗（镜头的暗角）；贯穿全屏的细十字，正中留空、空口两头各一小横，正中一个小点
+  --   · 跟踪：看着车、船、飞机套 POINT 方框（按它在画面里多大），没跟踪是正中一个小 AREA 框，框下面写跟踪方式
+  --   · 左上：模式（CCD / WHOT / BHOT）大字，下面倍率和视场角、对地 / 对空，再下面指北箭头和视线方位（右上留给小地图）
+  --   · 下面正中：目标距离（公里）、激光编码；它左边：吊舱转角框（横着是方位、竖着是俯仰，亮点是吊舱看着的方向，上沿中间的刻度是机头）
+  --     和俯视的小飞机（飞机往哪飞，相对吊舱看的方向）；右下：高度（米）、弹着时间（左下留给小队名单）
+  --   · 右边一栏（小地图下面）：投放方式 · 武器、TTI 大字和进度条、投放状态、一句提示、按键说明
   local MFD = RGB(232, 234, 230)
   local MFD_DIM = RGB(150, 154, 150)
   local MOB = G.mobile == true
@@ -513,40 +588,95 @@ function Fly.init(G)
   eoGui.Visible = false
   eoGui.ZIndex = 10   -- 盖住平显（速度、高度框等）
   local TG = {}
-  local disp = ui.frame(eoGui, UDim2.fromScale(1, 0.78), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+  local disp = ui.frame(eoGui, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
   disp.Name = "TgpDisplay"
   disp.ZIndex = 10
-  do
-    local a = Instance.new("UIAspectRatioConstraint")
-    a.AspectRatio = 4 / 3
-    a.Parent = disp
-    local mask = Instance.new("UIStroke")   -- 显示器外面全黑
-    mask.Thickness = 3000
-    mask.Color = RGB(0, 0, 0)
-    mask.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    mask.Parent = disp
-    local edge = ui.frame(disp, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
-    edge.ZIndex = 11
-    ui.stroke(edge, RGB(90, 94, 90), 1, 0.2)
+  do   -- 暗角：四边一圈渐暗
+    for _, e in ipairs({ { UDim2.new(1, 0, 0.16, 0), UDim2.fromScale(0, 0), 90 }, { UDim2.new(1, 0, 0.16, 0), UDim2.fromScale(0, 0.84), 270 },
+      { UDim2.new(0.12, 0, 1, 0), UDim2.fromScale(0, 0), 0 }, { UDim2.new(0.12, 0, 1, 0), UDim2.fromScale(0.88, 0), 180 } }) do
+      local f = ui.frame(disp, e[1], e[2], RGB(0, 0, 0), 0)
+      f.Name = "Vignette"
+      f.ZIndex = 10
+      local g = Instance.new("UIGradient")
+      g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+      g.Rotation = e[3]
+      g.Parent = f
+    end
   end
   local function mfd(text, pos, anchor, size, col, align)
-    local l = ui.label(disp, text, UDim2.fromOffset(150, (size or 16) + 4), pos, size or (MOB and 12 or 16), col or MFD, Enum.Font.RobotoMono, anchor or Vector2.new(0.5, 0.5), align)
+    local l = ui.label(disp, text, UDim2.fromOffset(170, (size or 16) + 4), pos, size or (MOB and 12 or 16), col or MFD, Enum.Font.RobotoMono, anchor or Vector2.new(0.5, 0.5), align)
     l.TextStrokeTransparency, l.TextStrokeColor3 = 0.55, RGB(0, 0, 0)
     l.ZIndex = 12
     return l
   end
   local TS = MOB and 12 or 16
-  -- 上排、下排、左列的按键字
-  TG.ag = mfd("A-G", UDim2.new(0.165, 0, 0, 22), nil, TS)
-  TG.fov = mfd("NARO", UDim2.new(0.5, 0, 0, 22), nil, TS)
-  TG.zoom = mfd("1.0x", UDim2.new(0.5, 0, 0, 22 + TS + 4), nil, TS)
-  mfd("OVRD", UDim2.new(0.665, 0, 0, 22), nil, TS)
-  mfd("CNTL", UDim2.new(0.83, 0, 0, 22), nil, TS)
-  local eoMode = mfd("WHOT", UDim2.new(0.1, 0, 0.1, 0), nil, TS)
-  -- 飞机航向（用户 11-22：「那个飞机图标不应该放在屏幕下面，用来在电子吊舱的时候知道飞机航向嘛」）：吊舱画面下面正中一个俯视的小飞机，
+  local L0, T0 = MOB and 18 or 34, MOB and 14 or 28   -- 左右、上下的边距
+  local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+  -- 左上：模式大字、倍率、视场角、对地 / 对空
+  local eoMode = mfd("CCD", UDim2.fromOffset(L0, T0), Vector2.new(0, 0), TS + 8, nil, LEFT)
+  TG.zoom = mfd("1.0x", UDim2.fromOffset(L0, T0 + TS + 14), Vector2.new(0, 0), TS + 2, nil, LEFT)
+  TG.fov = mfd("", UDim2.fromOffset(L0 + (MOB and 52 or 72), T0 + TS + 16), Vector2.new(0, 0), TS - 2, MFD_DIM, LEFT)
+  TG.ag = mfd("A-G", UDim2.fromOffset(L0, T0 + 2 * TS + 22), Vector2.new(0, 0), TS - 2, MFD_DIM, LEFT)
+  -- 左上那一组的下面：指北箭头、视线方位
+  local NY = T0 + 3 * TS + 42
+  TG.northN = mfd("N", UDim2.fromOffset(L0 + 6, NY), nil, TS - 2)
+  TG.north = ui.label(disp, "➤", UDim2.fromOffset(30, 30), UDim2.fromOffset(L0 + 30, NY), MOB and 18 or 22, MFD, Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0.5))
+  TG.north.ZIndex = 12
+  TG.brg = mfd("BRG 000", UDim2.fromOffset(L0 + 52, NY), Vector2.new(0, 0.5), TS - 2, MFD_DIM, LEFT)
+  TG.brg.Name = "EoBearing"
+  -- 细十字：横竖贯穿，中间留空；空口两头各一小横；正中一个小点
+  local GAP = MOB and 22 or 34
+  for _, c in ipairs({ { UDim2.new(0, 1, 0.5, -GAP), UDim2.fromScale(0.5, 0), Vector2.new(0.5, 0) }, { UDim2.new(0, 1, 0.5, -GAP), UDim2.fromScale(0.5, 1), Vector2.new(0.5, 1) },
+    { UDim2.new(0.5, -GAP, 0, 1), UDim2.fromScale(0, 0.5), Vector2.new(0, 0.5) }, { UDim2.new(0.5, -GAP, 0, 1), UDim2.fromScale(1, 0.5), Vector2.new(1, 0.5) } }) do
+    local l = ui.frame(disp, c[1], c[2], MFD, 0.35, c[3])
+    l.Name = "Cross"
+    l.ZIndex = 11
+  end
+  local TICK = MOB and 5 or 8
+  for _, c in ipairs({ { 0, -GAP }, { 0, GAP }, { -GAP, 0 }, { GAP, 0 } }) do
+    local horiz = c[1] == 0
+    local f = ui.frame(disp, horiz and UDim2.fromOffset(TICK * 2, 1) or UDim2.fromOffset(1, TICK * 2), UDim2.new(0.5, c[1], 0.5, c[2]), MFD, 0.2, Vector2.new(0.5, 0.5))
+    f.Name = "CrossTick"
+    f.ZIndex = 11
+  end
+  local cdot = ui.frame(disp, UDim2.fromOffset(3, 3), UDim2.fromScale(0.5, 0.5), MFD, 0.1, Vector2.new(0.5, 0.5))
+  cdot.Name = "CrossDot"
+  cdot.ZIndex = 11
+  -- 跟踪框（POINT）/ 区域跟踪的小框（AREA）、跟踪方式字
+  TG.box = ui.frame(disp, UDim2.fromOffset(52, 52), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+  TG.box.Name = "TrackBox"
+  TG.box.ZIndex = 12
+  TG.boxStroke = ui.stroke(TG.box, MFD, 1.5, 0)
+  TG.track = mfd("AREA", UDim2.new(0.5, 0, 0.5, MOB and 52 or 78), nil, TS - 2, MFD_DIM)
+  TG.track.Name = "TrackMode"
+  -- 吊舱瞄准的警告（转不过去 GIMBAL、被挡住 MASK、太远 RANGE）：十字上面，橙色闪
+  TG.warn = mfd("", UDim2.new(0.5, 0, 0.5, -(MOB and 56 or 84)), nil, TS + 2, RGB(255, 176, 64))
+  TG.warn.Name = "TgpWarn"
+  -- 下面正中：目标距离（公里）、激光编码
+  TG.rng = mfd("D --", UDim2.new(0.5, 0, 1, -(MOB and 46 or 72)), nil, TS + 6)
+  TG.laser = mfd("LSR 1688", UDim2.new(0.5, 0, 1, -(MOB and 26 or 44)), nil, TS - 2, MFD_DIM)
+  -- 下面正中偏左：吊舱转角框（横着方位 −180°～180°，竖着俯仰 +20°～−90°）
+  local GW, GH = MOB and 84 or 120, MOB and 44 or 62
+  local EL_TOP, EL_BOT = 20, -90
+  local GX = MOB and -250 or -360   -- 框的左边离屏幕中线
+  do
+    local gb = ui.frame(disp, UDim2.fromOffset(GW, GH), UDim2.new(0.5, GX, 1, -(MOB and 30 or 46)), RGB(0, 0, 0), 0.6, Vector2.new(0, 1))
+    gb.Name = "EoGimbal"
+    gb.ZIndex = 11
+    ui.stroke(gb, MFD, 1, 0.35)
+    local nose = ui.frame(gb, UDim2.fromOffset(1, 7), UDim2.new(0.5, 0, 0, 0), MFD, 0.15, Vector2.new(0.5, 0))
+    nose.ZIndex = 12
+    local hz = ui.frame(gb, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, EL_TOP / (EL_TOP - EL_BOT), 0), MFD, 0.7)
+    hz.ZIndex = 12
+    TG.gimDot = ui.frame(gb, UDim2.fromOffset(6, 6), UDim2.fromScale(0.5, 0.5), MFD, 0, Vector2.new(0.5, 0.5))
+    TG.gimDot.Name = "Dot"
+    TG.gimDot.ZIndex = 13
+    TG.gimTxt = mfd("", UDim2.new(0.5, GX, 1, -(MOB and 30 or 46) - GH - 4), Vector2.new(0, 1), TS - 4, MFD_DIM, LEFT)
+  end
+  -- 飞机航向（用户 11-22：「那个飞机图标……用来在电子吊舱的时候知道飞机航向嘛」）：转角框右边一个俯视的小飞机，
   --   机头朝哪 = 飞机往哪飞（相对吊舱现在看的方向：朝上就是吊舱顺着机头看），下面一行写航向度数
   do
-    local hb = ui.frame(disp, UDim2.fromOffset(56, 56), UDim2.new(0.5, 0, 1, -64), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+    local hb = ui.frame(disp, UDim2.fromOffset(56, 56), UDim2.new(0.5, GX + GW + 44, 1, -(MOB and 52 or 74)), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
     hb.Name = "EoHeading"
     hb.ZIndex = 12
     local ring = ui.frame(hb, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
@@ -568,57 +698,28 @@ function Fly.init(G)
     bar(14, 3, 0, 13)       -- 平尾
     bar(6, 6, 0, -16)       -- 机头
     TG.plane = plane
-    TG.hdg = mfd("000", UDim2.new(0.5, 0, 1, -28), nil, TS - 2)
+    TG.hdg = mfd("000", UDim2.new(0.5, GX + GW + 44, 1, -(MOB and 18 or 32)), nil, TS - 2)
   end
-  mfd("SP", UDim2.new(0, 10, 0.33, 0), Vector2.new(0, 0.5), TS, nil, Enum.TextXAlignment.Left)
-  mfd("CZ", UDim2.new(0, 10, 0.5, 0), Vector2.new(0, 0.5), TS, nil, Enum.TextXAlignment.Left)
-  for i, tx in ipairs({ "SWAP", "HSD", "SMS", "TGP", "DCLT" }) do
-    local l = mfd(tx, UDim2.new(({ 0.165, 0.33, 0.5, 0.665, 0.83 })[i], 0, 1, -18), nil, TS)
-    if tx == "TGP" then   -- 现在这一页：框起来
-      local b = ui.frame(disp, UDim2.fromOffset(TS * 3 + 10, TS + 10), UDim2.new(0.665, 0, 1, -18), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
-      b.ZIndex = 12
-      ui.stroke(b, MFD, 1, 0.15)
-      l.Name = "TgpPage"
-    end
-  end
-  -- 左下、右下的数
-  TG.laser = mfd("L 1688", UDim2.new(0, 46, 1, -76), Vector2.new(0, 0.5), TS + 2, nil, Enum.TextXAlignment.Left)
-  TG.rng = mfd("T --", UDim2.new(0, 46, 1, -50), Vector2.new(0, 0.5), TS + 2, nil, Enum.TextXAlignment.Left)
-  TG.alt = mfd("", UDim2.new(1, -46, 1, -76), Vector2.new(1, 0.5), TS + 2, nil, Enum.TextXAlignment.Right)
-  TG.tti = mfd("", UDim2.new(1, -46, 1, -50), Vector2.new(1, 0.5), TS + 4, nil, Enum.TextXAlignment.Right)
-  -- 细十字：横竖贯穿，中间留空
-  local GAP = MOB and 22 or 34
-  for _, c in ipairs({ { UDim2.new(0, 1, 0.5, -GAP), UDim2.fromScale(0.5, 0), Vector2.new(0.5, 0) }, { UDim2.new(0, 1, 0.5, -GAP), UDim2.fromScale(0.5, 1), Vector2.new(0.5, 1) },
-    { UDim2.new(0.5, -GAP, 0, 1), UDim2.fromScale(0, 0.5), Vector2.new(0, 0.5) }, { UDim2.new(0.5, -GAP, 0, 1), UDim2.fromScale(1, 0.5), Vector2.new(1, 0.5) } }) do
-    local l = ui.frame(disp, c[1], c[2], MFD, 0.35, c[3])
-    l.ZIndex = 11
-  end
-  -- 跟踪框（POINT）/ 区域跟踪的小框（AREA）、跟踪方式字
-  TG.box = ui.frame(disp, UDim2.fromOffset(52, 52), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
-  TG.box.Name = "TrackBox"
-  TG.box.ZIndex = 12
-  TG.boxStroke = ui.stroke(TG.box, MFD, 1.5, 0)
-  TG.track = mfd("AREA", UDim2.new(0.5, 0, 0.5, MOB and 70 or 112), nil, TS + 2)
-  TG.track.Name = "TrackMode"
-  -- 指北箭头
-  TG.north = ui.label(disp, "➤", UDim2.fromOffset(30, 30), UDim2.new(0.9, 0, 0.11, 0), MOB and 18 or 26, MFD, Enum.Font.BuilderSansBold, Vector2.new(0.5, 0.5))
-  TG.north.ZIndex = 12
-  TG.northN = mfd("N", UDim2.new(0.9, -22, 0.11, -18), nil, TS - 2)
-  -- 右边一栏（显示器外面的黑边上）
-  local side = ui.frame(disp, UDim2.fromOffset(MOB and 170 or 236, 300), UDim2.new(1, 18, 0, 0), RGB(0, 0, 0), 1)
+  -- 右下：高度（米）、弹着时间
+  TG.alt = mfd("", UDim2.new(1, -L0, 1, -(MOB and 46 or 72)), Vector2.new(1, 0.5), TS + 2, nil, RIGHT)
+  TG.tti = mfd("", UDim2.new(1, -L0, 1, -(MOB and 26 or 44)), Vector2.new(1, 0.5), TS + 2, nil, RIGHT)
+  -- 右边一栏
+  local side = ui.frame(disp, UDim2.fromOffset(MOB and 170 or 236, 300), UDim2.new(1, -L0, 0.38, 0), RGB(0, 0, 0), 1, Vector2.new(1, 0))
   side.Name = "TgpSide"
   side.ZIndex = 12
   local function sl(text, y, size, col, font)
-    local l = ui.label(side, text, UDim2.new(1, 0, 0, (size or 12) + 4), UDim2.fromOffset(0, y), size or 12, col or MFD, font or Enum.Font.RobotoMono, nil, Enum.TextXAlignment.Left)
+    local l = ui.label(side, text, UDim2.new(1, 0, 0, (size or 12) + 4), UDim2.fromOffset(0, y), size or 12, col or MFD, font or Enum.Font.RobotoMono, nil, RIGHT)
     l.ZIndex = 12
     l.TextWrapped = true
+    l.TextStrokeTransparency, l.TextStrokeColor3 = 0.6, RGB(0, 0, 0)
     return l
   end
-  TG.rel = sl("", 0, MOB and 10 or 11, MFD_DIM)
-  ui.label(side, "TTI", UDim2.fromOffset(30, 14), UDim2.fromOffset(0, MOB and 36 or 52), MOB and 10 or 11, MFD_DIM, Enum.Font.RobotoMono, nil, Enum.TextXAlignment.Left).ZIndex = 12
-  TG.ttiBig = ui.label(side, "-:--", UDim2.fromOffset(160, 34), UDim2.fromOffset(34, MOB and 22 or 34), MOB and 22 or 32, MFD, Enum.Font.RobotoMono, nil, Enum.TextXAlignment.Left)
+  TG.rel = sl("", 0, MOB and 10 or 12, MFD_DIM)
+  local ttiCap = ui.label(side, "TTI", UDim2.fromOffset(30, 14), UDim2.new(1, -(MOB and 112 or 150), 0, MOB and 36 or 52), MOB and 10 or 11, MFD_DIM, Enum.Font.RobotoMono, nil, LEFT)
+  ttiCap.ZIndex = 12
+  TG.ttiBig = ui.label(side, "-:--", UDim2.fromOffset(MOB and 80 or 112, 34), UDim2.new(1, 0, 0, MOB and 22 or 34), MOB and 22 or 32, MFD, Enum.Font.RobotoMono, Vector2.new(1, 0), RIGHT)
   TG.ttiBig.ZIndex = 12
-  local barBg = ui.frame(side, UDim2.new(0.86, 0, 0, 3), UDim2.fromOffset(0, MOB and 58 or 76), RGB(70, 72, 70), 0)
+  local barBg = ui.frame(side, UDim2.new(0.7, 0, 0, 3), UDim2.new(1, 0, 0, MOB and 58 or 76), RGB(70, 72, 70), 0, Vector2.new(1, 0))
   barBg.ZIndex = 12
   TG.bar = ui.frame(barBg, UDim2.fromScale(0, 1), nil, MFD, 0)
   TG.bar.ZIndex = 13
@@ -626,7 +727,7 @@ function Fly.init(G)
   TG.away = sl("", y0, MOB and 10 or 11, MFD)
   TG.arm = sl("", y0 + (MOB and 15 or 20), MOB and 10 or 11, RGB(236, 200, 120))
   TG.lst = sl("", y0 + (MOB and 30 or 40), MOB and 10 or 11, MFD)
-  TG.say = sl("", y0 + (MOB and 50 or 70), MOB and 12 or 16, MFD, Enum.Font.BuilderSansMedium)
+  TG.say = sl("", y0 + (MOB and 50 or 70), MOB and 12 or 15, MFD, Enum.Font.BuilderSans)
   TG.say.Size = UDim2.new(1, 0, 0, MOB and 40 or 56)
   local eoHint = sl("", y0 + (MOB and 96 or 140), MOB and 9 or 10, MFD_DIM)
   eoHint.Size = UDim2.new(1, 0, 0, 90)
@@ -752,7 +853,7 @@ function Fly.init(G)
       local ic = ui.frame(f, UDim2.fromOffset(60, 20), UDim2.new(0, 38, 0.5, 0), RGB(0, 0, 0), 1, Vector2.new(0, 0.5))
       ic.Name = "Icon"
       drawIcon(ic, it)
-      local nm = ui.label(f, it.flare and T("air.flareName") or T("aw." .. it.wid), UDim2.new(1, -164, 1, 0), UDim2.fromOffset(104, 0), 14, HUD, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+      local nm = ui.label(f, it.flare and T("air.flareName") or T("aw." .. it.wid), UDim2.new(1, -164, 1, 0), UDim2.fromOffset(104, 0), 14, HUD, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
       nm.TextWrapped = false
       nm.Name = "Name"
       local cnt = ui.label(f, "", UDim2.fromOffset(58, H), UDim2.new(1, -6, 0, 0), 17, HUD, Enum.Font.RobotoMono, Vector2.new(1, 0), Enum.TextXAlignment.Right)
@@ -777,6 +878,7 @@ function Fly.init(G)
   local function eoApply()
     local on = st ~= nil and st.eo == true
     eoGui.Visible = on
+    if not on and G.sceneryFocus then G.sceneryFocus(nil) end
     if st then   -- 吊舱页面盖满屏幕：平显的速度、高度、航向框、武器栏、下面的信息栏收起来，出来再放回去
       for _, l in ipairs(HUDS) do if l ~= warnText then l.Visible = st.pilot == true and not on end end
       panel.Visible = not on
@@ -797,6 +899,8 @@ function Fly.init(G)
       eoHl.Adornee = G.viewFolder
     end
   end
+  -- 光电视角的倍率：一进去 EO_Z0 倍，Z 一档档跳（EO_ZS），滚轮在 EO_ZMIN ～ EO_ZMAX 之间细调
+  local EO_Z0, EO_ZS, EO_ZMIN, EO_ZMAX = 4, { 4, 8, 16, 30 }, 2, 40
   -- P：进出光电吊舱（用户：飞机驾驶按 P 也要能切换光电视角）。鼠标只转吊舱（稳定在世界方向上），飞机自己保持平飞（固定翼按住进吊舱时的航向、
   --   航迹拉平；直升机机头不跟着转、不低头）；Z / 滚轮变焦，V 电视 / 白热 / 黑热；画面里的瞄准点就是吊舱看着的地方（对地弹、机头炮塔都朝那里）
   local function setEO(on)
@@ -811,7 +915,8 @@ function Fly.init(G)
       st.eoYaw = math.atan2(-look.X, -look.Z)
       st.eoPitch = clamp(math.asin(clamp(look.Y, -1, 1)) - 0.15, -1.5, 0.35)
       st.eoMode = st.eoMode or 1
-      st.zoom = 1
+      -- 一进去就是瞄准镜的最小倍率（12-01 用户「按p的视野和功能也没有实现」：原来 1 倍 = 画面没变、只叠了一层字）
+      st.zoom = EO_Z0
       if st.d.kind == "jet" then   -- 自动驾驶：按现在的航向平飞
         local v = (st.vel.Magnitude > 1) and st.vel.Unit or st.cf.LookVector
         st.aimYaw = math.atan2(-v.X, -v.Z)
@@ -912,10 +1017,17 @@ function Fly.init(G)
     if d.kind == "jet" then
       local tk = em:GetAttribute("TreeKey")
       st.fmD = FM.get(d.id, tk) or FM.get(d.like or "") or FM.get(d.prop and "mq9" or ((d.g or 9) < 4 and "h6k" or "f16"))
+      -- 极限速度（撕翼的门槛：表速 m/s、马赫数上限；说明见 FlightModel 的 FM.vneLim——12-01 用户「我召唤飞机后开一会就会死」：
+      --   原来拿真空速直接跟海平面的 vne 比，高空开着加力平飞就超、机翼被撕掉）。AirDefs 里另给的 d.vne 是格 / 秒
+      st.vneI, st.machLim = FM.vneLim(st.fmD, d.ab == true, d.vne and d.vne / AD.M or nil)
+      st.overK = 0
       local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
       st.fm = FM.new(st.fmD, { r00, r01, r02, r10, r11, r12, r20, r21, r22 }, st.vel.X / AD.M, st.vel.Y / AD.M, st.vel.Z / AD.M, st.thr)
       st.fm.live = false
+      -- 对空雷达（Radars.lua）：同 FM 按科技树的版本取（F-16A 是 APG-66、苏-30SM 是 N011M）；不退回 like（苏-27 借苏-35S 的模型，雷达是 N001）
+      st.rd = AD.radarOf and AD.radarOf(d.id, tk) or d.radar
     end
+    if G.radarReset then G.radarReset(st) end   -- 雷达每架次重置：开着、量程最大（上一架关了雷达，这一架照旧开着）
     -- 遥控无人机（服务器 vs.uav）：人在地上端着战术平板，画面是平板（Tablet.lua）；默认前视光电，右键 / V 换外部视角，Z 变焦
     st.uav = vs.uav == true and d.drone == true
     st.dcam, st.zoom, st.zoomS = st.uav and "nose" or nil, 1, 1
@@ -1038,7 +1150,7 @@ function Fly.init(G)
     if G.bombImpact then return G.bombImpact(p0, v0) end
     local h = p0.Y - math.max(ground(p0.X, p0.Z), 0)
     local vy = -v0.Y
-    local tf = (vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
+    local tf = (-vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR   -- h = vy·t + ½g·t²（vy 往下为正）
     local hit = p0 + V(v0.X, 0, v0.Z) * tf * 0.97
     return V(hit.X, math.max(ground(hit.X, hit.Z), 0), hit.Z), tf
   end
@@ -1068,9 +1180,14 @@ function Fly.init(G)
     return true
   end
   G.flyBombsight = setBS
-  -- Alt + 中键（战雷默认）：在镜头中心对着的地面标目标点（兴趣点）；对着天上按就取消
+  -- 中键（选着炸弹 / 开着轰炸瞄准镜时，G.flyWantsPoi；原来战雷默认的 Alt + 中键）：在镜头中心对着的地面标目标点（兴趣点）；对着天上按就取消
   local function markPoi()
     if not st or not st.pilot then return end
+    if st.eo and st.tgp then   -- 开着吊舱：兴趣点标在吊舱的瞄准点（战雷：吊舱定兴趣点）
+      st.poi, st.ccrpArm, st.ccrpRelT = st.tgp.p, nil, nil
+      G.toast(T("air.poiSet"), "info")
+      return
+    end
     local o, dir = cam.CFrame.Position, cam.CFrame.LookVector
     local res = workspace:Raycast(o, dir * 12000, aimParams)
     local p = res and res.Position
@@ -1085,11 +1202,20 @@ function Fly.init(G)
       st.poi, st.ccrpArm, st.ccrpRelT = p, nil, nil
       G.toast(T("air.poiSet"), "info")
     else
-      st.poi = nil
+      st.poi, st.tgp = nil, nil   -- 对着天上按：兴趣点、吊舱瞄准点一起取消
       G.toast(T("air.poiOff"), "info")
     end
   end
   G.flyMarkPoi = markPoi
+  -- 中键归不归标目标点（用户 11-29「不要用到alt建」：原来 Alt + 中键）：开着挂炸弹的固定翼、选着炸弹（或者开着轰炸瞄准镜）——
+  --   这时中键标目标点（对着天上取消），别的时候中键照旧标记敌人给全队（WtComms.lua 看这个让开）
+  function G.flyWantsPoi()
+    if st and st.pilot and st.eo then return st.tgp ~= nil end   -- 吊舱里：中键把兴趣点标在吊舱的瞄准点（直升机也行）
+    if not st or not st.pilot or st.d.kind ~= "jet" or st.uav or st.eo then return false end
+    if st.bsight then return true end
+    local wid, w = curW()
+    return w ~= nil and w.kind == "bomb" and left(wid) > 0
+  end
   -- F7 归不归轰炸瞄准镜（Perf.lua 的性能面板也用 F7）：开着挂炸弹的固定翼（或者瞄准镜开着）、没按 Ctrl
   function G.flyWantsF7()
     if not st or not st.pilot or st.d.kind ~= "jet" or st.uav then return false end
@@ -1126,7 +1252,7 @@ function Fly.init(G)
       if root and em ~= st.em and em:GetAttribute("Team") ~= myTeam and not em:GetAttribute("Wreck") and (em:GetAttribute("Hp") or 1) > 0 then
         local ok = (w.kind == "aam") and kind == "air" or ((w.kind == "agm" or w.kind == "bomb") and GROUND_KINDS[kind])
         -- 雷达弹（战雷，用户 11-24 夜）：只能锁自己雷达看得见的（Radar.lua：扫描范围、距离、置零、地杂波）
-        if ok and w.seeker == "radar" and st.d.radar and G.radarSees and not G.radarSees(st, em) then ok = false end
+        if ok and w.seeker == "radar" and st.rd and G.radarSees and not G.radarSees(st, em) then ok = false end
         if ok then
           local to = root.CFrame.Position - p0
           local dist = to.Magnitude
@@ -1147,6 +1273,34 @@ function Fly.init(G)
     if st.d.kind == "heli" and w.kind == "agm" then cone += 20 end
     return fwd:Dot(c.dir) > math.cos(rad(cone))
   end
+  -- 红外空空弹的导引头（用户 11-28 夜「然后目前飞机驾驶的导弹ui不够还原战雷 我们的锁定圈貌似比战雷小 你去对照一下以及各种音效以及锁定机制」，
+  --   对照战雷官方 wiki「Infrared Missiles in War Thunder」的说法和截图）：
+  --   · 小圈是导引头的截获圈：目标要进了这个圈导引头才看得见、才锁得上（原来大圈里哪儿都自动挑最近的）。战雷截图里小圈约占屏幕高的
+  --     8～9%（原来固定 26 像素，1080p 上只有 2.4%）：按 3.4°（默认镜头下屏幕高的 8.5%，放大镜头跟着变大）；旧式不能离轴的（w.caged）5°
+  --   · 导引头指哪：雷达锁着、在万向架里——跟着雷达指（战雷「导引头随动雷达」）；有头盔瞄准具的飞机——看哪指哪；不然就是机头正前方
+  --   · 锁上以后：能离轴的导引头自己跟着目标转，目标在大圈（万向架 w.cone）里就一直锁着；旧式的目标出了小圈就丢
+  local SEEK_R = rad(3.4)
+  local function irAam(w) return w ~= nil and w.kind == "aam" and w.seeker ~= "radar" end
+  local function seekR(w) return (w and w.seekR and rad(w.seekR)) or (w and w.caged and rad(5)) or SEEK_R end
+  local function hasHmd() return st.rd ~= nil and type(st.rd.acm) == "table" and table.find(st.rd.acm, "hmd") ~= nil end
+  local function seekAxis(w)
+    local fwd = st.cf.LookVector
+    local cosG = math.cos(rad(w.cone or 30))
+    local rdl = st.rdLock
+    if rdl and not rdl.mem and rdl.em and not w.caged then
+      local root = rdl.em:FindFirstChild("Root")
+      if root then
+        local to = root.CFrame.Position - st.cf.Position
+        if to.Magnitude > 1 and fwd:Dot(to.Unit) > cosG then return to.Unit, "radar" end
+      end
+    end
+    if not w.caged and hasHmd() then
+      local ld = st.flDir or cam.CFrame.LookVector
+      if fwd:Dot(ld) > cosG then return ld, "hmd" end
+    end
+    return fwd, "bore"
+  end
+  G.flySeekR = function(w) return seekR(w) end   -- 测试用
   -- 出了导弹的离轴角还能跟多宽（用户 11-19：脱离导弹发射角度锁定的菱形变黄——锁还留着、这时不能发射；再偏更多或者偏太久才丢）
   local function inTrack(w, c)
     local fwd = st.cf.LookVector
@@ -1179,6 +1333,8 @@ function Fly.init(G)
     local myTeam = me:GetAttribute("Side")
     local p0, fwd = st.cf.Position, st.cf.LookVector
     local keep = st.stick and st.stick.em
+    -- 雷达单目标跟踪着的（Radar.lua 的 st.rdLock，跟选的什么弹无关）在圈里就先算它：雷达测的距离、速度（真机的机炮提前量就靠雷达测距）
+    local rdl = (st.rdLock and not st.rdLock.mem) and st.rdLock or nil
     local best, bestS = nil, math.huge
     for _, em in ipairs(f:GetChildren()) do
       local root = em:FindFirstChild("Root")
@@ -1190,24 +1346,29 @@ function Fly.init(G)
         if dist > 40 and dist < gw.range * (wt and 1.3 or 1) then
           local c = fwd:Dot(to / dist)
           if c > ((em == keep) and (wt and LEAD_OUT or STICK_OUT) or (wt and LEAD_IN or STICK_IN)) then
-            local sc = (1 - c) * 1000 + dist / gw.range - ((em == keep) and 2 or 0)
+            local sc = (1 - c) * 1000 + dist / gw.range - ((em == keep) and 2 or 0) - ((rdl and rdl.em == em) and 1e4 or 0)
             if sc < bestS then best, bestS = { em = em, p = p, dist = dist }, sc end
           end
         end
       end
     end
     if not best then st.stickV = nil return nil end
-    -- 目标的速度：两帧位置差，平滑一下
+    -- 目标的速度：只在服务器真挪了它时按两次挪之间的时间算、按时间平滑（View.lua G.velTrack；原来每帧差分 × 0.3，
+    --   提前量一跳一跳、帧率不同手感也不同）；换了目标重新量。雷达单目标跟踪着的用雷达测的速度（velTrack 照样跟着量，丢了雷达锁接得上）
     local now = os.clock()
     local sv = st.stickV
-    local vT = V()
-    if sv and sv.em == best.em and now > sv.t + 1e-3 then
-      local raw = (best.p - sv.p) / (now - sv.t)
-      vT = (raw.Magnitude < 1500) and (sv.v or raw):Lerp(raw, 0.3) or (sv.v or V())
-    elseif sv and sv.em == best.em then
-      vT = sv.v or V()
+    if not sv or sv.em ~= best.em then
+      sv = { em = best.em }
+      st.stickV = sv
     end
-    st.stickV = { em = best.em, p = best.p, t = now, v = vT }
+    local vT
+    if G.velTrack then vT = G.velTrack(sv, best.p, now, 1500)
+    else
+      sv.p, sv.t, sv.v = best.p, now, sv.v or V()
+      vT = sv.v
+    end
+    best.radar = rdl ~= nil and rdl.em == best.em
+    if best.radar and rdl.v then vT = rdl.v end
     local vr = vT - (st.vel or V())
     local t = best.dist / gw.speed
     local lead = best.p
@@ -1222,10 +1383,19 @@ function Fly.init(G)
   --   鼠标转的是想去的方向（屏幕正中的小圈），镜头顺着它看，教官自动压坡度、拉杆把机头追过去（机头的「+」在画面里跟着走）；
   --   按着 W / S / A / D / Q / E 就是直接操纵（松开教官又追回鼠标那里）；按住 C 自由看（飞机照旧往鼠标那里飞）。
   --   M 切换：战雷鼠标瞄准 ↔ 纯键盘驾驶（用户 11-21 要的那一套：鼠标只转视角）
-  -- 默认纯键盘驾驶（用户 11-24 夜：「我不想让准心控制飞机飞行方向」——11-21 就要过「飞机改成 WASD 控制方向、不要准心控制」，
-  --   早上照战雷改的时候默认换成了鼠标瞄准，又成了准心带着飞）：鼠标只转视角；想要战雷鼠标瞄准的按 M
-  local mouseAim = false
-  G.flyMouseAim = function(v) if v ~= nil then mouseAim = v == true end return mouseAim end
+  -- 11-24 夜（「我不想让准心控制飞机飞行方向」）一度默认纯键盘驾驶；11-27 用户又要「目前飞机机头朝向会影响我的准心位置 这个也改一下
+  --   不要影响我的视角位置 驾驶飞机时我也要有自由准心」——纯键盘时镜头钉在机身上、准心就是机头。默认改回战雷鼠标瞄准（准星自由、镜头跟着鼠标、
+  --   地平线水平），设置「固定翼操纵」里能换纯键盘（存档），飞行中按 M 也能换（一并存进设置）
+  -- 11-28 用户「默认飞机不要准心控制吧 就键盘控制」：默认又是纯键盘（Settings.lua 的默认值；设置还没读到时也按纯键盘）
+  local mouseAim = G.airMouseAim == true
+  G.flyMouseAim = function(v, fromPrefs)
+    if v ~= nil then
+      mouseAim = v == true
+      G.airMouseAim = mouseAim
+      if not fromPrefs and G.setPref then G.setPref("airAim", mouseAim and "mouse" or "kb") end
+    end
+    return mouseAim
+  end
   -- 自由视角（用户 11-26 晚：「自由视角不要因为飞机的机动动作而影响 然后 自由视角的移动改成鼠标右键拖动」）：
   --   按住右键（战雷鼠标瞄准时 C 也行）拖动——看的是世界里的一个方向（方位、俯仰），飞机怎么滚、怎么拉都不带着它转；地平线是平的；
   --   松开 0.35 秒滑回追尾镜头。原来鼠标一动就绕着飞机转（跟着机身坐标走，飞机一滚画面也滚），2.5 秒不动才回去
@@ -1235,11 +1405,16 @@ function Fly.init(G)
     st.fl = { by = by, yaw = math.atan2(-lk.X, -lk.Z), pitch = math.asin(clamp(lk.Y, -1, 1)) }
   end
   flStop = function()
-    if st then st.fl = nil end
+    if not st then return end
+    -- 纯键盘驾驶、在地上：右键拖到哪，松开镜头就停在哪（不滑回机头，用户 11-28）；战雷鼠标瞄准在空中照旧回到准星圈
+    if st.fl and st.fl.by == "rmb" and (not mouseAim or st.ground) and st.pilot and not st.uav then
+      st.kbLook = { yaw = st.fl.yaw, pitch = st.fl.pitch }
+    end
+    st.fl = nil
   end
   G.flyFreeLook = function(on) if on then flStart("rmb") else flStop() end end   -- 测试用
   -- 战雷的投弹（用户 11-24：「……包括投弹以及各方面操作细节和手感」）：Shift + B 投弹数量（单投 → 双投 → 齐投，整局记着）；
-  --   F7 轰炸瞄准镜（战雷的「轰炸机视角」）；Alt + 中键在镜头中心对着的地面标目标点（战雷的「兴趣点」）：落点走到目标点自动投
+  --   F7 轰炸瞄准镜（战雷的「轰炸机视角」）；中键（选着炸弹时）在镜头中心对着的地面标目标点（战雷的「兴趣点」）：落点走到目标点自动投
   --   （航向偏太多这一趟不投）。画面在 Bombsight.lua，地上的红方框在 Marks.lua
   local bombSeries = 1   -- 1 单投、2 双投、0 齐投（这种炸弹全部，一枚接一枚）
   G.flyBombSeries = function(v) if v ~= nil then bombSeries = v end return bombSeries end
@@ -1253,7 +1428,7 @@ function Fly.init(G)
   local function jetCamBasis()
     local cf = st.cf
     local fwd = cf.LookVector
-    local kw = st.camUpK or 0.7
+    local kw = st.camUpK or (1 - math.clamp(G.camRollK or 0, 0, 1))
     local upC = V(0, 1, 0) * kw + cf.UpVector * (1 - kw)
     local rt = fwd:Cross(upC)
     if rt.Magnitude < 1e-3 then rt = cf.RightVector end
@@ -1299,8 +1474,142 @@ function Fly.init(G)
   -- 光电吊舱看着的方向（世界方向，鼠标转）；瞄准、挑目标用的方向：开着光电就是吊舱，不然是鼠标瞄准方向
   local function eoDir() return (CFrame.Angles(0, st.eoYaw or 0, 0) * CFrame.Angles(st.eoPitch or 0, 0, 0)).LookVector end
   local function lookDir() return st.eo and eoDir() or aimDirNow() end
+  -- 吊舱瞄准（用户 12-01「把吊舱瞄准给做了」「自己查战雷数据」）——照战雷的瞄准吊舱：
+  --   · 稳定在地面点（AREA）：挪鼠标时瞄准点跟着挪，松开鼠标吊舱一直盯着那个地面点（飞机飞过去它跟着转）——原来只稳定方向，地面一直往后滑
+  --   · 锁车跟踪（POINT）：十字对着车 / 船 / 飞机按 Y（或右键），框套住它、跟着它走；再按一下回到 AREA；一挪鼠标也回到 AREA（按新的点）
+  --   · 转角限制：固定翼机腹的吊舱看不到机翼平面往上 20° 以外（压大坡度背着目标、拉起来就被机身挡住）；直升机机头的光电球左右 ±115°、上 25°、下 75°。
+  --     超了画面停在边上、写 GIMBAL；中间被山 / 房子挡住写 MASK；太远（8.5 公里外）写 RANGE——这时激光照不到；锁车跟踪丢了 2 秒退回 AREA
+  --   · 激光照射（战雷：激光弹要吊舱一直照着）：选着激光制导弹、或者自己的激光弹在飞时，每 0.1 秒把照射点报给服务器（Air.lua op = "lase"）；
+  --     激光弹（GBU-12、雷石-2、地狱火、AKD-10、旋风）只往照射点飞，照不到就不再修正——战雷那样转弯出了转角、被山挡住弹就飞丢
+  --   · 卫星制导（JDAM、SDB、雷石-6）：投的那一刻按吊舱的瞄准点（没有就按兴趣点、准心）的坐标飞，不追着车跑；
+  --     电视 / 红外成像弹（AGM-65、KD-88）和指令弹：吊舱锁着车，导引头 / 瞄准具就咬它（交接）
+  --   · 没开吊舱、锁着目标（选激光弹时自动锁的那个）也照：吊舱 / 光电球自己对着它照（直升机打地狱火不开吊舱照样能用，只是同样受转角、遮挡管）
+  -- 吊舱的这些都放在一张表里（Fly.new 这个大函数的局部变量快到 Luau 的 200 个上限了）
+  local PD = { R = 24000,   -- 激光照射 / 吊舱跟踪最远（格，约 8.5 公里；同吊舱画面看得到的距离）
+    UPJ = math.rad(20), AZH = math.rad(115), UPH = math.rad(25), DNH = math.rad(-75), ray = RaycastParams.new() }
+  PD.ray.FilterType = Enum.RaycastFilterType.Exclude
+  function PD.eye()   -- 吊舱 / 光电球在哪（同吊舱画面的镜头位置）
+    local dd = st.d
+    if dd.eoPos then return (st.cf * CFrame.new(dd.eoPos)).Position end   -- 型号表写了瞄准具位置的（OH-58D 桅顶瞄准球在旋翼上面：躲在山脊后面露个球就能看）
+    if dd.kind == "jet" then return (st.cf * CFrame.new(0, -dd.H * 0.5 - 0.6, -dd.L * 0.12)).Position end
+    return (st.cf * CFrame.new(0, -dd.H * 0.3, -dd.L * 0.5 - 0.8)).Position
+  end
+  -- 这个方向吊舱转得过去不：转得过去返回 true、原方向；转不过去返回 false、停在边上的方向（机体坐标里夹方位、俯仰）
+  function PD.limit(dir)
+    local l = st.cf:VectorToObjectSpace(dir)
+    local el = math.asin(clamp(l.Y, -1, 1))
+    local az = math.atan2(l.X, -l.Z)
+    local el2, az2 = el, az
+    if st.d.kind == "jet" then
+      el2 = math.min(el, PD.UPJ)
+    else
+      el2 = clamp(el, PD.DNH, PD.UPH)
+      az2 = clamp(az, -PD.AZH, PD.AZH)
+    end
+    if el2 == el and az2 == az then return true, dir end
+    local c = math.cos(el2)
+    return false, st.cf:VectorToWorldSpace(V(c * math.sin(az2), math.sin(el2), -c * math.cos(az2)))
+  end
+  function PD.setDir(dir)   -- 吊舱方向记成鼠标转的角度（接着从这儿挪）
+    st.eoYaw = math.atan2(-dir.X, -dir.Z)
+    st.eoPitch = clamp(math.asin(clamp(dir.Y, -1, 1)), -1.56, 0.35)
+  end
+  function PD.sees(eye, p, em)   -- 吊舱看得见这一点不（中间没被地形、房子挡住；车、飞机不算挡）
+    local ex = { G.viewFolder, st.em }
+    if me.Character then table.insert(ex, me.Character) end
+    if em then table.insert(ex, em) end
+    PD.ray.FilterDescendantsInstances = ex
+    local to = p - eye
+    if to.Magnitude < 1 then return true end
+    local res = G.rayFar and G.rayFar(eye, to, PD.ray) or workspace:Raycast(eye, to, PD.ray)
+    return res == nil or (res.Position - p).Magnitude < 14
+  end
+  function PD.area(tg)
+    tg.p = tg.viewP or tg.p
+    tg.em, tg.id, tg.viewP = nil, nil, nil
+  end
+  function PD.camera()
+    local eye = PD.eye()
+    local dir = eoDir()
+    if st.tgp and not st.tgpSlew then
+      local to = (st.tgp.viewP or st.tgp.p) - eye
+      if to.Magnitude > 1 then dir = to.Unit end
+    end
+    local ok, limited = PD.limit(dir)
+    st.eoGim = not ok
+    if not ok then dir = limited end
+    PD.setDir(dir)
+    cam.CFrame = CFrame.lookAt(eye, eye + dir * 100)
+  end
+  -- Y / 右键（开着吊舱）：锁车跟踪 ↔ 地面点
+  function PD.lock()
+    if not st or not st.eo then return false end
+    local tg = st.tgp
+    if tg and tg.em then
+      PD.area(tg)
+      if G.toast then G.toast(T("eo.area"), "info") end
+      return true
+    end
+    local em = st.aimEnt
+    -- The cursor is over the rendered vehicle, which can trail its network root.
+    if G.viewRay then
+      local p, visible = G.viewRay(cam.CFrame.Position, cam.CFrame.LookVector, PD.R)
+      if visible and PD.sees(PD.eye(), p, visible) then em = visible end
+    end
+    if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end   -- 跟踪门：十字落在车旁几格（半截在坡后）也锁这辆
+    if em and em.Parent then
+      local root = em:FindFirstChild("Root")
+      local view = G.views and G.views[em]
+      st.tgp = { p = root and root.Position or st.aimPt, viewP = view and view.cf and view.cf.Position,
+        em = em, id = em:GetAttribute("EntId"), maskT = 0 }
+      if G.toast then G.toast(T("eo.point"), "info") end
+    else
+      if st.aimPt and st.aimHit then st.tgp = { p = st.aimPt, maskT = 0 } end
+      if G.toast then G.toast(T("eo.noPoint"), "info") end
+    end
+    return true
+  end
+  G.flyPodLock = PD.lock
+  -- 跟踪门（同战雷吊舱的跟踪框有个大小）：瞄准点离哪辆车的判定盒最近、在门里（6 格 + 每公里 1 格），按 Y 就锁那辆
+  function PD.near(p)
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return nil end
+    local best, bd = nil, 6 + (p - workspace.CurrentCamera.CFrame.Position).Magnitude * 0.001
+    for _, m in ipairs(f:GetChildren()) do
+      local r = m ~= st.em and m:GetAttribute("EntId") ~= nil and not m:GetAttribute("Wreck") and m:FindFirstChild("Root")
+      if r and r:IsA("BasePart") then
+        local lp = r.CFrame:PointToObjectSpace(p)
+        local h = r.Size / 2
+        local dd = (lp - Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))).Magnitude
+        if dd < bd then best, bd = m, dd end
+      end
+    end
+    return best
+  end
+  function PD.laserW(w) return w ~= nil and w.guide == "laser" end
+  function PD.laserFlying()   -- 自己打出去的激光弹还在飞
+    for _, s2 in pairs(G.flyingShots or {}) do
+      if s2.my and s2.aw and s2.aw.guide == "laser" then return true end
+    end
+    return false
+  end
+  G.flyTgp = function() return st and st.tgp, st and st.lasing end   -- 平显（WtFlight.lua）画吊舱瞄准点用
   local function pickTarget(w, skip)
     local best, bs = nil, math.huge
+    if irAam(w) then   -- 红外空空弹：只截获导引头小圈里的（导引头指哪看哪；没随动雷达、没头盔的要先把机头前的小圈压到目标上）
+      local ax = seekAxis(w)
+      local cr = math.cos(seekR(w))
+      for _, c in ipairs(candidates(w)) do
+        if c.id ~= skip and inCone(w, c) then
+          local dd = ax:Dot(c.dir)
+          if dd > cr then
+            local sc = 1 - dd + c.dist / 200000
+            if sc < bs then best, bs = c, sc end
+          end
+        end
+      end
+      return best
+    end
     local want = lookDir()
     for _, c in ipairs(candidates(w)) do
       if inCone(w, c) and c.id ~= skip then
@@ -1310,17 +1619,115 @@ function Fly.init(G)
     end
     return best
   end
-  function G.flyNextTarget()
+  -- 雷达弹照战雷手动锁（用户 11-27 定的）：不再「选了雷达弹就自动锁最近的」——雷达屏上的目标 R 选中（st.rdSel，屏上「|—|」），
+  --   Y 锁定进雷达的单目标跟踪（STT：Radar.lua 的 st.rdLock）、再按一下解锁；锁着时 R 换成屏上的下一个（用户 11-29 去掉 Alt 以前是 Alt+F / Alt+T）。红外弹、空地弹、炸弹照旧自动挑
+  --   **雷达锁定跟所选武器脱钩**（战雷那样）：STT 是雷达自己的，选什么弹都能锁；雷达弹的锁（st.lock）就锁雷达跟踪着的那架（或者 TWS 里指定的航迹），
+  --   红外弹的导引头跟着雷达指（雷达锁着的在导引头视场里就先咬它），机炮的提前量优先算雷达锁着的（gunStick）
+  --   手机还没有锁定键（第 7 步加：点亮点选、按钮锁）：R 选中就锁
+  local function radarManual(w) return st ~= nil and st.rd ~= nil and w ~= nil and w.kind == "aam" and w.seeker == "radar" end
+  local function toastT(k, ...) if G.toast then G.toast(T(k, ...), "info") end end
+  local function candOf(w, em)
+    for _, c in ipairs(candidates(w)) do if c.em == em then return c end end
+    return nil
+  end
+  -- 雷达锁这一架（进 STT）：要在雷达屏上、看得见、在这部雷达的锁定距离里；锁不上返回 false、原因（Lang 键）、参数。
+  --   选着雷达弹的话马上接上弹的锁（射程、离轴角够不着的等飞近了下面每帧自己接上）
+  local function radarLockOn(em)
+    local ok, why, _, _, dist = G.radarSees(st, em)
+    if why == "off" then return false, "rd.isOff" end
+    if not ok or not (G.radarHas and G.radarHas(st, em)) then return false, "rd.cantSee" end
+    local lockR = st.rd.lock * (G.radarRcsK and G.radarRcsK(em, st) or 1)   -- 按它的 RCS（隐身机要近得多才锁得上）
+    if dist > lockR then return false, "rd.lockFar", string.format("%.1f", lockR / AD.M / 1000) end
+    if not (G.radarStt and G.radarStt(st, em)) then return false, "rd.cantSee" end
+    local _, w = storeW()
+    if radarManual(w) then
+      local c = candOf(w, em)
+      if c and inTrack(w, c) then st.lock, st.lockT = c, 0 end
+    end
+    return true
+  end
+  G.flyRadarLockOn = function(em)   -- 直接锁这一架（同 Y 锁选中的；测试用）：锁上返回 true
+    if not st or not st.rd then return false end
+    return (radarLockOn(em))
+  end
+  -- R 换目标：选着雷达弹、或者雷达锁着（用户 11-29「不要用到alt建」以后没有 Alt+T 了：锁着时 R 把雷达锁换到屏上的下一个，不管选的什么弹）
+  --   在雷达屏上选；别的时候按导引头挑。radarKey = true：只在雷达屏上选（测试用，原来的 Alt+T）
+  function G.flyNextTarget(radarKey)
     if not st then return end
     local _, w = storeW()
+    if st.rd and (radarKey == true or radarManual(w) or st.rdLock ~= nil) then
+      local lk = st.rdLock
+      local cur = (lk and lk.em) or st.rdSel
+      local nx = G.radarNext and G.radarNext(st, cur)
+      if not nx then
+        if not lk then toastT((G.radarOn and not G.radarOn()) and "rd.isOff" or "rd.noTgt") end
+        return
+      end
+      local ok, why, arg = true, nil, nil
+      if lk then   -- 锁着：换成下一个（锁不上就留着原来的）
+        if nx ~= lk.em then ok, why, arg = radarLockOn(nx) end
+      else
+        st.rdSel = nx
+        if G.mobile then ok, why, arg = radarLockOn(nx) end
+      end
+      if not ok then toastT(why, arg) end
+      return
+    end
     if not w or w.kind == "gun" or w.kind == "rkt" then return end
     local c = pickTarget(w, st.lock and st.lock.id)
     st.lock, st.lockT = c, 0
   end
+  -- Y（Radar.lua 转过来；原来 Alt+F）：雷达锁着就解锁（还选着它），没锁就锁选中的（没选中的挑屏上离扫描中心最近的）
+  function G.flyRadarLock()
+    if st and st.eo then PD.lock() return end   -- 开着吊舱：Y 是吊舱的锁车跟踪（战雷一样）
+    if not st or not st.pilot or not st.rd then return end
+    local lk = st.rdLock
+    if lk then
+      st.rdSel = lk.em
+      if G.radarUnlock then G.radarUnlock(st) end
+      local _, w = storeW()
+      if st.lock and st.lock.em == lk.em and radarManual(w) then st.lock, st.lockT = nil, 0 end
+      toastT("rd.unlock")
+      return
+    end
+    -- 先挑准星附近的（12-01 深夜用户「我要能清晰看见几公里外的目标 并且锁定……那个雷达跟摆设一样」，Radar.lua G.radarAcquire）：
+    --   准星 5° 以内有雷达看得见的敌机——就锁它（不用等波束扫到、不用先按 R 选）；没有再照老规矩锁屏上选中的 / 离扫描中心最近的；
+    --   屏上也没有：把圈放宽到 12° 再找一次。都没有：说为什么（雷达关着 / 准星附近那架出了万向架、太远、侧着飞被滤掉、贴地）
+    local aimD = lookDir()
+    local em, whyA = nil, nil
+    if G.radarAcquire then em, whyA = G.radarAcquire(st, aimD, 5) end
+    if not em and st.rdSel and G.radarHas and G.radarHas(st, st.rdSel) then em = st.rdSel end
+    if not em and G.radarNext then em = G.radarNext(st, nil) end
+    if not em and G.radarAcquire then
+      local w2
+      em, w2 = G.radarAcquire(st, aimD, 12)
+      whyA = whyA or w2
+    end
+    if not em then
+      local WHY = { off = "rd.isOff", fov = "rd.whyFov", range = "rd.whyRange", notch = "rd.whyNotch", clutter = "rd.whyClutter" }
+      toastT(((G.radarOn and not G.radarOn()) and "rd.isOff") or WHY[whyA or ""] or "rd.noTgt")
+      return
+    end
+    st.rdSel = em
+    local ok, why, arg = radarLockOn(em)
+    if not ok then toastT(why, arg) end
+  end
+  -- 平显上的目标标记（Client/AirMarks.lua）问：现在按 Y 会锁谁（准星 5° 里雷达看得见的那架；不记「扫到了」，只是看一眼）
+  G.flyAimDir = function() return st and lookDir() or nil end
+  -- 选中这一架（手机点雷达屏上的亮点用，第 7 步接）：要在雷达屏上
+  function G.flyPickTarget(em)
+    if not st or not st.rd or not (G.radarHas and G.radarHas(st, em)) then return false end
+    st.rdSel = em
+    return true
+  end
 
+  -- 武器能不能用：开战以后；试驾（训练场，模型的 TestDrive 属性）什么时候都能打靶——真游戏开着匹配，机库里试驾时这一局还在「匹配中」
+  local function weaponsHot()
+    return not G.S or G.S.phase == "battle" or (st and st.em and st.em:GetAttribute("TestDrive") == true)
+  end
   local function setTrig(on)
     -- 航炮声：按住扳机就一直响（循环一小段起爆声，一圈一发），打光了就停
-    local loud = on and (st.gunAmmo or 0) > 0 and (not G.S or G.S.phase == "battle")
+    local loud = on and (st.gunAmmo or 0) > 0 and weaponsHot()
     if G.gunLoop and loud ~= (st.gunSnd == true) then
       st.gunSnd = loud
       G.gunLoop("me", st.d.gun, nil, loud)
@@ -1334,17 +1741,30 @@ function Fly.init(G)
   local function fireStore(wid, w, aimAt)
     local t = os.clock()
     if t < st.nextFire or left(wid) <= 0 then return false end
-    if G.S and G.S.phase ~= "battle" then G.toast(T("air.notYet"), "info") return false end
+    if not weaponsHot() then G.toast(T("air.notYet"), "info") return false end
     local locked = (not aimAt) and st.lock and st.lockT >= (w.lockTime or 1)
     if locked and st.lock.out and w.kind ~= "rkt" then G.toast(T("air.outCone"), "info") return false end   -- 出了发射角度：锁着也不能打（菱形是黄的）
-    if w.kind == "aam" and not locked then G.toast(T("air.needLock"), "info") return false end
+    -- 没锁就打（用户 11-28 夜「然后有的导弹不需要雷达锁定就能发射吧」，照战雷）：主动雷达弹（w.act）「疯狗」打出去，飞一段自己开导引头找；
+    --   红外弹打出去自己盯着前方找（服务器 Air.lua searchFor）；半主动雷达弹要发射机的雷达一直照着——没有雷达锁不让打
+    if w.kind == "aam" and not locked then
+      if w.seeker == "radar" and not w.act then G.toast(T("air.needRadar"), "info") return false end
+      if w.seeker == "radar" then G.toast(T("air.madDog"), "info") end
+    end
     if st.d.sideArm and select(2, bayOf(wid)) and st.bayS < 0.75 then return false end   -- 歼-20 侧弹舱：挂架还没把弹转出舱外（选中后约一秒）
     -- 炸弹按投弹数量（Shift + B）：单投一枚、双投两枚一起、齐投这种全部一枚接一枚
     local n = 1
     if w.kind == "bomb" then n = (bombSeries == 0) and left(wid) or math.min(bombSeries, left(wid)) end
     local rip = w.kind == "bomb" and bombSeries == 0 and n > 1
     st.nextFire = t + ((w.kind == "rkt") and (w.rate or 0.12) or 0.4) + (rip and (n - 1) * SERIES_GAP or 0)
-    G.R.Drive:FireServer({ op = "fire", w = wid, tgt = locked and st.lock.id or nil, aim = aimAt or st.aimPt, n = (n > 1) and n or nil, rip = rip or nil })
+    -- 吊舱瞄准：卫星制导的打坐标（吊舱瞄准点 → 兴趣点 → 准心），不带锁的车；激光弹照着哪飞哪（服务器按吊舱报的照射点），没在照就提醒一句
+    local aim, tid = aimAt or st.aimPt, locked and st.lock.id or nil
+    if w.guide == "gps" then
+      aim = aimAt or (st.tgp and st.tgp.p) or st.poi or (locked and st.lock.pos) or st.aimPt
+      tid = nil
+    elseif w.guide == "laser" and not st.lasing and G.toast then
+      G.toast(T("eo.noLase"), "info")
+    end
+    G.R.Drive:FireServer({ op = "fire", w = wid, tgt = tid, aim = aim, n = (n > 1) and n or nil, rip = rip or nil })
     local need = w.nuke and 0 or n   -- 本地先扣（服务器的数随后推过来）；核导弹不先扣（冷却中服务器不发，数不会推回来）
     for i in ipairs(st.d.st or {}) do
       while need > 0 and st.load[i] == wid and (st.stores[i] or 0) > 0 do
@@ -1360,36 +1780,39 @@ function Fly.init(G)
   ---------------------------------------------------------------- 物理：固定翼
 
   local function key(k) return UIS:IsKeyDown(k) end
-  local function crash()
+  -- why：谁判的（ground 机身碰到地面 / hit 顺着速度方向的射线撞到东西 / heli 直升机砸地），info：那一刻的数。
+  --   12-01 用户「现在飞机测试驾驶开一下就会坠机」在我这边复现不出来：Studio 里把原因写在屏幕上、Output 里（截图就看得到是哪一条判的）
+  local function crash(why, info)
     if st.crashed then return end
     st.crashed = true
-    G.R.Drive:FireServer({ op = "crash", hit = true })
+    st.crashWhy, st.crashInfo = why, info
+    G.lastCrash = { why = why, info = info, t = os.clock() }
+    G.R.Drive:FireServer({ op = "crash", hit = true, why = why })
     if G.shake then G.shake(1) end
+    local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
+    if okS and studio then
+      local msg = "坠毁原因（调试）：" .. tostring(why) .. ((info and info ~= "") and ("——" .. tostring(info)) or "")
+      print("[全面大战场] " .. msg)
+      if G.toast and not G.perfFixed then G.toast(msg, "bad") end
+    end
   end
 
   -- 质量（kg）和外挂的阻力系数增量：空重 + 内油（st.fuel 几成）+ 副油箱里的油（st.fuelX，按内油的几成）+ 挂着的弹 / 副油箱（按外形估的重量）；
   --   弹舱里的不算阻力
+  --   火箭巢（kind rkt）：一个挂点挂一个巢，stores 记的是巢里还剩几发（AD.count = 管数 19 / 20），FM.storeMass / storeDrag 按外形算的是一整个装满的巢——
+  --   原来照「发数 × 一整个巢」算（用户 11-27「飞机试驾不了」时查到）：苏-25（四个 B-8 巢）凭空重了 27 吨、43 吨推不动，推满油门滑出跑道两三公里还离不了地；
+  --   A-10（两个火箭巢）重 11 吨、滑出跑道才离地。现在一个巢：空巢壳四成 + 剩下的火箭按发数折，阻力按一个巢（打空了巢还挂着）
+  --   算法挪进了 FlightModel.loadout（机库整备的性能对比、资料卡用同一套，不另编数）：这里给它现在挂的、每个挂点还剩几枚、两种油
   local function fmMass(D)
-    local d = st.d
-    local m = D.m0 + D.fi * clamp(st.fuel or 1, 0, 1) + D.fi * math.max(st.fuelX or 0, 0)
-    local dS = 0
-    for i, s in ipairs(d.st or {}) do
-      local wid = st.load and st.load[i]
-      local w = wid and AD.W[wid]
-      local n = (st.stores and st.stores[i]) or 0
-      if w and n > 0 then
-        m += FM.storeMass(w, AD.M) * n
-        if not s.bay then dS += FM.storeDrag(w, AD.M) * n end
-      end
-    end
-    return m, dS / D.S
+    local L = FM.loadout(st.d, st.load, st.fuel or 1, { D = D, stores = st.stores or {}, fuelX = st.fuelX or 0, AD = AD })
+    return L.m, L.dCD0
   end
-  G.flyMass = function() return st and st.fmD and fmMass(st.fmD) end   -- 测试用
+  G.flyMass = function() if st and st.fmD then return fmMass(st.fmD) end return nil end   -- 测试用：质量、外挂阻力增量
 
   local function jetPhysics(dt)
     local d = st.d
     local D = st.fmD
-    local ROLL, PITCH, GMAX = D.pmaxr, D.qmax, D.nzP   -- 教官用：最大滚转角速度、拉杆的俯仰角速度、过载上限（照这一型）
+    local ROLL, PITCH, GMAX = D.pcmd or D.pmaxr, D.qmax, D.nzP   -- 教官用：最大滚转角速度（玩家飞的封顶 100°/s：3.6 秒一圈，FlightModel ROLL_CMD）、拉杆的俯仰角速度、过载上限（照这一型）
     -- 用户 11-21：飞机改成 WASD 控制方向、不要准心控制（原来 11-18 是鼠标给方向的纯准心控制、W / S 油门）——
     --   有人开的固定翼键盘就是驾驶杆：W 低头、S 抬头（跟摇杆一样往前推是低头）、A / D 滚转、Q / E 方向舵；油门挪到 Shift 加、Ctrl 收（↑ / ↓ 也行），
     --   地上油门收到底按住 Ctrl 倒退。键是开关量：杆量 0.3 秒推满、松开 0.2 秒回中，不会一按就猛地一转。
@@ -1397,14 +1820,30 @@ function Fly.init(G)
     local kb = not st.uav and not G.mobile
     local mAim = kb and mouseAim   -- 战雷式：鼠标给方向（教官飞），按方向键时直接操纵
     local up, dn
+    -- 有雷达的飞机 ↑↓ 归雷达（天线俯仰；←→ 方位偏转，Radar.lua），不动油门——用户 11-29「不要用到alt建」：原来要按住 Alt；油门照旧 Shift / Ctrl / 滚轮
+    local kUp, kDn = key(Enum.KeyCode.Up) and st.rd == nil, key(Enum.KeyCode.Down) and st.rd == nil
     if kb then
-      up = key(Enum.KeyCode.LeftShift) or key(Enum.KeyCode.RightShift) or key(Enum.KeyCode.Up) or (touch and touch.up)
-      dn = key(Enum.KeyCode.LeftControl) or key(Enum.KeyCode.RightControl) or key(Enum.KeyCode.Down) or (touch and touch.down)
+      up = key(Enum.KeyCode.LeftShift) or key(Enum.KeyCode.RightShift) or kUp or (touch and touch.up)
+      dn = key(Enum.KeyCode.LeftControl) or key(Enum.KeyCode.RightControl) or kDn or (touch and touch.down)
     else
-      up = key(Enum.KeyCode.W) or key(Enum.KeyCode.Up) or key(Enum.KeyCode.LeftShift) or key(Enum.KeyCode.RightShift) or (touch and touch.up)
-      dn = key(Enum.KeyCode.S) or key(Enum.KeyCode.Down) or key(Enum.KeyCode.LeftControl) or key(Enum.KeyCode.RightControl) or (touch and touch.down)
+      up = key(Enum.KeyCode.W) or kUp or key(Enum.KeyCode.LeftShift) or key(Enum.KeyCode.RightShift) or (touch and touch.up)
+      dn = key(Enum.KeyCode.S) or kDn or key(Enum.KeyCode.LeftControl) or key(Enum.KeyCode.RightControl) or (touch and touch.down)
     end
     st.thr = clamp(st.thr + ((up and 1 or 0) - (dn and 1 or 0)) * 55 * dt, 0, d.ab and 130 or 100)
+    -- 准备阶段在跑道上等开战（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」，WtBattle.lua G.wtHold）：油门推不上去、滑不起来
+    if st.ground and G.wtHold and G.wtHold() then st.thr = 0 end
+    -- 超速保护（用户 11-27「j6为什么这么容易坠机」：歼-6 低空加力平飞就快到撕翼速度，带着加力一俯冲就超、机翼被撕掉）：
+    --   鼠标瞄准（教官飞）时，到了极限速度九成三先把加力关掉、九成七收到慢车，降回八成八再放开——玩家自己再推油门照样能推上去（下一帧又收）
+    --   12-01：键盘操作（现在的默认）也有——原来只有鼠标瞄准有，键盘带着加力一俯冲就撕翼；按 st.overK（表速 / 马赫数占撕翼门槛的几成）算
+    if not st.ground and st.vneI then
+      local ok = st.overK or 0
+      if ok > 0.97 then st.vneCut = 0
+      elseif ok > 0.93 then st.vneCut = math.min(st.vneCut or 100, 100)
+      elseif st.vneCut and ok < 0.88 then st.vneCut = nil end
+      if st.vneCut then st.thr = math.min(st.thr, st.vneCut) end
+    elseif st.vneCut then
+      st.vneCut = nil
+    end
     -- 自动收油门（真飞机拉平时自动油门收到慢车）：接地太快贴着跑道飘的时候不按 W 就自己往回收（按住 W 是复飞）
     if not up and os.clock() - (st.floatT or -9) < 0.3 then st.thr = math.max(0, st.thr - 55 * dt) end
     if st.out then st.thr = 0 end   -- 油烧干了：发动机熄火，只能滑翔
@@ -1412,24 +1851,34 @@ function Fly.init(G)
     local rollIn = (key(Enum.KeyCode.D) and 1 or 0) - (key(Enum.KeyCode.A) and 1 or 0)
     local yawIn, pitchIn = 0, 0   -- 无人机：键盘不管俯仰、方向舵（鼠标给方向）；手机上摇杆当驾驶杆
     if kb then
-      -- 键盘当驾驶杆（用户 11-26 晚「飞机驾驶感觉过于灵敏」；原来 0.12 秒推满杆）：按住是往满杆指数地推（时间常数 0.28 秒：点一下只有三成杆、
-      --   按住半秒八成、一秒才满），松开 0.05 秒回中、反着按先回中再推——小修正点一下就够，猛拉要按住；杆量再过飞控的非线性（小杆量更细）
-      local function ramp(cur, want)
+      -- 键盘当驾驶杆（用户 11-26 晚「飞机驾驶感觉过于灵敏」；原来 0.12 秒推满杆）。11-28 用户「有时候不该灵敏的时候过于灵敏 该灵敏的时候又有点迟钝」：
+      --   原来按住是往满杆指数地推（时间常数 0.28 秒，按住一秒才满），再过飞控的前置滤波、低速时跟得慢的增益——量出来 F-16 在 450 公里 / 时
+      --   按住 S 半秒才 1.8 g、按住 D 半秒才 56°/s（tools/mock/kbfeel.lua）。现在按住匀速推杆、T 秒满杆（俯仰、滚转 0.25 秒，方向舵 0.3 秒）——
+      --   点一下（0.08 秒）三成杆；松开 0.05 秒回中、反着按先回中再推。杆量进飞控不再过给摇杆的那道三次方（inp.lin：两道叠起来按住头 0.2 秒
+      --   几乎没反应、之后猛冲上去），飞控那边：拉杆按这个速度拉得出来的过载分、迎角往要的地方靠时按平尾转得过来的时间刹住、平尾副翼转得快一倍
+      --   （FlightModel；量的见 tools/test/kbfeel.luau：F-16 在 450 公里 / 时点 S 0.3 秒，机头原来自己翻上去 45°，现在 11°）
+      local function ramp(cur, want, T)
         if want ~= 0 and (cur == 0 or (cur > 0) == (want > 0)) then
-          return cur + (want - cur) * (1 - math.exp(-dt / 0.28))
+          return approach(cur, want, dt / T)
         end
         return approach(cur, want, dt / 0.05)
       end
-      st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0))
-      st.kR = ramp(st.kR or 0, rollIn)
-      st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0))
+      -- 用户 11-30 晚「滚筒有些灵敏 要有个开始滚的过程」「飞机抬头机动稍微有一点点灵敏」：滚转 0.25 → 0.7 秒推满（按住慢慢滚起来，一秒后到 100°/s），
+      --   俯仰 0.25 → 0.35 秒。12-01「滚筒的机动稍微有那么一点点的迟钝 加一丁点的灵敏度就行」：滚转 0.7 → 0.5 秒推满
+      --   （滚起来快一点；最快照旧 100°/s，3.6 秒一圈是用户 11-30 定的，FlightModel ROLL_CMD）
+      st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.35)
+      st.kR = ramp(st.kR or 0, rollIn, 0.5)
+      st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0), 0.3)   -- Q / E 方向舵（雷达量程、模式改到 7 / 8，不再跟 Alt+Q / Alt+E 抢）
       pitchIn, rollIn, yawIn = st.kP, st.kR, st.kY
     end
     if G.mobile and controls then   -- 手机：摇杆直接当驾驶杆（往前推是低头）
+      -- pitchIn 的符号同键盘：W 推杆（低头）= +1、S 拉杆（抬头）= −1（下面 pull = −pitchIn、inp.sy = −pitchIn，地上 pitchIn < −0.3 抬机头）。
+      --   Roblox 的 MoveVector 往前推（同按 W）Z = −1，所以要取反——原来 pitchIn = mv.Z：往前推成了拉杆、往回拉成了推杆，
+      --   手机上往回拉想抬头起飞反倒压机头（试驾审查 8；直升机那段 fwdIn = −mv.Z 本来就是对的）
       local ok, mv = pcall(function() return controls:GetMoveVector() end)
       if ok and typeof(mv) == "Vector3" then
         if math.abs(mv.X) > 0.1 then rollIn = mv.X end
-        if math.abs(mv.Z) > 0.1 then pitchIn = mv.Z end
+        if math.abs(mv.Z) > 0.1 then pitchIn = -mv.Z end
       end
     end
     local cf = st.cf
@@ -1441,7 +1890,9 @@ function Fly.init(G)
       local p0 = cf.Position
       local gH = ground(p0.X, p0.Z)
       local agl = p0.Y - d.gearH - gH
-      if agl < 45 and (gH > 0.4 or AD.onDeck(Map, p0.X, p0.Z) ~= nil) then landAid = math.max(agl, 0) end
+      -- 只在往下落（进近、接地）时：刚离地往上爬时压坡度不再被摆平（用户 11-28 夜「把飞机回正取消掉」）
+      local sinking = (st.vel and st.vel.Y or 0) < 1.5 or agl < 3
+      if agl < 45 and sinking and (gH > 0.4 or AD.onDeck(Map, p0.X, p0.Z) ~= nil) then landAid = math.max(agl, 0) end
     end
     st.landAid = landAid
     -- 发动机（FlightModel.engine：转速有惯性、加力要点火）：地上滑跑、天上都按它；st.thrE 给声音、尾焰（0 ~ 130）
@@ -1493,19 +1944,38 @@ function Fly.init(G)
     local upright = upV.Y > 0.3   -- 没倒飞、没在翻筋斗
     local nCmd, rc, yc
     local stickHeld = math.abs(st.kP or 0) + math.abs(st.kR or 0) + math.abs(st.kY or 0) > 0.02
-    if G.mobile or (kb and not st.eo and not st.oob and (not mAim or stickHeld)) then
-      -- 驾驶杆（键盘 / 手机摇杆）：往后拉要过载、松杆 1 g，坡度 33° 以内补一点杆保高度；没压 A / D、坡度 20° 以内机翼慢慢自己摆平
+    -- 鼠标瞄准时按方向键（W / S / A / D / Q / E）直接操纵，松开以后不回正（用户 11-28 夜「把飞机回正取消掉」）：原来准星圈停在按键之前的地方，
+    --   一松键教官就把飞机拽回那里——滚了一圈又滚回来、压坡度转过去的又转回来（11-28 夜先改成 1.5 秒慢慢拽回，还是嫌回正）。
+    --   现在按着方向键时准星圈跟着航迹走，松开以后接着按杆的样子飞（电传保持坡度、1 g）、准星圈照旧跟着航迹；
+    --   鼠标再动（累计 1.5° 以上）才由教官从现在的航迹出发、照鼠标推的方向飞过去
+    local MHOLD = rad(1.5)
+    if mAim and kb and not st.eo and not st.ground and not st.bsight then
+      if stickHeld then
+        st.mHold, st.mHoldYaw, st.mHoldPitch = true, 0, 0
+      elseif st.mHold then
+        local yo, po = st.mHoldYaw or 0, st.mHoldPitch or 0
+        if yo * yo + po * po > MHOLD * MHOLD then
+          st.mHold = false
+          setAim(st.vdir or fwd)
+          st.aimYaw += yo
+          st.aimPitch = clamp(st.aimPitch + po, -1.45, 1.45)
+          st.mResume = os.clock()
+        end
+      end
+    else
+      st.mHold = false
+    end
+    if G.mobile or (kb and not st.eo and (not mAim or stickHeld or st.mHold)) then   -- 出作战区也照旧自己飞（不再自动掉头，服务器读秒）
+      -- 驾驶杆（键盘 / 手机摇杆）：往后拉要过载、松杆 1 g，坡度 33° 以内补一点杆保高度；松开 A / D 保持坡度（不回正）
       local pull = -pitchIn   -- 往后拉为正
       nCmd = (pull >= 0) and (1 + pull * (GMAX - 1)) or (1 + pull * 3)   -- 推杆到 −2 g
       if math.abs(pitchIn) < 0.05 and upright and not st.ground then
         local phi = math.min(math.abs(bank), rad(75))
         nCmd = 1 + (1 / math.cos(phi) - 1) * (1 - Map.smooth(rad(33), rad(60), phi))
       end
-      rc, yc = rollIn * ROLL, yawIn * rad(d.yaw) * 0.6
-      if rollIn == 0 and upright and not st.ground and math.abs(bank) < rad(20) then rc = clamp(bank * 2.5, -1, 1) * ROLL * 0.3 end
-      if landAid and rollIn == 0 then rc = clamp(bank * 2.5, -1, 1) * ROLL end   -- 贴着跑道 / 甲板：机翼自动摆平
-      if kb and not mAim then setAim((not st.ground and st.vdir) or fwd) end   -- 鼠标瞄准方向跟着航迹（开光电吊舱、自动掉头时从现在的航向接着飞）；
-      --   战雷式按着方向键时不动它：松开以后教官追回鼠标那里
+      rc, yc = rollIn * ROLL, yawIn * rad(d.yaw) * 0.6   -- 贴着跑道 / 甲板也不再自动摆平机翼（用户 11-30「飞机不管在什么角度 做任何动作都不要回正」）
+      if kb and (not mAim or not st.ground) then setAim((not st.ground and st.vdir) or fwd) end   -- 鼠标瞄准方向跟着航迹（开光电吊舱、自动掉头时从现在的航向接着飞；
+      --   鼠标瞄准时按着方向键、松开以后鼠标没动：准星圈也跟着航迹，见上面）
       if mAim and st.ground then setAim(fwd) end   -- 地上滑跑：鼠标圈跟着机头（离地以后再交给鼠标）
     else
       local aim = autoDir()
@@ -1623,10 +2093,21 @@ function Fly.init(G)
       yc = clamp(psi * 2.2, -rad(d.yaw) * 0.6, rad(d.yaw) * 0.6) * (1 - Map.smooth(rad(6), rad(12), off)) * bankK
       if rollIn ~= 0 then rc = rollIn * ROLL end
     end
+    -- 鼠标瞄准：方向键松开、鼠标一动，教官接手的头 0.6 秒滚转、过载从三成五放到满（不一下子猛滚）
+    if mAim and kb and st.mResume and not stickHeld and not st.mHold then
+      local ek = clamp((os.clock() - st.mResume) / 0.6, 0, 1)
+      if ek < 1 then
+        local k = 0.35 + 0.65 * ek
+        rc = rc * k
+        nCmd = 1 + (nCmd - 1) * k
+      else
+        st.mResume = nil
+      end
+    end
     -- 教官给的过载、滚转角速度、偏航（飞行员昏迷、断翼、平尾没了这些交给 FlightModel 按受伤算）
     st.nCmd = clamp(nCmd, -2, GMAX)
     st.yawCmd = yc
-    local stickMode = G.mobile or (kb and not st.eo and not st.oob and (not mAim or stickHeld))   -- 键盘 / 手机摇杆直接操纵（不然教官飞）
+    local stickMode = G.mobile or (kb and not st.eo and (not mAim or stickHeld or st.mHold))   -- 键盘 / 手机摇杆直接操纵（不然教官飞）
     if st.ground then st.pr, st.rr, st.yr = 0, 0, 0 st.c.pit, st.c.rol, st.c.yaw = 0, 0, 0 end
     local pos = cf.Position
     if st.ground and st.cat then
@@ -1768,14 +2249,21 @@ function Fly.init(G)
       local inp = { thr = apc and math.max(st.thr, 92) or st.thr, gear = st.gear, flap = st.flapK or 0, brake = (not G.mobile and key(Enum.KeyCode.B)) or false }
       if stickMode then
         inp.mode, inp.sx, inp.sy, inp.sz = "stick", rollIn, -pitchIn, yawIn   -- W 推杆（低头）、S 拉杆
+        inp.lin = kb and not G.mobile   -- 键盘：杆量是按住多久匀速推出来的，飞控不再过给摇杆的那道三次方（FlightModel inp.lin）
         inp.level = rollIn == 0
-        inp.levelHard = landAid ~= nil and rollIn == 0   -- 贴着跑道 / 甲板：机翼自动摆平
+        -- 贴着跑道 / 甲板原来松杆机翼自动摆平（levelHard）：用户 11-30「飞机不管在什么角度 做任何动作都不要回正」——去掉（下沉率保护照旧）
         inp.ovr = st.ovr and not landAid   -- T 解除迎角限制（过失速机动）；进近着陆时照常限制
+        -- 教官管着迎角（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：键盘、手机摇杆急转弯拉满杆不进失速（FlightModel inp.guard）；
+        --   按 T 解除限制时照旧放开
+        inp.guard = not inp.ovr
       else
         inp.mode, inp.n, inp.p, inp.r = "cmd", st.nCmd, rc, st.yawCmd
       end
       local env = { m = mass, h = p0.Y / AD.M, agl = math.max(0, (p0.Y - d.gearH - math.max(gH, 0)) / AD.M), dCD0 = dCD0, thrK = thrK, out = st.out,
-        nzK = math.min(1, (D.m0 + 0.6 * D.fi + 1000) / mass) }   -- 重了过载上限按重量打折
+        nzK = math.min(1, (D.m0 + 0.6 * D.fi + 1000) / mass),   -- 重了过载上限按重量打折
+        -- 航迹跟机头 + 拉杆要俯仰角速度：往哪拉就往哪飞，拉得猛掉速（用户 11-30；FlightModel FM.sub）。起落架放着（进近、着陆、起飞）不开：
+        --   降落照真的物理（不然进近时被托着飘、落点往后拉长）
+        pathFollow = (st.gear or 0) < 0.5 }
       if wa then
         env.ctlK = wa.ctl
         if wa.tail then env.pitchK, env.Mext = 0.25, 0.04 * math.sin(os.clock() * 2.3) end   -- 没了平尾：俯仰不受控、上下乱晃
@@ -1783,6 +2271,7 @@ function Fly.init(G)
         env.ko = wa.ko   -- 飞行员昏迷：松了杆，机头慢慢掉下去
       end
       st.airbrake = inp.brake
+      st.fmInp = inp   -- 测试看飞控这一帧拿到的输入
       local dx, dy, dz = FM.step(F, D, dt, inp, env)
       if st.trig and (st.gunAmmo or 0) > 0 then   -- 航炮的后坐：开火时掉一点速度（30 毫米炮的后坐力有几吨）
         local k = math.max(0, 1 - (5 / AD.M) * dt / math.max(F.Va, 1))
@@ -1833,27 +2322,34 @@ function Fly.init(G)
       local spd = st.spd
       -- 超速 / 过载撕翼（用户 11-25「全部都做」⑪：战雷里超过极限速度、过载撕掉机翼）：超过这一型的海平面最大允许速度（FlightModel 的 vne）
       --   或过载门槛（设计过载的 1.45 倍：破坏载荷）连着 0.8 秒——报服务器（WtAir.lua G.ACT.wtaOver，一边机翼撕掉）；快到了屏幕上警告
+      --   极限速度按表速、马赫数算（门槛 st.vneI / st.machLim，进飞机时定的；FM.vneLim / FM.overK）
       do
-        local vne = d.vne or (D.vne * AD.M * 1.03)
+        local overK, iasM = FM.overK(st.vneI or (D.vne * 1.03), st.machLim or 2.6, spd / AD.M, pos.Y / AD.M)
+        st.ias, st.overK = iasM * AD.M, overK
+        local fast = overK > 1
         local gLim = d.gLim or math.max(3.5, D.nzP * 1.45)
-        local over = spd > vne or n > gLim
+        local over = fast or n > gLim
         if over and not st.ground then
           st.overT = (st.overT or 0) + dt
-          if st.overT > 0.8 and not st.overSent then
+          if st.overT > (fast and 1.5 or 0.8) and not st.overSent then   -- 超速给 1.5 秒（过载照旧 0.8 秒）
             st.overSent = true
-            G.R.Act:FireServer("wtaOver", (spd > vne) and "speed" or "g")
+            G.R.Act:FireServer("wtaOver", fast and "speed" or "g")
           end
         else
           st.overT = math.max(0, (st.overT or 0) - dt * 2)
         end
-        if (spd > vne * 0.95 or n > gLim * 0.9) and os.clock() > (st.overWarnT or 0) and G.toast then
-          st.overWarnT = os.clock() + 3
-          G.toast(T((spd > vne * 0.95) and "wta.warnSpeed" or "wta.warnG"), "bad")
+        if (overK > 0.92 or n > gLim * 0.9) and os.clock() > (st.overWarnT or 0) and G.toast then   -- 九成二就警告（原来九成五，来不及）
+          st.overWarnT = os.clock() + 2
+          G.toast(T((overK > 0.92) and "wta.warnSpeed" or "wta.warnG"), "bad")
         end
       end
       st.sink = 0
       -- 撞地 / 落地
       local g = ground(pos.X, pos.Z)
+      -- 阿哈加尔坦克战场外面：按远处地形画出来的那一层（HoggarFar 楔形拼的三角形，和地形函数差一点）——看得见的地面就是撞的地面
+      --   （12-01「天上有空气墙会撞死飞机」）；里面（体素）、别的图照旧
+      local fg = G.farGround and G.farGround(pos.X, pos.Z)
+      if fg then g = fg elseif pos.Y - d.gearH <= g + 0.3 then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
       if pos.Y - d.gearH <= g + 0.3 then
         local fw = cf.LookVector
         local bank = math.abs(deg(math.asin(clamp(cf.RightVector.Y, -1, 1))))
@@ -1891,7 +2387,8 @@ function Fly.init(G)
             if G.shake then G.shake(0.5) end
           end
         else
-          crash()
+          crash("ground", string.format("机身高 %.0f、地面 %.0f（%s）、速度 %.0f、下沉 %.0f、坡度 %.0f°、俯仰 %.0f°、起落架 %.1f",
+            pos.Y, g, fg and "画出来的远处地形" or "地形函数", st.spd or 0, -(st.vel and st.vel.Y or 0), bank, pitch, st.gear or 0))
         end
       end
     end
@@ -1899,8 +2396,12 @@ function Fly.init(G)
     if st.fm and st.fm.live then st.fmCF, st.fmVel = cf, st.vel end   -- 飞行物理这一帧的结果（下一帧看别处改没改过）
     -- 起落架（用户：起飞自动把起落架收了）：离地爬过 15 米、还在往上爬就自动收一次；这次起飞只收一次，之后按 G 放下就听玩家的；
     --   地上一直放着，落地重置
+    --   对标战雷（用户 11-27「你看一下战雷有没有自动收起落架这些 对标」）：战雷里起落架是自己按 G 收放的（没有自动收），襟翼有自动管理——
+    --   这里自动收起落架留着（用户早先要的），设置「起飞后自动收起落架」能关；襟翼照战雷自动（下面）
     if st.ground then
       st.gearWant, st.gearAuto = 1, false
+    elseif G.autoGearOff then
+      st.gearAuto = true   -- 关了：这一趟不再自动收
     elseif not st.gearAuto and st.gearWant > 0.5 and st.vel and st.vel.Y > 0.5 then
       local p0 = cf.Position
       if p0.Y - d.gearH - math.max(ground(p0.X, p0.Z), 0) > 15 * AD.M then
@@ -1922,9 +2423,14 @@ function Fly.init(G)
     st.gear = approach(st.gear, st.gearWant, dt / 2.5)
     st.c.gear = st.gear
     st.c.thr = st.thr
-    st.c.flap = (st.gear > 0.5 and st.spd < d.stall * 1.6) and 1 or 0
+    -- 襟翼（战雷的自动襟翼）：放着起落架、慢的时候放着陆襟翼（全放）；收着起落架、速度不快（2.2 倍失速以下）拉 2.5 g 以上放战斗襟翼（三成，
+    --   多一点升力好转弯）；快了自己收（不会被吹坏）
+    local wantFlap = 0
+    if st.gear > 0.5 and st.spd < d.stall * 1.6 then wantFlap = 1
+    elseif not st.ground and d.kind == "jet" and (st.gLoad or 1) > 2.5 and st.spd < d.stall * 2.2 then wantFlap = 0.33 end
+    st.c.flap = wantFlap
     st.flapK = approach(st.flapK or 0, st.c.flap, dt / 2)   -- 襟翼放下 / 收起要两秒（升力、阻力按它）
-    st.c.can = (st.ground and st.thr < 5 and st.spd < 3) and 1 or 0
+    st.c.can = 0   -- 座舱盖全程关着（用户 12-01「然后飞机座舱盖不要打开 全部全程关闭」；原来停稳、收了油门就掀开）
     -- 折翼（用户：飞机机翼折叠没有动画）：原来直接 0 / 1 一下就折好；现在约 4 秒折起 / 展开（真机十几秒，游戏里缩短），
     --   一上来就停在甲板上的直接是折着的；推油门就开始展开，展开完才能弹射
     local foldWant = (d.fold and st.ground and st.thr < 5 and st.spd < 3 and AD.onDeck(Map, pos.X, pos.Z)) and 1 or 0
@@ -1941,7 +2447,7 @@ function Fly.init(G)
   -- 直升机（用户：直升机操作感觉不太真实）：按真直升机的道理飞——旋翼拉力沿桨盘法线，桨盘往哪倾就往哪加速：
   --   W / S 前推后拉驾驶杆（低头加速、抬头减速 / 后退）；姿态有惯性（二阶弹簧），松杆自动回平；
   --   低速（悬停附近）松杆时自动往反方向带一点把飘移收住，快的时候松杆就保持平飞、靠阻力慢慢减速（要停下来得抬头拉一下）；
-  --   E / Q 总距（E 升、Q 降）：拉力大小（同样的总距，机身一倾、竖直方向的拉力就小了，会掉高度）；不按时自动把升降速度收到 0（定高）；
+  --   W / S 总距（W 升、S 降；11-28 前是 E / Q）：拉力大小（同样的总距，机身一倾、竖直方向的拉力就小了，会掉高度）；不按时自动把升降速度收到 0（定高）；
   --   A / D 脚蹬：偏航角速度，有惯性；速度上来以后压坡度就会转弯（协调转弯），尾翼让机头顺着来流（风标效应）；
   --   平移升力（二十几格每秒以上旋翼效率高一点）、地效（离地一个旋翼直径以内托得更稳）；最高平飞速度、爬升率照型号表
   local function heliPhysics(dt)
@@ -1950,15 +2456,44 @@ function Fly.init(G)
     local lift = st.rpm >= 92
     local auto = st.out and not st.ground   -- 熄火自转下滑：还能往前飘一点，快落地时拉总距（空格）下沉慢一些
     -- 用户：桨盘对着哪里往哪飞（按受力算，要有物理引擎的感觉），准心决定机头朝向——
-    --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 Alt 自由看，机头不跟）
-    --   W / S 桨盘前倾 / 后仰（往前飞 / 带杆刹车、倒飞），A / D 桨盘左右倾（侧飞）；E 升、Q 降（Ctrl / C 也降）；空格下飞机
+    --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 C 自由看，机头不跟）
+    --   准心往下 / 往上：桨盘前倾 / 后仰（往前飞 / 带杆刹车、倒飞），A / D 桨盘左右倾（侧飞）；W 升、S 降；空格下飞机
     --   拉力顺着桨盘法线：倾得越多水平推力越大、往上托的越少（猛一推杆先掉一点高度）；速度有惯性，松杆桨盘回平但人还往前冲，靠阻力慢慢停
     --   快速前飞时转机头，桨盘自动往那边压坡度（协调转弯），航迹跟着机头弯过去；侧面阻力大，侧飞快不起来
-    local fwdIn = (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0)
-    local sideIn = (key(Enum.KeyCode.D) and 1 or 0) - (key(Enum.KeyCode.A) and 1 or 0)
+    -- 照战雷的鼠标瞄准（用户 11-28「直升机……反正就弄成和战雷一样就行」；战雷开发日志：鼠标定直升机要去的方向，
+    --   教官管周期变距和脚蹬，总距玩家自己管）：W / S 总距（升 / 降，松开自动定高）、鼠标准心定方向（往下前倾往前飞、往上后仰减速）、
+    --   A / D、Q / E 侧飞（11-29 起 Q / E 也是侧飞，原来是转机头）。原来 E / Q 升降、W / S 前推后拉
+    local fwdIn = 0
+    local sideIn, adIn = 0, 0
     local yawIn = 0
-    local upIn = ((key(Enum.KeyCode.E) or (touch and touch.up)) and 1 or 0)
-      - ((key(Enum.KeyCode.Q) or key(Enum.KeyCode.LeftControl) or key(Enum.KeyCode.C) or (touch and touch.down)) and 1 or 0)
+    -- 按键都在设置里能改（用户 11-30「设置里要能调这些」：Settings.lua 的「直升机按键」，G.heliKeys）
+    local K = G.heliKeys or {}
+    local function kd(kc, dflt) return key(kc or dflt) end
+    local hov = st.hover == true and not G.mobile
+    local upIn
+    if hov then
+      -- 悬停（用户 11-30「h 键改成悬停：悬停时摁 shift 往上、z 往下，ad 在保持高度的前提左右倾斜，ws 前后」）：松开升降键就定住这个高度
+      local dk = K.down or Enum.KeyCode.Z
+      upIn = (kd(K.up, Enum.KeyCode.LeftShift) and 1 or 0) - ((key(dk) and not (st.eo and dk == Enum.KeyCode.Z)) and 1 or 0)   -- 光电里 Z 是变焦
+    else
+      upIn = ((kd(K.colUp, Enum.KeyCode.W) or (touch and touch.up)) and 1 or 0)
+        - ((kd(K.colDown, Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
+    end
+    if not G.mobile then
+      -- 用户 11-30「eq 改成机头朝右朝左倾斜」「ad 改成最多能滚 180 度，但是直升机不要引入飞机那个操作系统」（原来 11-29 起 A / D、Q / E 都是侧飞）：
+      --   A / D 滚转：按住桨盘一直往那边滚，最多滚到 180°（倒过来），松开慢慢回平——还是直升机自己这套（拉力顺着桨盘，歪得越多往上托的越少，
+      --     滚过 90° 拉力朝下、往下掉），不是固定翼的飞控；
+      --   Q / E 脚蹬：机头在准心的方位上再往左 / 右偏，按住一直转、最多偏 90°（尾桨的转速），松开停在那儿（不回正）
+      --   悬停时：A / D 桨盘往左 / 右倾（照型号的倾角，高度照样定住：往旁边平移），W / S 桨盘前倾 / 后仰（往前 / 往后飞），鼠标只管机头方位
+      local lr = (kd(K.rollR, Enum.KeyCode.D) and 1 or 0) - (kd(K.rollL, Enum.KeyCode.A) and 1 or 0)
+      if hov then
+        sideIn = lr
+        fwdIn = (kd(K.fwd, Enum.KeyCode.W) and 1 or 0) - (kd(K.back, Enum.KeyCode.S) and 1 or 0)
+      else
+        adIn = lr
+      end
+      st.qeIn = (kd(K.yawR, Enum.KeyCode.E) and 1 or 0) - (kd(K.yawL, Enum.KeyCode.Q) and 1 or 0)
+    end
     if G.mobile and controls then
       local ok, mv = pcall(function() return controls:GetMoveVector() end)
       if ok and typeof(mv) == "Vector3" then
@@ -1982,29 +2517,54 @@ function Fly.init(G)
     if G.mobile then
       yrWant = -yawIn * maxR
     else
-      yrWant = clamp(angDiff(st.yaw, st.noseYaw or st.camYaw) * 3.2, -maxR, maxR)
+      -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开停在那儿（用户 11-30「直升机的 qe 不要有回正」：原来松开收回 0、机头转回准心）。
+      --   往右（E）是方位角减小；在地上不转
+      if (st.qeIn or 0) ~= 0 and not st.ground then
+        st.yawOff = clamp((st.yawOff or 0) - st.qeIn * maxR * dt, -math.pi / 2, math.pi / 2)
+      end
+      st.yawOff = st.yawOff or 0
+      yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
     end
-    if st.ground then yrWant *= (lift and 0.3 or 0) end
+    if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去
     st.yr = approach(st.yr or 0, yrWant, maxR * 2.6 * dt)
     st.yaw += st.yr * dt
     -- 驾驶杆 → 桨盘想要的倾角（俯仰：负的是低头 = 往前倾）；松杆桨盘回平
     --   用户 11-22：「准心决定机头对准哪里——鼠标准心往下，螺旋桨对准前面，往前飞；准心突然往上，直升机受力往后和往上」：
     --   电脑上俯仰跟着准心（镜头的俯仰）：准心比平常那个略往下看的角度（AIM0）低多少，机头、桨盘就往前倾多少（到型号的最大倾角为止），
-    --   高多少就往后仰多少；W / S 照样能前推后拉（加在准心上，合起来不超过最大倾角）；按住 Alt 自由看时停在按下那一刻的俯仰；手机没有鼠标照旧用摇杆前后
+    --   高多少就往后仰多少（W / S 是总距，不再前推后拉）；按住 C 自由看时停在按下那一刻的俯仰；手机没有鼠标照旧用摇杆前后
     local tP = -fwdIn * maxT
+    local pDown, pUp = maxT, maxT   -- 机头往下 / 往上最多倾多少
     if not G.mobile then
       local AIM0 = -0.15   -- 坐进来时镜头的俯仰（略往下看）：这时桨盘是平的
       local aimP = st.nosePitch or st.camPitch or AIM0
+      if hov then aimP = AIM0 end   -- 悬停：前后归 W / S，鼠标上下不管桨盘
+      -- 用户 11-30「准心往下移动机头压不下去，往上机头也上不去」：原来机头 = (准心 − AIM0) × 1.15、限在型号的最大倾角（22～26°）里——
+      --   准心往下压 40°，机头还是只低 26°，机炮、火箭打不到下面；往上也抬不过 26°（想抬头往上打导弹抬不起来）。
+      --   现在跟手的比例照旧（准心略往下看时机头平），只是上下限放开：往下最多 60°、往上最多 45°（战雷直升机的鼠标瞄准差不多）——
+      --   准心往下压 50°，机头也低 48° 左右，指着准心那一片；往上抬 30°，机头抬 44°。倾得越多水平推力越大、往上托的越少：
+      --   往下压得猛就是俯冲、掉高度（按 W 拉总距顶住），往上抬是刹车、倒飞、拉平往上顶
       tP = (aimP - AIM0) * 1.15 - fwdIn * maxT
+      pDown, pUp = math.max(maxT, rad(60)), math.max(maxT, rad(45))
     end
-    local tR = sideIn * maxT * 0.8
+    -- A / D 滚转（见上），有惯性（用户 11-30「直升机依旧要有惯性」）：滚转角速度按 ROLLA 的角加速度慢慢起来（约半秒到 ROLLR），
+    --   松手照这个角加速度慢慢收住（顺着再滚一小段）、停住以后才慢慢回平；最多 180°。下面桨盘姿态的二阶弹簧再滞后一点
+    local ROLLR, ROLLA = rad(110), rad(240)
+    if st.ground then
+      st.rollV, st.rollT = 0, 0
+    else
+      st.rollV = approach(st.rollV or 0, adIn * ROLLR, ROLLA * dt)
+      st.rollT = (st.rollT or 0) + st.rollV * dt
+      if math.abs(st.rollT) >= math.pi then st.rollT, st.rollV = clamp(st.rollT, -math.pi, math.pi), 0 end
+      if adIn == 0 and math.abs(st.rollV) < 1e-3 then st.rollT = approach(st.rollT, 0, ROLLR * 0.5 * dt) end
+    end
+    local tR = sideIn * maxT + st.rollT
     -- 往前飞得快时转机头：桨盘自动压坡度——要的侧向加速度 = 转弯的向心那份（速度 × 角速度）+ 消掉侧滑的那份（没按 A / D 时），
     --   tan 坡度 = 侧向加速度 / g；坡度给的侧向力把航迹拉着跟机头弯过去（压不过来的那一截就是侧滑，靠侧面阻力慢慢吃掉）
-    if not st.ground then
-      local aLat = spd * -st.yr - ((sideIn == 0) and vr * 0.8 or 0)
-      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf)
+    if not st.ground and math.abs(st.rollT) < maxT then   -- 自动压坡度（协调转弯）只在没自己滚的时候
+      local aLat = spd * -st.yr - ((sideIn == 0 and adIn == 0) and vr * 0.8 or 0)
+      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf) * (1 - math.abs(st.rollT) / maxT)
     end
-    tP, tR = clamp(tP, -maxT, maxT), clamp(tR, -maxT, maxT)
+    tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -math.pi, math.pi)
     if st.ground then tP, tR = 0, 0 end
     -- 桨盘姿态：二阶弹簧（有惯性、接近临界阻尼，一秒左右到位）
     st.pR = (st.pR or 0) + ((tP - st.tiltP) * 12 - (st.pR or 0) * 6.5) * dt
@@ -2014,12 +2574,25 @@ function Fly.init(G)
     -- 拉力：总距（松开时慢慢稳住升降，不替你补桨盘倾斜少掉的那份；停在地上时放到底）× 平移升力 × 地效
     local colWant = upIn
     if upIn == 0 then colWant = clamp(-st.vy * 0.05, -0.6, 0.6) end
+    local etl = 1 + 0.08 * smooth(16, 36, spd)   -- 平移升力：速度上来旋翼多托一点
+    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))   -- 地效
+    if hov then
+      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去；
+      --   桨盘倾斜少托的、平移升力 / 地效多托的那份提前补上（倾斜着平移也不掉高、不飘高）
+      local kC = d.climb * 0.6 / GS / heavy
+      local tiltY = math.cos(st.tiltP) * math.cos(st.tiltR)
+      local ff = (1 / (math.max(tiltY, 0.5) * etl * ige) - 1) / math.max(kC, 0.05)
+      if upIn ~= 0 or not st.hoverAlt then
+        st.hoverAlt = st.cf.Position.Y
+        colWant = upIn * 0.85 + ((upIn ~= 0) and ff or 0)
+      else
+        colWant = clamp((st.hoverAlt - st.cf.Position.Y) * 0.06 - st.vy * 0.18 + ff, -0.8, 1)
+      end
+    end
     if st.ground and upIn <= 0 then colWant = -0.5 end
     if upIn < 0 and agl < 25 then colWant = -0.45 end   -- 快到地面了：下降慢一点（落地不摔）
     st.col = approach(st.col or 0, colWant, dt * 1.6)
     local k = d.climb * 0.6 / GS / heavy   -- 满总距的爬升率 ≈ 型号表 climb
-    local etl = 1 + 0.08 * smooth(16, 36, spd)
-    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))
     local Tm
     if auto then Tm = GS * (0.74 + 0.3 * math.max(upIn, 0))
     elseif not lift then Tm = GS * (st.rpm / 100) * 0.8
@@ -2056,9 +2629,11 @@ function Fly.init(G)
     end
     local pos = st.cf.Position + (st.hv + V(0, st.vy, 0)) * dt
     local g = ground(pos.X, pos.Z)
+    local fg = G.farGround and G.farGround(pos.X, pos.Z)   -- 阿哈加尔坦克战场外面：按画出来的地面（同上）
+    if fg then g = fg elseif pos.Y - d.gearH <= g then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
     if pos.Y - d.gearH <= g then
       local overSea = g <= 0.4 and not AD.onDeck(Map, pos.X, pos.Z)
-      if (st.vy < -30 or overSea) and not st.ground and not st.crashed then crash() end
+      if (st.vy < -30 or overSea) and not st.ground and not st.crashed then crash("heli", string.format("下沉 %.0f%s", -(st.vy or 0), overSea and "、落在水面" or "")) end
       if not st.ground and not st.crashed and st.vy < -5 then touchdown(-st.vy, false) end
       pos = V(pos.X, g + d.gearH, pos.Z)
       st.vy = math.max(st.vy, 0)
@@ -2084,11 +2659,12 @@ function Fly.init(G)
     -- 用户：空格键脱离载具（在天上就跳伞）；战雷式（不当步兵）没有跳伞、下飞机——空格是机轮刹车（地上），回机库长按 H（Hud.lua）
     if k == Enum.KeyCode.Space and not (G.hangarActive and G.hangarActive()) then G.R.Drive:FireServer({ op = "exit" }) return end
     if not st.pilot then return end
+    -- 雷达的键（0 开关、Y 锁定、7 量程、8 模式、9 扫描、- 回中）归 Radar.lua，这里不管（用户 11-29「不要用到alt建」：原来是 Alt 组合键）
     if io.UserInputType == Enum.UserInputType.MouseButton1 then
       if G.interiorHover and G.interiorHover() then return end   -- 座舱里对着屏幕边的按键：左键是按键，不开炮（Interior.lua）
       st.firing = true
-    elseif io.UserInputType == Enum.UserInputType.MouseButton3 and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt)) and st.d.kind == "jet" then
-      markPoi()   -- 战雷：Alt + 中键 标目标点（兴趣点）
+    elseif io.UserInputType == Enum.UserInputType.MouseButton3 and G.flyWantsPoi() then
+      markPoi()   -- 战雷的标目标点（兴趣点）：选着炸弹、或者开着轰炸瞄准镜时中键标（原来 Alt + 中键；别的时候中键照旧全队标记，WtComms.lua）
     elseif k == Enum.KeyCode.F then   -- 发导弹 / 火箭 / 炸弹（选中的那种）
       st.missile = true
     elseif k == Enum.KeyCode.C and st.d.kind == "jet" and st.uav then   -- 无人机：准星圈回到正前方，按航迹（飞机照直飞）
@@ -2097,7 +2673,7 @@ function Fly.init(G)
     elseif io.UserInputType == Enum.UserInputType.MouseButton2 and st.d.kind == "jet" and not st.uav and not st.eo and not st.bsight then
       flStart("rmb")   -- 自由视角：按住右键拖动
     elseif k == Enum.KeyCode.C and st.d.kind == "jet" and st.pilot then
-      if mouseAim then flStart("c") else flStop() end   -- 战雷鼠标瞄准：按住 C 也是自由视角；纯键盘：C 视角回到身后
+      if mouseAim and not st.ground then flStart("c") else st.fl, st.kbLook = nil, nil end   -- 战雷鼠标瞄准：按住 C 也是自由视角；纯键盘、地上：C 镜头回到身后
     elseif k == Enum.KeyCode.X then   -- 热诱弹：按住连续放（用户），每帧里按节拍发（stepFly）
       st.flareHold = true
       if os.clock() >= (st.flareNext or 0) and (st.flares or 0) > 0 then   -- 点一下也放一组（按下、松开在同一帧里的话，按住的逻辑一组都发不出去）
@@ -2108,7 +2684,7 @@ function Fly.init(G)
     elseif k == Enum.KeyCode.T and st.d.kind == "jet" then   -- 解除 / 恢复迎角限制
       toggleOvr()
     elseif k == Enum.KeyCode.M and st.d.kind == "jet" and not st.uav and not G.mobile then   -- 战雷式鼠标瞄准 ↔ 纯键盘驾驶
-      mouseAim = not mouseAim
+      G.flyMouseAim(not mouseAim)   -- 一并存进设置（「固定翼操纵」）
       setAim((not st.ground and st.vdir) or st.cf.LookVector)   -- 从现在的航向接着飞，不猛地一转
       st.lookYaw, st.lookPitch = 0, 0
       if G.toast then G.toast(T(mouseAim and "air.mouseAimOn" or "air.mouseAimOff"), "info") end
@@ -2127,12 +2703,18 @@ function Fly.init(G)
       G.flyNextTarget()
     elseif k == Enum.KeyCode.P then   -- 光电吊舱视角
       setEO(not st.eo)
+    elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
+      PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
     elseif st.eo and k == Enum.KeyCode.V then   -- 光电：电视 → 热成像白热 → 黑热
       st.eoMode = (st.eoMode or 1) % #EO_MODES + 1
       eoApply()
     elseif st.uav and (k == Enum.KeyCode.V or io.UserInputType == Enum.UserInputType.MouseButton2) then   -- 平板：前视光电 ↔ 外部视角
       st.dcam = (st.dcam == "nose") and "chase" or "nose"
-    elseif (st.uav or st.eo) and k == Enum.KeyCode.Z then   -- 变焦一档一档跳：1× → 3× → 8× → 1×
+    elseif st.eo and k == Enum.KeyCode.Z then   -- 光电变焦一档一档跳：4× → 8× → 16× → 30× → 4×
+      local nx = EO_ZS[1]
+      for _, z in ipairs(EO_ZS) do if st.zoom < z - 0.1 then nx = z break end end
+      st.zoom = nx
+    elseif st.uav and k == Enum.KeyCode.Z then   -- 平板前视光电：1× → 4× → 12× → 30× → 1×
       st.zoom = (st.zoom < 3.9) and 4 or ((st.zoom < 11.9) and 12 or ((st.zoom < 29.9) and 30 or 1))   -- 用户：光电要看得远一点（最大 30 倍）
     else
       local n = ({ [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6 })[k]
@@ -2143,7 +2725,24 @@ function Fly.init(G)
       end
     end
   end)
+  -- 直升机悬停（用户 11-30「h 键改成悬停」，键在设置里能改）：短按（0.35 秒以内松开）开 / 关；长按照旧是回机库（Hud.lua）
+  UIS.InputBegan:Connect(function(io, gp)
+    if gp or not st or not st.pilot or st.d.kind ~= "heli" or G.mobile then return end
+    local hk = (G.heliKeys and G.heliKeys.hover) or Enum.KeyCode.H
+    if io.KeyCode == hk then st.hoverDownT = os.clock() end
+  end)
   UIS.InputEnded:Connect(function(io)
+    if st and st.pilot and st.d.kind == "heli" and st.hoverDownT then
+      local hk = (G.heliKeys and G.heliKeys.hover) or Enum.KeyCode.H
+      if io.KeyCode == hk then
+        if os.clock() - st.hoverDownT < 0.35 then
+          st.hover = not st.hover
+          st.hoverAlt = st.cf.Position.Y
+          if G.toast then G.toast(T(st.hover and "air.hoverOn" or "air.hoverOff"), "info") end
+        end
+        st.hoverDownT = nil
+      end
+    end
     if st and io.UserInputType == Enum.UserInputType.MouseButton1 then st.firing = false end
     if st and io.KeyCode == Enum.KeyCode.F then st.missile = false end
     if st and io.KeyCode == Enum.KeyCode.X then st.flareHold = false end
@@ -2151,8 +2750,8 @@ function Fly.init(G)
   end)
   UIS.InputChanged:Connect(function(io, gp)
     if gp or not st or io.UserInputType ~= Enum.UserInputType.MouseWheel then return end
-    if st.uav or st.eo then   -- 平板前视光电：滚轮细调倍率（1× ~ 12×）
-      st.zoom = clamp(st.zoom * (1 + 0.18 * io.Position.Z), 1, 40)
+    if st.uav or st.eo then   -- 平板前视光电：滚轮细调倍率（1× ~ 40×；光电吊舱 2× ~ 40×）
+      st.zoom = clamp(st.zoom * (1 + 0.18 * io.Position.Z), st.eo and EO_ZMIN or 1, st.eo and EO_ZMAX or 40)
     elseif st.pilot and st.d.kind == "jet" then   -- 战雷：滚轮是油门（一格 5%，推过 100% 就是加力）
       st.thr = clamp(st.thr + io.Position.Z * 5, 0, st.d.ab and 130 or 100)
     end
@@ -2173,6 +2772,11 @@ function Fly.init(G)
       if st.fm then st.fm.live = false end   -- 飞行物理按拉回来的姿态、速度重新起步
     elseif m.op == "rwr" then   -- 有导弹朝我来了
       st.rwrT = os.clock() + 4
+      -- 记下是哪一发（平显 WtFlight 给它画红菱形「导弹 x.x km」、顶上「规避导弹」，12-02 用户「包括敌导弹要有标识」）
+      if m.id ~= nil then
+        st.inMsl = st.inMsl or {}
+        st.inMsl[m.id] = os.clock() + 40
+      end
       if G.wtRwrEvent then G.wtRwrEvent("rwr", m) end   -- 战雷式雷达告警圆盘（WtFlight.lua）
       if G.playSound then G.playSound("capture", nil, 2.2) end
     elseif m.op == "rwrLock" then   -- 被敌机的雷达锁着（战雷的 RWR）：对方半秒报一次，停了一秒多就算丢了
@@ -2320,9 +2924,11 @@ function Fly.init(G)
   function tgpStep(pos, wid, w)
     local m = EO_MODES[st.eoMode or 1]
     eoMode.Text = T("eo." .. m)
-    TG.fov.Text = (st.zoomS >= 3) and "NARO" or "WIDE"
+    TG.fov.Text = string.format("%.1f°", cam.FieldOfView)
     TG.zoom.Text = string.format("%.1fx", st.zoomS)
     TG.ag.Text = (w and w.kind == "aam") and "A-A" or "A-G"
+    -- 放大看的那一片：树按放大后的距离挑版本（Scenery.lua）；服务器那边按同步的瞄准点把那一片先送过来（Air.lua aheadStep）
+    if G.sceneryFocus then G.sceneryFocus(st.aimPt, st.zoomS) end
     -- 下面的小飞机：机头朝向相对吊舱镜头转（镜头朝北、飞机朝东：小飞机机头朝右）
     do
       local acf = st and st.cf
@@ -2335,10 +2941,24 @@ function Fly.init(G)
         TG.hdg.Text = string.format("%03d", math.floor((math.deg(-ya) % 360) + 0.5) % 360)
       end
     end
+    -- 吊舱转角：横着是吊舱视线相对机头的方位，竖着是俯仰；视线方位（真方位，度）
+    do
+      local lv0 = cam.CFrame.LookVector
+      local al = st.cf.LookVector
+      if (lv0.X * lv0.X + lv0.Z * lv0.Z) > 1e-6 and (al.X * al.X + al.Z * al.Z) > 1e-6 then
+        local yc = math.atan2(-lv0.X, -lv0.Z)
+        local ya = math.atan2(-al.X, -al.Z)
+        local az = math.deg(angDiff(yc, ya))   -- 往右为正
+        local el = math.deg(math.asin(clamp(lv0.Y, -1, 1)))
+        TG.gimDot.Position = UDim2.fromScale(clamp(0.5 + az / 360, 0, 1), clamp((EL_TOP - el) / (EL_TOP - EL_BOT), 0, 1))
+        TG.gimTxt.Text = string.format("AZ %+04d  EL %+03d", math.floor(az + 0.5), math.floor(el + 0.5))
+        TG.brg.Text = string.format("BRG %03d", math.floor((math.deg(-yc) % 360) + 0.5) % 360)
+      end
+    end
     local camP = cam.CFrame.Position
     local vs = cam.ViewportSize
-    local dispH = vs.Y * 0.78
-    local dispW = math.min(vs.X, dispH * 4 / 3)
+    local dispH = vs.Y   -- 整屏就是吊舱画面（11-28 照战雷；原来中间 4:3 的显示器）
+    local dispW = vs.X
     -- 跟踪：吊舱正看着车、船、飞机 → POINT，框按它在画面里多大；锁着的目标不在中间就框到它那里；都没有是 AREA（中间一个小框）
     local point, bx, by, bs = false, dispW / 2, dispH / 2, MOB and 18 or 26
     local function sizeOf(model, at)
@@ -2348,26 +2968,43 @@ function Fly.init(G)
       local f = (vs.Y / 2) / math.tan(math.rad(cam.FieldOfView / 2))
       return clamp(sz / dist * f * 1.15, MOB and 20 or 28, MOB and 90 or 150)
     end
-    if st.aimEnt and st.aimEnt.Parent then
-      point = true
+    -- 吊舱瞄准（podLock）：锁着车 POINT（框套住车、跟着走）；地面点 AREA（小框在瞄准点上，转角到头时不在正中）；十字下面有车、还没锁：细框
+    local tgp = st.tgp
+    local hover = false
+    if tgp then
+      local sp, on = cam:WorldToViewportPoint(tgp.viewP or tgp.p)
+      local lx, ly = sp.X - (vs.X - dispW) / 2, sp.Y - (vs.Y - dispH) / 2
+      if on and lx > 0 and lx < dispW and ly > 0 and ly < dispH then bx, by = lx, ly end
+      if tgp.em and tgp.em.Parent then
+        point = true
+        bs = sizeOf(tgp.em, tgp.viewP or tgp.p)
+      end
+    elseif st.aimEnt and st.aimEnt.Parent then
+      hover = true
       local root = st.aimEnt:FindFirstChild("Root")
       bs = sizeOf(st.aimEnt, root and root.CFrame.Position or st.aimPt)
-    elseif st.lock and st.lock.pos then
-      local sp, on = cam:WorldToViewportPoint(st.lock.pos)
-      local lx, ly = sp.X - (vs.X - dispW) / 2, sp.Y - (vs.Y - dispH) / 2
-      if on and lx > 0 and lx < dispW and ly > 0 and ly < dispH then
-        point, bx, by = true, lx, ly
-        bs = sizeOf(st.lock.em, st.lock.pos)
-      end
+    end
+    if not point and not hover and tgp and st.aimEnt and st.aimEnt.Parent then   -- 地面点上正好有车：细框框住它（按 Y 锁）
+      hover = true
+      bs = sizeOf(st.aimEnt, st.aimPt)
     end
     TG.box.Position = UDim2.fromOffset(bx, by)
     TG.box.Size = UDim2.fromOffset(bs, bs)
-    TG.boxStroke.Thickness = point and 1.5 or 1
-    TG.track.Text = point and "POINT" or "AREA"
-    -- 斜距（海里）、高度（英尺）、指北
-    local slant = (st.aimPt - camP).Magnitude / AD.M
-    TG.rng.Text = string.format("T %.1f", slant / 1852)
-    TG.alt.Text = string.format("%d", math.floor(pos.Y / AD.M * 3.281 + 0.5))
+    TG.boxStroke.Thickness = point and 2 or 1
+    TG.boxStroke.Transparency = (hover and not point) and 0.45 or 0
+    TG.track.Text = point and "POINT" or (tgp and "AREA" or "")
+    -- 警告：转不过去 / 被挡住 / 太远（照不到），一秒闪两下
+    local wk = (tgp and tgp.mask) or (st.eoGim and "gimbal") or nil
+    local blinkOn = (os.clock() % 0.5) < 0.32
+    TG.warn.Text = wk and T("eo.w." .. wk) or ""
+    TG.warn.Visible = wk ~= nil and blinkOn
+    TG.laser.Text = st.lasing and (blinkOn and "LASE  1688" or "      1688") or "LSR  1688"
+    TG.laser.TextColor3 = st.lasing and RGB(255, 120, 96) or MFD_DIM
+    -- 目标距离（公里）、高度（米）、指北（照战雷用公制；原来照 F-16 写海里、英尺）
+    local tgtP = (tgp and tgp.p) or st.aimPt   -- 激光测距：瞄准点有就量瞄准点
+    local slant = (tgtP - camP).Magnitude / AD.M
+    TG.rng.Text = string.format("D %.2f km", slant / 1000)
+    TG.alt.Text = string.format("ALT %d m", math.floor(pos.Y / AD.M + 0.5))
     local lv = cam.CFrame.LookVector
     TG.north.Rotation = -90 - math.deg(math.atan2(lv.X, -lv.Z))
     -- 投出去的弹还在飞：TTI 按它离瞄准点多远、多快；没投就按现在投下去要飞多久
@@ -2378,7 +3015,7 @@ function Fly.init(G)
       end
     end
     if live then
-      tti = (st.aimPt - live.p).Magnitude / math.max(live.v.Magnitude, 1)
+      tti = (tgtP - live.p).Magnitude / math.max(live.v.Magnitude, 1)
       live.tti0 = live.tti0 or math.max(tti, 0.1)
       TG.bar.Size = UDim2.fromScale(clamp(1 - tti / live.tti0, 0, 1), 1)
     else
@@ -2386,21 +3023,25 @@ function Fly.init(G)
       if w and w.kind == "bomb" then
         local h = pos.Y - math.max(ground(pos.X, pos.Z), 0)
         local vy = -st.vel.Y
-        tti = (vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
+        tti = (-vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
       elseif w and (w.kind == "agm" or w.kind == "rkt") then
         tti = slant * AD.M / math.max(w.speed or 300, 1)
       end
     end
     TG.tti.Text = "TTI " .. fmtT(tti)
     TG.ttiBig.Text = fmtT(tti)
-    -- 右栏
+    -- 右栏（直升机的瞄准镜没有激光编码、投弹方式那几行：只写武器、弹数、飞行时间）
+    local heli = st.d.kind ~= "jet"
     local nm = wid and T("aw." .. wid) or "--"
-    TG.rel.Text = (REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm
+    local cnt = 0
+    if wid then for i, x in ipairs(st.load or {}) do if x == wid then cnt += (st.stores and st.stores[i]) or 0 end end end
+    TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm)
     TG.away.Text = live and (nm .. "  AWAY") or ""
-    local laser = w ~= nil and (w.kind == "bomb" or w.kind == "agm")
-    TG.arm.Text = laser and "LASER ARM" or ""
-    TG.lst.Text = live and string.format("LST %d s  ·  1688", math.max(0, math.floor((tti or 0) - 8))) or (laser and "LST  ·  1688" or "")
-    TG.say.Text = live and T("eo.sayHold") or (point and T("eo.sayPoint") or T("eo.sayArea"))
+    local laser = PD.laserW(w)
+    TG.arm.Text = laser and "LASER ARM" or ((w and w.guide == "gps") and "GPS  COORD" or "")
+    TG.lst.Text = st.lasing and "LASING  ·  1688" or (laser and "LSR STBY  ·  1688" or "")
+    -- 提示一句：弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
+    TG.say.Text = (wk and T("eo.sayMask")) or (live and T("eo.sayHold")) or (point and T("eo.sayPoint")) or (tgp and T("eo.sayArea")) or T("eo.saySearch")
     eoHint.Text = T("eo.hint")
   end
 
@@ -2419,6 +3060,9 @@ function Fly.init(G)
     if not st.em.Parent then stop() return end
     local d = st.d
     st.pilot = vs.pilot == true
+    local fl = G.flyLast or {}   -- 阵亡镜头（DeathFx.lua）：刚才坐的是哪一架（死的那一刻这里可能已经 stop 了）
+    fl.id, fl.t, fl.kind, fl.test = st.id, os.clock(), d.kind, st.em:GetAttribute("TestDrive") == true
+    G.flyLast = fl
     st.stores = st.storesLocal or {}
     -- 服务器推来的弹药数（半秒一次）：比本地扣的数少才换（本地先扣过的不回弹）
     if vs.stores then
@@ -2451,10 +3095,14 @@ function Fly.init(G)
     st.zoomS = st.zoomS + ((((st.uav and st.dcam == "nose") or st.eo) and st.zoom or 1) - st.zoomS) * math.min(1, dt * 8)
     if st.uav or st.eo then md = md / st.zoomS end
     if st.eo then   -- 光电：鼠标只转吊舱（飞机按自动驾驶飞）
+      if md.X ~= 0 or md.Y ~= 0 then   -- 挪吊舱：瞄准点跟着挪（下面按新的方向重新找地面点），锁着车就放开
+        st.tgpSlew = true
+        if st.tgp then PD.area(st.tgp) end
+      end
       st.eoYaw -= md.X * SENS
-      st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.5, 0.35)
+      st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.56, 0.35)
     else
-      local pitLook = key(Enum.KeyCode.LeftAlt) and G.interiorOn and G.interiorOn()   -- 座舱里按住 Alt 自由看（Interior.lua 转头）：准心不动
+      local pitLook = key(Enum.KeyCode.C) and G.interiorOn and G.interiorOn()   -- 座舱里按住 C 自由看（Interior.lua 转头）：准心不动（原来按住 Alt，用户 11-29「不要用到alt建」）
       if st.bsight and d.kind == "jet" and st.pilot then
         -- 轰炸瞄准镜里（战雷）：鼠标左右只细细地修航向（教官带着转、保持平飞），上下不管；纯键盘驾驶时鼠标不管飞
         if mouseAim and not G.mobile then
@@ -2465,12 +3113,26 @@ function Fly.init(G)
         if st.fl then   -- 自由视角（右键拖着）：鼠标转世界里的方向（准心、飞机照旧）
           st.fl.yaw -= md.X * SENS
           st.fl.pitch = clamp(st.fl.pitch - md.Y * SENS, -1.45, 1.45)
-        elseif st.pilot and not st.uav and mouseAim and not key(Enum.KeyCode.C) then
+        elseif st.pilot and not st.uav and mouseAim and not key(Enum.KeyCode.C) and not st.ground then
           -- 战雷式鼠标瞄准：鼠标转想去的方向（世界里的方向，可以转到身后——飞机掉头追过去）
           st.aimYaw -= md.X * SENS
           st.aimPitch = clamp(st.aimPitch - md.Y * SENS, -1.45, 1.45)
+          if st.mHold then   -- 按完方向键、准星圈跟着航迹的时候：鼠标推了多少记下来，过了 1.5° 教官照这个接手
+            st.mHoldYaw = (st.mHoldYaw or 0) - md.X * SENS
+            st.mHoldPitch = (st.mHoldPitch or 0) - md.Y * SENS
+          end
         elseif st.pilot and not st.uav then
-          -- 有人开的固定翼（用户 11-21：WASD 控制方向、不要准心控制）：鼠标不管方向；转视角改成按住右键拖动（上面 st.fl，用户 11-26 晚）
+          -- 有人开的固定翼（用户 11-21：WASD 控制方向、不要准心控制）、战雷鼠标瞄准时在地上滑跑：鼠标不管方向，鼠标直接转镜头——
+          --   看世界里的一个方向（方位、俯仰），转到哪停在哪，不再被拽回机头（用户 11-28「飞机驾驶不要强制让镜头跟着机头」；
+          --   原来纯键盘时镜头钉在机头上，只有按住右键才能转、松开就滑回去）；按 C 回到身后
+          if md.X ~= 0 or md.Y ~= 0 then
+            if not st.kbLook then
+              local lk = cam.CFrame.LookVector
+              st.kbLook = { yaw = math.atan2(-lk.X, -lk.Z), pitch = math.asin(clamp(lk.Y, -1, 1)) }
+            end
+            st.kbLook.yaw -= md.X * SENS
+            st.kbLook.pitch = clamp(st.kbLook.pitch - md.Y * SENS, -1.45, 1.45)
+          end
         elseif st.pilot then   -- 无人机：鼠标推的是想去的方向（飞机自动转过去）
           -- 镜头跟着机身：按镜头的左右、上下转（倒飞、竖直爬升时鼠标往上照样是画面上方），再限制在机头前方的椭圆里
           --   （鼠标没动就不管：自动驾驶、降落辅助给的方向照原样）
@@ -2489,8 +3151,8 @@ function Fly.init(G)
       -- 直升机：机头跟着准心转（鼠标转的就是准心）；手机没有鼠标、坐后面的人不开飞机：镜头跟着机头一起转
       if d.kind == "heli" then
         if (G.mobile or not st.pilot) and st.yawSeen then st.camYaw += angDiff(st.yawSeen, st.yaw) end
-        -- 按住 Alt 自由看：机头停在按下时的准心上；松开回到原来的准心
-        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.LeftAlt)
+        -- 按住 C 自由看（原来按住 Alt，用户 11-29「不要用到alt建」）：机头停在按下时的准心上；松开回到原来的准心
+        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.C)
         if alt and not st.freeLook then
           st.freeLook = { st.camYaw, st.camPitch }
           st.noseYaw, st.nosePitch = st.camYaw, st.camPitch   -- 机头的方位、俯仰都停在按下那一刻
@@ -2510,7 +3172,10 @@ function Fly.init(G)
       local stepV = st.vel * dt * 1.6
       if stepV.Magnitude > 0.5 and not st.ground then
         local res = workspace:Raycast(st.cf.Position, stepV + stepV.Unit * d.L * 0.4, mapParams)
-        if res and res.Normal.Y < 0.6 then crash() end
+        if res and res.Normal.Y < 0.6 then
+          local okN, nm = pcall(function() return res.Instance:GetFullName() end)
+          crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y))
+        end
       end
       -- 飞出作战区（±Map.PLAY，约 5 公里）：自动掉头（喷气机掉头半径七八百格）；再往外硬拦住（服务器在 Map.PLAY + 1200 以外不认）
       local p = st.cf.Position
@@ -2521,13 +3186,11 @@ function Fly.init(G)
       if Zn then cx, cz = Zn.center(zn) end
       local lim = Zn and Zn.play(zn, Map) or Map.PLAY
       local rx, rz = p.X - cx, p.Z - cz
+      -- 出了作战区：不再自动掉头（用户 11-27「超出战场区域开始读秒吧 读完了自动炸」，同战雷）——操纵照旧在玩家手里，
+      --   服务器读秒（Air.lua oobStep，剩几秒在飞机的 Oob 属性上，平显正中写），读完判毁；再往外 12000 格服务器直接判毁，
+      --   这里的硬边只是保险（别飞进别的区块）
       st.oob = math.abs(rx) > lim or math.abs(rz) > lim
-      if st.oob and d.kind == "jet" then
-        local back = V(-rx, 0, -rz).Unit
-        st.aimYaw = math.atan2(-back.X, -back.Z)
-        st.aimPitch = 0.05
-      end
-      local hard = lim + 1000
+      local hard = lim + 12500
       if math.abs(rx) > hard or math.abs(rz) > hard then
         st.cf = st.cf - p + V(cx + math.clamp(rx, -hard, hard), p.Y, cz + math.clamp(rz, -hard, hard))
         if d.kind == "heli" then st.hv = V() end
@@ -2535,7 +3198,13 @@ function Fly.init(G)
       local ceil = Map.CEIL or 2600   -- 升限按地图（雪山的角峰四千多格，上面还要留两三千格飞：Map.CEIL 7200）
       if p.Y > ceil then
         st.cf = st.cf - V(0, p.Y - ceil, 0)
-        if st.fm and st.fm.live then st.fm.vy = math.min(st.fm.vy, 0) end
+        if st.fm and st.fm.live then
+          st.fm.vy = math.min(st.fm.vy, 0)
+          -- 顶着升限：飞行物理接着算（只是高度、爬升率封住），不当成「别处改了姿态」每帧重新起步——原来每帧重启，飞控的回路接不上，
+          --   贴着升限一拉杆机头就自己一直往上翻、越拉越大（模拟器量的：松杆 5 秒机头从 9° 翻到 45°、过载 3.8 g）
+          st.vel = V(st.vel.X, math.min(st.vel.Y, 0), st.vel.Z)
+          st.fmCF, st.fmVel = st.cf, st.vel
+        end
       end
     else
       st.cf = st.em.Root.CFrame   -- 坐在后面：跟着服务器
@@ -2558,21 +3227,27 @@ function Fly.init(G)
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
+    -- 摔了（客户端判的坠毁）3 秒服务器还没判毁（没认成坠机、或者那一包丢了）：自己回机库，不用再长按 H
+    --   （用户 11-27「我坠机能不能自动返回主页」；服务器判毁的照常走阵亡画面，几秒后自动回机库）
+    if st.pilot and st.crashed then
+      st.crashT = st.crashT or os.clock()
+      if not st.crashBack and os.clock() - st.crashT > 3 then
+        st.crashBack = true
+        G.R.Drive:FireServer({ op = "exit", hangar = true })
+      end
+    end
     -- 航炮后坐：开火时机身高频抖一点（模型跟着抖，用户：飞机机炮要有散布、后坐力和打击感）
     local gunOn = st.pilot and st.trig and (st.gunAmmo or 0) > 0 and not st.crashed
     st.recoil = approach(st.recoil or 0, gunOn and 1 or 0, dt * (gunOn and 14 or 6))
     st.hitKick = math.max(0, (st.hitKick or 0) - dt * 5)
-    if st.recoil > 0.02 and st.pilot then
-      local t = os.clock()
-      local a = math.rad(0.05) * st.recoil
-      st.cf = st.cf * CFrame.Angles(math.noise(t * 37, 2.1) * a, math.noise(t * 33, 5.3) * a, math.noise(t * 29, 8.7) * a)
-    end
+    -- 航炮开火不再抖机身（用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）：st.recoil 只留给界面用
     -- 镜头
     local pos = st.cf.Position
+    -- 按 L 跟踪自己的导弹（MslCam.lua，用户 11-27「l没法看导弹视角」）：那边每帧摆镜头，这一帧飞行镜头算完照旧还给它——
+    --   两边都在每帧写镜头，谁后写谁赢：原来飞行镜头在 RenderStepped 里后写，跟踪导弹的镜头一闪就被盖掉
+    local mslHold = (G.mslFollowing ~= nil and G.mslFollowing()) and { cam.CFrame, cam.FieldOfView } or nil
     if st.eo then
-      -- 光电吊舱：机腹下面（固定翼）/ 机头下面的光电球（直升机），视线稳定在世界方向上，不画镜头抖动
-      local eye = (d.kind == "jet") and (st.cf * CF(0, -d.H * 0.5 - 0.6, -d.L * 0.12)).Position or (st.cf * CF(0, -d.H * 0.3, -d.L * 0.5 - 0.8)).Position
-      cam.CFrame = CFrame.lookAt(eye, eye + eoDir() * 100)
+      PD.camera()
     elseif st.uav and st.dcam == "nose" then
       -- 无人机前视光电（机头下面的光电球）：顺着鼠标想去的方向看（手机上就是机头方向），不画镜头抖动
       local eye = (st.cf * CF(0, -d.H * 0.22, -d.L * 0.5 - 0.8)).Position
@@ -2605,33 +3280,51 @@ function Fly.init(G)
       --   鼠标推的准星圈在画面里走（原来镜头顺着鼠标瞄准方向看，标记跟着机头在画面里到处跑）；手机上一样
       local fwd0 = st.cf.LookVector
       local upY = st.cf.UpVector.Y
-      local kwT = 0.7 * clamp((0.97 - math.abs(fwd0.Y)) / 0.25, 0, 1) * clamp((upY + 0.3) / 0.6, 0, 1)
+      -- 镜头跟着机身滚转几成：设置「纯键盘时镜头跟着滚转」（默认 0：地平线水平，同战雷；用户 11-27 问「视角会跟随飞机滚筒而滚动 战雷是否是这样」）
+      --   用户 11-28 夜「飞机不管转弯还有滚筒 为什么都会回正呢 我觉得这回正可以有但是目前回正太明显了」：原来坡度过了七十来度、倒飞时
+      --   镜头就跟着机身滚（画面里的飞机看着「回正」了），转完、滚完又滚回地平线——大坡度转弯、横滚一圈都看得见镜头来回转。
+      --   现在只有翻筋斗（机头竖过 58°、从上面翻过去）时才跟着机身转，回到正飞再慢慢回地平线；平着横滚、大坡度转弯地平线一直是平的，
+      --   飞机在画面里照实滚（战雷的第三人称）
+      if math.abs(fwd0.Y) > 0.85 then st.camLoop = true elseif upY > 0.5 then st.camLoop = false end
+      local kwT = (1 - clamp(G.camRollK or 0, 0, 1)) * clamp((0.97 - math.abs(fwd0.Y)) / 0.25, 0, 1) * (st.camLoop and clamp((upY + 0.3) / 0.6, 0, 1) or 1)
       st.camUpK = (st.camUpK or kwT) + (kwT - (st.camUpK or kwT)) * math.min(1, dt * 2.5)
       local fwd, upC = jetCamBasis()
+      -- 机头标记跟着机动小幅位移（用户 11-21：像 MWT 那样视角里有个会位移的飞机小标志）：镜头朝机头「0.1 秒前」的方向——
+      --   按机头现在转多快往后让一点（最多 3.5°），转慢了就跟上、停住正好对齐：压杆转弯时标记往转的那边挪两三度。
+      --   用户 11-29「俯仰给我一种跷跷板的感觉」「我不要回正悄悄板」「还是会啊」：原来是一阶平滑慢半拍追机头（最多差 7°）——
+      --   飞机自己停住了，镜头还在往上追，画面里的飞机、机头标记往回摆 3°～6°（离线模拟 tools/test/camsim.luau 量的），看着就是跷跷板、回正；
+      --   现在机头停住以后画面里不再往回摆（0.1° 上下）。原来更早镜头死钉在机头上，标记一动不动；再原来镜头跟着鼠标瞄准方向，标记在画面里到处跑
+      local function noseCam(noseF)
+        local lagV = st.cf.UpVector * ((st.pr or 0) * 0.1) + st.cf.RightVector * ((st.yr or 0) * 0.1)   -- 机头往上 / 往右转多快（q、r）× 0.1 秒
+        if lagV.Magnitude > rad(3.5) then lagV = lagV.Unit * rad(3.5) end
+        local c = noseF - lagV
+        return (c.Magnitude > 1e-3) and c.Unit or noseF
+      end
       local wtCam = mouseAim and not st.uav and not G.mobile and not st.ground
+      local noseK = 1   -- 镜头有几成跟着机头（下面位置的弹簧、过载甩开按这个）
       if wtCam then   -- 战雷式：镜头顺着鼠标想去的方向（飞机在画面里追过去），镜头的上方就是天上（地平线不歪）
         local a = autoDir()
-        st.camF = st.camF and st.camF:Lerp(a, 1 - math.exp(-dt * 14)) or a
-        if st.camF.Magnitude > 1e-3 then st.camF = st.camF.Unit end
+        st.camA = (st.camA or st.camF or a):Lerp(a, 1 - math.exp(-dt * 14))
+        st.camA = (st.camA.Magnitude > 1e-3) and st.camA.Unit or a
+        -- 按着方向键、松开以后鼠标还没动（准星圈跟着航迹，mHold）：镜头 0.25 秒渐变成跟着机头（同纯键盘）——原来顺着航迹，
+        --   机头停住以后航迹还在往上追、迎角退回配平那几度，画面里的飞机往回摆（同上面的跷跷板）；鼠标一动教官接手，再渐变回准星圈
+        local keysOn = math.abs(st.kP or 0) + math.abs(st.kR or 0) + math.abs(st.kY or 0) > 0.02
+        st.camNK = approach(st.camNK or 0, (keysOn or st.mHold) and 1 or 0, dt / 0.25)
+        noseK = st.camNK * st.camNK * (3 - 2 * st.camNK)
+        local dir = (noseK > 0) and st.camA:Lerp(noseCam(fwd), noseK) or st.camA
+        st.camF = (dir.Magnitude > 1e-3) and dir.Unit or st.camA
         fwd, upC = st.camF, V(0, 1, 0)
+        st.kbLook = nil   -- 离地以后交给鼠标瞄准（镜头顺着准星圈）
+      else
+        st.camA, st.camNK = nil, nil
       end
-      -- 机头标记跟着机动小幅位移（用户 11-21：像 MWT 那样视角里有个会位移的飞机小标志）：镜头的朝向慢半拍跟上机头——
-      --   一阶平滑（不会来回晃），最多偏 7°；压杆转弯时标记往转的那边挪一点，松杆回到正中。原来镜头死钉在机头上，标记一动不动；
-      --   再原来镜头跟着鼠标瞄准方向，标记在画面里到处跑（偏 229 像素、来回摆四次，用户嫌乱）
-      if not wtCam then
-        local noseF = fwd
-        local cf2 = noseF
-        if st.camF and st.camF:Dot(noseF) > 0.5 then
-          cf2 = st.camF:Lerp(noseF, 1 - math.exp(-dt * 4.5))
-          cf2 = (cf2.Magnitude > 1e-3) and cf2.Unit or noseF
-          local MAXA = rad(7)
-          if cf2:Dot(noseF) < math.cos(MAXA) then
-            local axis = noseF:Cross(cf2)
-            if axis.Magnitude > 1e-6 then cf2 = CFrame.fromAxisAngle(axis.Unit, MAXA):VectorToWorldSpace(noseF) end
-          end
-        end
-        st.camF = cf2
-        fwd = cf2
+      if not wtCam and st.kbLook then   -- 鼠标转开的镜头：停在那个方向，地平线放平（不跟着机头）
+        fwd = (CFrame.Angles(0, st.kbLook.yaw, 0) * CFrame.Angles(st.kbLook.pitch, 0, 0)).LookVector
+        upC = V(0, 1, 0)
+        st.camF = fwd
+      elseif not wtCam then
+        st.camF = noseCam(fwd)
+        fwd = st.camF
       end
       -- 自由视角（右键拖动）：看世界里的方向（方位、俯仰），地平线放平，跟飞机的滚转、拉杆无关；松开 0.35 秒滑回追尾。
       --   两头按方位角、俯仰角插值（往身后看也不会从机身里穿过去）
@@ -2656,19 +3349,26 @@ function Fly.init(G)
       -- 镜头的位置带弹簧慢半拍跟上，加速度把镜头往反方向甩开一点（转弯时飞机在画面里往外偏、拉起时往下沉）；大过载、加力时轻轻抖。
       --   看的方向一直是机头前方 300 格那一点（全息标记就在那里），位置怎么甩标记都在正中
       local want = -fwd * back + upC * (d.H * 0.45 + 2.5)
-      st.camOff = st.camOff and st.camOff:Lerp(want, 1 - math.exp(-dt * 7)) or want
+      -- 位置的弹簧：跟着机头时快（原来 7：机头转得快时镜头位置落后几格，停住以后飞机在画面里再往回挪几度——也是跷跷板）
+      st.camOff = st.camOff and st.camOff:Lerp(want, 1 - math.exp(-dt * (7 + 13 * noseK))) or want
       local acc = st.accV or V()
       local push = -acc * 0.014 * (1 - (st.flK or 0))   -- 自由视角：不被过载甩
+      -- 跟着机头时只留前后（加速往后退一点、减速近一点），不按升力方向甩：拉杆时飞机在画面里被甩开、松手又回来，看着一上一下
+      push = push:Lerp(fwd * push:Dot(fwd), noseK)
       if push.Magnitude > 5 then push = push.Unit * 5 end
       st.camPush = (st.camPush or push):Lerp(push, 1 - math.exp(-dt * 4))
       local camPos = pos + st.camOff + st.camPush
       local gl = acc.Magnitude / GR   -- 大概几个 g
-      local amp = math.clamp((gl - 3) * 0.0016, 0, 0.012) + ((st.thrE or 0) > 100 and 0.0012 or 0)
+      -- 大过载轻轻抖（用户 11-28 夜「飞机飞的还是不够稳」）：原来 3 g 起抖、9 g 时镜头高频晃半度多，急转弯一路都在晃；
+      --   现在 5 g 起、最多 0.2°（还是「大过载时有轻微抖动」）
+      local amp = math.clamp((gl - 5) * 0.0007, 0, 0.0035) + ((st.thrE or 0) > 100 and 0.0008 or 0)
       local t = os.clock()
       -- 抖振（用户 11-20：载具照 UE5 的水平升级）：迎角大（12° 以上）、快失速时机身一阵阵发抖——镜头高频抖、一层低沉的嗡嗡声
       local buf = 0
       if not st.ground then
-        local aoaK = math.clamp((math.abs(st.aoaDeg or 0) - 12) / 12, 0, 1)
+        -- 迎角到失速迎角的八成才开始抖（原来 12° 起：电传战斗机急转弯迎角二十几度，一直在抖，看着飞机不稳）
+        local aS = (st.fmD and st.fmD.aSr) and math.deg(st.fmD.aSr) or 20
+        local aoaK = math.clamp((math.abs(st.aoaDeg or 0) - aS * 0.8) / (aS * 0.2), 0, 1)
         local stallK = math.clamp((d.stall * 1.3 - st.spd) / math.max(d.stall * 0.3, 1), 0, 1)
         buf = math.max(aoaK, stallK)
       end
@@ -2684,7 +3384,7 @@ function Fly.init(G)
         st.buffetSnd.Volume = buf * 1.4
         st.buffetSnd.PlaybackSpeed = 0.32 + buf * 0.12
       end
-      local ab = buf * 0.006 * (0.6 + 0.4 * math.abs(math.noise(t * 3, 9.9)))
+      local ab = buf * 0.004 * (0.6 + 0.4 * math.abs(math.noise(t * 3, 9.9)))
       local shake = CFrame.Angles(math.noise(t * 18, 1.3) * amp + math.noise(t * 34, 2.6) * ab, math.noise(t * 18, 7.1) * amp + math.noise(t * 31, 5.3) * ab,
         math.noise(t * 29, 3.7) * ab * 0.6)
       if (st.flK or 0) > 0.5 then shake = CFrame.new() end   -- 自由视角：画面不跟着机身抖
@@ -2708,13 +3408,9 @@ function Fly.init(G)
     if st.bsight and st.bsFov then fovT = st.bsFov end
     st.fov = st.fov or cam.FieldOfView
     st.fov += (fovT - st.fov) * math.min(1, dt * ((st.uav and 10) or 4))
-    local kick = ((st.eo or st.bsight) and 0) or ((st.recoil or 0) * 0.8 + (st.hitKick or 0))
-    if kick > 0.01 then
-      local t = os.clock()
-      local a = math.rad(0.32) * kick
-      cam.CFrame = cam.CFrame * CFrame.Angles(math.noise(t * 31, 1.3) * a, math.noise(t * 27, 7.1) * a, math.noise(t * 23, 4.7) * a * 0.5)
-    end
-    cam.FieldOfView = st.fov - ((st.eo or st.bsight) and 0 or (1.6 * (st.recoil or 0) + 1.2 * (st.hitKick or 0)))
+    -- 开火、打中都不再晃镜头、收视场角（用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）
+    cam.FieldOfView = st.fov
+    if mslHold then cam.CFrame, cam.FieldOfView = mslHold[1], mslHold[2] end   -- 跟踪导弹：镜头还给 MslCam
     -- 瞄准点：镜头中间（固定翼：鼠标瞄准方向）打出去碰到的地方
     local ex = { G.viewFolder }
     if me.Character then table.insert(ex, me.Character) end
@@ -2725,6 +3421,7 @@ function Fly.init(G)
     local far = (st.eo or st.uav) and 24000 or 9000   -- 光电吊舱、前视光电看得远（八公里多）
     local res = G.rayFar(o + adir * (d.L * 0.6), adir * far, aimParams)   -- 光电吊舱看八公里外：远处没加载的地形按高度算（Stream.lua）
     st.aimPt = res and res.Position or (o + adir * far)
+    st.aimHit = res ~= nil
     if d.kind == "jet" and st.pilot and not st.uav and not st.eo and not st.crashed then
       if WT_GUNS then   -- 战雷：机炮顺着机头打，只画敌机的提前量圈（st.lead；keep 用 st.stick 那一套，这里存在 st.lead）
         local keep0 = st.stick
@@ -2742,6 +3439,68 @@ function Fly.init(G)
     do   -- 瞄准点打在哪个实体上（吊舱页面的 POINT 跟踪框）
       local hm = res and res.Instance and res.Instance:FindFirstAncestorOfClass("Model")
       st.aimEnt = (hm and hm ~= st.em and hm:GetAttribute("EntId") ~= nil) and hm or nil
+    end
+    -- 吊舱瞄准（上面 podLock 那段的说明）：挪鼠标 / 刚开吊舱 → 瞄准点定在十字对着的地面；锁着车 → 跟着车走；
+    --   每 0.1 秒查一次转角、遮挡、距离；激光（选着激光弹 / 自己的激光弹在飞）把照射点报给服务器
+    if st.eo and (st.tgpSlew or not st.tgp) then
+      if st.aimHit then
+        st.tgp = st.tgp or { maskT = 0 }
+        st.tgp.p = st.aimPt
+      elseif st.tgpSlew then
+        st.tgp = nil   -- 挪到天上去了：没有瞄准点
+      end
+    end
+    st.tgpSlew = false
+    local tg = st.tgp
+    if tg and tg.em then
+      local root = tg.em.Parent and not tg.em:GetAttribute("Wreck") and tg.em:FindFirstChild("Root")
+      if root then
+        tg.p = root.Position
+      else
+        PD.area(tg)   -- 车没了：定在最后看到的位置
+      end
+    end
+    st.tgpChk = (st.tgpChk or 0) - dt
+    local chk = st.tgpChk <= 0
+    if chk then st.tgpChk = 0.1 end
+    if tg and chk then
+      local eye = PD.eye()
+      local to = tg.p - eye
+      local okG = to.Magnitude > 1 and (PD.limit(to.Unit))
+      tg.mask = ((to.Magnitude > PD.R) and "range") or ((not okG) and "gimbal") or ((not PD.sees(eye, tg.p, tg.em)) and "los") or nil
+    end
+    if tg then
+      if tg.mask and tg.em then
+        tg.maskT = (tg.maskT or 0) + dt
+        if tg.maskT > 2 then   -- 锁车跟踪挡住 / 转不过去 2 秒：跟丢了，退回地面点
+          PD.area(tg)
+          if G.toast then G.toast(T("eo.lost"), "info") end
+        end
+      else
+        tg.maskT = 0
+      end
+    end
+    if chk then
+      local _, sw = storeW()
+      local spot, sid = nil, nil
+      if st.pilot and not st.crashed and (PD.laserW(sw) or PD.laserFlying()) then
+        if tg then
+          if not tg.mask then spot, sid = tg.p, tg.id end
+        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent then   -- 没开吊舱瞄准、锁着目标：吊舱 / 光电球对着锁着的那个照
+          local eye = PD.eye()
+          local to = st.lock.pos - eye
+          if to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, st.lock.pos, st.lock.em) then
+            spot, sid = st.lock.pos, st.lock.id
+          end
+        end
+      end
+      if spot then
+        G.R.Drive:FireServer({ op = "lase", p = spot, id = sid })
+        st.lasing = true
+      elseif st.lasing then
+        G.R.Drive:FireServer({ op = "lase" })
+        st.lasing = false
+      end
     end
     -- 机头炮塔：跟着瞄准点转（鼠标瞄）
     local gid, gw = gunW()
@@ -2788,7 +3547,7 @@ function Fly.init(G)
         st.fireLatch = false
       end
     end
-    -- 战雷的 CCRP（Alt + 中键标的目标点）：落点顺着航迹走到目标点就自动投（按投弹数量；齐投让一串的中间落在目标上）；
+    -- 战雷的 CCRP（选着炸弹按中键标的目标点）：落点顺着航迹走到目标点就自动投（按投弹数量；齐投让一串的中间落在目标上）；
     --   航向偏得多（落点从目标旁边超过七成杀伤半径走过）这一趟不投，掉头再来。在地上、瞄准镜外面也照样算（屏幕上的箭头在 Bombsight.lua）
     st.ccrp = nil
     if st.bsight and (st.ground or st.crashed or not st.pilot) then setBS(false) end
@@ -2830,6 +3589,33 @@ function Fly.init(G)
     end
     -- 锁定：选中的弹要锁的话，目标在视场里待够锁定时间
     if st.pilot and w and (w.kind == "aam" or w.kind == "agm" or (w.kind == "bomb" and w.guided)) then
+      local rdl = st.rdLock   -- 雷达的单目标跟踪（Radar.lua）：跟选的什么弹无关
+      if radarManual(w) then
+        -- 雷达弹锁的就是雷达跟踪着的：STT，或者 TWS 里指定的航迹（不用 STT：对方告警器不报锁定，Radar.lua 每次航迹更新报一次数据链）
+        local want = (rdl and rdl.em) or (G.radarTwsSel and G.radarTwsSel(st)) or nil
+        if st.lock and st.lock.em ~= want then st.lock, st.lockT = nil, 0 end
+        if st.lock then st.lock.tws = rdl == nil end   -- 指定航迹上又按了 Y（进了 STT）/ STT 丢了还在航迹里：同一架，换个跟法
+        if not st.lock and want then
+          local c = candOf(w, want)
+          if c and inTrack(w, c) then
+            c.tws = rdl == nil
+            st.lock, st.lockT = c, 0
+          end
+        end
+      elseif rdl and not rdl.mem and w.kind == "aam" and w.seeker == "ir" and not w.caged and not (st.lock and st.lock.em == rdl.em) then
+        -- 红外弹的导引头跟着雷达指：雷达锁着的在导引头视场里就先咬它（不按离机头最近的挑）
+        local c = candOf(w, rdl.em)
+        if c and inCone(w, c) then
+          c.slaved = true
+          st.lock, st.lockT = c, 0
+        end
+      end
+      -- 吊舱锁着车（POINT）：空地弹、制导炸弹的锁就是它（电视 / 红外成像弹的导引头、指令弹的瞄准具从吊舱接过来）
+      local ptg = st.tgp and st.tgp.em
+      if ptg and w.kind ~= "aam" and not (st.lock and st.lock.em == ptg) then
+        local c = candOf(w, ptg)
+        if c and inCone(w, c) then st.lock, st.lockT = c, 0 end
+      end
       if st.lock and (not st.lock.em.Parent or st.lock.em:GetAttribute("Wreck")) then st.lock = nil end
       if st.lock then
         local root = st.lock.em:FindFirstChild("Root")
@@ -2841,18 +3627,36 @@ function Fly.init(G)
             local vc = (d0 - st.lock.dist) / dt / AD.M
             st.lock.vc = st.lock.vc and (st.lock.vc + (vc - st.lock.vc) * math.min(1, dt * 3)) or vc
           end
-          -- 雷达弹（战雷）：雷达得一直看得见它——它侧着飞把你放在 3 / 9 点（置零）、钻进地杂波、出了雷达的扫描范围，超过 1 秒丢锁
+          -- 雷达弹（战雷）：雷达得一直跟着它——STT 这一帧看得见（它侧着飞把你放在 3 / 9 点置零、钻进地杂波、出了万向架时 Radar.lua 先按记忆外推，
+          --   这时进度不涨、不能发射；记忆外推 RD.MEM 秒还没找回来 Radar.lua 丢锁、提示，上面 want 没了这里跟着丢）；TWS 的航迹还在（没过期）
           local rOk, rWhy = true, nil
-          if w.seeker == "radar" and st.d.radar and G.radarSees then rOk, rWhy = G.radarSees(st, st.lock.em) end
-          st.lock.radarWhy = (not rOk) and rWhy or nil
-          if rOk then
-            st.lock.radarLostT = 0
-          else
-            st.lock.radarLostT = (st.lock.radarLostT or 0) + dt
+          if radarManual(w) then
+            if st.lock.tws then
+              rOk = G.radarTrackOf ~= nil and G.radarTrackOf(st, st.lock.em) ~= nil
+              rWhy = (not rOk) and "track" or nil
+            else
+              rOk = rdl ~= nil and rdl.em == st.lock.em and not rdl.mem
+              rWhy = (rdl and rdl.why) or "track"
+            end
           end
+          st.lock.radarWhy = (not rOk) and rWhy or nil
           -- 在离轴角里：锁定进度往上走；出了离轴角、还在跟踪范围里：锁留着（菱形变黄、不能发射，进度不涨），偏出去 4 秒才丢
           local inside = inCone(w, st.lock) and rOk
-          if st.lock.dist < (w.range or 3200) * 1.1 and (inside or inTrack(w, st.lock)) then
+          local irDrop = false
+          if irAam(w) then
+            local lockedNow = st.lockT >= (w.lockTime or 1)
+            if w.caged then   -- 旧式：导引头不离轴，目标一直得在机头前的小圈里
+              inside = st.cf.LookVector:Dot(st.lock.dir) > math.cos(seekR(w))
+              irDrop = not inside and lockedNow
+            elseif not lockedNow then   -- 还没锁上：目标得在导引头的小圈里（导引头还没跟着它转）
+              local ax = seekAxis(w)
+              inside = inside and ax:Dot(st.lock.dir) > math.cos(seekR(w))
+            end
+            if not inside and not lockedNow then irDrop = true end   -- 截获的时候出了小圈：重新找（下面 pickTarget）
+          end
+          if irDrop then
+            st.lock, st.lockT = nil, 0
+          elseif st.lock.dist < (w.range or 3200) * 1.1 and (inside or inTrack(w, st.lock)) then
             st.lock.out = not inside
             if inside then
               st.lockT += dt
@@ -2860,11 +3664,6 @@ function Fly.init(G)
             else
               st.lock.outT = (st.lock.outT or 0) + dt
               if st.lock.outT > 4 then st.lock, st.lockT = nil, 0 end
-            end
-            if st.lock and (st.lock.radarLostT or 0) > 1.0 then   -- 雷达丢了：置零 / 地杂波 / 出了范围
-              local why = st.lock.radarWhy
-              st.lock, st.lockT = nil, 0
-              if G.toast then G.toast(T((why == "notch") and "air.radarLostNotch" or "air.radarLost"), "info") end
             end
           else
             st.lock, st.lockT = nil, 0
@@ -2874,7 +3673,7 @@ function Fly.init(G)
         end
       end
       if not st.lock then
-        st.lock = pickTarget(w)
+        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑
         st.lockT = 0
       end
     else
@@ -2891,7 +3690,7 @@ function Fly.init(G)
     if st.sendT <= 0 and st.pilot and not st.crashed then
       st.sendT = math.max(st.sendT + 1 / 15, 0)   -- 按平均每秒 15 次（原来每次重设，帧率低时间隔拖成两三帧）
       local c = st.c
-      G.R.Drive:FireServer({ op = "state", cf = st.cf, v = st.vel, gd = st.ground, aim = st.aimPt, stk = st.stick ~= nil, thr = c.thr, gear = c.gear, flap = c.flap, cp = c.pit, cr = c.rol,
+      G.R.Drive:FireServer({ op = "state", cf = st.cf, v = st.vel, gd = st.ground, aim = st.aimPt, eo = st.eo or nil, stk = st.stick ~= nil, thr = c.thr, gear = c.gear, flap = c.flap, cp = c.pit, cr = c.rol,
         cy = c.yaw, bay = c.bay, bays = c.bayS, rpm = c.rpm, col = c.col, can = c.can, hook = c.hook, brk = c.brk, ty = c.ty, gp = c.gp, fold = c.fold })
     end
     -- 平显
@@ -2976,7 +3775,7 @@ function Fly.init(G)
       local cw, cww = curW()
       info.wid, info.w, info.cnt = cw, cww, cw and left(cw) or 0
       -- 光电画面的字：模式、倍率、目标距离、吊舱相对机头的方位 / 俯仰
-      if st.eo then tgpStep(pos, wid, w) end
+      -- The pod overlay is drawn after View has posed the locked vehicle.
       if st.eo or (st.uav and st.dcam == "nose") then
         aimRing.Visible = false   -- 光电 / 前视光电：镜头就是瞄准方向，画十字线
       elseif d.kind == "jet" and not G.mobile and st.uav then   -- 无人机：小十字是机头（bore），圆圈是鼠标瞄准（飞机往圆圈那边转）
@@ -2998,7 +3797,9 @@ function Fly.init(G)
       if st.rwrT and os.clock() < st.rwrT then warn = ((os.clock() * 4) % 1 < 0.6) and T("air.missile") or ""
       elseif st.rwrLockT and os.clock() < st.rwrLockT then warn = ((os.clock() * 2) % 1 < 0.7) and T(st.rwrLockFull and "air.radarLock" or "air.radarTrack") or ""
       elseif st.out and not st.ground then warn = T("air.flameout")
-      elseif st.oob then warn = T("air.oob")
+      elseif st.oob or st.em:GetAttribute("Oob") then   -- 出作战区：服务器读的秒（Air.lua oobStep）
+        local left = st.em:GetAttribute("Oob")
+        warn = left and T("air.oobT", left) or T("air.oob")
       elseif d.kind == "jet" and not st.ground and st.spd < d.stall * 1.05 then warn = T("air.stall")
       elseif os.clock() - (st.floatT or -9) < 0.6 then warn = T("air.tooFast")   -- 接地太快、贴着跑道飘：收油门
       elseif not st.ground and agl < 60 and st.vel.Y < -25 then warn = T("air.pullup")
@@ -3077,13 +3878,25 @@ function Fly.init(G)
       else
         lockBox.Visible, lockText.Visible = false, false
       end
-      -- 锁定音（导引头嗡嗡、雷达弹嘀声）：B 的 AirAudio.lua（上面 G.airAudioStep），A 原来在这里那套 11-24 合并时去掉了（两套一起响）
-      -- 雷达锁着敌机：半秒告诉服务器一次（对方的雷达告警会响；红外弹是被动的不报）
-      if st.lock and w and w.seeker == "radar" and w.kind == "aam" and st.lock.em and st.lock.em:GetAttribute("Kind") == "air" and os.clock() >= (st.lockPingT or 0)
-        and not st.lock.radarWhy then   -- 雷达真跟踪着（没置零、没出范围）才报：服务器按这个给飞出去的雷达弹走数据链
-        st.lockPingT = os.clock() + 0.5
-        G.R.Drive:FireServer({ op = "lockOn", tgt = st.lock.id, full = st.lockT >= (w.lockTime or 1) })
+      -- 空空弹的导引头圈（WtFlight 画，用户 11-28 夜「锁定圈貌似比战雷小」）：小圈画在导引头指着的地方、大小是截获圈；
+      --   红外弹锁上以后（能离轴的）跟着目标转；雷达弹雷达锁着谁小圈就在谁身上（导弹还没锁上是白的，锁上了两个圈一起变红）
+      --   state：search 搜索（嗡嗡低）/ acq 截获中（目标在小圈里，嗡嗡变响变尖）/ lock 锁上（尖的长音，红）
+      if w and w.kind == "aam" and (w.cone or 0) > 0 and st.pilot then
+        local locked2 = st.lock ~= nil and (st.lockT or 0) >= (w.lockTime or 1)
+        local ax
+        if w.seeker == "radar" then
+          ax = st.lock and st.lock.dir or st.cf.LookVector
+        elseif locked2 and not w.caged then
+          ax = st.lock.dir
+        else
+          ax = seekAxis(w)
+        end
+        local sp, son = project(pos + ax * 400)
+        info.seek = { p = sp, on = son, r = deg(seekR(w)), caged = w.caged == true,
+          state = (locked2 and not st.lock.out) and "lock" or (st.lock and "acq" or "search") }
       end
+      -- 锁定音（导引头嗡嗡、雷达弹嘀声）：B 的 AirAudio.lua（上面 G.airAudioStep），A 原来在这里那套 11-24 合并时去掉了（两套一起响）
+      -- 雷达锁着敌机报服务器（lockOn：数据链、对方的告警）挪到了 Radar.lua：STT 跟踪着半秒一次、TWS 指定的航迹每次更新一次——跟选的什么弹无关
       -- 炸弹落点（不制导的、或者没锁上的制导炸弹）
       if w and w.kind == "bomb" and not (st.lock and st.lockT >= (w.lockTime or 1)) then
         local gp2, gon = project((bombNow()))   -- 按服务器的炸弹物理算（跟地上的红圈、瞄准镜十字一个点）
@@ -3119,12 +3932,8 @@ function Fly.init(G)
     elseif G.airHudOff then
       G.airHudOff()
     end
-    -- 战雷式机载雷达屏（Radar.lua）：搜索扫描、锁着雷达弹的目标时 STT
-    if G.radarStep then
-      local _, rw = storeW()
-      local lockEm = (st.lock and rw and rw.seeker == "radar") and st.lock.em or nil
-      G.try_(G.radarStep, st, dt, lockEm)
-    end
+    -- 战雷式机载雷达屏（Radar.lua）：搜索 / 边扫边跟 / 近战扫描、单目标跟踪（st.rdLock，跟选的什么弹无关）
+    if G.radarStep then G.try_(G.radarStep, st, dt) end
     -- 战雷的轰炸瞄准镜画面、CCRP 目标点的方框和箭头（Bombsight.lua）
     if G.bsDraw then
       local s2 = { on = st.bsight == true, poi = (st.pilot and not st.crashed) and st.poi or nil, ccrp = st.ccrp, relT = st.ccrpRelT }
@@ -3141,6 +3950,24 @@ function Fly.init(G)
       end
       G.try_(G.bsDraw, s2)
     end
+  end
+
+  -- Finalize the pod after View. The camera and its frame use the same rendered
+  -- pose, while tgp.p remains the current simulation point used by the server.
+  function G.stepFlyView()
+    if not st or not st.eo then return end
+    local tg = st.tgp
+    if tg and tg.em then
+      if not tg.em.Parent or tg.em:GetAttribute("Wreck") then
+        PD.area(tg)
+      else
+        local view = G.views and G.views[tg.em]
+        tg.viewP = view and view.cf and view.cf.Position or tg.p
+      end
+      if not (G.mslFollowing and G.mslFollowing()) then PD.camera() end
+    end
+    local wid, w = storeW()
+    tgpStep(st.cf.Position, wid, w)
   end
 
   -- 被击毁 / 跳伞：服务器推来 alive = false 或 veh = nil，下一帧 stop()

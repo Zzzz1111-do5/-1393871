@@ -63,6 +63,7 @@ function FarLod.init(G)
   end
 
   function G.farLodPublish()
+    if not G.streaming then return end   -- 没开流式加载（11-29 起关着）：楼一直都在客户端上，用不着远景替身
     local map = workspace:FindFirstChild("Map")
     if not map then return end
     local lines, id = {}, 0

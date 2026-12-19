@@ -99,3 +99,7 @@
   美军手枪（M17）（m17.glb）：「low-poly SIG Sauer M17」，作者 DU1701，CC-BY-4.0 https://sketchfab.com/3d-models/low-poly-sig-sauer-m17-35e5bc9e68a841788ec8fdb09589fb92；改动：去掉枪身下挂的附件；转成枪口朝前、缩到真枪尺寸，贴图缩小
   美军冲锋枪（MP7A1）（mp7.glb）：「Low-Poly HK MP7」，作者 TastyTony，CC-BY-4.0 https://sketchfab.com/3d-models/low-poly-hk-mp7-0ebd1e2b7a60408cb3b587b4807635ab；改动：转成枪口朝前、缩到真枪尺寸，贴图缩小
   改动：换了单位（米 → 格）、方向和原点，同一种材质的零件并成一块；合集里只取用到的那一件（消音器、枪口件、弹匣），红点瞄具去掉了前镜片（游戏里看得穿镜筒）；GLB 贴图最长边缩到 1024，游戏内嵌的版本贴图再缩小并压成 256 色；别的几何、材质都没改
+  沙丘地块（terrain/dune_arrakis.glb、terrain/dune_arrakis_src.glb；游戏里战场外面的地形高度也取自它：src/ReplicatedStorage/DuneTileA.lua / DuneTileB.lua）：
+    「Dune - Arrakis (WIP)」，作者 Rostenbach，CC-BY-4.0 https://sketchfab.com/3d-models/dune-arrakis-wip-58bd8be249944f1b892a52eb52e06024
+    改动：取成高度图、四条边修成首尾相接（一块 8 公里见方，一块接一块平铺）、竖直按 0.75 缩、重新划成 11 × 11 块光滑网格（细、粗、最粗三档，带裙边）；
+    原模型原样留在 terrain/dune_arrakis_src.glb（tools/models/dune_tile.py 从它生成）

@@ -16,11 +16,32 @@ function WtAir.init(G)
   local now = os.clock
   local JET = { "wingL", "wingR", "tail", "eng", "fuel", "pilot", "ctrl" }
   local HELI = { "rotor", "tail", "eng", "fuel", "pilot", "ctrl" }
+  -- 双发（用户 12-01 晚「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」：战雷里两台发动机各挨各的——打坏一台还剩一半推力，
+  --   起火也是那一台起火）：左右两台各一块血，推力系数取两台的平均；喷口的烟、火按那一边的发动机（客户端 WtAir.lua）
+  local JET2 = { "wingL", "wingR", "tail", "engL", "engR", "fuel", "pilot", "ctrl" }
+  -- 双发：AirDefs 的喷口左右都有（F-15、苏-27、米格-29、F-14、F/A-18……）
+  local function twin(d)
+    local l, r = false, false
+    for _, n in ipairs(d and d.eng or {}) do
+      if (n.x or 0) < -0.2 then l = true elseif (n.x or 0) > 0.2 then r = true end
+    end
+    return l and r
+  end
   local K = 2.4   -- 这一下占机身满血的几成 × 100 × K = 部件掉的血：打掉四成机身血的一发能把那块打断
   local FIRE_DPS = 0.03
   local planes = {}
 
-  local function partsOf(e) return (e.def and e.def.kind == "heli") and HELI or JET end
+  local function partsOf(e)
+    if e.def and e.def.kind == "heli" then return HELI end
+    return twin(e.def) and JET2 or JET
+  end
+  -- 发动机那块的血 → 推力系数（70 以上满推力，打坏 0）
+  local function engK(v) return (v <= 0) and 0 or ((v >= 70) and 1 or (0.3 + 0.7 * v / 70)) end
+  -- 打在发动机那一段：双发按打在左边还是右边（u 是横向位置，负的在左）
+  local function engKey(e, u)
+    if e.wta and e.wta.p.engL then return ((u or (math.random() - 0.5)) < 0) and "engL" or "engR" end
+    return "eng"
+  end
 
   local function push(e)
     local S = e.wta
@@ -29,8 +50,12 @@ function WtAir.init(G)
     local ds = {}
     for _, k in ipairs(S.list) do table.insert(ds, tostring(math.clamp(math.ceil(S.p[k] / 11), 0, 9))) end
     m:SetAttribute("WtaP", table.concat(ds))
-    local eng = S.p.eng
-    m:SetAttribute("WtaEng", (eng <= 0) and 0 or ((eng >= 70) and 1 or (0.3 + 0.7 * eng / 70)))
+    if S.p.engL then
+      m:SetAttribute("WtaEng", (engK(S.p.engL) + engK(S.p.engR)) / 2)   -- 一台打坏：一半推力
+    else
+      m:SetAttribute("WtaEng", engK(S.p.eng))
+    end
+    m:SetAttribute("WtaFireE", S.fireT and S.fireE or nil)   -- 双发：哪一台在烧（L / R；客户端只在那一边的喷口画火）
     m:SetAttribute("WtaCtl", math.clamp(0.4 + 0.6 * S.p.ctrl / 100, 0.4, 1))
     m:SetAttribute("WtaWing", S.wing)
     m:SetAttribute("WtaTail", S.p.tail <= 0)
@@ -60,7 +85,7 @@ function WtAir.init(G)
         elseif r < 0.8 then return { { "tail", 1 } } elseif r < 0.9 then return { { "ctrl", 1 } } else return { { "pilot", 1 } } end
       end
       if r < 0.3 then return { { (r < 0.15) and "wingL" or "wingR", 1 } } elseif r < 0.55 then return { { "fuel", 1 } }
-      elseif r < 0.75 then return { { "eng", 1 } } elseif r < 0.88 then return { { "tail", 1 } } elseif r < 0.95 then return { { "ctrl", 1 } } end
+      elseif r < 0.75 then return { { engKey(e), 1 } } elseif r < 0.88 then return { { "tail", 1 } } elseif r < 0.95 then return { { "ctrl", 1 } } end
       return { { "pilot", 1 } }
     end
     local l = e.root.CFrame:PointToObjectSpace(pos)
@@ -75,8 +100,8 @@ function WtAir.init(G)
     if math.abs(u) > 0.3 then return { { (u < 0) and "wingL" or "wingR", 1 }, { "ctrl", 0.3 }, { "fuel", 0.15 } } end
     if v > 0.55 then return { { "tail", 1 }, { "ctrl", 0.4 } } end
     if v < -0.5 then return { { "pilot", 1.6 }, { "ctrl", 0.3 } } end   -- 人比铝皮脆：座舱挨一发炮弹基本就昏了
-    if v > 0.1 then return { { "eng", 1 }, { "fuel", 0.3 } } end
-    return { { "fuel", 1 }, { "eng", 0.25 } }
+    if v > 0.1 then return { { engKey(e, u), 1 }, { "fuel", 0.3 } } end
+    return { { "fuel", 1 }, { engKey(e, u), 0.25 } }
   end
 
   local function destroy(e, src)
@@ -110,16 +135,22 @@ function WtAir.init(G)
       elseif k == "pilot" then
         S.koT = S.koT or now()
       elseif k == "rotor" then
-        S.wingT = S.wingT or now()   -- 旋翼没了：掉下去，12 秒还没摔就算打下来
+        S.wingT = S.wingT or now()   -- 旋翼没了：掉下去，4 秒还没摔就算打下来（同断翼）
       end
     end
     -- 起火、漏油
-    if k == "eng" and math.random() < 0.35 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then table.insert(out.ev, "fire") end
+    if (k == "eng" or k == "engL" or k == "engR") and math.random() < 0.35 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then
+      S.fireE = (k == "engL") and "L" or ((k == "engR") and "R" or nil)
+      table.insert(out.ev, "fire")
+    end
     if k == "fuel" then
       local was = S.leak
       S.leak = math.min(0.02, S.leak + 0.002 + dmg / 100 * 0.01)
       if was <= 0 then table.insert(out.ev, "leak") end
-      if math.random() < 0.25 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then table.insert(out.ev, "fire") end
+      if math.random() < 0.25 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then
+        S.fireE = nil
+        table.insert(out.ev, "fire")
+      end
     end
   end
 
@@ -150,6 +181,7 @@ function WtAir.init(G)
     local frac = amt / math.max(1, S.maxHp)
     if frac < 0.004 then return end
     if src then S.src = src end
+    S.lastFrac, S.lastT = frac, now()   -- 最后一下多大（Air.lua onDeath 定 WreckWhy：一大下打爆的在空中炸开）
     local out = { parts = {}, ev = {} }
     for _, pw in ipairs(partAt(e, pos)) do hurtPart(e, pw[1], frac * 100 * K * pw[2], src, out) end
     push(e)
@@ -242,7 +274,13 @@ function WtAir.init(G)
             dirty = true
             if e.driver and e.driver.pl then G.R.Drive:FireClient(e.driver.pl, { op = "wtaHurt", parts = {}, ev = { "fireOut" } }) end
           else
-            local burn = (S.p.eng > 0 and S.p.eng < 100) and "eng" or "fuel"
+            -- 烧的那一块：双发烧的是起火的那一台（WtaFireE）；单发发动机伤着就烧发动机，不然烧油箱
+            local burn
+            if S.p.engL then
+              burn = (S.fireE == "L") and "engL" or ((S.fireE == "R") and "engR" or "fuel")
+            else
+              burn = (S.p.eng > 0 and S.p.eng < 100) and "eng" or "fuel"
+            end
             S.p[burn] = math.max(0, S.p[burn] - 2 * step)
             G.wtRaw = true
             local ok, err = pcall(G.damageEnt, e, S.maxHp * FIRE_DPS * step, S.fireSrc or S.src)
@@ -252,7 +290,8 @@ function WtAir.init(G)
           end
         end
         if e.alive and S.koT and t - S.koT > 4 then destroy(e, S.src) end
-        if e.alive and S.wingT and t - S.wingT > 12 then destroy(e, S.src) end
+        -- 断翼 / 旋翼没了：4 秒还没摔就算打下来（原来 12 秒——从高处掉下来要看十几秒才回机库；用户 11-27「我坠机能不能自动返回主页」）
+        if e.alive and S.wingT and t - S.wingT > 4 then destroy(e, S.src) end
         if dirty and e.alive then push(e) end
       end
     end

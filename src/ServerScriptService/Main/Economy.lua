@@ -142,7 +142,7 @@ function Economy.init(G)
       n = math.floor(G.treeRoundRp(P, won) * (E.treeK or 0.5))
     else
       -- PvE 关卡（Pve.lua）：输赢的固定数不发，关卡奖励顶替它（不然反复刷第 1 关比打对战挣得多）
-      local flat = G.pve and 0 or (won and E.win or E.lose)
+      local flat = won and E.win or E.lose
       n = math.floor((P.roundXp or 0) * E.perScore) + flat
     end
     P.roundCoins = n   -- 结算页明细（Tech.lua t.last.coins）

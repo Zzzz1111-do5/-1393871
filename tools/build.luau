@@ -114,11 +114,13 @@ if not rs:FindFirstChild("UnitModels") then
 	f.Parent = rs
 end
 local ws = game:GetService("Workspace")
+-- 11-29 用户「能不能不做流式优化」：关掉（进游戏一次下载整张图，不再走到哪加载到哪）。下面几项半径之类关着时不起作用，留着——想开回来只改这一行
+-- 12-01 用户「把流逝加载开开 然后范围调大」：重新打开（11-29 关过），最小 2048 格、目标 8192 格（同 tools/studio/PluginTasks.lua）
 ws.StreamingEnabled = true
-ws.StreamingMinRadius = 512
-ws.StreamingTargetRadius = 4096
+ws.StreamingMinRadius = 2048
+ws.StreamingTargetRadius = 8192
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)
-pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.LowMemory end)   -- 内存紧了才卸（同 tools/build_rbxlx.py）
+pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.Opportunistic end)   -- 出了目标半径的就卸：身边留着的东西有上限（同 tools/build_rbxlx.py）
 pcall(function() ws.StreamingIntegrityMode = roblox.Enum.StreamingIntegrityMode.Disabled end)   -- 不暂停等加载
 -- 地形草叶（用户 11-24 发截图：「这个 roblox 的这种草你给海岛地图加上吧」）：Terrain.Decoration、GrassLength 脚本改不了，只能写进地点文件——
 --   草叶只长在 Grass 材质上（海岛图写地形时草地照写 Grass：Map.GRASS）；草长 1 = Roblox 最长（截图那样），嫌高在 Studio 里 Workspace → Terrain 调小
@@ -135,14 +137,36 @@ do
 	--   「Please keep it as False」；地点文件里不写的话由 Studio 定默认值。Lune 不认这个属性时 build 末尾直接往 XML 里补
 	terrainSV = pcall(function() t.SmoothVoxelsUpgraded = false end)
 end
--- 光照：Future（脚本里改不了，只能写进地图文件）；其余的开服时 Scenery.lighting 还会再设一遍
+-- 光照（11-27）：Technology 弃用了，换成新版的两项（游戏脚本都写不了——写权限要 PluginOrOpenCloud，只能写进地点文件）：
+--   LightingStyle = Realistic（写实：硬的太阳影子、高光，原来 Future 的样子）；
+--   PrioritizeLightingQuality = false：画质档往下降时先保住视野距离、先降光照和着色（true 反过来：先保近处的高级阴影、视野先缩）。
+--   用户 11-22 要「视野无限远」、11-27 要 M3 上非常丝滑（跟不上时 Roblox 自动把画质档往下调）：false；满画质时两样一样。
+--   Technology 不再写：原来写的 Future 对应 Realistic + true，Lune 按属性名排序、它排在这两项后面，Studio 读到它再对一遍就把 false 盖回去了
+--   （World.lighting 开服时也写这两项，但游戏脚本写不了，以这里为准；同 tools/build_rbxlx.py）
 local L = game:GetService("Lighting")
-L.Technology = roblox.Enum.Technology.Future
+if not pcall(function()
+	L.LightingStyle = roblox.Enum.LightingStyle.Realistic
+	L.PrioritizeLightingQuality = false
+end) then
+	L.Technology = roblox.Enum.Technology.Future   -- 老版本的 Lune 不认这两项：照旧写 Future
+	print("注意：这个 Lune 不认 LightingStyle / PrioritizeLightingQuality，地点文件里照旧写 Technology = Future（Studio 里把 Lighting 的 PrioritizeLightingQuality 取消勾选）")
+end
 L.ClockTime = 2.3   -- 夜战（开服时 World.lighting 还会再设一遍）
 L.Brightness = 2.2
 L.GlobalShadows = true
 L.EnvironmentDiffuseScale = 1
 L.EnvironmentSpecularScale = 1
+
+-- 新版（2022）材质（12-01 深夜用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：交战区是 Roblox 的体素地形、外面是零件 / 网格，
+--   两边给的是同一个沙色（HoggarTerrain.COLORS.Sand）、同一种材质，可是这个地点文件一直没写 MaterialService.Use2022Materials——没写就是旧版材质：
+--   旧版地形的自定义颜色是「在原贴图上按（给的颜色 − 默认颜色）偏」，默认沙色 (143,126,95) 很暗、我们给的 (238,192,112) 亮得多，
+--   本来就浅的沙子贴图被推得发白；零件那边是「颜色 × 细节纹」，出来就是给的那个赭黄——所以交战区比外面白。
+--   新版材质的地形默认沙色是 (207,203,167)（Roblox 文档 Materials 页的默认颜色表），地形和零件按同一套办法上色（Roblox 发新版材质时说的：
+--   地形和零件要能对上颜色）。游戏脚本改不了这一项（Roblox 脚本权限），只能写进地点文件；在 Studio 里是 MaterialService 的属性 Use2022Materials
+--   （存档里的名字是 Use2022MaterialsXml）。还差一点的话设置里有「交战区沙色」滑条（Client/Settings.lua）
+if not pcall(function() game:GetService("MaterialService").Use2022Materials = true end) then
+	print("注意：这个 Lune 写不了 MaterialService.Use2022Materials——在 Studio 里选中 MaterialService，把 Use2022Materials 勾上")
+end
 
 -- Lune 把 Source 写成 <string>，Studio 认的是 <ProtectedString>：逐个改过来（CDATA 里的内容不动）
 local function protectSource(xml)
@@ -174,6 +198,25 @@ local function protectSource(xml)
 	table.insert(parts, string.sub(xml, pos))
 	return table.concat(parts), fixed
 end
+-- 12-01 夜（用户「你发我游戏文件不要script」：现在发的是整个游戏文件，不再往自己的地点里插更新包）：
+--   游戏文件里也带一个只装着 PluginTasks 的 ScriptsUpdate 文件夹（放在 ServerStorage）——装着一键换脚本插件的 Studio 一打开这个文件，
+--   插件就照 PluginTasks 做那几件游戏脚本做不了的事：没烘焙的地形自动烘焙（画面上方有进度）、导入的地形 / 石头网格精度改成 Precise、
+--   提醒还有哪个模型没导入；做完这个文件夹自己删掉（里面没有脚本可换）。没装插件：这个文件夹就搁着，什么也不做。
+--   旁边再放一份插件本体（右键 →「Save as Local Plugin…」就装上了；ServerStorage 里的脚本不运行）
+do
+	local SS = game:GetService("ServerStorage")
+	local upd = Instance.new("Folder")
+	upd.Name = "ScriptsUpdate"
+	local pt = Instance.new("ModuleScript")
+	pt.Name = "PluginTasks"
+	pt.Source = fs.readFile("tools/studio/PluginTasks.lua")
+	pt.Parent = upd
+	upd.Parent = SS
+	local plug0 = Instance.new("Script")
+	plug0.Name = "全面大战场插件_右键存成本地插件"
+	plug0.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
+	plug0.Parent = SS
+end
 local xml, fixed = protectSource(roblox.serializePlace(game, true))
 if not terrainSV or not string.find(xml, '"SmoothVoxelsUpgraded"', 1, true) then   -- Lune 的属性表里没有它：照 Roblox 地点文件的写法补进 Terrain 的 Properties
 	local a = string.find(xml, '<Item class="Terrain"', 1, true)
@@ -203,7 +246,18 @@ for _, svcName in sorted(fs.readDir("src")) do
 	f.Parent = pack
 end
 count = count0
-local packXml = protectSource(roblox.serializeModel({ pack }, true))
+-- 11-29：更新包里另带一份插件（tools/studio/ScriptsSwapPlugin.lua：换脚本 + 导入模型优化）——插进来以后右键它「Save as Local Plugin…」覆盖旧插件
+--   （命令栏打不开的用户靠插件换脚本；旧插件只认 ScriptsUpdate 文件夹，这个 Script 在文件夹外面，不会被它删掉）。
+--   普通 Script：编辑状态下不运行；测试运行时第一行看不是编辑状态就退出
+-- 换脚本时插件先跑的额外步骤（tools/studio/PluginTasks.lua：11-29 第六包把网格精度改回来、认出旧插件就提醒换）
+local ptask = Instance.new("ModuleScript")
+ptask.Name = "PluginTasks"
+ptask.Source = fs.readFile("tools/studio/PluginTasks.lua")
+ptask.Parent = pack
+local plug = Instance.new("Script")
+plug.Name = "全面大战场插件_右键存成本地插件"
+plug.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
+local packXml = protectSource(roblox.serializeModel({ pack, plug }, true))
 local packOut = string.gsub(out, "[^/\\]+$", "ScriptsUpdate.rbxmx")
 fs.writeFile(packOut, packXml)
 print("写好了 " .. packOut .. "（只换脚本的更新包）；构建标记 " .. stamp)

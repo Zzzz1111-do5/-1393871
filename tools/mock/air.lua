@@ -173,8 +173,9 @@ if e and e.def.id == "j20" then
     check(inMain == 4, "主弹舱：四枚弹都在舱里（" .. inMain .. " 枚）")
     check(sideIn and math.abs(sideIn.X) < 3.7, "侧弹舱：霹雳-10 收在舱里（x " .. fmt(sideIn and sideIn.X) .. "）")
     check(sideOut and math.abs(sideOut.X) > 4.0, "侧弹舱：挂架把霹雳-10 转到机身外面（x " .. fmt(sideOut and sideOut.X) .. "）")
+    -- 座舱盖全程关着（用户 12-01「所有飞机的座舱都要全程关闭」）：传 can = 1 进来也不动
     local cn = dy("Canopy", { can = 1 })
-    check(cn and cn > 1, "停机掀座舱盖：往上掀（" .. fmt(cn) .. " 格）")
+    check(cn == nil or math.abs(cn) < 0.01, "座舱盖全程关着：传 can = 1 也不掀（" .. fmt(cn or 0) .. " 格）")
     local rz = 0
     for _, it in ipairs(byGroup.FinR or {}) do
       local cf1 = it.H * R.CFrame.fromAxisAngle(it.ax, it.f({ yaw = 1 })) * it.off
@@ -389,7 +390,8 @@ if fst and e then
   R.run(0.6)
   T.key(Enum.KeyCode.W, false)
   check(fst.cf.LookVector.Y < -0.02, string.format("按住 W 低头（俯仰 %.1f°）", math.deg(math.asin(fst.cf.LookVector.Y))))
-  -- 鼠标转视角（用户 11-21：飞机要允许用鼠标转视角）：不用按 Alt，拨鼠标镜头转开、停在那里；鼠标 2.5 秒不动慢慢回到身后；C 立刻回正
+  -- 鼠标转视角（用户 11-21：飞机要允许用鼠标转视角）：不用按 Alt，拨鼠标镜头转开、停在那里；
+  --   11-28 起不再自己回到身后（用户「飞机驾驶不要强制让镜头跟着机头」），C 回正
   level()
   R.run(0.3)
   local function awayDeg() return math.deg(math.acos(math.max(-1, math.min(1, cam.CFrame.LookVector:Dot(fst.cf.LookVector))))) end
@@ -403,7 +405,7 @@ if fst and e then
   R.run(1.5)
   check(awayDeg() > 15, string.format("鼠标停 1.5 秒：镜头还停在拨到的地方（%.0f°）", awayDeg()))
   R.run(4)
-  check(markOff() <= 3, string.format("鼠标停 2.5 秒以上：镜头慢慢回到身后（标记偏 %.1f 像素）", markOff()))
+  check(awayDeg() > 15, string.format("鼠标停 5 秒：镜头还停在拨到的地方，不被拽回机头（%.0f°）", awayDeg()))
   for _ = 1, 10 do
     R.mouseDelta = V2(30, 0)
     R.run(1 / 30)

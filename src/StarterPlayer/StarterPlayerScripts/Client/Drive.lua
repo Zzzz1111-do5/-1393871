@@ -20,6 +20,7 @@ function Drive.init(G)
   local WM = require(RS:WaitForChild("WtMods"))   -- 科技树改装：火控计算机哪一代、升级了几级（WtMods.FCS）
   local OPT = require(RS:WaitForChild("WtOptics"))   -- 观瞄按年代（用户 11-26）：夜视是哪一种、分划是哪一套、能切哪几种通道
   local TTr = require(RS:WaitForChild("TechTree"))
+  local VC = require(RS:WaitForChild("VehCollide"))   -- 撞车、翻车、摔落的数学（用户「把123做掉」③）
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -42,20 +43,26 @@ function Drive.init(G)
 
   local panel = ui.frame(gui, UDim2.fromOffset(420, 76), UDim2.new(0.5, 0, 1, -24), RGB(12, 16, 20), 0.3, Vector2.new(0.5, 1))   -- 下面让出操作说明那一行（UI.lua）
   panel.Visible = false
-  local vName = ui.label(panel, "", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(10, 6), 16, Color3.new(1, 1, 1), Enum.Font.BuilderSansBold, nil, Enum.TextXAlignment.Left)
+  local vName = ui.label(panel, "", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(10, 6), 16, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
   local hpBg = ui.frame(panel, UDim2.new(1, -20, 0, 8), UDim2.fromOffset(10, 30), RGB(0, 0, 0), 0.4)
   local hpBar = ui.frame(hpBg, UDim2.fromScale(1, 1), nil, RGB(90, 210, 110), 0)
-  local vInfo = ui.label(panel, "", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 42), 14, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local vInfo = ui.label(panel, "", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 42), 14, Color3.new(1, 1, 1), Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
   local relBg = ui.frame(panel, UDim2.new(1, -20, 0, 4), UDim2.fromOffset(10, 63), RGB(0, 0, 0), 0.5)
   local relBar = ui.frame(relBg, UDim2.fromScale(0, 1), nil, RGB(240, 200, 80), 0)
   ui.flatPanel(panel, { hp = hpBg, rel = relBg, name = vName })   -- 跟新界面一个样子（UI.lua）
 
-  local cross = ui.label(gui, "◯", UDim2.fromOffset(30, 30), UDim2.fromScale(0.5, 0.5), 22, Color3.new(1, 1, 1), Enum.Font.BuilderSansBold, Vector2.new(0.5, 0.5))
+  local cross = ui.label(gui, "◯", UDim2.fromOffset(30, 30), UDim2.fromScale(0.5, 0.5), 22, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0.5))
   cross.TextStrokeTransparency = 0.4
   cross.Visible = false
-  local gunMark = ui.label(gui, "+", UDim2.fromOffset(26, 26), UDim2.fromScale(0.5, 0.5), 26, RGB(255, 210, 80), Enum.Font.BuilderSansBold, Vector2.new(0.5, 0.5))
+  local gunMark = ui.label(gui, "+", UDim2.fromOffset(26, 26), UDim2.fromScale(0.5, 0.5), 26, RGB(255, 210, 80), Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0.5))
   gunMark.TextStrokeTransparency = 0.3
   gunMark.Visible = false
+  -- 车翻了（用户「把123做掉」③）：画面上方正中一直挂着「车翻了」和怎么办——战雷式（不当步兵）按住 H 回机库，能下车的模式按 F 下车
+  local flipNote = ui.label(gui, "", UDim2.fromOffset(680, 56), UDim2.new(0.5, 0, 0.3, 0), 20, RGB(255, 128, 96), Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0.5))
+  flipNote.Name = "FlipNote"
+  flipNote.TextStrokeTransparency = 0.3
+  flipNote.TextWrapped = true
+  flipNote.Visible = false
 
   -- 瞄准镜：圆形目镜（昼光、夜视）或者长方形屏幕（热成像）；分划、测距、模式、倍率；夜视 / 热成像的颗粒
   local sight = Instance.new("Frame")
@@ -63,7 +70,12 @@ function Drive.init(G)
   sight.BackgroundTransparency = 1
   sight.Visible = false
   sight.Parent = gui
+  -- 用户 11-27（照战雷、发了截图）：全屏开镜、细黑线分划按密位随倍率缩放、表尺、方位刻度、炮管指向；车长望远镜——都在 GunSight.lua 画
+  --   （下面原来的圆形目镜、热像框、红色分划和镜下读数留着不显示：车里的辅助瞄准镜 Interior 还在用一部分）
+  local GS = require(script.Parent:WaitForChild("GunSight")).new(G, sight, gui)
+  G.gunSight = GS
   local eyepiece = Instance.new("Frame")   -- 圆：里面透明，外面一圈很粗的黑描边把四角盖住
+  eyepiece.Name = "Eyepiece"
   eyepiece.AnchorPoint = Vector2.new(0.5, 0.5)
   eyepiece.Position = UDim2.fromScale(0.5, 0.5)
   eyepiece.Size = UDim2.fromScale(0.9, 0.9)
@@ -191,8 +203,8 @@ function Drive.init(G)
       seg(R, sx * 96, 0, 120, 2)
       for i = 1, 5 do seg(R, sx * (36 + i * 20), 5, 2, 8) end
     end
-    local zh = G.lang ~= "en"
-    for c, lab in ipairs({ zh and "穿" or "AP", zh and "榴" or "HE" }) do
+    local zh = G.isZh()   -- 多语言（11-28）：中文（简 / 繁）
+    for c, lab in ipairs({ G.L("穿", "AP"), G.L("榴", "HE") }) do
       local x = -200 + (c - 1) * 34
       seg(R, x, -105, 2, 120)
       num(R, lab, x, -175, 13)
@@ -321,13 +333,16 @@ function Drive.init(G)
   readyStroke.Thickness = 1.5
   readyStroke.Parent = readyBox
   -- 镜里的操作提示（左上角两行大字 + 底下一行）：V 切换光电模式（写着现在是哪种）、M 释放烟雾弹（还剩几发）、Shift 退出、Z 倍率
-  local hintBox = ui.frame(sight, UDim2.fromOffset(330, 66), UDim2.new(0, 28, 0, 96), RGB(0, 0, 0), 0.55)
+  local hintBox = ui.frame(sight, UDim2.fromOffset(440, 100), UDim2.new(0, 28, 0, 96), RGB(0, 0, 0), 0.55)   -- 11-27：底下那行键位说明也挪进来（底下是弹药栏、损伤图）
   hintBox.Name = "SightHints"
-  local hintV = ui.label(hintBox, "", UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 4), 18, RGB(235, 240, 235), Enum.Font.BuilderSansBold)
-  local hintM = ui.label(hintBox, "", UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 34), 18, RGB(235, 240, 235), Enum.Font.BuilderSansBold)
+  local hintV = ui.label(hintBox, "", UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 4), 18, RGB(235, 240, 235), Enum.Font.BuilderSansMedium)
+  local hintM = ui.label(hintBox, "", UDim2.new(1, -16, 0, 28), UDim2.fromOffset(10, 34), 18, RGB(235, 240, 235), Enum.Font.BuilderSansMedium)
   hintV.Name, hintM.Name = "HintOptic", "HintSmoke"
   hintV.TextXAlignment, hintM.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
-  local hintLine = ui.label(sight, "", UDim2.fromOffset(640, 22), UDim2.new(0.5, 0, 1, -86), 15, RGB(220, 226, 220), Enum.Font.BuilderSans, Vector2.new(0.5, 0.5))
+  local hintLine = ui.label(hintBox, "", UDim2.new(1, -20, 0, 34), UDim2.fromOffset(10, 62), 13, RGB(205, 212, 205), Enum.Font.BuilderSans)
+  hintLine.TextWrapped = true
+  hintLine.TextXAlignment = Enum.TextXAlignment.Left
+  hintLine.TextYAlignment = Enum.TextYAlignment.Top
   hintLine.Name = "HintLine"
   local grain = Instance.new("Frame")
   grain.Size = UDim2.fromScale(1, 1)
@@ -367,12 +382,13 @@ function Drive.init(G)
     ZOOMS = zoomList()
     if st then st.zoom = math.clamp(st.zoom or 1, 1, #ZOOMS) end
   end
-  local hl = {}   -- 热成像的高亮
-  local function clearHl()
-    for _, h in ipairs(hl) do h:Destroy() end
-    hl = {}
-  end
+  -- 热成像的高亮（同 Night.lua 车辆热成像那套，11-27 M3 丝滑）：原来开着热像每半秒把全部 Highlight 拆掉重建——引擎每次都要把几百上千块
+  --   载具零件重新收一遍，镜里每半秒一顿。现在罩所有实体样子（G.viewFolder）的那个进热像建一次、一直留着；白热 / 黑热切换只改颜色；
+  --   最近的 24 个别的玩家只在换人时增删（没变的不动）；出热像、出镜才全拆
+  local hlView, hlPl, hlCol = nil, {}, nil   -- 罩实体的那个、[角色] = Highlight、现在的颜色（"w" 白热 / "b" 黑热）
+  local hlMade = 0   -- 一共新建过几个（测试看）
   local function newHl(adornee, color)
+    hlMade += 1
     local h = Instance.new("Highlight")
     h.Adornee = adornee
     h.FillColor = color
@@ -381,13 +397,41 @@ function Drive.init(G)
     h.OutlineTransparency = 0.5
     h.DepthMode = Enum.HighlightDepthMode.Occluded
     h.Parent = cam   -- 镜头下面的东西只在本机
-    table.insert(hl, h)
     return h
   end
-  -- 热的东西：所有实体（一个 Model）+ 最近的 24 个别的玩家
-  local function refreshHl(color)
-    clearHl()
-    if G.viewFolder then newHl(G.viewFolder, color) end
+  -- 新出来的车（View 往 G.viewFolder 里放了新模型）：照理 Highlight 会跟着罩上，M3 上还没核实——记一笔，下一次挑人时重建罩车的那一个（最多 3 秒一次）
+  local vfConn, vfSeen, vfDirty, vfKick = nil, nil, false, -99
+  local function clearHl()
+    if hlView then hlView:Destroy() hlView = nil end
+    for _, h in pairs(hlPl) do h:Destroy() end
+    hlPl, hlCol = {}, nil
+    if vfConn then vfConn:Disconnect() vfConn = nil end
+    vfSeen, vfDirty = nil, false
+  end
+  -- 热的东西：所有实体（一个 Model）+ 最近的 24 个别的玩家；white：白热（白）/ 黑热（黑）
+  local function refreshHl(white)
+    local key = white and "w" or "b"
+    local color = white and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)
+    if key ~= hlCol then   -- 白热 / 黑热换了：只改颜色
+      hlCol = key
+      if hlView then hlView.FillColor, hlView.OutlineColor = color, color end
+      for _, h in pairs(hlPl) do h.FillColor, h.OutlineColor = color, color end
+    end
+    local vf = G.viewFolder
+    if vf ~= vfSeen then
+      if vfConn then vfConn:Disconnect() vfConn = nil end
+      vfSeen, vfDirty = vf, false
+      if vf then vfConn = vf.ChildAdded:Connect(function() vfDirty = true end) end
+    end
+    if vfDirty and hlView and os.clock() - vfKick >= 8 then   -- 保险（新车能不能自己被罩上要在 M3 上验）：打得热闹时每 3 秒重建一次会一顿一顿，放到 8 秒
+      vfDirty, vfKick = false, os.clock()
+      hlView:Destroy()
+      hlView = nil
+    end
+    if vf and not (hlView and hlView.Parent and hlView.Adornee == vf) then
+      if hlView then hlView:Destroy() end
+      hlView = newHl(vf, color)
+    end
     local list = {}
     local cp = cam.CFrame.Position
     for _, pl in ipairs(Players:GetPlayers()) do
@@ -396,7 +440,22 @@ function Drive.init(G)
       if pl ~= me and hrp then table.insert(list, { ch, (hrp.Position - cp).Magnitude }) end
     end
     table.sort(list, function(a, b) return a[2] < b[2] end)
-    for i = 1, math.min(24, #list) do newHl(list[i][1], color) end
+    local want = {}
+    for i = 1, math.min(24, #list) do want[list[i][1]] = true end
+    for ch, h in pairs(hlPl) do
+      if not want[ch] or not h.Parent or h.Adornee ~= ch then
+        h:Destroy()
+        hlPl[ch] = nil
+      end
+    end
+    for ch in pairs(want) do
+      if not hlPl[ch] then hlPl[ch] = newHl(ch, color) end
+    end
+  end
+  G.driveHlCount = function()   -- 测试用：热像的高亮有几个、罩实体的那个是哪个、一共新建过几个
+    local n = hlView and 1 or 0
+    for _ in pairs(hlPl) do n += 1 end
+    return n, hlView, hlMade
   end
 
   local function applyMode()
@@ -415,23 +474,25 @@ function Drive.init(G)
     if G.opticsDead and G.opticsDead() and (m == "whot" or m == "bhot") then m = "day" end
     G.sightNv = m == "nv" or m == "ir"   -- 镜里的夜视档：昼夜（DayNight.lua）照夜视仪那样增亮（夜视仪开着镜时让出画面，增亮原来也跟着撤了）
     local thermal = m == "whot" or m == "bhot"
-    eyepiece.Visible = not thermal
-    screenBox.Visible = thermal
+    -- 用户 11-27（截图「这个样子」）：全屏，不套圆形目镜 / 热像屏幕框；分划换成 GunSight 画的细线（照真镜子、按密位）
+    eyepiece.Visible = false
+    screenBox.Visible = false
     -- 年代（WtOptics）：分划、热像的代、主动红外的探照灯圈
     local kit = st.kit or { ret = "dig", nv = "th2" }
     local ret = kit.ret or "dig"
-    reticle.Visible = (ret == "dig" or ret == "hk")
-    for k, f in pairs(RETS) do if f ~= reticle then f.Visible = (k == ret) end end
+    reticle.Visible = false
+    for _, f in pairs(RETS) do f.Visible = false end
+    GS.mode(m, kit, st)
     local NVd = OPT.NV[kit.nv or ""] or {}
     irBeam.Visible = m == "ir"
     scan.Visible = thermal and NVd.lines == true
     blur.Enabled = thermal and (NVd.blur or 0) > 0
     blur.Size = thermal and (NVd.blur or 0) or 0
-    -- 光学年代的分划没有数字读数（测距、弹种、待发、状态那一行是数字火控的）
+    -- 光学年代的分划没有数字读数（测距、弹种、待发、状态那一行是数字火控的）——11-27 起读数在 GunSight 画，这里原来那几行收起来
     local digital = (ret == "dig" or ret == "hk" or ret == "lrf")
     st.kitDigital = digital
-    ammoText.Visible, readyBox.Visible, fcsText.Visible = digital, digital, digital
-    if not digital then multiBar.Visible = false end
+    ammoText.Visible, readyBox.Visible, fcsText.Visible, rangeText.Visible, multiBar.Visible = false, false, false, false, false
+    modeText.Visible, zoomText.Visible = false, false   -- 光电模式写在左上的提示框里（[V] 切换光电模式：…）
     grain.Visible = m ~= "day"
     cc.Enabled = true
     local retCol = st.retNight and RET_DIM or RET   -- 红分划（钢铁猛兽那样）：分划照明旋钮白天亮红、夜间暗红
@@ -446,10 +507,10 @@ function Drive.init(G)
       clearHl()
     elseif m == "whot" then
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.45, -0.32, RGB(225, 225, 225)
-      refreshHl(Color3.new(1, 1, 1))
+      refreshHl(true)
     else
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.25, 0.22, RGB(235, 235, 235)
-      refreshHl(Color3.new(0, 0, 0))
+      refreshHl(false)
     end
     -- 热像仪的增益（对比度）、电平（亮度）：炮长控制面板上的两个旋钮（车里 Interior：st.thGain / st.thLevel，0～4，2 是中间）
     if m == "whot" or m == "bhot" then
@@ -479,7 +540,7 @@ function Drive.init(G)
     rangeText.TextTransparency, modeText.TextTransparency, zoomText.TextTransparency, ammoText.TextTransparency, fcsText.TextTransparency = SB, SB, SB, SB, SB
     fcsText.TextColor3, multiBar.BackgroundColor3, multiBar.BackgroundTransparency = retCol, retCol, SB
     readyBox.BackgroundColor3, readyStroke.Color = retCol, retCol
-    modeText.Text = T("sight." .. m) .. ((thermal and NVd.short) and ("  ·  " .. ((G.lang == "en") and NVd.short[2] or NVd.short[1])) or "")
+    modeText.Text = T("sight." .. m) .. ((thermal and NVd.short) and ("  ·  " .. G.L(NVd.short[1], NVd.short[2])) or "")
     for _, g in ipairs(dots) do g.BackgroundColor3 = (m == "nv") and RGB(200, 255, 200) or Color3.new(1, 1, 1) end
   end
 
@@ -584,7 +645,9 @@ function Drive.init(G)
       local h = Map.height(p.X, p.Z)
       if h > 0.5 then
         local r = workspace:Raycast(V(p.X, h + 8, p.Z), V(0, -16, 0), groundParams)
-        if r then
+        -- 比算的地面高出 2.5 格以上的不算地面（用户 11-29「坦克走到一些位置会跳起来」）：打到的是地形做的石头、土坎顶上，
+        --   原来照它整车抬上去（最多 4 格），开过去一下抬起来、一下落回去，落回去那一下被当成冲坡顶腾空，整车弹起来
+        if r and r.Position.Y - h <= 2.5 then
           sum += r.Position.Y - h
           n += 1
         end
@@ -775,31 +838,136 @@ function Drive.init(G)
   aimParams.FilterType = Enum.RaycastFilterType.Exclude
 
   -- 进出瞄准镜、换光电模式、放烟幕：键盘、手机按钮共用
+  -- 车长望远镜（用户 11-27「再做一个望远镜」）：C 开关；开着时 Shift / 右键直接进炮长瞄准镜
+  -- 退镜、收望远镜原来是镜头硬切（11-27「把各种动画效果做出丝滑感」；进镜那边有 Interior 的 0.2 秒黑场）：盖一下半黑很快淡开（UI.lua G.sceneFade）——
+  --   对狙时来回切得勤，不闪全黑、不超过 0.12 秒（审查：闪一下全黑会被当成卡）。车里从目镜抬头（Interior 自己演镜头）不盖
+  local function camCutFade(t)
+    if G.sceneFade then G.sceneFade(0, t, { from = 0.5 }) end
+  end
+  local function setBinoc(on)
+    on = on and true or false
+    if not st or (st.binoc == true) == on then return end
+    if on and st.arty and G.artyOff then G.artyOff() st.arty = false end
+    st.binoc = on
+    GS.binoShow(on, st.kit)
+    if not on then camCutFade(0.1) end
+    if G.nvRecheck then G.nvRecheck() end   -- 车长、驾驶员的夜视不一样：开着的夜视 / 热像换成这个位置有的（Night.lua）
+    if G.sfx then pcall(G.sfx, "uiClick") end
+  end
+  -- 开镜 / 退镜时炮不自己转（用户 11-28 夜「有的坦克开镜会自动选择炮塔」——「旋转」打成了「选择」）：第三人称时炮瞄的是镜头视线打到的那一点
+  --   （镜头在车后上方），镜里是顺着鼠标方向从炮长镜看出去——两条线不重合，近处差好几度，原来一开镜 / 一退镜炮塔就自己转过去。
+  --   现在开镜那一刻炮长镜对准原来炮瞄着的那一点；退镜时反过来解第三人称镜头的朝向，让视线还落在镜里瞄的那一点（镜头臂照上一帧的长度、抬高）
+  -- 镜头最多抬多高（11-29：BMPT 的模块能抬到 45°、BMP-2 的 2A42 能抬到 74°，原来一律夹在 0.6 弧度 ≈ 34°，抬不到炮能打的地方）：
+  --   按这辆车炮的最大仰角再多 5°，不低于原来的 34°、最多 72°
+  local function camPitchHi(s0)
+    local e = s0 and s0.d and s0.d.turret and s0.d.turret.elev
+    return math.clamp(math.rad((e and e[2]) or 0) + 0.08, 0.6, 1.25)
+  end
+  local function keepAim(on)
+    local d = st.d
+    local P = st.aimPt
+    if not (d and d.turret and P) then return end
+    local function setDir(v)
+      if v.Magnitude < 1e-3 then return end
+      v = v.Unit
+      st.camYaw = math.atan2(-v.X, -v.Z)
+      st.camPitch = math.clamp(math.asin(math.clamp(v.Y, -1, 1)), -0.75, camPitchHi(st))
+    end
+    -- 方位照炮现在的指向（炮长镜在炮旁边一两格，按「镜 → 那一点」对准的话，镜里炮跟镜子平行，近处照样差一两度），高低对着原来瞄的那一点
+    local base = st.root * CF(0, -d.H / 2, 0)
+    local gcf = VD.gunCF(d, base, st.ty, st.gp)
+    local gl = gcf.LookVector
+    local gh = V(gl.X, 0, gl.Z)
+    if gh.Magnitude < 1e-3 then return end
+    gh = gh.Unit
+    if on then
+      if not d.sight then return end
+      local eye = (VD.turretCF(d, base, st.ty) * CF(d.sight)).Position
+      local v = P - eye
+      local hd = math.max(V(v.X, 0, v.Z).Magnitude, 1)
+      setDir(gh * hd + V(0, v.Y, 0))
+    elseif st.cam3 then
+      -- 第三人称炮瞄的是镜头视线打到的点：取炮现在方位上、原来那一点的距离和高度的点，解镜头朝向让视线打在它上面
+      local piv = gcf.Position
+      local hd = V(P.X - piv.X, 0, P.Z - piv.Z).Magnitude
+      local Pg = V(piv.X + gh.X * hd, P.Y, piv.Z + gh.Z * hd)
+      local c3 = st.cam3
+      for _ = 1, 5 do
+        local dir = CFrame.Angles(0, st.camYaw, 0) * CFrame.Angles(st.camPitch, 0, 0)
+        local camPos = c3.c + dir:VectorToWorldSpace(V(0, 0, c3.dist)) + V(0, c3.up or 0, 0)
+        if (Pg - camPos).Magnitude < 8 then break end
+        setDir(Pg - camPos)
+      end
+    end
+  end
   local function setSight(on)
     if not st or st.sight == on then return end
+    if on and st.flip then return end   -- 车翻了：进不了瞄准镜（用户「把123做掉」③）
+    if on and st.binoc then setBinoc(false) end
+    pcall(keepAim, on)
     st.sight = on
+    GS.reset(on)
     ownVisible(not on)
     applyMode()
+  end
+  G.driveBinoc = function(on)   -- 手机按钮、测试：不给参数就切换；返回现在开没开
+    if not st then return false end
+    if on == nil then on = not st.binoc end
+    if on and st.sight then setSight(false) end
+    setBinoc(on)
+    return st.binoc == true
   end
   -- 开镜 / 退镜：坐在车里炮长位上时先把头凑到目镜上 / 从目镜上抬起来（Interior.lua 演完再真的切），
   --   不管在哪都有目镜的光学效果（先黑，亮圆从边上滑进来、变大）——用户 11-21：看倍镜会有的效果
   G.driveSetSight = function(on) setSight(on) applyMode() end   -- Interior.lua：辅助瞄准镜也要炮跟着鼠标瞄
   local function toggleSight()
     if not st then return end
+    if st.binoc then setBinoc(false) end   -- 望远镜里按 Shift / 右键：收起望远镜、进炮长瞄准镜
     -- 曲射（自行火炮、火箭炮的 arty）：Shift 进 / 出炮兵视角（ArtyView.lua，坦克世界那样从天上看、挪瞄准点）
     if G.artyToggle and (G.artyOn and G.artyOn() or (G.artyWeapon and G.artyWeapon(st))) then
       st.arty = G.artyToggle(st) == true
       return
     end
     local want = not st.sight
-    -- 全真模式（战雷）：不能退回第三人称——有车内就坐进车里再退镜，没有就留在瞄准镜里
-    if not want and workspace:GetAttribute("WtMode") == "sb" and not (G.interiorOn and G.interiorOn()) and not (G.inTestDrive and G.inTestDrive()) then   -- 试驾不强制第一人称
-      if not (G.interiorEnterSeat and G.interiorEnterSeat()) then return end
-    end
     if G.interiorScope and G.interiorScope(want, function() setSight(want) end) then return end
+    if not want and st.sight then camCutFade(0.12) end
     setSight(want)
   end
   G.driveToggleSight = function() toggleSight() end   -- 测试用：同按 Shift（曲射武器进炮兵视角）
+  -- 透视自己的车（XrayOwn.lua）：按住显示、松开恢复（用户 11-26「x应该是摁住显示3d 松手就恢复原样」）——
+  --   开着瞄准镜 / 车长望远镜：先退到车外看自己的车，松手再回镜里（镜里按 X 零件就在镜头底下，高亮糊满屏）；
+  --   车内视角（Interior）不响应（几百个零件围着镜头）
+  -- 退出 / 回到炮长瞄准镜（同 toggleSight，但不管当前武器是不是曲射的：toggleSight 碰到曲射武器是进出炮兵视角）
+  local function sightTo(want)
+    if G.interiorScope and G.interiorScope(want, function() setSight(want) end) then return end
+    if not want and st.sight then camCutFade(0.12) end
+    setSight(want)
+  end
+  local function xrayDown()
+    if not st or not G.ownXrayHold or st.xrHeld then return end
+    if G.interiorOn and G.interiorOn() then
+      if G.toast then G.toast(T("drv.xrayInside"), "info") end
+      return
+    end
+    st.xrSight, st.xrBinoc = st.sight, st.binoc
+    if st.binoc then setBinoc(false) end
+    if st.sight then sightTo(false) end
+    if st.sight or st.binoc or (G.interiorOn and G.interiorOn()) then   -- 没退出来：不开，松手也不用恢复
+      st.xrSight, st.xrBinoc = nil, nil
+      return
+    end
+    st.xrHeld = true
+    G.ownXrayHold(true)
+  end
+  local function xrayUp()
+    if G.ownXrayHold then G.ownXrayHold(false) end
+    if not st or not st.xrHeld then return end
+    st.xrHeld = nil
+    if st.xrSight and not st.sight then sightTo(true)
+    elseif st.xrBinoc and not st.binoc and not st.sight then setBinoc(true) end
+    st.xrSight, st.xrBinoc = nil, nil
+  end
+  G.driveXray = function(on) if on then xrayDown() else xrayUp() end end   -- 手机的透视键、测试
   -- 瞄准镜默认档（用户 11-21：坦克开镜强制锁在夜视；11-22：「坦克第一人称视角开镜有时候会是绿色的」）：天黑热成像（白热，现代坦克夜里就用这个）、
   --   白天昼光；自己换过就记住（白天、夜里各记一个）
   G.sightPref = G.sightPref or {}
@@ -809,10 +977,19 @@ function Drive.init(G)
     local allow = st.allow or { 1, 2, 3, 4 }
     local i0 = table.find(allow, st.mode) or 0
     st.mode = allow[i0 % #allow + 1]
-    G.sightPref[nightNow() and "night" or "day"] = st.mode
+    -- 只有一档能切的车（11-28 起老坦克只有昼光镜）按 V 不算「自己换过」：不然记下「夜里用昼光」，以后开有热像的车夜里也不自动开热像
+    if #allow > 1 then G.sightPref[nightNow() and "night" or "day"] = st.mode end
     applyMode()
   end
   G.sightReapply = function() applyMode() end   -- WtVfx.lua：观瞄打坏 / 修好时重新套光电模式
+  -- 这辆车的夜视（Night.lua 按 N 看它）：who = "cmd" 车长（望远镜）、"drv" 驾驶员（第三人称）、不给是炮长的（用户 11-29「车长、驾驶员的夜视没有单独做」）
+  G.driveNv = function(who)
+    local k = st and st.kit
+    if not k then return nil end
+    if who == "cmd" then return k.cmd or k.nv end
+    if who == "drv" then return k.drv or k.nv end
+    return k.nv
+  end
   local function smoke() G.R.Drive:FireServer({ op = "smoke" }) end
 
   local function begin(vs)
@@ -838,7 +1015,10 @@ function Drive.init(G)
       -- 科技树的火控（WtMods.FCS，服务器出车时写 FcsGen / ModFcs）：测距多久、误差、解算多久、提前量、残余散布、自动跟踪；
       --   没写（沙盒、老模式的车）按原来那样：有激光就马上测、测距那一下算提前量
       fcsP = em:GetAttribute("FcsGen") and WM.fcsParams(em:GetAttribute("FcsGen"), em:GetAttribute("ModFcs") or 0) or nil,
-      stab = true, retLvl = 0, symLvl = 0, retNight = false, thGain = 2, thLevel = 2 }   -- 稳定器、分划亮度、符号亮度、分划夜间照明、热像增益、电平
+      stab = not d.noStab, retLvl = 0, symLvl = 0, retNight = false, thGain = 2, thLevel = 2 }   -- 稳定器（VehDefs 的 noStab：M60 没有稳定器，开局就是关的）、分划亮度、符号亮度、分划夜间照明、热像增益、电平
+    st.tipDeg = VC.tipDeg(d)   -- 横向稳定角（翻车，VehCollide；用户「把123做掉」③）
+    local fl0 = em:GetAttribute("Flip")
+    if fl0 then st.flip = { side = fl0, hold = root, down = true } end   -- 坐进一辆已经翻了的车：照它现在的样子侧躺着
     -- 观瞄按年代（WtOptics，用户 11-26）：这辆车有哪几种光电通道、夜视是哪一种、分划是哪一套；
     --   默认档：记着的（这辆车有才用）→ 天黑用这辆车最好的夜视（热像 > 微光 > 主动红外）→ 昼光
     do
@@ -888,6 +1068,9 @@ function Drive.init(G)
       if G.artyOff then G.artyOff() end
       st.arty = false
       ownVisible(true)
+      st.binoc = false
+      GS.binoShow(false)
+      GS.reset(false)   -- 开着镜下车 / 车没了：对焦的模糊撤掉
       st.sight = false
       applyMode()
       local m = ownModel()
@@ -902,6 +1085,7 @@ function Drive.init(G)
     cam.FieldOfView = 70
     if UIS.MouseBehavior == Enum.MouseBehavior.LockCenter then UIS.MouseBehavior = Enum.MouseBehavior.Default end
     panel.Visible, cross.Visible, gunMark.Visible = false, false, false
+    flipNote.Visible = false
     if G.touchDriveUI then for _, f in ipairs(G.touchDriveUI) do f.Visible = false end end
   end
 
@@ -1021,8 +1205,192 @@ function Drive.init(G)
     if G.sfx then G.sfx("vehHit", nil, { vol = 0.4 + 0.9 * k }) end
   end
 
+  ---------------------------------------------------------------- 撞车、翻车、摔落（用户「把123做掉」③：坦克互相穿过去、穿过残骸，没有撞击伤害、不会翻车、不会摔坏）
+
+  -- 挡车的东西：别的地面载具（活的、残骸）和停在地上的飞机、直升机——都是 workspace.Ents 里实体的 Root 盒子（服务器复制过来的最新位置；
+  --   车的盒子 W × H × L，侧翻的、俯仰的按转过的样子投到地上，VehCollide.box）。0.25 秒扫一遍挑出来，每帧只算附近的；
+  --   步兵、机器人、气垫艇、自己这辆不算。别的车只挡我、我不去推它们（别的玩家的车归他自己的客户端；电脑车、残骸当推不动的）
+  local obsList, obsT = {}, 0
+  local obsVel = {}   -- [Root] = { p, t, vx, vz }：按 Root 位置的变化估它往哪开、多快（算两车接近的速度）
+  local function obsRefresh()
+    table.clear(obsList)
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return end
+    for _, em in ipairs(f:GetChildren()) do
+      local kind = em:GetAttribute("Kind")
+      if em ~= st.em and (kind == "veh" or kind == "air") and not em:GetAttribute("Lcac") then
+        local root = em:FindFirstChild("Root")
+        local wreck = em:GetAttribute("Wreck") == true
+        if root and not (kind == "air" and wreck) then   -- 飞机的残骸自己往下掉（Fly.lua），地上的不挡
+          local d2 = (kind == "veh") and VD.get(em:GetAttribute("Model") or "") or nil
+          table.insert(obsList, { em = em, root = root, air = kind == "air", wreck = wreck, id = em:GetAttribute("EntId"),
+            mass = (kind == "air") and 9 or VC.mass(d2) })
+        end
+      end
+    end
+    for r in pairs(obsVel) do if not r.Parent then obsVel[r] = nil end end
+  end
+  -- 这一帧离 p 不到 reach（再加上它自己的半个对角线）的障碍：盒子、速度、叠着的时候我让多少（按质量分；残骸、飞机我全让）
+  local function obsNear(p, reach)
+    local out = {}
+    local t = os.clock()
+    local mine = VC.mass(st.d)
+    for _, o in ipairs(obsList) do
+      local root = o.root
+      if root.Parent then
+        local cf = root.CFrame
+        local q = cf.Position
+        local dx, dz = q.X - p.X, q.Z - p.Z
+        local r = reach + root.Size.Magnitude * 0.5
+        -- 飞机、直升机只算停在地上的（盒子底离地不到 4 格）
+        if dx * dx + dz * dz < r * r and (not o.air or q.Y - root.Size.Y * 0.5 - Map.ground(q.X, q.Z) < 4) then
+          local vr = obsVel[root]
+          if not vr then
+            vr = { p = q, t = t, vx = 0, vz = 0 }
+            obsVel[root] = vr
+          elseif (q - vr.p).Magnitude > 1e-3 then
+            local gap = t - vr.t
+            if gap > 1e-3 and gap < 1 then
+              vr.vx += ((q.X - vr.p.X) / gap - vr.vx) * 0.6
+              vr.vz += ((q.Z - vr.p.Z) / gap - vr.vz) * 0.6
+            end
+            vr.p, vr.t = q, t
+          elseif t - vr.t > 0.5 then
+            vr.vx, vr.vz = 0, 0   -- 好一阵没动了：停着
+          end
+          o.box = VC.box(cf, root.Size)
+          o.vx, o.vz = (o.wreck and 0) or vr.vx, (o.wreck and 0) or vr.vz
+          o.share = (o.wreck or o.air) and 1 or o.mass / (o.mass + mine)
+          table.insert(out, o)
+        end
+      end
+    end
+    return out
+  end
+  G.driveObs = function() return obsList end   -- 测试用
+
+  -- 挪完这一步以后挡车（p0、yaw0：这一帧开始时的位置、朝向）：撞进去的推回到刚好碰着——正面顶上停住、往回弹一点，斜着蹭上去顺着它的边滑过去、
+  --   掉速；一开始就叠着的（刚出生、被拉回、别人开进来）只许往外走、慢慢分开。新撞上的：按两车接近的速度震一下、响一声；
+  --   够快（VehCollide.RAM_MIN）就报给服务器算撞击伤害（Armor.lua ACT.vehRam 验过以后两辆车都伤，同一对车 1.5 秒算一次）
+  local function vehCollide(dt, p0, yaw0)
+    local t = os.clock()
+    if t >= obsT then
+      obsT = t + 0.25
+      obsRefresh()
+    end
+    if #obsList == 0 then return end
+    local d = st.d
+    local obs = obsNear(st.pos, d.L * 0.6 + math.abs(st.speed or 0) * dt + 4)
+    if #obs == 0 then return end
+    local nx, nz, hits = VC.resolve({ x = st.pos.X, y = st.pos.Y, z = st.pos.Z, yaw = st.yaw }, { x = p0.X, y = p0.Y, z = p0.Z, yaw = yaw0 }, d, obs, dt)
+    st.pos = V(nx, st.pos.Y, nz)
+    if #hits == 0 then return end
+    st.vehHitT = t
+    local tr = st.travel or st.yaw
+    local vx, vz = -math.sin(tr) * st.speed, -math.cos(tr) * st.speed
+    for _, h in ipairs(hits) do
+      local into = -(vx * h.nx + vz * h.nz)                           -- 我往它里面开的速度
+      local close = -((vx - h.o.vx) * h.nx + (vz - h.o.vz) * h.nz)    -- 两车接近的速度
+      if into > 0.05 and math.abs(st.speed) > 0.05 then
+        local head = into / math.abs(st.speed)                         -- 1 = 正面顶上
+        if head > 0.72 then
+          st.speed = -st.speed * 0.1   -- 顶住了：往回弹一点（同撞房子）
+          st.travel = st.yaw
+        else
+          -- 擦着蹭过去：掉速，去向顺着它的边（车身稍微被它掰过去一点：几十吨的车不会一下子扭过来）
+          st.speed -= st.speed * math.min(1, (0.3 + 1.6 * head) * dt)
+          local sg = (st.speed >= 0) and 1 or -1
+          local fx, fz = -math.sin(tr) * sg, -math.cos(tr) * sg
+          local dn = fx * h.nx + fz * h.nz
+          local ex, ez = fx - h.nx * dn, fz - h.nz * dn
+          local m = math.sqrt(ex * ex + ez * ez)
+          if m > 0.05 then
+            ex, ez = ex / m * sg, ez / m * sg
+            local ty = math.atan2(-ex, -ez)
+            st.travel = ty
+            st.yaw += angR(st.yaw, ty) * math.min(1, dt * 1.2)
+          end
+        end
+      end
+      if h.pre then
+        -- 一开始就叠着（别的车开进来了：它那边的客户端晚一点才挡住）：按它开进来的速度震一下（同一辆半秒内只算一次）
+        st.preSeen = st.preSeen or {}
+        local id = h.o.id or h.o
+        if close > 0 and t - (st.preSeen[id] or -9) > 0.5 then bump(close) end
+        st.preSeen[id] = t
+      elseif h.fresh and close > 0 then
+        bump(close)
+        -- 撞得够快：报给服务器（它按两边最近的位置、速度验过才算）；同一辆本地也隔 1.5 秒才报一次
+        if close >= VC.RAM_MIN and h.o.id and not h.o.air then
+          st.ramCd = st.ramCd or {}
+          if t >= (st.ramCd[h.o.id] or 0) then
+            st.ramCd[h.o.id] = t + VC.RAM_CD
+            st.ramN = (st.ramN or 0) + 1   -- 测试用
+            st.ramLast = { id = h.o.id, v = close }
+            G.R.Act:FireServer("vehRam", h.o.id, math.floor(close * 100 + 0.5) / 100)
+          end
+        end
+      end
+    end
+  end
+
+  -- 翻车：地面把车身歪过横向稳定角（VehCollide.tipDeg，按车宽、重心高估的）撑够 TIP_HOLD 秒、或者落地时车身和地面差的侧倾太大，
+  --   就往低的那一侧翻过去（0.9 秒，绕那一侧的车底边转到侧躺）；翻了开不了、转不了炮塔、打不了炮（服务器也不认），
+  --   画面上挂着「车翻了」和怎么办。服务器写实体属性 Flip，别人的画面上也是侧躺着的（View.lua：车轮垂着、不贴地）
+  local function startFlip(side, why, phi0)
+    if st.flip then return end
+    local d = st.d
+    st.flip = { side = side, t = 0, phi0 = math.clamp(phi0 or 0, 0, math.pi / 2), base0 = baseAt(d, st.pos, st.yaw, false), why = why }
+    st.speed, st.yr, st.slL, st.airS, st.accel = 0, 0, 0, nil, 0
+    st.firing, st.mgFiring = false, false
+    pcall(setSight, false)   -- 翻了：退出瞄准镜（炮塔动不了、打不了，镜里看天也没用）
+    G.R.Act:FireServer("vehFlip", side, why)
+    if G.toast then G.toast(T("veh.flipped"), "bad") end
+    if G.sfx then G.sfx("vehHit", nil, { vol = 1.2 }) end
+  end
+  -- 翻着：照翻的那一下摆（翻完就一直侧躺着）
+  local function flipStep(dt)
+    local F = st.flip
+    local d = st.d
+    if F.hold then
+      st.root = F.hold
+    else
+      F.t += dt
+      local k = math.clamp(F.t / VC.FLIP_T, 0, 1)
+      local phi = F.phi0 + (math.pi / 2 - F.phi0) * k * k   -- 越倒越快（重力矩越来越大）
+      local base = VC.flipCF(F.base0, d, F.side, phi)
+      st.root = base * CF(0, d.H / 2, 0)
+      if k >= 1 and not F.down then   -- 砸在地上那一下：震一下、扬一团土
+        F.down = true
+        if G.shake then G.shake(0.45) end
+        local v = G.views and G.views[st.em]
+        if v and v.M and v.M.dust then
+          for _, pe in ipairs(v.M.dust) do pcall(function() pe:Emit(18) end) end
+        end
+      end
+    end
+    st.pos = (st.root * CF(0, -d.H / 2, 0)).Position
+    st.speed, st.accel, st.steer, st.yr = 0, 0, 0, 0
+    st.sus = nil
+  end
+  G.driveFlip = function(side, why, phi0) if st then startFlip(side or 1, why or "test", phi0) end end   -- 测试用
+
+  -- 落地（physics 里腾空结束那一下）：顺着地面法线砸下来的速度够快就报摔落（服务器按这几秒到过多高验过、按战雷那套伤履带 / 悬挂 /
+  --   传动、震伤乘员、太高整车摔毁）；车身和地面差的侧倾太大就翻
+  local function landHit(impN, relRoll)
+    local ms = impN / VC.M
+    st.lastImp = ms   -- 测试用（米 / 秒）
+    local tip = VC.landTip(st.d, math.deg(relRoll or 0), ms)
+    if ms >= 6 or tip then   -- 6 米 / 秒以下的落地伤不了（VehCollide.IMPACT.fall 从 8 起伤）：不报；落地翻车的要报（服务器按它认翻车）
+      st.fallN = (st.fallN or 0) + 1
+      G.R.Act:FireServer("vehFall", math.floor(impN * 100 + 0.5) / 100)
+    end
+    if tip then startFlip((relRoll > 0) and -1 or 1, "land", math.abs(relRoll)) end
+  end
+
   local function physics(dt)
     local d = st.d
+    if st.flip then flipStep(dt) return end   -- 翻了：侧躺着，开不了（用户「把123做掉」③）
     local key = function(k) return UIS:IsKeyDown(k) end
     local thr = (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0)
     local str = (key(Enum.KeyCode.D) and 1 or 0) - (key(Enum.KeyCode.A) and 1 or 0)
@@ -1031,6 +1399,13 @@ function Drive.init(G)
       if G.touchDrive.str ~= 0 then str = G.touchDrive.str end
     end
     if G.interiorEngineOff then thr = 0 end   -- 驾驶员显示器上按了熄火（Interior.lua）：再按起动才走得了
+    if G.wtHold and G.wtHold() then thr, str = 0, 0 end   -- 准备阶段在出发点等开战（用户 11-28 晚，WtBattle.lua 倒计时）：开不了
+    -- 没有炮塔的车（SU-100 这类，VehDefs turret.arc）：自己不打方向、瞄的地方在炮的射界外面——车体自己转过去对准（同战雷歼击车），
+    --   超出 6° 以上满舵；按住 A / D 照常自己转
+    if str == 0 and st.arcPull and st.arcPull ~= 0 and d.turret and (d.turret.arc or st.travDead) then
+      str = math.clamp(st.arcPull / 6, -1, 1)
+      st.arcSteerT = os.clock()   -- 这一下车体是自己转的：没有稳定器时瞄准线也不跟着车体转（下面镜头那里），不然越转瞄得越偏、转个不停
+    end
     if st.em and st.em:GetAttribute("WtMob") == false then thr, str = 0, 0 end   -- 战雷式伤害（服务器 Wt.lua）：驾驶员没了、发动机 / 传动 / 履带坏了
     local inWater = Map.height(st.pos.X, st.pos.Z) < -1.5
     local carried = st.em ~= nil and st.em:GetAttribute("Lcac") == true   -- 站在气垫艇上（登陆平台出发、不会游的车）：开的是艇
@@ -1044,6 +1419,7 @@ function Drive.init(G)
       st.dropFrom, st.dropT, st.dropAt = st.root and (st.root * CF(0, -d.H / 2, 0)).Position.Y, 0, st.pos
       st.hv = nil
     end
+    local p0, yaw0 = st.pos, st.yaw   -- 这一帧开始时在哪、朝哪（挪完以后挡车：vehCollide）
     -- 科技树改装（WtMods，服务器出车时写的 ModSpd / ModAcc / ModTurn）：发动机、传动、空滤、悬挂、履带
     local em0 = st.em
     local mSpd, mAcc, mTurn = (em0 and em0:GetAttribute("ModSpd")) or 1, (em0 and em0:GetAttribute("ModAcc")) or 1, (em0 and em0:GetAttribute("ModTurn")) or 1
@@ -1168,8 +1544,15 @@ function Drive.init(G)
       -- 履带车转弯吃速度：一侧离合 + 刹车（战雷现在的转向机构），高速打满一个 90° 掉 5～10 公里 / 时（原来 0.35，一个弯掉三十多公里 / 时）
       if tracked then a -= math.abs(st.yr or 0) * v * 0.14 end
     end
-    -- 空格：刹车（战雷坦克的「急停」，比反着推油门停得还快；松开照常走）
-    if not st.airS and key(Enum.KeyCode.Space) and G.hangarActive and G.hangarActive() then
+    -- 空格：刹车（战雷坦克的「急停」，比反着推油门停得还快；松开照常走）——只给没有机枪的车（SU-100 这种）：
+    --   有机枪的车空格是机枪（用户 11-27「坦克的机枪就用空格键触发吧」；原来战雷模式（只开车）下空格一直是刹车，按了不开机枪——
+    --   11-28 夜「为什么没有机枪 豹2a7」）。刹车照旧可以反着推油门
+    local hasMg = false
+    for _, wid in ipairs(d.weapons or {}) do
+      local w0 = VD.W[wid]
+      if w0 and w0.kind == "gun" then hasMg = true break end
+    end
+    if not st.airS and not hasMg and key(Enum.KeyCode.Space) and G.hangarActive and G.hangarActive() then
       st.brkK = math.min(1, (st.brkK or 0) + dt / 0.1)
       a = -math.sign(v) * math.min(math.abs(v) / math.max(dt, 1e-3), 16.5 * math.clamp(sf.grip or 1, 0.15, 1.1) * st.brkK)
     end
@@ -1383,6 +1766,8 @@ function Drive.init(G)
         end
       end
     end
+    -- 别的车、残骸挡着（用户「把123做掉」③：原来坦克互相穿过去、穿过残骸）：挪完这一步再推出来（不动也要算：原地转向、别人开进来、刚出生叠着）
+    vehCollide(dt, p0, yaw0)
     -- 真地形（terrainLift）：0.15 秒量一次，平滑着跟（量一下差太多就在 Output 说一声，好对照）
     st.tProbeT = (st.tProbeT or 0) - dt
     if st.tProbeT <= 0 then
@@ -1394,7 +1779,11 @@ function Drive.init(G)
         print(string.format("[地形] 车底下看得见的地面比算的高度%s %.2f 格：车已经按看得见的地面摆", (L > 0) and "高" or "低", math.abs(L)))
       end
     end
-    st.tLift = (st.tLift or 0) + ((st.tLiftT or 0) - (st.tLift or 0)) * math.min(1, dt * 6)
+    -- 平滑着跟，每秒最多挪 3 格（原来一下差几格就几帧跟上：车底高度一跳，下面的腾空判断当成冲坡把车弹起来）
+    do
+      local dl = ((st.tLiftT or 0) - (st.tLift or 0)) * math.min(1, dt * 6)
+      st.tLift = (st.tLift or 0) + math.clamp(dl, -3 * dt, 3 * dt)
+    end
     local base = baseAt(d, st.pos, st.yaw, false)
     st.slopeS = math.clamp(base.LookVector.Y, -1, 1)   -- 车头朝上为正（下一帧的上坡阻力）
     -- 腾空（UE5 的车冲过坡顶会飞起来）：地面只能托住车、拉不住——车照「上一刻往上的速度 + 重力」走的抛物线比地面高，就离地飞一会儿；
@@ -1409,11 +1798,24 @@ function Drive.init(G)
         st.airS = nil
         st.gVy = 0
         land(math.max(0, -A.vy))
+        -- 摔落、落地翻车（用户「把123做掉」③）：顺着地面法线砸下来的速度（往前开的那一份顺着坡面滑走了，不算）；
+        --   车身在天上的侧倾（起飞时那样，A.r0）和落地这块地的侧倾差多少
+        local trv = st.travel or st.yaw
+        local vel = V(-math.sin(trv) * st.speed, A.vy, -math.cos(trv) * st.speed)
+        local rG = math.asin(math.clamp(base.RightVector.Y, -1, 1))
+        landHit(math.max(0, -vel:Dot(base.UpVector)), (A.r0 or rG) - rG)
+        if st.flip then flipStep(0) return end
       else
         base = base + V(0, A.y - gY, 0)
       end
     elseif st.gY0 and not inWater and not st.dropT then
       local gv = st.gVy or 0
+      -- 腾空只认真的冲坡（用户 11-29「坦克走到一些位置会跳起来」）：起飞时往上的速度不超过最近爬坡的速度（车速 × 坡度，
+      --   往回落得慢：冲过坡顶那一下坡度已经平了，还记着刚才爬坡的速度）多 1.5 格 / 秒——车底高度里还有真地形修正、
+      --   车底凸起抬车这些后补的量，它们一变（开过地形做的石头、弹坑边）原来也算成往上冲的速度，平地上都能弹起来
+      st.gvS = math.max((st.speed or 0) * (st.slopeS or 0), (st.gvS or 0) - 15 * dt)
+      local gvMax = math.max(0, st.gvS) + 1.5
+      if gv > gvMax then gv = gvMax end
       local fall = st.gY0 + gv * dt - 0.5 * GRAV * dt * dt
       if gY < fall - 0.06 and (gv > 2.5 or fall - gY > 1.2) and math.abs(st.speed) > 6 then
         st.airS = { y = fall, vy = gv - GRAV * dt, t = 0, p0 = st.sus and st.sus.p, r0 = st.sus and st.sus.r }
@@ -1424,6 +1826,24 @@ function Drive.init(G)
       end
     end
     st.gY0 = gY
+    -- 翻车（用户「把123做掉」③）：每 0.1 秒量一次车压在地上歪多少（VehCollide.tiltAt：左右各三个着地点的平均），
+    --   过了这型车的横向稳定角（st.tipDeg）撑够 TIP_HOLD 秒就往低的那一侧翻；在天上、在水里、从艇上下来那一下不算
+    if not st.airS and not inWater and not st.dropT then
+      st.tipAcc = (st.tipAcc or 0) + dt
+      if st.tipAcc >= 0.1 then
+        local tilt, side = VC.tiltAt(Map, d, st.pos.X, st.pos.Z, st.yaw)
+        st.tilt = tilt   -- 测试用
+        if tilt >= (st.tipDeg or VC.tipDeg(d)) then st.tipT = (st.tipT or 0) + st.tipAcc else st.tipT = 0 end
+        st.tipAcc = 0
+        if st.tipT >= VC.TIP_HOLD then
+          startFlip(side, "slope", 0)
+          flipStep(0)
+          return
+        end
+      end
+    else
+      st.tipT, st.tipAcc = 0, 0
+    end
     if st.dropT then   -- 从艇上开下来：车底从甲板高度顺下来
       st.dropT += dt
       local k = math.clamp(st.dropT / 0.6, 0, 1)
@@ -1534,10 +1954,26 @@ function Drive.init(G)
     end
     -- 手动方式：炮塔动力关了，手摇方向机、高低机（每秒十来度、几度）
     local manual = f.mode == 3
-    local trav = d.turret.trav * (manual and 0.22 or 1) * ((st.em and st.em:GetAttribute("WtTrav")) or 1)   -- 炮塔驱动坏了 / 炮长没了：转得慢（Wt.lua）
+    local wtTrav = (st.em and st.em:GetAttribute("WtTrav")) or 1   -- 方向机打坏（0）/ 炮长没了（0.5）（Wt.lua）
+    local trav = d.turret.trav * (manual and 0.22 or 1) * wtTrav
       * ((st.em and st.em:GetAttribute("ModTrav")) or 1)   -- 研究了改装「炮塔驱动」：转得快（WtMods）
     st.ty = (st.ty + math.clamp(angDiff(st.ty, wantYaw), -trav * dt, trav * dt)) % 360
-    st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), (manual and 6 or 35) * dt)
+    -- 没有炮塔的车（SU-100 这类）：炮只在射界里转（VD.arcYaw）；瞄的地方在射界外面，记下超出多少（physics 里车体自己转过去）。
+    --   正后方附近（超出 150° 以上）左右来回跳的时候保持原来那边，不然车体左右抽
+    --   方向机打坏（用户 11-28「方向机也要能被打坏」）：炮塔定在那儿不转，同没有炮塔的车一样车体自己转过去对准（自己按 A / D 照常）
+    st.travDead = wtTrav <= 0
+    if d.turret.arc or st.travDead then
+      if d.turret.arc then st.ty = VD.arcYaw(d, st.ty) end
+      local over = d.turret.arc and VD.arcOver(d, wantYaw) or angDiff(st.ty, wantYaw)
+      if st.travDead and math.abs(over) < 0.8 then over = 0 end
+      if st.arcPull and math.abs(over) > 150 and math.sign(over) ~= math.sign(st.arcPull) and st.arcPull ~= 0 then over = -over end
+      st.arcPull = over
+    else
+      st.arcPull = nil
+    end
+    -- 高低机打坏：炮管俯仰定住（Wt.lua WtElev）
+    local elevOk = not (st.em and st.em:GetAttribute("WtElev") == false)
+    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), (manual and 6 or 35) * dt) end
     -- 遥控武器站（M1A2 的 CROWS）：自己转向准心、M2 自己俯仰（用户：机枪也要能转动），比炮塔快
     --   车长单独操纵它的时候（车里看 CROWS 屏：Interior.lua 给 st.rwsPt）朝车长瞄的那一点，炮塔还归炮长的准星
     if d.rws then
@@ -1547,6 +1983,64 @@ function Drive.init(G)
       st.mp = approach(st.mp, mpW, d.rws.rate * dt)
     end
   end
+
+  -- 这一刻开炮，炮弹落在哪（用户 11-27「坦克准心对标战雷」）：第三人称的炮管标记、穿深指示都按它——
+  --   原来标记顺着「已经加了超高角」的炮管直线放到瞄准点那么远：1000 米外 3BK18M 比瞄准点高 6.4 米，穿深射线从车顶上过去、圈一直是白的。
+  --   现在：炮管方向减去按落点距离算的超高角（迭代两次），打射线找到真打到的东西；炮塔基本转到位、却打在比瞄准点近得多的地面 / 墙上 = 炮口被挡
+  -- full：打射线（每秒 15 次）；不 full：用上次量到的落点距离，按炮管现在的指向重算标记位置（每帧，便宜，标记跟得上）
+  local function gunImpact(full)
+    local d = st.d
+    if not (d.turret and d.gun) then st.gunHit = nil return end
+    local base = st.root * CF(0, -d.H / 2, 0)
+    local gcf = VD.gunCF(d, base, st.ty, st.gp)
+    local o = gcf.Position
+    local wid = d.weapons[st.wi]   -- （weaponId 在下面才定义，这里直接取）
+    local w = wid and VD.W[wid]
+    local am = w and w.kind == "shell" and BAL.GUN[wid] and BAL.ammo(wid, st.fcs.am)
+    local function seOf(Rm)
+      if am then return BAL.superElev(am, math.max(Rm, 1), 0) end
+      if w and w.kind == "shell" and (w.speed or 0) > 0 then
+        local dist = Rm * BAL.S
+        local tFly = dist / w.speed
+        return math.atan2(0.5 * workspace.Gravity * (w.drop or 0.55) * tFly * tFly, math.max(dist, 1))
+      end
+      return 0
+    end
+    local old = st.gunHit
+    if not full and old then
+      local dir = (gcf * CFrame.Angles(-seOf(old.R), 0, 0)).LookVector
+      old.o, old.dir, old.p = o, dir, o + dir * (old.R * BAL.S)
+      return
+    end
+    local Rw = st.aimPt and (st.aimPt - o).Magnitude / BAL.S or 1000
+    local Rm = Rw
+    local len = math.min(4000, Rw * BAL.S * 1.3 + 120)   -- 只打到瞄准点再远一点
+    local dir, hit = gcf.LookVector, nil
+    aimParams.FilterDescendantsInstances = rayEx()
+    for i = 1, 2 do
+      dir = (gcf * CFrame.Angles(-seOf(Rm), 0, 0)).LookVector
+      local h = (i == 1) and G.rayFar(o, dir * len, aimParams) or workspace:Raycast(o, dir * len, aimParams)
+      if h then hit = h elseif i == 1 then break end
+      if not h then break end
+      local R2 = (h.Position - o).Magnitude / BAL.S
+      if math.abs(R2 - Rm) < Rm * 0.03 then Rm = R2 break end   -- 距离差不多：不用再打第二次
+      Rm = R2
+    end
+    local p = o + dir * (Rm * BAL.S)
+    local blocked = false
+    if hit and st.aimPt then
+      local want = st.aimPt - o
+      local inst, veh = hit.Instance, false
+      while inst and inst ~= workspace do
+        if inst:GetAttribute("EntId") then veh = true break end
+        inst = inst.Parent
+      end
+      local aligned = want.Magnitude > 1 and gcf.LookVector:Dot(want.Unit) > math.cos(math.rad(2.5))
+      blocked = (not veh) and aligned and Rm < math.min(0.9 * Rw, Rw - 7)
+    end
+    st.gunHit = { p = p, o = o, dir = dir, R = Rm, inst = hit and hit.Instance, blocked = blocked }
+  end
+  G.driveGunHit = function() return st and st.gunHit end   -- VehHud / WtTank、测试
 
   -- 坐在车里（第一人称）：方向键转炮塔、抬压炮（用户 11-22：「坦克第一人称的话，炮管转动用上下左右键，然后 WASD 继续管车体移动」）
   --   瞄准线记在世界坐标里（炮塔有稳定：车身怎么转、怎么颠，炮还指着原来的方向）；← → 最快按炮塔的转速、↑ ↓ 最快每秒 10°，
@@ -1605,13 +2099,47 @@ function Drive.init(G)
   -- 科技树改装（WtMods）：原厂车只有第一种弹，研究了「第二种弹」「第三种弹」才能换（服务器出车时写 ModAmmo）
   local function ammoList(wid)
     local list = BAL.GUN[wid]
-    local n = st and st.em and st.em:GetAttribute("ModAmmo")
-    if list and type(n) == "number" and n < #list then return table.move(list, 1, math.max(1, n), 1, {}) end
+    if not list then return nil end
+    local n = st and st.em and st.em:GetAttribute((BAL.RESATTR and BAL.RESATTR[BAL.resKey(wid)]) or "ModAmmo")   -- 这件武器看哪项研究（「攻击-T」看 ModAtgm）
+    if type(n) == "number" and BAL.nUse then n = BAL.nUse(wid, n) end   -- 原厂多给的（BMPT 的弹带原厂两种）
+    if type(n) == "number" and n < #list then list = table.move(list, 1, math.max(1, n), 1, {}) end
+    -- 没带的弹种不轮（用户 11-27「如果我没有携带 就不要显示了吧」；同底部弹药栏，WtTank G.wtCarried）
+    local car = G.wtCarried and st and G.wtCarried(st.em)
+    if car then
+      local out = {}
+      for _, k in ipairs(list) do if car[k] then table.insert(out, k) end end
+      if #out > 0 then return out end
+    end
     return list
+  end
+  -- 一辆车上不止一门能换弹的（BMPT：2A42 的弹带 + 「攻击-T」的两种弹）：主炮（第一门 kind shell 的）照旧用 st.fcs.am（火控、瞄准镜、车里的面板都按它），
+  --   别的那门各记各的（st.amAlt[武器]），换了互不影响
+  local function mainBal()
+    for _, w0 in ipairs(st.d.weapons or {}) do
+      local ww = VD.W[w0]
+      if BAL.GUN[w0] and ww and ww.kind == "shell" then return w0 end
+    end
+    return nil
+  end
+  local function curAm(wid)
+    if not wid or wid == mainBal() then return st.fcs.am end
+    st.amAlt = st.amAlt or {}
+    return st.amAlt[wid]
+  end
+  G.driveCurAm = function()   -- 现在这件武器装的是哪种弹（弹药栏高亮那一格）
+    if not st then return nil end
+    local wid = weaponId()
+    return wid and BAL.GUN[wid] and curAm(wid) or (st.fcs and st.fcs.am)
   end
   local function fcsAmmo()
     local wid = weaponId()
     if not (wid and BAL.GUN[wid]) then return nil end
+    if wid ~= mainBal() then   -- 不是主炮（「攻击-T」）：按它自己的那种算（导弹不抬炮）
+      local a, k = BAL.ammo(wid, curAm(wid))
+      st.amAlt = st.amAlt or {}
+      st.amAlt[wid] = k
+      return a, wid
+    end
     local al = ammoList(wid)
     if st.fcs.am and not table.find(al, st.fcs.am) then st.fcs.am = al[1] end
     local a, k = BAL.ammo(wid, st.fcs.am)
@@ -1720,6 +2248,12 @@ function Drive.init(G)
       f.man = nil
       f.leadY, f.leadP = ry, rp   -- 测距那一刻跟踪的角速度（弧度 / 秒）：提前量
       f.trk = hitM
+      st.trkMove = 0
+      -- 第一次锁上：提示一句（不知道有这个功能的，会以为镜子自己在转）
+      if hitM and not st.trkTold and G.toast then
+        st.trkTold = true
+        pcall(G.toast, T("drv.trackOn"), "info")
+      end
       if G.sfx then pcall(G.sfx, "uiClick") end
     end
     if later then return apply end
@@ -1738,22 +2272,62 @@ function Drive.init(G)
     local list = wid and ammoList(wid)
     if not list then return end
     local k = key
+    local cur = curAm(wid)
     if not (k and table.find(list, k)) then
-      local i = table.find(list, st.fcs.am or list[1]) or 1
+      local i = table.find(list, cur or list[1]) or 1
       k = list[i % #list + 1]
     end
-    if k == st.fcs.am then return end
-    st.fcs.am = k
+    if k == cur then return end
+    if wid == mainBal() then st.fcs.am = k else
+      st.amAlt = st.amAlt or {}
+      st.amAlt[wid] = k
+    end
     local w = VD.W[wid]
-    st.next[wid] = math.max(st.next[wid] or 0, os.clock() + (w and w.rate or 6))   -- 换弹种：膛里那发退不出来，装填手重新装一发
+    -- 换弹种：膛里那发退不出来，装填手重新装一发；机关炮换弹带（BMPT 的 2A42）要重新挂弹带（reload）
+    local sw = (w and (w.rate or 1) < 0.5 and w.kind == "shell") and (w.reload or 6) or (w and w.rate or 6)
+    st.next[wid] = math.max(st.next[wid] or 0, os.clock() + sw)
     if G.sfx then pcall(G.sfx, "uiClick") end
   end
   G.driveAmmo = function(key) if st then cycleAmmo(key) end end   -- 车里炮长控制面板的弹种键（Interior.lua）也走这里
+  -- 现在这门炮能打的弹（研究过的前 ModAmmo 种、带了的）：车里面板的弹种键在这里面挑同一类的（Ballistics.panelAmmo），没有就不换
+  G.driveAmmoList = function()
+    local wid = st and weaponId()
+    return wid and ammoList(wid) or nil
+  end
   -- 战斗瞄准距离：这个弹种调过的（调整页）或者弹种自己的（穿甲 1200、破甲 / 多用途 900……）
   local function bsRange(am)
     local f = st and st.fcs
     return (f and f.am and f.bsR[f.am]) or (am and am.bs) or 1000
   end
+  -- 表尺（用户 11-27「坦克的开镜按照战雷的做」）：PageUp / PageDown 每次 100 米装定距离（0 ~ 4000 米）——炮按这个距离抬超高角，
+  --   镜里的表尺跟着挪（装定 0 时刻度全在中心下面，截图那样；装定 1200 时「12」在中心）；之后再测距会盖掉它
+  local function sightRangeStep(dir)
+    if not st then return end
+    local am = fcsAmmo()
+    if not am then return end
+    local f = st.fcs
+    local r0 = f.R or bsRange(am)
+    local nv = math.clamp(math.floor(r0 / 100 + 0.5) * 100 + dir * 100, 0, 4000)
+    f.R, f.noRet, f.laseT, f.man, f.est, f.multi, f.trk = nv, false, nil, true, nil, false, nil
+    if G.sfx then pcall(G.sfx, "uiClick") end
+  end
+  G.driveSightRange = sightRangeStep   -- 测试用
+  -- 车长用望远镜估距（望远镜里按 R）：两秒报个数，差上下 6% 左右；报出来的距离装定到炮上（同战雷车长测距）
+  local function binoRange()
+    if not st or not fcsAmmo() then return end
+    local f = st.fcs
+    if f.estT and os.clock() < f.estT then return end
+    f.estT = os.clock() + 2.0
+    f.estimating = true
+    if G.sfx then pcall(G.sfx, "uiClick") end
+    local myF = f
+    task.delay(2.0, function()
+      if not st or st.fcs ~= myF then return end
+      myF.estimating = nil
+      laseNow(myF, true, 0.06)
+    end)
+  end
+  G.driveBinoRange = function() binoRange() end   -- 测试用
   -- 车里的炮长面板（Interior.lua 的动作）：都改 st 上的火控状态，开着镜的马上重画
   G.driveFcs = function() return st and st.fcs, st end   -- 读状态（面板页面、测试）
   G.driveBattlesight = function()   -- 战斗瞄准：清掉测的 / 手动的距离，回到这个弹种的战斗瞄准距离
@@ -1802,10 +2376,27 @@ function Drive.init(G)
   end
   G.driveApplySight = function() if st then syncZooms() applyMode() end end
 
-  local function tryFire()
-    local wid = weaponId()
+  -- 这辆车的机枪（并列机枪、车顶机枪：VehDefs.W 里 kind = gun 的第一件）——用户 11-27「坦克的机枪就用空格键触发吧」
+  local function mgWeapon()
+    for _, wid in ipairs(st.d.weapons or {}) do
+      local w = VD.W[wid]
+      if w and w.kind == "gun" then return wid end
+    end
+    return nil
+  end
+  -- widOverride：打指定的那件（空格打机枪，不用先换武器、主炮选着的弹种不动）
+  local function tryFire(widOverride)
+    local wid = widOverride or weaponId()
     local w = wid and VD.W[wid]
     if not w or st.locked then return end
+    if st.flip then   -- 车翻了：打不了（服务器也不认，Armor.lua fire）
+      local t0 = os.clock()
+      if t0 > (st.flipMsg or 0) and G.toast then
+        st.flipMsg = t0 + 1.5
+        G.toast(T("veh.flipped"), "bad")
+      end
+      return
+    end
     if st.safe then return end   -- 武器总开关拨在保险（布雷德利炮长面板上的 ARM / SAFE，Interior.lua）
     if (w.kind == "shell" or w.kind == "arty" or w.kind == "sam" or w.kind == "atgm") and st.em and st.em:GetAttribute("WtGun") == false then   -- 战雷式伤害：炮长没了、炮闩 / 炮管坏了、正在修
       local t0 = os.clock()
@@ -1824,7 +2415,7 @@ function Drive.init(G)
     local crewK = (w.kind == "shell" and st.em and st.em:GetAttribute("CrewRel")) or 1   -- 乘员技能「装填」（服务器同样乘）
     local rackK = (w.kind == "shell" and BAL.GUN[wid] and st.em and st.em:GetAttribute("RdyK")) or 1   -- ④ 待发弹架空了装得慢（服务器 Wt.lua 同样乘）
     st.next[wid] = t + w.rate * rofK * crewK * rackK
-    if BAL.GUN[wid] then st.fcs.droop = math.min(0.9, st.fcs.droop + 0.07) end   -- 每打一发炮管热一点、往下弯一点（毫弧度）
+    if BAL.GUN[wid] and (w.rate or 1) >= 0.5 then st.fcs.droop = math.min(0.9, st.fcs.droop + 0.07) end   -- 每打一发炮管热一点、往下弯一点（毫弧度；坦克炮）
     local base = st.root * CF(0, -st.d.H / 2, 0)
     -- 火控的残余散布（WtMods.FCS 的 sig 密位：弹道表、横风、炮耳倾斜没修正的那点）：这一发炮管差一点点
     local P = BAL.GUN[wid] and st.fcsP
@@ -1833,8 +2424,46 @@ function Drive.init(G)
       st.gp += g() * P.sig * 0.0573
       st.ty += g() * P.sig * 0.0573
     end
-    local mz = VD.muzzle(st.d, base, st.ty, st.gp, VD.mgWhich(st.d, wid), st.my, st.mp)
-    -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标
+    -- 车体上的榴弹发射器（BMPT 的两具 AG-30M）：瞄准点（st.aimPt）在哪一具的射界里、那一具的射速到了就用它（左右轮流），
+    --   出膛方向按抛物线解好（VehDefs.aglAim）发给服务器；两具都打不到提示一下
+    if w.agl and st.d.agl then
+      st.next[wid] = t + w.rate
+      local A = st.d.agl
+      local tgt = G.aglAimTest or st.aimPt or (VD.muzzle(st.d, base, st.ty, st.gp).Position + VD.gunCF(st.d, base, st.ty, st.gp).LookVector * 400)   -- aglAimTest：测试用
+      st.aglNext = st.aglNext or {}
+      local pick, dir, any = nil, nil, false
+      for k = 1, #A.at do
+        local i = ((st.aglI or 0) + k - 1) % #A.at + 1
+        local okA, dv = VD.aglAim(st.d, base, i, tgt, w)
+        if okA then
+          any = true
+          if t >= (st.aglNext[i] or 0) then pick, dir = i, dv break end
+        end
+      end
+      if not pick then
+        if not any and G.toast and t > (st.aglMsg or 0) then
+          st.aglMsg = t + 2
+          G.toast(T("veh.aglArc"), "info")
+        end
+        return
+      end
+      st.aglI = pick
+      st.aglNext[pick] = t + (A.rate or 0.15)
+      G.R.Drive:FireServer({ op = "fire", w = wid, dir = dir, b = pick, ty = st.ty, gp = st.gp })
+      if G.gunSnd then G.gunSnd("me:" .. wid .. pick, "ac", (base * CF(A.piv and A.piv[pick] or A.at[pick])).Position, A.rate or 0.15, w.cal, true) end
+      if ammo then ammo[1] -= 1 end
+      return
+    end
+    local mzw = VD.mgWhich(st.d, wid)
+    -- 双联炮（BMPT 的两门 2A42，用户 11-29「bmpt好像是交替开火的 两个机炮」）：一发左一发右轮流，门号发给服务器（它照这一门出弹）
+    local bi = nil
+    if not mzw and w.kind == "shell" and st.d.gun and st.d.gun.barrels then
+      bi = VD.nextBarrel(st.d, st.barrelI)
+      st.barrelI = bi
+    end
+    local mz = VD.muzzle(st.d, base, st.ty, st.gp, mzw, st.my, st.mp, bi)
+    -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标；
+    --   12-02 起也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」：服务器给导引一个替身目标，近炸把它打掉）
     local samTgt = nil
     if w.kind == "sam" then
       local fs = G.aaFcsState and G.aaFcsState()
@@ -1846,17 +2475,39 @@ function Drive.init(G)
       end
     end
     -- 开火这一刻的炮塔、炮管、机枪塔角度一起发过去：服务器按它摆好炮管再算炮口（用户：弹道顺着枪管和炮管、开火位置和枪口对上）
-    G.R.Drive:FireServer({ op = "fire", w = wid, dir = mz.LookVector, aim = st.aimPt, ty = st.ty, gp = st.gp, my = st.my, mp = st.mp,
-      am = BAL.GUN[wid] and st.fcs.am or nil, tgt = samTgt,
+    G.R.Drive:FireServer({ op = "fire", w = wid, dir = mz.LookVector, aim = st.aimPt, ty = st.ty, gp = st.gp, my = st.my, mp = st.mp, b = bi,
+      am = BAL.GUN[wid] and curAm(wid) or nil, tgt = samTgt,
       disp = (st.arty and G.artyBloom) and G.artyBloom() or nil })   -- 炮兵视角里散布圈胀开了多少（0～1，服务器按它散落点）   -- am 坦克炮这一发是什么弹（服务器按它的初速、阻力打出去）；tgt 地空导弹的目标
+    -- 声音（用户 11-28「机枪机炮的音效不太好听」，Fx.lua G.gunSnd）：自己打的本地马上放——机枪按 VehDefs 的 snd（并列机枪连发循环、
+    --   大口径单发连放），连发的机关炮一发一发放 .50 真录音、按口径放慢；服务器回来的那一发跳过（机枪 by、机关炮看车的 id）
+    local autoGun = (w.rate or 1) < 0.5
+    local snd = nil
+    if G.gunSnd then
+      if w.kind == "gun" and w.snd then
+        snd = G.gunSnd("me:" .. wid, w.snd, mz.Position, w.rate, nil, true)
+        if snd and w.snd == "mg762" then
+          st.gsOn = st.gsOn or {}
+          st.gsOn[wid] = true   -- 松开扳机时收尾（下面每帧看）
+        end
+      elseif w.kind == "shell" and autoGun and (w.fx == "ac" or w.fx == "agun") then
+        if not G.gunSnd("me:" .. wid, "ac", mz.Position, w.rate * rofK * crewK * rackK, w.cal, true) and G.playSound then G.playSound("lmg", mz.Position) end
+      end
+    end
     if w.kind == "gun" and G.gunFx then   -- 自己打的机枪：本地马上画曳光（服务器发回来的特效会跳过自己打的，原来开车打机枪什么都看不见）
       local dir = mz.LookVector
       local ex = rayEx()
       aimParams.FilterDescendantsInstances = ex
-      local res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams)
-      G.gunFx(wid, mz.Position, res and res.Position or (mz.Position + dir * (w.range or 900)), true)
+      -- 战雷式的车按真外形（12-01，同服务器）：命中盒里的空当曳光接着往后飞（WtTank 的 G.rayThrough）；打空了照旧按地形补
+      local res = G.rayThrough and G.rayThrough(mz.Position, dir * (w.range or 900), aimParams, ex) or nil
+      if not res then res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams) end
+      G.gunFx(wid, mz.Position, res and res.Position or (mz.Position + dir * (w.range or 900)), true, nil, nil, nil, snd)
     end
-    if w.kind == "shell" or w.kind == "arty" then
+    -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
+    --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）
+    if (w.kind == "shell" or w.kind == "arty") and autoGun then
+      if G.vehRecoil then G.vehRecoil(st.id, bi) end   -- 炮管往后一缩（模型上的，不动镜头；双联炮是打的那一门）
+      st.fireT = t
+    elseif w.kind == "shell" or w.kind == "arty" then
       if G.vehRecoil then G.vehRecoil(st.id) end
       if G.shake then G.shake((w.dmg > 300) and 0.35 or 0.06) end
       -- 整车被后坐力推一下（用户 11-25 晚「那你做战雷手感吧」）：炮朝前时车头一扬、车身往后一坐，朝侧面时炮那一侧抬起来；
@@ -1869,10 +2520,11 @@ function Drive.init(G)
         S.vr = (S.vr or 0) + big * 0.75 * math.sin(rel)
         if not st.airS then st.speed = (st.speed or 0) - big * 1.1 * math.cos(rel) end   -- 往后一顿（很小）
       end
-      -- 镜头跟着后坐一下（追尾镜头往后上方一顿；瞄准镜里往上一跳再晃回来）、镜里一阵炮口烟（VehHud 按 fireT 画）
+      -- 镜头跟着后坐一下（追尾镜头往后上方一顿；瞄准镜里往上一跳再晃回来）、镜里一阵炮口烟（VehHud 按 hazeT 画）
       st.kickA, st.kickT = (w.dmg > 300) and 1 or 0.35, 0
       st.kick = st.kickA * 0.3
       st.fireT = t
+      st.hazeT = t   -- 炮口烟、开炮那一糊只给单发的炮（用户 11-29「开镜打机炮会闪白色圈」：机炮每发都涌一圈烟，一闪一闪）
     end
     if ammo then   -- 本地先扣（服务器的数半秒后来校正）
       ammo[1] -= 1
@@ -1921,6 +2573,14 @@ function Drive.init(G)
     tap("◎", UDim2.fromOffset(60, 140), toggleSight)
     tap(T("drv.optic"), UDim2.fromOffset(60, 66), nextMode)
     tap(T("drv.smoke"), UDim2.fromOffset(140, 40), smoke)
+    tap(T("gs.bino"), UDim2.fromOffset(-12, 76), function() G.driveBinoc() end)   -- 车长望远镜（用户 11-27；电脑上是 C）
+    do   -- 透视自己的车（电脑上按住 X）：按住显示、松开收起；按着的时候另一只手指点一下部件，旁边写名字、状态（XrayOwn）
+      local b = ui.button(rb, T("drv.xray"), UDim2.fromOffset(64, 64), UDim2.fromOffset(-12, 150), RGB(30, 36, 42))
+      b.BackgroundTransparency = 0.35
+      b.TextSize = 14
+      b.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch then xrayDown() end end)
+      b.InputEnded:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch then xrayUp() end end)
+    end
     tap("F", UDim2.fromOffset(0, 0), function() G.R.Drive:FireServer({ op = "exit" }) end)
     tap("1/2", UDim2.fromOffset(170, -30), function() if st then st.wi = (st.wi % #st.d.weapons) + 1 end end)
     G.touchDrive = touch
@@ -1930,7 +2590,8 @@ function Drive.init(G)
   ---------------------------------------------------------------- 输入
 
   local NUMK = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
-    [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6 }   -- 战雷那样主炮几种弹一种一个数，M1A2 四种弹 + 机枪要到 5
+    [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8, [Enum.KeyCode.Nine] = 9 }
+    -- 战雷那样主炮几种弹一种一个数，M1A2 四种弹 + 机枪要到 5；BMPT 五种弹带 + 两种导弹 + 榴弹发射器 + 机枪要到 9（11-29）
   UIS.InputBegan:Connect(function(io, gp)
     if gp or not st then return end
     local k = io.KeyCode
@@ -1940,13 +2601,20 @@ function Drive.init(G)
       tryFire()
     elseif io.UserInputType == Enum.UserInputType.MouseButton2 then
       toggleSight()
-    elseif k == Enum.KeyCode.V or (k == Enum.KeyCode.N and st.sight) then   -- 光电模式：昼光 → 夜视 → 热成像白热 → 黑热（没开镜时 N 是夜视仪，Night.lua）
+    elseif (k == Enum.KeyCode.V and not (G.interiorWantsV and G.interiorWantsV())) or (k == Enum.KeyCode.N and st.sight) then   -- 光电模式：昼光 → 夜视 → 热成像白热 → 黑热（没开镜时 N 是夜视仪，Night.lua）
+      --   有车内的型号（M1A1、M1A2）没开镜时 V 归第一人称（Interior.lua，用户 11-29「m1没法切换第一人称」）
       nextMode()
     elseif k == Enum.KeyCode.Z then
       syncZooms()
       st.zoom = st.zoom % #ZOOMS + 1
-    elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）
-      lase()
+    elseif k == Enum.KeyCode.R and G.aaFcsActive and G.aaFcsActive() then   -- 防空火控开着：R 是雷达选目标（AaFcs.lua，12-02），不测距
+    elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（防空车的雷达开关是 0，AaFcs.lua；原来 Alt+R）
+      if st.binoc then binoRange() else lase() end
+    elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
+      sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
+    elseif k == Enum.KeyCode.C and not (G.interiorOn and G.interiorOn()) then   -- 车长望远镜（用户 11-27）
+      G.driveBinoc()
+    elseif k == Enum.KeyCode.Q and G.aaFcsActive and G.aaFcsActive() then   -- 防空火控开着：Q 是雷达锁定 / 解锁（AaFcs.lua），不换弹种
     elseif k == Enum.KeyCode.Q then   -- 换弹种（穿甲 / 破甲 / 多用途……）
       cycleAmmo()
     elseif NUMK[k] and G.radioOpen and G.radioOpen() then   -- 无线电菜单开着（WtComms.lua，O）：数字键选无线电，不换弹
@@ -1956,12 +2624,10 @@ function Drive.init(G)
       if not (G.wtKeySlot and G.wtKeySlot(st, i)) and st.d.weapons[i] then st.wi = i end
     elseif k == Enum.KeyCode.M then   -- 烟幕弹（用户 11-25「烟幕改成m」）
       smoke()
-    elseif k == Enum.KeyCode.X then   -- 透视自己的车：按住显示、松开恢复（XrayOwn.lua；用户 11-26「x应该是摁住显示3d 松手就恢复原样」）
-      if G.ownXrayHold then
-        st.xrSight = st.sight   -- 开着瞄准镜：先退到车外看自己的车，松手再回镜里（原来镜里按 X 什么都看不到）
-        if st.sight then toggleSight() end
-        G.ownXrayHold(true)
-      end
+    elseif k == Enum.KeyCode.U and st.d.ess and not (G.interiorOn and G.interiorOn()) then   -- 发动机烟幕（战雷的 ESS，BMPT、T-90、T-72B3、T-80U）
+      G.R.Drive:FireServer({ op = "ess" })
+    elseif k == Enum.KeyCode.X then   -- 透视自己的车：按住显示、松开恢复（XrayOwn.lua；镜里、望远镜里先退到车外，车内视角不响应：xrayDown）
+      xrayDown()
     elseif k == Enum.KeyCode.Y and st.em and st.em:GetAttribute("WtC") ~= nil then   -- 战雷式：着火先灭火，没着火就修车（再按一次取消修）
       G.R.Act:FireServer(st.em:GetAttribute("WtF") and "wtExt" or "wtFix")
     elseif k == Enum.KeyCode.G and not (G.interiorOn and G.interiorOn()) then   -- 战雷式侦察（WtMatch.lua）：轻型车对着准星下的敌车按，全队看得见它 30 秒
@@ -1972,7 +2638,12 @@ function Drive.init(G)
       if st.aimPt then G.R.Act:FireServer("wtArty", st.aimPt) end
     elseif k == Enum.KeyCode.J and st.em and st.em:GetAttribute("Plow") ~= nil then   -- 扫雷犁（坦克改装）：放下 / 升起（升起要 11 秒）
       G.R.Drive:FireServer({ op = "plow", down = (st.em:GetAttribute("Plow") or 0) < 1 })
-    elseif (k == Enum.KeyCode.F or k == Enum.KeyCode.E or k == Enum.KeyCode.Space) and not (G.hangarActive and G.hangarActive()) then   -- 用户：空格键脱离载具（F / E 也还能用）
+    elseif k == Enum.KeyCode.Space and (mgWeapon() ~= nil or not (G.hangarActive and G.hangarActive())) then   -- 用户 11-27「坦克的机枪就用空格键触发吧」：按住空格机枪连发
+      --   （战雷模式也是：原来只开车的对局里空格只是刹车，机枪按不出来；没有机枪的车空格照旧是刹车，见上面 physics）
+      st.mgFiring = true
+      local mw = mgWeapon()
+      if mw then tryFire(mw) end
+    elseif (k == Enum.KeyCode.F or k == Enum.KeyCode.E) and not (G.hangarActive and G.hangarActive()) then   -- 用户：F / E 脱离载具（11-27 起空格是机枪）
       -- 战雷式（不当步兵）：没有「下车」——原来按空格下车 = 这辆车判毁、人阵亡（用户 11-25「在车上按空格也不要自动阵亡了」）；
       --   空格改成刹车（physics），回机库是长按 H（Hud.lua）
       G.R.Drive:FireServer({ op = "exit" })
@@ -1980,29 +2651,31 @@ function Drive.init(G)
   end)
   UIS.InputEnded:Connect(function(io)
     if st and io.UserInputType == Enum.UserInputType.MouseButton1 then st.firing = false end
-    if io.KeyCode == Enum.KeyCode.X and G.ownXrayHold then   -- 松开 X：透视收起，原来在瞄准镜里的回镜里
-      G.ownXrayHold(false)
-      if st and st.xrSight and not st.sight then toggleSight() end
-      if st then st.xrSight = nil end
-    end
+    if st and io.KeyCode == Enum.KeyCode.Space then st.mgFiring = false end
+    if io.KeyCode == Enum.KeyCode.X and G.ownXrayHold then xrayUp() end   -- 松开 X：透视收起，原来在瞄准镜 / 望远镜里的回去
   end)
   -- 滚轮（用户 11-25「画面缩放升高的时候 先往后 再往上……参考坦克世界的画面缩放逻辑」）：
-  --   第三人称往后滚，镜头先往后拉（臂长 0.6 → 1.6 倍），拉到头再往上升（绕着转的点抬高十几米，站得高看得远）；
-  --   往前滚拉近，拉到最近再往前滚一格进瞄准镜；瞄准镜里滚轮换倍率，最低倍再往后滚退回第三人称（同坦克世界的狙击模式）
+  --   第三人称往后滚，镜头先往后拉（臂长 0.6 → 1.6 倍），拉到头再往上升（绕着转的点抬高十几米，站得高看得远）；往前滚拉近，拉到最近就停；
+  --   瞄准镜里滚轮换倍率，到最高 / 最低倍就停；望远镜里滚轮也换倍率（GunSight.binoZoom）。
+  --   用户 11-28「坦克不要有视野拉近自动开镜了」：原来拉到最近再滚一格进瞄准镜、最低倍再往后滚退回第三人称（坦克世界的狙击模式）——
+  --   都去掉了，同战雷：进 / 出瞄准镜只用 Shift / 右键
   G.tpZoom = G.tpZoom or 0.2
   UIS.InputChanged:Connect(function(io)
     if not st or io.UserInputType ~= Enum.UserInputType.MouseWheel then return end
     if G.settingsShown and G.settingsShown() then return end
     if st.arty and G.artyWheel then G.artyWheel(io.Position.Z) return end   -- 炮兵视角：镜头升降
+    local up = io.Position.Z > 0
+    if st.binoc then   -- 车长望远镜：滚轮换倍率（用户 11-28「望远镜要能缩放」）
+      GS.binoZoom(up and 1 or -1)
+      return
+    end
     if st.sight then
       syncZooms()
-      if io.Position.Z < 0 and st.zoom <= 1 and not (G.interiorOn and G.interiorOn()) then toggleSight() return end
-      st.zoom = math.clamp(st.zoom + ((io.Position.Z > 0) and 1 or -1), 1, #ZOOMS)
+      st.zoom = math.clamp(st.zoom + (up and 1 or -1), 1, #ZOOMS)
       return
     end
     if G.interiorOn and G.interiorOn() then return end   -- 车里：滚轮归车内视角
-    if io.Position.Z > 0 then
-      if G.tpZoom <= 0.001 then toggleSight() return end
+    if up then
       G.tpZoom = math.max(0, G.tpZoom - 0.1)
     else
       G.tpZoom = math.min(1, G.tpZoom + 0.1)
@@ -2040,11 +2713,13 @@ function Drive.init(G)
     do
       local lv = st.root.LookVector
       local hy, hp = math.atan2(-lv.X, -lv.Z), math.asin(math.clamp(lv.Y, -1, 1))
-      if st.lastHy and (st.stab == false or st.fcs.mode == 3) then
+      -- 没有炮塔的车瞄出射界、车体自己转过去对准的那一阵（再加 0.6 秒收住的惯性）：瞄准线留在瞄的地方（同战雷歼击车）
+      local autoTurn = st.arcSteerT and os.clock() - st.arcSteerT < 0.6
+      if st.lastHy and (st.stab == false or st.fcs.mode == 3) and not autoTurn then
         local dy = (hy - st.lastHy + math.pi) % (2 * math.pi) - math.pi
         local dp = hp - st.lastHp
         st.camYaw += dy
-        st.camPitch = math.clamp(st.camPitch + dp, -0.75, 0.6)
+        st.camPitch = math.clamp(st.camPitch + dp, -0.75, camPitchHi(st))
         if st.kAim then st.kAim.yaw += dy st.kAim.pitch += dp st.kAim.pt = nil end
       end
       st.lastHy, st.lastHp = hy, hp
@@ -2053,27 +2728,40 @@ function Drive.init(G)
     if om and om.Parent ~= ownBox then om.Parent = ownBox end
     st.locked = vs.locked
     -- 镜头转动（坐在车里看的时候鼠标归内饰的镜头：Interior.lua，炮塔不跟着转）
-    UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
+    -- 按住 X 透视（XrayOwn.lua）：鼠标照样锁在屏幕中间、镜头照常转（用户 11-28「然后目前车上按x透视的时候鼠标会出来」：原来一按 X 就放开鼠标、
+    --   画出指针）；再按住 Ctrl 才放开鼠标（指针画出来，UI.lua）去指部件看名字、状态——这段时间镜头、炮塔不跟着鼠标转，松开再锁回屏幕中间
+    --   （原来按住 Alt，用户 11-29「不要用到alt建」；开车时 Ctrl 没别的用处）
+    local xrPtr = G.ownXrayOn ~= nil and G.ownXrayOn() and UIS.MouseEnabled
+      and (UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl))
+    G.ownXrayPtr = xrPtr
+    UIS.MouseBehavior = xrPtr and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
     -- 车里的观瞄设备（车长热像仪 / 周视镜、CROWS……）开着时也算在车里：鼠标归那个设备，炮塔守着炮长原来的准星
     local inside = G.interiorOn and (G.interiorOn() or G.interiorOptic ~= nil) and not st.sight
     local md = G.mouseDelta and G.mouseDelta(st.sight) or UIS:GetMouseDelta()   -- 设置里的灵敏度、开镜灵敏度、反转 Y（Settings.lua）
-    local sens = SENS * (st.sight and (ZOOMS[st.zoom] / 70) or 1)
+    if xrPtr then md = Vector2.new(0, 0) end   -- 真机上鼠标没锁时 GetMouseDelta 本来就是 0：照样清零（别的输入不转镜头）
+    local sens = SENS * (st.sight and (ZOOMS[st.zoom] / 70) or (st.binoc and (GS.binoFov / 70)) or 1)
     if st.arty and G.artyMouse then G.artyMouse(md, dt)   -- 炮兵视角：鼠标挪地上的瞄准点
     elseif not inside then
       st.camYaw -= md.X * sens
-      st.camPitch = math.clamp(st.camPitch - md.Y * sens, -0.75, 0.6)
+      st.camPitch = math.clamp(st.camPitch - md.Y * sens, -0.75, camPitchHi(st))
     end
-    -- 自动目标跟踪（猎歼式火控，测距锁住的车）：瞄准线自己跟着它（按炮塔最快转速）；动鼠标、退镜、目标没了就解除
+    -- 自动目标跟踪（猎歼式火控，测距锁住的车）：瞄准线自己跟着它（按炮塔最快转速）；动鼠标、按方向键、退镜、目标没了就解除
+    --   11-29 用户「开镜又开始自动旋转了」：原来鼠标一帧挪 8 以上才解除——微调瞄准时一帧才挪一两格，一直解不掉，
+    --   瞄准线被锁住的车拽着自己转。现在锁上以后鼠标累计挪 2 以上（或者按方向键）就放开
     local trk = st.fcs.trk
     if trk then
-      if not st.sight or not trk.Parent or md.Magnitude > 8 or trk:GetAttribute("Dead") then st.fcs.trk = nil
+      st.trkMove = (st.trkMove or 0) + md.Magnitude
+      local akx, aky = arrows()
+      if not st.sight or not trk.Parent or st.trkMove > 2 or akx ~= 0 or aky ~= 0 or trk:GetAttribute("Dead") then
+        st.fcs.trk = nil
+        st.trkMove = 0
       else
         local dv = trk:GetPivot().Position - cam.CFrame.Position
         local wy = math.atan2(-dv.X, -dv.Z)
         local wp = math.atan2(dv.Y, math.sqrt(dv.X * dv.X + dv.Z * dv.Z))
         local r = math.rad(d.turret and d.turret.trav or 30) * dt
         st.camYaw += math.clamp((wy - st.camYaw + math.pi) % (2 * math.pi) - math.pi, -r, r)
-        st.camPitch = math.clamp(st.camPitch + math.clamp(wp - st.camPitch, -r * 0.6, r * 0.6), -0.75, 0.6)
+        st.camPitch = math.clamp(st.camPitch + math.clamp(wp - st.camPitch, -r * 0.6, r * 0.6), -0.75, camPitchHi(st))
       end
     end
     if st.sight and d.turret then   -- 炮长瞄准镜里（第一人称）方向键也能转炮、抬压炮（细瞄：刚按下去慢，按住 0.6 秒到全速）
@@ -2081,7 +2769,7 @@ function Drive.init(G)
       st.sightHold = (kx ~= 0 or ky ~= 0) and math.min(1, (st.sightHold or 0) + dt / 0.6) or 0
       local ramp = 0.25 + 0.75 * st.sightHold
       st.camYaw += kx * math.rad(d.turret.trav) * ramp * dt
-      st.camPitch = math.clamp(st.camPitch + ky * math.rad(10) * ramp * dt, -0.75, 0.6)
+      st.camPitch = math.clamp(st.camPitch + ky * math.rad(10) * ramp * dt, -0.75, camPitchHi(st))
     end
     -- 车
     if st.locked then   -- 在气垫艇上：跟着服务器
@@ -2106,6 +2794,17 @@ function Drive.init(G)
       cam.CFrame = artyCF
       st.aimPt = artyAim
       st.camShake = CFrame.new()
+    elseif st.binoc then
+      -- 车长望远镜（用户 11-27）：车长从指挥塔（VehDefs 的 cupola）探出头、8 倍；炮塔照样跟着看的方向转，R 车长估距
+      local base = st.root * CF(0, -d.H / 2, 0)
+      local tcf = d.turret and VD.turretCF(d, base, st.ty) or base
+      local cup = d.cupola or (d.turret and d.turret.size and V(0, d.turret.size.Y * 0.5, 0)) or V(0, d.H * 0.5, 0)
+      local eye = (tcf * CF(cup)).Position + V(0, 1.6, 0)
+      cam.FieldOfView = cam.FieldOfView + (GS.binoFov - cam.FieldOfView) * math.min(1, dt * 10)
+      cam.CFrame = CFrame.lookAt(eye, eye + dirCam.LookVector)
+      st.aimPt = aimPoint()
+      cam.CFrame = cam.CFrame * GS.binoSway()   -- 手持的呼吸晃动：只晃画面（瞄准点上面已经按没晃的算了）
+      st.camShake = CFrame.new()
     elseif st.sight then
       local base = st.root * CF(0, -d.H / 2, 0)
       local gcf = VD.gunCF(d, base, st.ty, st.gp)
@@ -2125,7 +2824,7 @@ function Drive.init(G)
           local sa = math.sin(ang)
           want = (glos * math.sin(ang - MAXOFF) + want * math.sin(MAXOFF)) / sa
           st.camYaw = math.atan2(-want.X, -want.Z)
-          st.camPitch = math.clamp(math.asin(math.clamp(want.Y, -1, 1)), -0.75, 0.6)
+          st.camPitch = math.clamp(math.asin(math.clamp(want.Y, -1, 1)), -0.75, camPitchHi(st))
         end
         cam.CFrame = CFrame.lookAt(eye, eye + want)
         -- 跟踪的角速度（弧度 / 秒，平滑 0.3 秒）：测距那一下记下来算提前量
@@ -2137,7 +2836,7 @@ function Drive.init(G)
         end
         f.ly, f.lp = st.camYaw, st.camPitch
         -- 炮对准瞄准线上测出的那个距离的点（视差：炮在瞄准镜旁边，往里收到那一点），提前量按飞行时间
-        local R = f.R or bsRange(am)
+        local R = math.max(f.R or bsRange(am), 50)   -- 表尺能拨到 0（PageDown）：瞄准点、飞行时间按至少 50 米算
         local tof = BAL.flight(am, R)
         -- 提前量：只有正常方式（应急、手动方式没有角速度传感器给的提前量）
         local lead = f.mode == 1 and f.R ~= nil and f.laseT ~= nil and (os.clock() - f.laseT < 10)
@@ -2186,6 +2885,7 @@ function Drive.init(G)
       st.vel3 = st.lastP3 and (p3 - st.lastP3) / math.max(dt, 1e-3) or V()
       st.lastP3 = p3
       local rough = (st.surf and st.surf.rough or 0.7) * (st.hv and 0.35 or 1) * (st.airS and 0.2 or 1)
+      st.cam3 = { c = center, dist = dist, up = up }   -- 退镜时解镜头朝向用（keepAim）
       local camCF, camShake, fov = G.vehCam({ key = "drive", pivot = center, dir = dirCam, dist = dist, up = up, vel = st.vel3, dt = dt,
         -- 战雷的坦克镜头：不跟着车身歪（侧倾 0）、视野不随车速变（原来歪两成、全速宽 7°）——画面稳，车在镜头底下晃（11-26）
         rough = rough, speedK = spd, up3 = nil, params = camParams, fov0 = G.fov3 or 70, fovK = 1.5, pushK = 0.035, maxPush = 2,
@@ -2209,11 +2909,33 @@ function Drive.init(G)
         -- 地空导弹（铠甲-S1）：导弹自己追，火控不算提前量（当成飞得极快、不下坠的弹：炮塔对着飞机），Q 锁住的那架就是导弹的目标
         local sam = wa.kind == "sam"
         local r = G.aaFcs({ origin = piv, speed = sam and 1e6 or wa.speed, g = sam and 0 or workspace.Gravity * (wa.drop or 0.55), range = wa.range or 2000,
-          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z) })
+          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z), vid = d.id, em = st.em })
         if r.aimPt then st.aimPt, st.aimNoDrop = r.aimPt, true end
       end
     end
-    aimTurret(dt)
+    if not st.flip then aimTurret(dt) end   -- 车翻了：炮塔转不了（用户「把123做掉」③）
+    -- 车头两具 AG-30M（BMPT）：选着它的时候炮管、炮座跟着准星转（View 的 agl 组读 G.aglLocal；没选着交给服务器开火时写的属性）
+    if d.agl then
+      local wa = VD.W[d.weapons[st.wi] or ""]
+      if wa and wa.agl and (G.aglAimTest or st.aimPt) then
+        local base = st.root * CF(0, -d.H / 2, 0)
+        local L = G.aglLocal or {}
+        for i = 1, #d.agl.at do
+          local _, _, _, ya, el = VD.aglAim(d, base, i, G.aglAimTest or st.aimPt, wa)
+          L[i] = { ya or 0, el or 0 }
+        end
+        G.aglLocal = L
+      else
+        G.aglLocal = nil
+      end
+    end
+    do   -- 这一发的落点：射线每秒 15 次，标记位置每帧跟炮管
+      st.ghT = (st.ghT or 0) - dt
+      local full = st.ghT <= 0 or st.gunHit == nil
+      if full then st.ghT = 1 / 15 end
+      local ok, err = pcall(gunImpact, full)
+      if not ok then st.gunHit = nil G.driveGunErr = err end   -- 测试看
+    end
     -- 路面颠簸的细抖（瞄准、炮塔都按没晃的镜头算过了）
     if st.camShake and not st.sight and not G.noShake then cam.CFrame = cam.CFrame * st.camShake end   -- 设置里能关镜头晃动
     -- 开炮的镜头后坐（瞄准、炮塔都按没晃的镜头算过了，这里只是看起来晃）
@@ -2243,10 +2965,24 @@ function Drive.init(G)
     -- 连发
     local w = VD.W[weaponId() or ""]
     if st.firing and w and w.rate < 0.5 and not (st.rof == "SS" and w.kind == "shell") then tryFire() end   -- 单发：按住不连发
+    if st.mgFiring then   -- 按住空格：机枪连发
+      local mw = mgWeapon()
+      if mw then tryFire(mw) end
+    end
+    if st.gsOn and next(st.gsOn) and G.gunSndOff then   -- 并列机枪松开扳机（左键、空格都没按着它）：连发循环马上收尾（Fx.lua）
+      local a = st.firing and weaponId() or nil
+      local b = st.mgFiring and mgWeapon() or nil
+      for wid in pairs(st.gsOn) do
+        if wid ~= a and wid ~= b then
+          G.gunSndOff("me:" .. wid)
+          st.gsOn[wid] = nil
+        end
+      end
+    end
     -- 报给服务器（每秒 15 次）
     st.sendT -= dt
     if st.sendT <= 0 and not st.locked then
-      st.sendT = 1 / 15
+      st.sendT = (st.flip and st.flip.down) and 0.5 or (1 / 15)   -- 翻完侧躺着不动了：半秒报一次就够
       G.R.Drive:FireServer({ op = "state", cf = st.root, ty = st.ty, gp = st.gp, sp = st.speed, my = d.rws and st.my or nil, mp = d.rws and st.mp or nil })
     end
     -- 炮现在指着哪（追尾镜头里画一个黄十字）
@@ -2254,9 +2990,14 @@ function Drive.init(G)
     local gcf = VD.gunCF(d, base, st.ty, st.gp)
     local gp = gcf.Position + gcf.LookVector * math.max(30, (st.aimPt - gcf.Position).Magnitude)
     local sp, on = cam:WorldToViewportPoint(gp)
-    gunMark.Visible = on and not st.sight and not G.vehHudOn and not inside
+    gunMark.Visible = on and not st.sight and not st.binoc and not G.vehHudOn and not inside
     gunMark.Position = UDim2.fromOffset(sp.X, sp.Y)
-    cross.Visible = not st.sight and not G.vehHudOn and not inside
+    cross.Visible = not st.sight and not st.binoc and not G.vehHudOn and not inside
+    -- 车翻了：画面上方挂着「车翻了」+ 怎么办（战雷式：按住 H 回机库，Hud.lua；能下车的模式：按 F 下车）
+    flipNote.Visible = st.flip ~= nil
+    if st.flip then
+      flipNote.Text = T("veh.flipped") .. "\n" .. T((G.hangarActive and G.hangarActive()) and "veh.flipHangar" or "veh.flipExit")
+    end
     -- 仪表
     local em = st.em
     local hp, mx = em:GetAttribute("Hp") or 1, em:GetAttribute("MaxHp") or 1
@@ -2278,17 +3019,21 @@ function Drive.init(G)
     relBar.Size = UDim2.fromScale(rel, 1)
     vInfo.Text = T("ui.speed", kmh) .. "    " .. (wid and T("vw." .. wid) or "") .. (ammo and ("  " .. ammo[1] .. " / " .. ammo[2]) or "")
       .. "    " .. T("ui.smokeLeft", vs.smoke or 0) .. "    " .. T("sight." .. MODES[st.mode])
-    -- 瞄准镜：测距、倍率、颗粒；热成像的高亮隔一会儿重挑一次
+    -- 瞄准镜：分划、表尺、方位、读数（GunSight.lua，用户 11-27 照战雷）；颗粒；热成像的高亮隔一会儿重挑一次
     if st.sight then
-      local am = fcsAmmo()
-      if am then   -- 火控：弹种、测的距离（没测是 BS 战斗瞄准距离，没回波 ----）、待发
-        local f = st.fcs
-        rangeText.Text = f.R and ((f.lrf == "FIRST" and "F " or "") .. string.format("%04d", f.R)) or (f.noRet and "----" or string.format("BS %04d", bsRange(am)))
-        -- 光学年代（WtOptics：苏式 / 北约早期分划）：没有数字读数，装定距离看分划上的指针
-        rangeText.Visible = st.kitDigital ~= false
-        local rp = retPtr[st.kit and st.kit.ret or ""]
-        if rp then rp.f.Position = UDim2.new(0.5, 0, 0.5, rp.y(f.R or bsRange(am))) end
-        multiBar.Visible = f.R ~= nil and f.multi == true and st.kitDigital ~= false
+      local am, gwid = fcsAmmo()
+      local f = st.fcs
+      local lv = cam.CFrame.LookVector
+      local info = { am = am, wid = gwid, amKey = f.am, fcs = f, yaw = math.atan2(-lv.X, -lv.Z), lrf = st.d.lrf ~= false,
+        ready = rel >= 0.999, trk = f.trk, est = f.est }
+      if am then
+        info.R0 = f.R or bsRange(am)
+        info.bs = bsRange(am)
+        -- 炮管实际指着哪（去掉超高角）：炮塔追着瞄准线转，还没转过来时小十字偏在一边
+        local base = st.root * CF(0, -d.H / 2, 0)
+        local gcf = VD.gunCF(d, base, st.ty, st.gp)
+        local glos = (gcf * CFrame.Angles(-(st.fcsSE or 0), 0, 0)).LookVector
+        info.markPt = cam.CFrame.Position + glos * 2000
         local parts = {}
         if f.mode == 2 then table.insert(parts, "EMER") elseif f.mode == 3 then table.insert(parts, "MAN") end
         if st.stab == false then table.insert(parts, "STAB OFF") end
@@ -2297,21 +3042,19 @@ function Drive.init(G)
         if f.man then table.insert(parts, "MAN RNG") end
         if f.estimating then table.insert(parts, (st.d.lrf == false) and "RANGING" or "CALC") end   -- 测距 / 弹道计算机解算中
         if f.trk then table.insert(parts, "TRACK") end   -- 自动目标跟踪锁着
-        fcsText.Text = table.concat(parts, "   ")
-        ammoText.Text = am.sym
-        readyBox.Visible = st.kitDigital ~= false   -- 光学年代的分划没有待发方块（WtOptics）
-        readyBox.BackgroundTransparency = (rel >= 0.999) and 0 or 1
+        if f.R ~= nil and f.multi == true then table.insert(parts, "MULTI") end   -- 多回波
+        info.status = table.concat(parts, "   ")
       else
-        local dist = (st.aimPt - cam.CFrame.Position).Magnitude
-        rangeText.Text = string.format("%04d", math.floor(dist / 2.8 / 5 + 0.5) * 5)
-        rangeText.Visible = true
-        multiBar.Visible = false
-        fcsText.Text = ""
-        ammoText.Text = ""
-        readyBox.Visible = false
+        -- 不是坦克炮（机炮、机枪）：镜头顺着炮管看，中心就是炮的指向；小十字画鼠标想去的地方（炮塔正往那转）
+        info.markPt = st.aimPt
       end
-      zoomText.Text = string.format("×%.1f", 70 / ZOOMS[st.zoom])
-      hintV.Text = T("drv.hintOptic", T("sight." .. MODES[st.mode]))
+      GS.step(st, info)
+      do   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）
+        local mm = MODES[st.mode]
+        local NVd = OPT.NV[(st.kit and st.kit.nv) or ""] or {}
+        local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("  ·  " .. G.L(NVd.short[1], NVd.short[2])) or ""
+        hintV.Text = T("drv.hintOptic", T("sight." .. mm) .. gen)
+      end
       hintM.Text = T("drv.hintSmoke", vs.smoke or 0)
       hintLine.Text = T("drv.hintLine")
       if grain.Visible then
@@ -2321,12 +3064,20 @@ function Drive.init(G)
           g.BackgroundTransparency = 0.45 + math.random() * 0.5
         end
       end
+      -- 别的玩家走近走远：半秒重挑一次（罩实体的那个留着不动）。观瞄打坏了热像通道没了（applyMode 换成昼光）：不加、有就拆
+      --   （原来这里照旧每半秒把热像的高亮建回来，画面是昼光、车却发白）
       st.hlT -= dt
       local m = MODES[st.mode]
       if st.hlT <= 0 and (m == "whot" or m == "bhot") then
         st.hlT = 0.5
-        refreshHl((m == "whot") and Color3.new(1, 1, 1) or Color3.new(0, 0, 0))
+        if (G.opticsDead and G.opticsDead()) or G.interiorOptic then clearHl() else refreshHl(m == "whot") end   -- 车里的辅助镜开着（昼光）也不罩
       end
+    end
+    -- 车长望远镜：密位刻度、估的距离、方位
+    if st.binoc then
+      local lv = cam.CFrame.LookVector
+      local f = st.fcs
+      GS.binoStep({ R = f and f.R, est = f and f.estimating, yaw = math.atan2(-lv.X, -lv.Z) })
     end
   end
 end

@@ -11,6 +11,8 @@ local Rewind = {}
 
 function Rewind.init(G)
   local now = os.clock
+  local WD = nil   -- 战雷式的车的真外形（WtDamage.hitPlate）
+  pcall(function() WD = require(game:GetService("ReplicatedStorage"):WaitForChild("WtDamage", 5)) end)
   local KEEP = 0.8        -- 记多久（秒）
   local STEP = 0.05       -- 多久记一次（20 次 / 秒，中间按时间插值）
   local MAXBACK = 0.6     -- 最多往回推多久
@@ -159,6 +161,12 @@ function Rewind.init(G)
           for _, t in ipairs(ts) do
             local cf, size = at(list, t)
             local hitT = rayBox(o, d, cf, size, bestT)
+            if hitT and e.wt and e.def and WD then
+              -- 战雷式的车按真外形（12-01，WtDamage.hitPlate）：命中盒里的空当不算打中（炮塔转角按现在的）
+              local base = cf * CFrame.new(0, -e.def.H / 2, 0)
+              local H = WD.hitPlate(e.def, e.ty or 0, base:PointToObjectSpace(o), base:VectorToObjectSpace(d), bestT, "ke")
+              hitT = H and H.dist or nil
+            end
             if hitT and hitT < bestT then best, bestT = { e = e, cf = cf, size = size }, hitT end
           end
         end
@@ -216,6 +224,8 @@ function Rewind.init(G)
       local e = rw.e
       local head = e.headTop ~= nil and rw.pos.Y > rw.cf.Position.Y + rw.size.Y / 2 - e.headTop
       local k = head and (headMul or 1) or 1
+      if e.era and G.eraChip and w and w.kind ~= "shell" then G.eraChip(e, rw.pos, w, dmg, G.shotDir) end   -- 机枪扫射久了能打掉爆反（Era.lua）
+      if e.slat and G.kitSlatChip and w and w.kind ~= "shell" then G.kitSlatChip(e, rw.pos, w, dmg, G.shotDir) end   -- 也能把栅栏打掉（Kit.lua）
       G.damageEnt(e, dmg * G.mult(w, e.cat) * k, src, head and (headMul or 1) > 1)
       return true
     elseif rw.char then

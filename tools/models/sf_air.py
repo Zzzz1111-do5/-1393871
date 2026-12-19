@@ -516,12 +516,143 @@ SPEC = {
                  {'node': '.', 'sel': {'x': [4.6, 6.2], 'ay': [0, 0.35], 'z': [0.35, 0.7]}, 'g': 'Gun', 'k': 'gun', 'extra': {'p': [4.49, 0.0, 0.52]}},
                  {'node': '.', 'sel': {'x': [4.1, 4.6], 'ay': [0, 0.35], 'z': [0.62, 0.9]}, 'g': 'GunY', 'k': 'gunyaw', 'extra': {'p': [4.49, 0.0, 0.69]}}],
     },
+    # 直-9W（12-01 用户「然后做完去给中系补直升机」）：直-9 是哈飞按许可证造的海豚 2（AS365N），外形同一个——用 helijah 的海豚（同直-8、虎式、UH-1N 一个作者）。
+    #   主旋翼四片（Object_6）、11 片涵道尾桨（Object_3，尾梁末端的薄圆盘）；座舱仪表是 FlightGear 公用的仪表贴图、仪表玻璃：去掉
+    'z9w': {
+        'ids': ['z9w'],
+        'credit': credit('直-9W（海豚 2）', 'Airbus-Helicopter S365 Dauphin', 'helijah', '43d8641e790c45cbb698773cbc9ad51c', 'airbus-helicopter-s365-dauphin') + '（改动：原来法国海军的涂装换成陆航橄榄绿、红五星，tools/models/z9w_livery.py）',
+        'fwd': '-x', 'up': '+y', 'scale': 1.0,   # 旋翼直径 11.94 米（同真机）
+        'dropmat': [r'^DefaultWhite_(?!texture|interior|mainrotor|seats)', r'^transparent_NONE$'],
+        'nodes': {r'^Object_6$': ('Rotor', 'rotor'), r'^Object_3$': ('TRotor', 'trotor')},
+    },
+    # 直-10、直-10W（12-01）：模型文件是用户给的，用户说已经拿到使用授权——原上传者 42manako 在 Sketchfab 上写的是从游戏里提取的
+    #   （直-10：《闪点行动：龙腾》；直-10W：材质路径是《战地 4》的数据包），署名照实写上来源和用户的说明
+    #   直-10：三个网格——机身（Mesh_0198）、尾桨（Mesh_0199，右边）、主旋翼（Mesh_0200，五片桨）；机头朝 +z，长度单位约 3 厘米
+    'z10': {
+        'ids': ['z10'],
+        'credit': '直-10：Changhe Z-10，原上传者 42manako（https://sketchfab.com/3d-models/changhe-z-10-519df675d6c9482f8caae4b9ed6fa90a，'
+                  '页面标 CC-BY，简介写着从《闪点行动：龙腾》提取）；模型文件是用户 12-01 给的（changhe-z-10.zip），用户说明已取得使用授权',
+        'fwd': '+z', 'up': '+y', 'scale': 0.0312,   # 机身 14.2 米（真机 14.15）
+        'nodes': {r'^Mesh_0200$': ('Rotor', 'rotor'), r'^Mesh_0199$': ('TRotor', 'trotor')},
+        # 短翼外侧挂点下自带的四联装导弹架：tools/models/heli_strip.py 先用 Blender 删掉（跟短翼焊在一起，按连通块挑不出来），游戏按选的挂载另画
+    },
+    #   直-10W：OBJ + 一张贴图（tools/models/obj2glb_z10w.py 用 Blender 转成 GLB，去掉模糊桨盘、贴花）；单位是英寸；
+    #   主旋翼桨叶 Z10_M009 + 桨毂 Z10_M011、尾桨叶 Z10_M012 + 尾桨毂 Z10_M010
+    'z10w': {
+        'ids': ['z10w'],
+        'credit': '直-10W：Changhe Z-10W，原上传者 42manako（https://sketchfab.com/3d-models/changhe-z-10w-617cb4a91dfd4eaaa59161e06691df7f，'
+                  '页面标 CC-BY，简介写着从《战地 3》提取，材质路径是《战地 4》的数据包）；模型文件是用户 12-01 给的（changhe-z-10w.zip），用户说明已取得使用授权',
+        'fwd': '+z', 'up': '+y', 'scale': 0.0254,   # 机身 14.05 米（真机 14.15）、旋翼直径 13.4 米
+        'nodes': {r'^Z10_M0(09|11)': ('Rotor', 'rotor'), r'^Z10_M01[02]': ('TRotor', 'trotor')},
+    },
+    # 直-21、卡-58「黑色幽灵」（12-01）：aidenblakeordonez 的模型（CC-BY），用户说认识作者、两个都是他自己做的
+    'z21': {
+        'ids': ['z21'],
+        'credit': credit('直-21', 'Mw_z-21', 'aidenblakeordonez', 'c91788d672d84eb2bc283eaca25e93ae', 'mw-z-21') + '（用户 12-01 说认识作者、模型是他自己做的）',
+        'fwd': '-x', 'up': '+y', 'scale': 450.0,   # 机身 15.4 米
+        'nodes': {r'^Z21_(Rotor|Blades)_01': ('Rotor', 'rotor'), r'^Z21_(Rotor|Blades)_02': ('TRotor', 'trotor')},
+    },
+    'ka58': {
+        'ids': ['ka58'],
+        'credit': credit('卡-58 黑色幽灵', 'KA 58 BLACK GHOST', 'aidenblakeordonez', '5305ff140fb34391b1a521b3597f9c3d', 'ka-58-black-ghost') + '（用户 12-01 说认识作者、模型是他自己做的）',
+        'fwd': '-x', 'up': '+y', 'scale': 611.0,   # 旋翼直径 14.5 米（同卡-52）、机身 15 米
+        # 共轴双旋翼：上面那副 Rotor2、下面那副 Rotor（反着转，AirDefs 的 dir）
+        'nodes': {r'^KA58Stealth_(Rotor|Blades)_01': ('Rotor2', 'rotor'), r'^KA58Stealth_(Rotor|Blades)_02': ('Rotor', 'rotor')},
+    },
+    # 苏-15TM（Tim Samedov 的「Sukhoi Su-15TM」，CC-BY；12-01 用户发的 Sketchfab 页面「这个也做进去」）：原模型按材质分块（nab 机身蒙皮上的零碎和起落架支柱、
+    #   body 机身机翼尾翼和机轮、green 雷达罩、glass 座舱玻璃、int_cab / panel / pribor 座舱里面、upk 机腹两个 UPK-23-250 炮舱、roket 翼下两枚 R-98），
+    #   机翼、平尾、垂尾和机身是一整块，舵面没分开——照贴图上画的铰链线切（襟翼、副翼、方向舵沿后缘切，全动平尾在翼根切一刀）；
+    #   起落架放着，支柱、机轮、挂在支柱上的门都是单独的连通块：按连通块挑出来，前起落架往前收、主起落架往里收（真机也是），收到底藏起来；
+    #   前起落架舱那两扇挂着的门去掉（蒙皮上没开舱口，收起来以后门还挂在外面不对）；翼下的 R-98 连它的喷口堵盖去掉（游戏按挂载另画），
+    #   翼下的挂架（内侧 |y| 1.55 米挂 R-98 的、外侧 3.08 米的）和机腹的炮舱留着。座舱盖真机是往后滑的，这里不做开合
+    #   下面的范围都是网页版坐标（x 前、y 左、z 上，米）、离地高度（selg：z 从机轮最低点量）
+    'su15': {
+        'ids': ['su15'],
+        'credit': credit('苏-15TM', 'Sukhoi Su-15TM', 'Tim Samedov', '3403b6f0f47d428eb2dd098f864d9ae1', 'sukhoi-su-15tm')
+                  + '（改动：转成 Roblox 坐标，去掉自带的两枚导弹和前起落架舱门，舵面、起落架拆成会动的块）',
+        'fwd': '+z', 'up': '+y', 'len': 22.03, 'ground': True, 'selg': True,   # 全长 22.03 米（连空速管；战雷写 21.5 米），翼展 9.34 米
+        'drop': [r'roket', r'Material #7281'],
+        'nodes': {},
+        'comp': [
+            {'node': r'plastik', 'sel': {'x': [-3.7, -3.4], 'ay': [1.4, 1.7], 'z': [0.9, 1.25]}, 'drop': True},    # R-98 尾喷口的堵盖
+            {'node': r'nab|body', 'sel': {'x': [3.15, 4.65], 'ay': [0.15, 0.45], 'z': [1.2, 1.7]}, 'drop': True},  # 前起落架舱挂着的两扇门
+            {'node': r'nab|body', 'sel': {'x': [2.4, 3.3], 'ay': [0, 0.45], 'z': [0, 1.74]}, 'gear': True},         # 前起落架：双轮、支柱
+            {'node': r'nab|body', 'sel': {'x': [-4.0, -2.8], 'ay': [2.1, 2.55], 'z': [0, 1.66]}, 'gear': True},     # 主起落架：机轮、支柱、挂在支柱外侧的门
+        ],
+        'gear_mode': {'nx': 0.0, 'n': 'f', 'm': 'in', 'A': 1.5, 'hi': 0.99},
+        'surf': [
+            # 襟翼（翼根到 |y| 2.52，铰链在 x −4.96）、副翼（2.56～4.30，铰链线照贴图：内端 −5.47、外端 −5.70）
+            {'g': 'Flp', 'k': 'flap', 't': 'te', 'r': [1.13, 2.52], 'x': [-6.3, -4.3], 'w': [1.25, 1.95], 'h': [[-4.96, 1.13], [-4.96, 2.52]], 'hz': 1.5},
+            {'g': 'Ail', 'k': 'ail', 't': 'te', 'r': [2.56, 4.30], 'x': [-6.3, -5.0], 'w': [1.2, 1.8], 'h': [[-5.47, 2.56], [-5.70, 4.30]], 'hz': 1.43},
+            # 全动平尾：翼根 |y| 1.1 处切开，转轴在 x −9.1
+            {'g': 'Stab', 'k': 'stab', 't': 'box', 'r': [1.1, 2.75], 'x': [-10.95, -7.3], 'w': [1.0, 1.62], 'cut': True, 'px': -9.1, 'pz': 1.33},
+            # 方向舵：垂尾后缘往前弦长的 22%（贴图上的铰链线：下端 x −8.66、上端 −10.56）
+            {'g': 'Rud', 'k': 'rud', 't': 'te', 'sp': 'z', 'mir': False, 'r': [2.78, 4.42], 'x': [-11.2, -4.6], 'w': [-0.15, 0.15], 'f': 0.225},
+        ],
+        'pit': [[2.95, 0.0, 2.98]],   # 飞行员头：座舱盖玻璃 x 2.47～3.5、顶 3.30，头靠在后面
+        'noz': [[-9.523, 0.542, 1.51, 0.455]],   # nozray.py 量的：出口、内径（两台 R-13 并排）
+    },
+    # AH-1Z 蝰蛇（DevPoly3D 的「AH-1Z Viper Attack Helicopter – Military Gunship」，CC-BY；用户 12-01「给美再做些直升机」）：
+    #   机头朝 +z；四片桨的主旋翼一个网格（Cube.007）、桨毂和旋翼轴一个（Cylinder.004）；尾桨在左边（pCube98.001）；
+    #   短翼和挂着的地狱火、火箭巢、翼尖导轨是一个网格（Cylinder.092，254 块）：只留四块翼板（左右跨 1.5 米的），横截面小于 1 米的弹、挂架都去掉（游戏按挂载自己画）；
+    #   左翼尖还有一个单独的发射架（Cylinder.003）也去掉。机头 M197：炮塔座（Cylinder.094）只转方位，炮管（Cylinder.095、Cube.021）方位 + 俯仰
+    'ah1z': {
+        'ids': ['ah1z'],
+        'credit': credit('AH-1Z', 'AH-1Z Viper Attack Helicopter – Military Gunship', 'DevPoly3D', '5dcf02be61c44d6badfca44f71765958', 'ah-1z-viper-attack-helicopter-military-gunship'),
+        'fwd': '+z', 'up': '+y', 'scale': 6.35,   # 旋翼直径 14.63 米（原模型 2.304 单位）；带旋翼全长 17.7 米（真机 17.8）
+        'drop': [r'^Cylinder\.003$'],
+        'nodes': {r'^Cube\.007$': ('Rotor', 'rotor'), r'^Cylinder\.004$': ('Rotor', 'rotor'), r'^pCube98\.001$': ('TRotor', 'trotor')},
+        'comp': [{'node': r'^Cylinder\.092$', 'sel': {'ay': [0.2, 3.0], 'wmax': 1.0}, 'drop': True}],
+        'gunsplit': {'gun': {'x': [5.5, 7.3], 'y': 0.25, 'z': [0.55, 0.85]}, 'yaw': {'x': [4.2, 5.35], 'y': 0.6, 'z': [0.4, 0.9]},
+                     'p': [5.24, 0.0, 0.68], 'py': [4.80, 0.0, 0.62]},
+    },
+    # OH-58D 基奥瓦勇士（Sujal Patil 的「Bell OH-58D Kiowa Warrior」，CC-BY）：机头朝 +z；比例按旋翼直径 10.67 米（桅顶瞄准球顶高 3.9 米，真机 3.93）。
+    #   主旋翼：四片桨叶 pCube47～50、桨叶夹头 pCube43～46、桨毂板和螺栓、变距拉杆（下面的正则）；桅顶瞄准球（polySurface102 / 105 / 107 / 108）和
+    #   中间那根不转的支柱（polySurface72）留在机身上。尾桨在左边：两片桨叶 pCube23 / 24 + 桨毂小零件。
+    #   左边挂架上原模型挂着 M296 点五〇机枪吊舱（Gun 材质那一组）：留着当固定机枪（AirDefs gun = "m296"），右边挂架给玩家挂弹
+    'oh58d': {
+        'ids': ['oh58d'],
+        'credit': credit('OH-58D', 'Bell OH-58D Kiowa Warrior', 'Sujal Patil', '81c02919782f4b6d986eb76c11d0e5fd', 'bell-oh-58d-kiowa-warrior'),
+        'fwd': '+z', 'up': '+y', 'scale': 18.8,
+        'drop': [r'^polySurface(12[4-9]|13[0-6])$'],   # 右挂架上原模型挂的七管火箭巢和管口（玩家自己挂弹；挂架留着）
+        'nodes': {r'^(pCube(39|4[1-9]|50)|pCylinder(3[3-9]|4[0-9]|5[0-7]|6[0-9]|7[0-4])|polySurface(7[3-8]|8[0-8]))$': ('Rotor', 'rotor'),
+                  r'^(pCube(2[3-9]|3[01])|pCylinder2[2-5]|pPlane[24])$': ('TRotor', 'trotor')},
+    },
+    # RAH-66 科曼奇（Muhamad Mirza Arrafi 的「Boeing-Sikorsky RAH-66 Comanche」，CC-BY；AH-64 / UH-60 / CH-47 也是他的）：机头朝 −z，单位就是米（旋翼直径 11.9 米）。
+    #   导出时按材质合并成了 21 个网格（一个网格里混着旋翼、起落架、弹舱零件）：旋翼按位置挑（2.6～4.2 米高：五片桨叶、桨毂整流罩、桨毂板和螺栓，跟着转）；
+    #   涵道尾桨 8 片桨叶（Object_13 里尾部那几块）；机头 XM301 三根炮管（方位 + 俯仰）和炮身（只转方位）。
+    #   弹（rockets 三种材质 = Object_8 / 17 / 20：外挂短翼两头各 4 枚地狱火、打开的内弹舱门上的弹）去掉，游戏按挂载自己画；打开的弹舱门照原模型留着
+    'rah66': {
+        'ids': ['rah66'],
+        'credit': credit('RAH-66', 'Boeing-Sikorsky RAH-66 Comanche', 'Muhamad Mirza Arrafi', '7c0f4ce77e794d029e8f574419f35e98', 'boeing-sikorsky-rah-66-comanche'),
+        'fwd': '-z', 'up': '+y', 'scale': 0.957,
+        'drop': [r'^Object_(8|17|20)$'],
+        # 机头炮按原始连通块挑（同 AH-1S；gunsplit 在合并后的网格上挑，炮管跟炮身焊成一大块，只挑得到炮口）：炮管（方位 + 俯仰）、炮身（只转方位）
+        'comp': [{'node': '.', 'sel': {'x': [-4.5, 7.5], 'z': [2.6, 4.2]}, 'g': 'Rotor', 'k': 'rotor'},
+                 {'node': r'^Object_13$', 'sel': {'x': [-6.4, -4.8], 'ay': [0, 0.2], 'z': [0.8, 1.8]}, 'g': 'TRotor', 'k': 'trotor'},
+                 {'node': '.', 'sel': {'x': [4.75, 6.2], 'ay': [0, 0.15], 'z': [0.5, 0.7]}, 'g': 'Gun', 'k': 'gun', 'extra': {'p': [4.8, 0.0, 0.72]}},
+                 {'node': '.', 'sel': {'x': [4.1, 4.75], 'ay': [0, 0.4], 'z': [0.4, 0.75]}, 'g': 'GunY', 'k': 'gunyaw', 'extra': {'p': [4.5, 0.0, 0.68]}}],
+    },
     'z8': {
         'ids': ['z8'],
         'credit': credit('直-8（超黄蜂）', 'Aérospatiale SA 321 Super Frelon', 'helijah', '941cbf9f814f460aa97d653f7d637378', 'aerospatiale-sa-321-super-frelon'),
         'fwd': '-x', 'up': '+y', 'scale': 0.958,   # 机身 19.4 米（直-8 就是国产的超黄蜂）
         'dropmat': [r'^DefaultWhite_(adi|alt|asi|ils|oil-temp|panel|pedestal|rpm|torque|vsi)'],
         'nodes': {r'^Object_1[0-5]$': ('Rotor', 'rotor'), r'^Object_21$': ('TRotor', 'trotor')},
+    },
+    # F-2A（bohmerang 的「Mitsubishi F-2 - Fighter Jet - Free」，CC BY-NC-SA：作者写明只许个人用、不许商用——用户 12-01 发的 Sketchfab 页
+    #   「f2换成他」；原来科技树的 F-2A 借 F-16C 的模型）：同作者苏-57、苏-35、米格-29 一样的结构——机身一个网格（舵面是单独的连通块）、座舱盖、座舱、
+    #   平显、仪表玻璃（instrGlass）、翼尖 / 翼下的发射导轨和挂架（rails）；起落架两套（landingOn 放下的 + 打开的舱门、landingOff 关好的门板）
+    'f2': {
+        'ids': ['f2'],
+        'credit': 'F-2A：Mitsubishi F-2 - Fighter Jet - Free，作者 bohmerang（https://sketchfab.com/3d-models/mitsubishi-f-2-fighter-jet-free-d3d7244554974f499b106e6c11fe3aaf），'
+                  'CC BY-NC-SA 4.0（署名—非商业—相同方式共享；作者注明只许个人使用、不许用于商业作品）。'
+                  '（改动：转成 Roblox 坐标、按机轮摆平，舵面、起落架、舱门拆成会动的块）',
+        'fwd': '+x', 'up': '+y', 'len': 15.52, 'selg': True,   # 全长 15.52 米（翼展缩出来 11.12 米，真机 11.13）
+        'gear': [r'^F-2-landingOn_6$'],
+        'gearon': [r'^F-2-landingOn_6$', r'^F-2-landingOnLight_7$'], 'gearoff': [r'^F-2-landingOff_5$'],
+        'pitnode': [r'^F-2-cockpit_2$'], 'pithud': [r'^F-2-hud_3$'],
+        'nodes': {},
     },
 }
 

@@ -26,9 +26,10 @@ H.m1a2dc = {
   { id = "ldr", g = "turret", at = V(-1.2, 6.93, 0.93), r = 0.78, m = "rear", crew = "loader" },
   { id = "drv", g = "hull", at = V(-0.1, 4.21, -5.79), w = 2.0, h = 1.1, m = "liftswing", side = 1, pv = V(1.12, 0, -5.57), use = "drv" },
 }
--- M1A1（m1a1i）：原模型的车长舱盖本来就是开着的（orig = "open"：不另画舱盖，只有车长探身 / 缩回去）
+-- M1A1（m1a1i）：原模型的车长舱盖本来做成开着的；11-29 起 m1a1i.glb 里那块转回关着（tools/models/lidclose.py，块名 TurretL_2，用户「坦克的盖子不要打开」），
+--   同别的车一样画舱盖（Config.Hatch.open 打开时）
 H.m1a1i = {
-  { id = "cmd", g = "turret", at = V(1.51, 7.6, 1.08), r = 0.9, m = "abrams", crew = "commander", orig = "open" },
+  { id = "cmd", g = "turret", at = V(1.51, 7.6, 1.08), r = 0.9, m = "abrams", crew = "commander" },
   { id = "ldr", g = "turret", at = V(-1.36, 7.22, 0.94), r = 0.85, m = "rear", crew = "loader" },
   { id = "drv", g = "hull", at = V(0, 4.64, -6.0), w = 2.0, h = 1.3, m = "liftswing", side = 1, pv = V(1.05, 0, -5.6), use = "drv" },
 }

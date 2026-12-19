@@ -1,6 +1,7 @@
 # 原车模型的正交预览（看窗户、舱盖、隔舱在哪，量坐标用）：按贴图上色，带格子坐标（1 格一条细线、每 2 格标数字）
 #   用法（仓库根目录）：python3 -I tools/models/glbview.py models/veh/hmmwv.glb <输出前缀> [px=每格像素 40] [views=side,top,front,rear,left]
 #     [only=Body_4,Body_6 只画这几块] [hide=W 名字以此开头的块不画] [clip=x0,x1,y0,y1,z0,z1 只画这个盒子里的三角形（剖开看）]
+#     [tint=group 不看贴图，按部件组上色：炮塔红、炮蓝、雷达黄、车轮绿、别的单独成块的紫、车体灰] [tint=node 每个节点一种颜色、带图例]
 #   坐标同 ImportedMeta：格，原点车底中心，X 右、Y 上、−Z 朝前
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +38,22 @@ for m in glbio.meshes(J, BIN):
     names += [pn] * len(T)
 T = np.concatenate(tris)
 C = np.concatenate(cols)
+LEGEND = None
+if opt.get('tint') == 'node':   # 每个节点一种颜色、图上带图例（没有零件名的模型：看哪个 Object_N 是哪一块）
+    import colorsys
+    uniq = sorted(set(names), key=lambda n: (len(n), n))
+    pal = {n: colorsys.hsv_to_rgb((i * 0.618034) % 1.0, 0.55 + 0.4 * ((i * 7) % 3) / 2, 0.55 + 0.4 * ((i * 5) % 4) / 3) for i, n in enumerate(uniq)}
+    for i, pn in enumerate(names):
+        C[i, :3] = np.array(pal[pn]) ** 2.2
+        C[i, 3] = 1.0
+    LEGEND = [(n, tuple(int(c * 255) for c in pal[n])) for n in uniq]
+if opt.get('tint') == 'group':   # 按部件组上色（核对转换结果：炮塔红、炮蓝、雷达黄、车轮绿、别的单独成块的紫，车体灰）
+    import re
+    PAL = {'Body': (0.42, 0.42, 0.42), 'Turret': (0.75, 0.16, 0.12), 'Gun': (0.1, 0.25, 0.8), 'Radar': (0.9, 0.62, 0.05), 'W': (0.1, 0.5, 0.15)}
+    for i, pn in enumerate(names):
+        g = re.sub(r'_\d+$', '', pn)
+        C[i, :3] = PAL.get(g) or (PAL['W'] if re.match(r'W\d+$', g) else (0.55, 0.1, 0.7))
+        C[i, 3] = 1.0
 lo, hi = T.reshape(-1, 3).min(0), T.reshape(-1, 3).max(0)
 print('包围盒 x[%.2f %.2f] y[%.2f %.2f] z[%.2f %.2f]，%d 个三角形' % (lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], len(T)))
 
@@ -100,5 +117,11 @@ for vname in VIEWS:
         else:
             col = tuple(int(x * 255) for x in rgb)
         dr.polygon(pts, fill=col)
+    if LEGEND:
+        for i, (n, col) in enumerate(LEGEND):
+            x, y = 64 + (i % 8) * 120, H - 38 + (i // 8) * 0   # 一行 8 个，画在最下面那条边上方
+            y = 6 + (i // 8) * 14
+            dr.rectangle([x, y, x + 10, y + 10], fill=col)
+            dr.text((x + 14, y - 1), n, fill=(0, 0, 0))
     img.save('%s_%s.png' % (OUT, vname))
     print('写好了 %s_%s.png（%d × %d）' % (OUT, vname, W, H))

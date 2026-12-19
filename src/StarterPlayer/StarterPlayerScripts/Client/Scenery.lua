@@ -20,9 +20,19 @@ function Scenery.init(G)
   local META = require(RS:WaitForChild("SceneryMeta"))
   -- 冬季树包（雪山地图：WinterMeta，models/scenery/winter.glb）：同样的格式，并进来（键 wt*、ws*、snowtex、slushtex 不和原来的重名）
   pcall(function()
-    local wm = require(RS:WaitForChild("WinterMeta", 10))
+    local wm = require(RS:WaitForChild("WinterMeta", 2))
     for k, v in pairs(wm) do if META[k] == nil then META[k] = v end end
   end)
+  -- 椰枣树（阿哈加尔，12-01）：没有导入的模型，零件拼（树干三截、微微弯，一圈下垂的羽状叶，中间一团芽）；远处换两块零件的替身（palm_p）
+  META.palm = META.palm or { kind = "palm", h = 38, r = 10, parts = {} }
+  -- 仙人掌、枯树、枯灌木（阿哈加尔第三版，12-01 夜，用户「有点可以交互的仙人掌和枯木就行」）：零件拼——圆柱和球（引擎自己就是光滑的面，没有棱角），
+  --   不用导入模型；撞得倒、炸得倒、打得断（Map.TREES + Trees.lua）。远处换一两块零件的替身（<键>_p）。高同 MapHoggar 的 TH
+  META.cactus1 = META.cactus1 or { kind = "cactus", h = 30, r = 6, parts = {} }      -- 柱状的大仙人掌：一根主干、两三条往上拐的臂
+  META.cactus2 = META.cactus2 or { kind = "cactus", h = 24, r = 6, parts = {} }      -- 从根上分出来的一丛柱子
+  META.cactus3 = META.cactus3 or { kind = "cactus", h = 9, r = 5, parts = {} }       -- 一丛矮胖的圆筒
+  META.deadtree1 = META.deadtree1 or { kind = "deadtree", h = 22, r = 9, parts = {} }
+  META.deadtree2 = META.deadtree2 or { kind = "deadtree", h = 16, r = 7, parts = {} }
+  META.deadbush = META.deadbush or { kind = "deadtree", h = 6, r = 4, parts = {} }
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -43,7 +53,22 @@ function Scenery.init(G)
     if n then quality = n end
   end)
   local K = 0.6 + quality * 0.05
-  local D = { near = 130 * K, mid = 210 * K, far = 1300 * K, broad = 540 * K, bush = 300 * K, rock = 480 * K, grass = 115 * K, flower = 135 * K }
+  -- wnear：雪山的冬季树多远以内画整棵（树枝几层叶片卡片），再远到 far 只画一层「Planes」（整棵树的轮廓片，一块零件）——
+  --   同战雷、3A 的植被远近分档（近处全模型、远处替身）；雪山 12500 棵树，原来一直整棵画到 far
+  local D = { near = 130 * K, mid = 210 * K, far = 1300 * K, broad = 540 * K, bush = 300 * K, rock = 480 * K, grass = 115 * K, flower = 135 * K,
+    wnear = 380 * K }
+  -- 沙漠图（阿哈加尔）树少（一千来棵）：远处的替身画到两千多格（用户 12-01「我从远到近看居然会看出来区别」：开飞机远远看过去绿洲就有椰枣林，
+  --   飞近了不是一片空地上突然冒出来），近处整棵也画得远一点
+  do
+    local MapX = G.Map or require(RS:WaitForChild("Map"))
+    if MapX and MapX.DESERT then
+      D.far = 2600 * K
+      D.broad = 760 * K
+      -- 12-01 用户「然后范围调大」：沙漠上没有遮挡，石头 430 格、枯灌木 270 格才摆出来太近（坦克开过去、直升机飞过去一路都在冒）——各放远五成
+      D.rock = 720 * K
+      D.bush = 450 * K
+    end
+  end
   -- 没有远景版本的针叶树：远处借身高差不多的冷杉公告板（松树 50 格高 → fir2_f，小冷杉 → fir5_f）
   local FAR_PROXY = { pine = "fir2_f", nfir = "fir5_f" }
   local LAYER_R = { tree = D.far, bush = D.bush, rock = D.rock, grass = D.grass, flower = D.flower }
@@ -65,11 +90,21 @@ function Scenery.init(G)
       -- 钢城的树（撞得倒的那些，Map.TREES）：阔叶树没有作者给的远景版本，再远到 D.far 的八成画一棵零件拼的（树干 + 一团树冠），远处的林子、行道树不会一下没了
       if kind == "broad" and G.Map and G.Map.TREES and d < D.far * 0.8 then return "broad_p" end
       return nil
-    elseif kind == "winter" then return (d < D.far) and k or nil   -- 冬天的树（雪山）：一棵一两百个三角形，不用远景版本，一直画到最远
+    elseif kind == "winter" then   -- 冬天的树（雪山）：近处整棵，再远只画轮廓片（_p），far 以外不画
+      if d < D.wnear then return k end
+      return (d < D.far) and (k .. "_p") or nil
     elseif kind == "bush" or kind == "log" then return (d < D.bush) and k or nil
     elseif kind == "rock" or kind == "outcrop" then return (d < D.rock) and k or nil
     elseif kind == "grass" then return (d < D.grass) and k or nil
-    elseif kind == "flower" then return (d < D.flower) and k or nil end
+    elseif kind == "flower" then return (d < D.flower) and k or nil
+    elseif kind == "palm" then
+      if d < D.broad then return k end
+      return (d < D.far) and "palm_p" or nil
+    elseif kind == "cactus" or kind == "deadtree" then
+      if d < D.broad then return k end
+      if k == "deadbush" then return nil end
+      return (d < D.far) and (k .. "_p") or nil
+    end
     return nil
   end
 
@@ -102,6 +137,12 @@ function Scenery.init(G)
     p.Color = color or TRUNK
     p.Material = Enum.Material.Wood
     table.insert(list, { p = p, rel = CF(0, h / 2, 0) * CFrame.Angles(0, 0, math.pi / 2) })
+  end
+  -- 圆柱的轴是零件的 X：中心在 mid、轴朝 dir（单位向量）。自己拿叉积配另外两根轴——不用 CFrame.lookAt：朝正上方看时它和默认的「上」平行，结果不保证
+  local function alongX(mid, dir)
+    local ref = (math.abs(dir.Y) > 0.9) and V(1, 0, 0) or V(0, 1, 0)
+    local zAxis = dir:Cross(ref).Unit
+    return CFrame.fromMatrix(mid, dir, zAxis:Cross(dir), zAxis)
   end
   local function fallback(k)
     local base = string.gsub(k, "_[mf]$", "")
@@ -144,6 +185,104 @@ function Scenery.init(G)
         p.Color, p.Material = ROCK, Enum.Material.Rock
         table.insert(list, { p = p, rel = CF((i - 1) * r * 0.5, h * 0.4, (i % 2) * r * 0.3) * CFrame.Angles(0.2 * i, i, 0.15) })
       end
+    elseif kind == "palm" then
+      -- 树干：三截，一截比一截歪一点（椰枣树的干是弯的），往上细一点
+      local seg = h * 0.3
+      local x, y = 0, 0
+      for i = 1, 3 do
+        local lean = 0.06 * i
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(seg + 0.6, 1.6 - i * 0.14, 1.6 - i * 0.14)
+        p.Color, p.Material = RGB(112, 88, 64), Enum.Material.Wood
+        table.insert(list, { p = p, rel = CF(x + math.sin(lean) * seg / 2, y + seg / 2, 0) * CFrame.Angles(0, 0, math.pi / 2 - lean) })
+        x += math.sin(lean) * seg
+        y += math.cos(lean) * seg
+      end
+      -- 叶冠：一圈九片羽状叶（又长又窄的薄片，往外伸、往下垂），中间一团芽
+      local top = V(x, y, 0)
+      for i = 1, 9 do
+        local a = i / 9 * math.pi * 2
+        local L = r * 1.1
+        local p = Instance.new("Part")
+        p.Size = V(L, 0.3, 2.2)
+        p.Color = (i % 2 == 0) and RGB(70, 96, 46) or RGB(88, 110, 54)
+        p.Material = Enum.Material.Grass
+        table.insert(list, { p = p, rel = CF(top) * CFrame.Angles(0, a, 0) * CFrame.Angles(0, 0, -0.45 - (i % 3) * 0.12) * CF(L / 2, 0, 0) })
+      end
+      ball(list, 2.8, top + V(0, 0.4, 0), RGB(74, 86, 44), Enum.Material.Grass)
+    elseif kind == "cactus" then
+      local GREEN, GREEN2 = RGB(92, 124, 72), RGB(80, 112, 66)
+      -- 一根竖着的柱子（圆柱 + 顶上一个球）：底在 base、往 dir（单位向量）长 len
+      local function col(base, dir, len, dia, color)
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(len, dia, dia)
+        p.Color, p.Material = color or GREEN, Enum.Material.Grass
+        p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+        local mid = base + dir * (len / 2)
+        table.insert(list, { p = p, rel = alongX(mid, dir) })
+        ball(list, dia, base + dir * len, color or GREEN, Enum.Material.Grass)
+      end
+      local UPV = V(0, 1, 0)
+      if k == "cactus1" then
+        col(V(0, 0, 0), UPV, h - 1.5, 3.2)
+        -- 臂：从主干横着伸出去一小截，拐个弯（一个球）往上长
+        for i, a in ipairs({ { 0.4, 0.42, 0.34 }, { 3.4, 0.55, 0.28 }, { 1.9, 0.3, 0.2 } }) do
+          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
+          local y0 = h * a[2]
+          local reach = 4.2 + i * 0.5
+          local p = Instance.new("Part")
+          p.Shape = Enum.PartType.Cylinder
+          p.Size = V(reach, 2.3, 2.3)
+          p.Color, p.Material = GREEN2, Enum.Material.Grass
+          local mid = V(0, y0, 0) + out * (reach / 2)
+          table.insert(list, { p = p, rel = alongX(mid, out) })
+          ball(list, 2.3, V(0, y0, 0) + out * reach, GREEN2, Enum.Material.Grass)
+          col(V(0, y0, 0) + out * reach, UPV, h * a[3], 2.3, GREEN2)
+        end
+      elseif k == "cactus2" then
+        for i, a in ipairs({ { 0, 0, 1.0 }, { 0.9, 2.6, 0.78 }, { 2.7, 2.9, 0.62 }, { 4.3, 2.4, 0.86 }, { 5.4, 3.2, 0.5 } }) do
+          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
+          local dir = (UPV + out * ((i == 1) and 0 or 0.16)).Unit
+          col(out * a[2] * ((i == 1) and 0 or 1), dir, h * a[3] - 1.2, 2.5, (i % 2 == 0) and GREEN2 or GREEN)
+        end
+      else
+        for i, a in ipairs({ { 0, 0, 1.0, 5.2 }, { 1.2, 4.6, 0.7, 4.4 }, { 3.3, 4.2, 0.82, 4.8 }, { 4.9, 5.0, 0.55, 4.0 } }) do
+          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
+          col(out * a[2] * ((i == 1) and 0 or 1), UPV, math.max(1.5, h * a[3] - a[4] / 2), a[4], (i % 2 == 0) and GREEN2 or GREEN)
+        end
+      end
+    elseif kind == "deadtree" then
+      local BARK, BARK2 = RGB(118, 100, 82), RGB(100, 86, 72)
+      -- 一截枝：从 base 往 dir 长 len，粗 dia
+      local function limb(base, dir, len, dia, color)
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(len, dia, dia)
+        p.Color, p.Material = color or BARK, Enum.Material.Wood
+        local mid = base + dir * (len / 2)
+        table.insert(list, { p = p, rel = alongX(mid, dir) })
+        return base + dir * len
+      end
+      local function dirOf(az, up) return V(math.cos(az) * math.cos(up), math.sin(up), math.sin(az) * math.cos(up)) end
+      if k == "deadbush" then
+        for i = 1, 7 do
+          limb(V(0, 0, 0), dirOf(i * 0.9 + (i % 3) * 0.3, 0.55 + (i % 4) * 0.2), h * (0.75 + (i % 3) * 0.14), 0.4, (i % 2 == 0) and BARK2 or BARK)
+        end
+      else
+        -- 主干两截（歪一点、上面细），顶上分两三杈，每杈再分小枝
+        local lean = (k == "deadtree1") and 0.1 or 0.22
+        local top1 = limb(V(0, -0.5, 0), dirOf(0.7, math.pi / 2 - lean), h * 0.42, math.max(1.3, h * 0.085))
+        local top2 = limb(top1, dirOf(2.6, math.pi / 2 - lean * 1.6), h * 0.24, math.max(1.0, h * 0.06))
+        local forks = (k == "deadtree1") and { { 0.3, 0.75, 0.36 }, { 2.3, 0.6, 0.34 }, { 4.4, 0.85, 0.3 } } or { { 1.0, 0.55, 0.42 }, { 3.9, 0.7, 0.38 } }
+        for i, f in ipairs(forks) do
+          local tip = limb(top2, dirOf(f[1], f[2]), h * f[3], 0.75, BARK2)
+          limb(tip, dirOf(f[1] + 0.7, f[2] - 0.25), h * 0.2, 0.42, BARK2)
+          limb(tip, dirOf(f[1] - 0.6, f[2] + 0.2), h * 0.17, 0.4, BARK)
+          if i == 1 then limb(top1, dirOf(f[1] + 2.2, 0.5), h * 0.26, 0.6, BARK2) end
+        end
+      end
     elseif kind == "flower" and k == "flowers" then
       for i = 1, 6 do
         ball(list, 0.55, V(math.cos(i * 1.7) * r * 0.5, 0.7, math.sin(i * 2.3) * r * 0.5), RGB(236, 204, 40), Enum.Material.SmoothPlastic)
@@ -153,17 +292,49 @@ function Scenery.init(G)
     end
     return list
   end
-  -- 导入的原模型：各块按元数据里的中心找回这株的原点
-  local function fromImport(k)
+  -- 树叶、灌木的叶片卡片能不能镂空（用户 11-29 截图：雪地上一团团黑的「晶体」、天上一大片——冬季树包的叶片卡片整片画成了实心）：
+  --   原模型的叶片材质是 glTF 的 MASK（镂空），Studio 导入成 SurfaceAppearance 时 AlphaMode 不是 Transparency，透明的地方照样画出来。
+  --   AlphaMode 不对先试着改成 Transparency（Roblox 文档：叶子这种硬边的镂空用 Transparency、零件 Transparency = 0——走镂空，便宜）；
+  --   改不了、或者贴图加载失败（Tint 报的）：不用导入的树，换零件拼的雪松（不难看、也不卡）。重新导入 11-29 的 winter.glb（叶片换成 BLEND）就好了
+  local FOLIAGE = { winter = true, bush = true }
+  local foliageBad, foliageWarned = false, false
+  local function foliageWarn(why)
+    if foliageWarned then return end
+    foliageWarned = true
+    warn("[全面大战场] 冬季树包（winter.glb）的叶片" .. why .. "：先用零件拼的树。重新「导入 3D」一次 models/scenery/winter.glb（11-29 版，叶片材质换成了 BLEND）就能用回原模型")
+  end
+  local function alphaOk(p)
+    local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+    if sa then
+      if sa.AlphaMode ~= Enum.AlphaMode.Transparency then
+        pcall(function() sa.AlphaMode = Enum.AlphaMode.Transparency end)
+      end
+      return sa.AlphaMode == Enum.AlphaMode.Transparency
+    end
+    local ok, tid = pcall(function() return p.TextureID end)
+    return ok and (tid or "") ~= ""   -- MeshPart 的 TextureID：贴图的透明通道直接镂空
+  end
+  -- 导入的原模型：各块按元数据里的中心找回这株的原点（only：只要这一块，冬季树远处的轮廓片）
+  local function fromImport(k, only)
     local f = importedFolder()
     local src = f and f:FindFirstChild(k)
     local m = META[k]
     if not src or not m then return nil end
     local parts = {}
     for _, p in ipairs(src:GetChildren()) do
-      if p:IsA("BasePart") then table.insert(parts, p) end
+      if p:IsA("BasePart") and (not only or string.match(p.Name, "__([%w_]+)$") == only) then table.insert(parts, p) end
     end
     if #parts == 0 then return nil end
+    if FOLIAGE[m.kind] then
+      if foliageBad then return nil end
+      for _, p in ipairs(parts) do
+        if not alphaOk(p) then
+          foliageBad = true
+          foliageWarn("镂空不起作用（导入时 AlphaMode 没设成 Transparency）")
+          return nil
+        end
+      end
+    end
     -- 各块照元数据里的中心摆（相对这株的原点），再补回导入时转掉的半圈（ImportTurn.lua）——不用导入零件自己的位置和朝向
     local byName = {}
     for _, pm in ipairs(m.parts) do byName[pm.name] = pm end
@@ -182,8 +353,42 @@ function Scenery.init(G)
         t = {}
         trunk(t, 24, 1.6)
         ball(t, 30, V(0, 30, 0), LEAF, Enum.Material.LeafyGrass)
+      elseif k == "palm_p" then   -- 远处的椰枣树：树干 + 一块扁的叶冠（两块零件）
+        t = {}
+        trunk(t, 33, 1.3, RGB(112, 88, 64))
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(4, 20, 20)
+        p.Color, p.Material = RGB(80, 102, 50), Enum.Material.Grass
+        table.insert(t, { p = p, rel = CF(0, 33, 0) * CFrame.Angles(0, 0, math.pi / 2) })
+      elseif string.match(k, "^(.-)_p$") and META[string.match(k, "^(.-)_p$")] and (META[string.match(k, "^(.-)_p$")].kind == "cactus"
+        or META[string.match(k, "^(.-)_p$")].kind == "deadtree") then
+        -- 远处的仙人掌 / 枯树：一根柱子（仙人掌矮的那种一个扁球），枯树再加一根斜枝
+        local m = META[string.match(k, "^(.-)_p$")]
+        t = {}
+        if m.kind == "cactus" then
+          if m.h < 12 then ball(t, m.h * 1.1, V(0, m.h * 0.4, 0), RGB(88, 118, 70), Enum.Material.Grass)
+          else trunk(t, m.h, 3.4, RGB(88, 118, 70)) end
+        else
+          trunk(t, m.h * 0.8, math.max(1.2, m.h * 0.07), RGB(112, 96, 80))
+          local p = Instance.new("Part")
+          p.Shape = Enum.PartType.Cylinder
+          p.Size = V(m.h * 0.45, 0.8, 0.8)
+          p.Color, p.Material = RGB(104, 90, 76), Enum.Material.Wood
+          table.insert(t, { p = p, rel = CF(m.h * 0.14, m.h * 0.72, 0) * CFrame.Angles(0, 0, 0.9) })
+        end
       else
-        t = fromImport(k) or fallback(k)
+        local base = string.match(k, "^(.-)_p$")
+        if base and META[base] and META[base].kind == "winter" then   -- 冬季树远处：只要轮廓片；没有就一团挂雪的树冠（一块零件）
+          t = fromImport(base, "Planes")
+          if not t then
+            local m = META[base]
+            t = {}
+            ball(t, m.r * 1.3, V(0, m.h * 0.58, 0), RGB(200, 204, 208), Enum.Material.Snow)
+          end
+        else
+          t = fromImport(k) or fallback(k)
+        end
       end
       templates[k] = t
     end
@@ -202,7 +407,7 @@ function Scenery.init(G)
     if not t then return nil end
     local s = 0.45 + b * 0.1
     local kind = META[k] and META[k].kind or ""
-    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop") and quality >= 7
+    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop" or kind == "cactus" or kind == "deadtree") and quality >= 7
     local inst = { k = k, b = b, parts = {}, rels = {} }
     for i, it in ipairs(t) do
       local p = Tint.fix(it.p:Clone(), it.p)
@@ -307,9 +512,28 @@ function Scenery.init(G)
   end
   G.sceneryUnderVeh = underVeh
 
+  -- 镜头的速度（每帧平滑着估）：开飞机一秒几百上千格时，摆树、石头的中心往前挪（用户 11-28「飞机飞太快 地图加载跟不上
+  --   做一个流体预加载 根据飞机的速度和方向」）——前面的格子先算、先摆，身后飞过去的先收；每秒 120 格以下（车、人）不挪
+  local camVel = V(0, 0, 0)
+  local LEAD_V, LEAD_K, LEAD_MAX = 120, 0.8, 600
+  local function leadOf()
+    local vh = V(camVel.X, 0, camVel.Z)
+    local spd = vh.Magnitude
+    if spd <= LEAD_V then return V(0, 0, 0) end
+    return vh.Unit * math.min((spd - LEAD_V) * LEAD_K, LEAD_MAX)
+  end
+  G.sceneryLead = function() return leadOf(), camVel end   -- 测试用
+  -- 放大看远处的那一点（光电吊舱、瞄准镜变焦：用户 11-28「吊舱ui和战雷对其 加一个LOD」）：那一点四周一圈的格子也摆，
+  --   挑版本按「离镜头的距离 ÷ 倍率」——放大 12 倍看 6 公里外，那片树按 500 格的样子画（不再是一片光秃秃、或者一排公告板）
+  local focus = nil   -- { p = 世界坐标, zoom = 倍率 }
+  G.sceneryFocus = function(p, zoom)
+    if typeof(p) == "Vector3" and (zoom or 1) >= 1.5 then focus = { p = p, zoom = zoom } else focus = nil end
+  end
+
   -- 一次更新：镜头附近的格子按距离挑版本；超出范围的收回池里
+  local fadeOn = false   -- 头一遍（进场时身边的一圈一次摆满）不淡，之后新摆出来的才淡入
   local function update(budgetMs)
-    local cp = cam.CFrame.Position
+    local cp = cam.CFrame.Position + leadOf()
     local t0 = os.clock()
     collectFlats(cp)
     local ccx, ccz = math.floor(cp.X / CELL), math.floor(cp.Z / CELL)
@@ -318,13 +542,44 @@ function Scenery.init(G)
     local seen = {}
     -- 由近到远：先摆近的（预算用完了远处下次再说）
     local order = {}
+    local inOrder = {}
     for dz = -rc, rc do
       for dx = -rc, rc do
         local x0, z0 = (ccx + dx) * CELL, (ccz + dz) * CELL
         local ex = math.max(x0 - cp.X, 0, cp.X - (x0 + CELL))
         local ez = math.max(z0 - cp.Z, 0, cp.Z - (z0 + CELL))
         local d = math.sqrt(ex * ex + ez * ez)
-        if d < maxR then table.insert(order, { ccx + dx, ccz + dz, d }) end
+        if d < maxR then
+          table.insert(order, { ccx + dx, ccz + dz, d })
+          inOrder[cellKey(ccx + dx, ccz + dz)] = #order
+        end
+      end
+    end
+    -- 放大看的那一点：四周 FR 格以内的格子按「离镜头的距离 ÷ 倍率」算远近（排进同一个由近到远的队）
+    local fp, fz, FR = nil, 1, 0
+    if focus then
+      fp, fz = focus.p, focus.zoom
+      FR = math.clamp(maxR * 0.5, 240, 700)
+      local fcx, fcz = math.floor(fp.X / CELL), math.floor(fp.Z / CELL)
+      local fr = math.ceil(FR / CELL) + 1
+      for dz = -fr, fr do
+        for dx = -fr, fr do
+          local x0, z0 = (fcx + dx) * CELL, (fcz + dz) * CELL
+          local ex = math.max(x0 - fp.X, 0, fp.X - (x0 + CELL))
+          local ez = math.max(z0 - fp.Z, 0, fp.Z - (z0 + CELL))
+          if ex * ex + ez * ez < FR * FR then
+            local cx0, cz0 = x0 + CELL / 2 - cam.CFrame.Position.X, z0 + CELL / 2 - cam.CFrame.Position.Z
+            local dEff = math.sqrt(cx0 * cx0 + cz0 * cz0) / fz
+            local key = cellKey(fcx + dx, fcz + dz)
+            local j = inOrder[key]
+            if j then
+              order[j][3] = math.min(order[j][3], dEff)
+            elseif dEff < maxR then
+              table.insert(order, { fcx + dx, fcz + dz, dEff })
+              inOrder[key] = #order
+            end
+          end
+        end
       end
     end
     table.sort(order, function(a, b) return a[3] < b[3] end)
@@ -352,6 +607,7 @@ function Scenery.init(G)
               local dx, dz = it.x - cp.X, it.z - cp.Z
               local dy = (it.y - cp.Y) * 0.5   -- 天上往下看：高度算一半（飞机上看地面不至于全变公告板）
               local d = math.sqrt(dx * dx + dz * dz + dy * dy)
+              if fp and (it.x - fp.X) ^ 2 + (it.z - fp.Z) ^ 2 < FR * FR then d = math.min(d, d / fz) end   -- 放大看的那一片
               local w = want(it.k, d)
               if w and underVeh(it) then w = nil end   -- 车压着：先收起来，车开走了下一次更新再摆回去
               if w ~= it.cur then
@@ -362,6 +618,9 @@ function Scenery.init(G)
                     if inst then
                       queueMove(inst, G.treeItemCF and G.treeItemCF(it) or (CF(it.x, it.y, it.z) * CFrame.Angles(0, it.yaw, 0)))
                       it.inst = inst
+                      -- 从没有到有（走到跟前才摆出来的）：淡入，不整个蹦出来（用户 12-01「我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」；
+                      --   Client/Stream.lua 的 G.fadeIn）；换远近版本的（原来就画着）不淡——不然中间闪一下
+                      if it.cur == nil and fadeOn and G.fadeIn then G.fadeIn(inst.parts) end
                     end
                   end
                   it.cur = w
@@ -408,9 +667,165 @@ function Scenery.init(G)
       end
     end
     stats.byKey, stats.tris = byKey, tris
+    if changes == 0 then fadeOn = true end   -- 身边这一圈摆齐了：之后再摆出来的是走过去才进范围的
     return changes
   end
   G.sceneryUpdate = update
+
+  ---------------------------------------------------------------- 远景树林（用户 11-29「我能不能把视距调整到能看到远方的细节但是不卡」）
+  --   上面的格子系统只把树画到 D.far（约一千三百格），再远的山坡一片光秃秃。这里把更远的树也摆上，只用轮廓片（冬季树的 Planes，
+  --   一棵一块零件、同一种共用网格，一百来个三角形以内）——不卡的办法是不逐棵算：按 FC 格的大格子成片摆 / 收，
+  --   整格都在 D.far 以外的整格摆上；只有跨着 D.far 那一圈的格子一棵棵看（D.far 以内归上面的格子系统画）。
+  --   多远照设置里的「视距」（Settings.lua 的 G.viewDist：标准 = 不画、远 4500、很远 9000），再乘自动画质（G.perfK）；
+  --   镜头挪了 48 格以上或者过了半秒才更新一次，一次最多新摆 FAR_BUDGET 棵（飞到新的地方分几帧摆满，不一下子卡）
+  local FC, FAR_BUDGET = 512, 500
+  local farIdx = nil   -- { map = Map.TREES, cells = { [大格子键] = { cx, cz, list = { 树, … } } } }
+  local farOn = {}     -- [大格子键] = true：这一格的远景摆着（至少摆了一部分）
+  local farLast, farT, farN = nil, 0, 0
+  local function farIndex()
+    local M = G.Map
+    local TR = M and M.TREES
+    if not TR then return nil end
+    if farIdx and farIdx.map == TR then return farIdx end
+    local idx = { map = TR, cells = {} }
+    for _, t in pairs(TR) do
+      local m = type(t) == "table" and t.k and META[t.k]
+      if m and m.kind == "winter" then   -- 只有冬季树有远处的轮廓片（_p）
+        local cx, cz = math.floor(t.x / FC), math.floor(t.z / FC)
+        local key = cellKey(cx, cz)
+        local c = idx.cells[key]
+        if not c then
+          c = { cx = cx, cz = cz, list = {} }
+          idx.cells[key] = c
+        end
+        table.insert(c.list, t)
+      end
+    end
+    farIdx = idx
+    return idx
+  end
+  local function farHideCell(key)
+    local c = farIdx and farIdx.cells[key]
+    for _, t in ipairs(c and c.list or {}) do
+      if t.finst then
+        give(t.finst)
+        t.finst = nil
+        farN -= 1
+      end
+    end
+    farOn[key] = nil
+  end
+  local function farReset()
+    for key in pairs(farOn) do farHideCell(key) end
+    farIdx, farLast = nil, nil
+  end
+  local function farStep(dt)
+    farT += dt
+    local R = (G.viewDist or 0) * math.clamp(G.perfK or 1, 0.55, 1.2)
+    local near = D.far
+    local idx = (R > near) and farIndex() or nil
+    if farIdx and farIdx ~= idx then   -- 视距改成「标准」、换了地图：全收
+      farReset()
+      if not idx then return end
+      idx = farIndex()
+    end
+    if not idx then return end
+    local cp = cam.CFrame.Position + leadOf()   -- 同上面的格子系统（飞得快往前挪）
+    if farLast and (cp - farLast).Magnitude < 48 and farT < 0.5 then return end
+    farT, farLast = 0, cp
+    local fp, FR = focus and focus.p, math.clamp(maxR * 0.5, 240, 700)   -- 放大看的那一片归上面的格子系统（画细的版本）
+    local want = {}
+    local rc = math.ceil(R / FC) + 1
+    local ccx, ccz = math.floor(cp.X / FC), math.floor(cp.Z / FC)
+    for dz = -rc, rc do
+      for dx = -rc, rc do
+        local key = cellKey(ccx + dx, ccz + dz)
+        local c = idx.cells[key]
+        if c then
+          local x0, z0 = c.cx * FC, c.cz * FC
+          local ex = math.max(x0 - cp.X, 0, cp.X - (x0 + FC))
+          local ez = math.max(z0 - cp.Z, 0, cp.Z - (z0 + FC))
+          local dmin = math.sqrt(ex * ex + ez * ez)
+          if dmin < R then want[key] = dmin end
+        end
+      end
+    end
+    for key in pairs(farOn) do
+      if not want[key] then farHideCell(key) end
+    end
+    local budget = FAR_BUDGET
+    for key, dmin in pairs(want) do
+      local c = idx.cells[key]
+      local all = dmin >= near and not (fp and dmin < (fp - cp).Magnitude + FR + FC * 1.5)   -- 整格在 D.far 以外（也不挨着放大看的那片）：不用一棵棵算
+      for _, t in ipairs(c.list) do
+        local show = all
+        if not all then
+          local dx, dz, dy = t.x - cp.X, t.z - cp.Z, (t.y - cp.Y) * 0.5
+          show = (dx * dx + dz * dz + dy * dy) >= near * near
+          if show and fp and (t.x - fp.X) ^ 2 + (t.z - fp.Z) ^ 2 < FR * FR then show = false end
+        end
+        if show then
+          if not t.finst and budget > 0 then
+            local inst = take(t.k .. "_p", t.s or 1)
+            if inst then
+              queueMove(inst, G.treeItemCF and G.treeItemCF(t) or (CF(t.x, t.y, t.z) * CFrame.Angles(0, t.yaw or 0, 0)))
+              t.finst = inst
+              farN += 1
+              budget -= 1
+            end
+          end
+        elseif t.finst then
+          give(t.finst)
+          t.finst = nil
+          farN -= 1
+        end
+      end
+      farOn[key] = true
+    end
+    if budget <= 0 then farLast = nil end   -- 这一轮没摆完：下一帧接着摆
+    if #moveP > 0 then
+      workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
+      table.clear(moveP)
+      table.clear(moveC)
+    end
+  end
+  G.sceneryFar = function() return farN, (G.viewDist or 0) * math.clamp(G.perfK or 1, 0.55, 1.2) end   -- 测试用：远景摆了几棵、画到多远
+
+  -- 叶片贴图加载失败（Tint 报的：导入时没传上去、还在审核）：已经摆出去的导入树全换成零件拼的——模板、对象池清掉，下一次更新重摆
+  --   （不然 Tint 给叶片卡片上平均色，一棵树就是一团实心的深色卡片）
+  local function resetFoliage()
+    local function foliageKey(k)
+      local base = k and (string.match(k, "^(.-)_p$") or k)
+      local m = base and META[base]
+      return m ~= nil and FOLIAGE[m.kind] == true
+    end
+    for _, c in pairs(cells) do
+      for _, layer in ipairs(LAYERS) do
+        for _, it in ipairs(c[layer] or {}) do
+          if it.inst and foliageKey(it.cur) then
+            for _, p in ipairs(it.inst.parts) do p:Destroy() end
+            it.inst, it.cur = nil, nil
+            nLive -= 1
+          end
+        end
+      end
+    end
+    for key, pool in pairs(pools) do
+      if foliageKey(string.match(key, "^(.-)#")) then
+        for _, inst in ipairs(pool) do for _, p in ipairs(inst.parts) do p:Destroy() end end
+        pools[key] = nil
+      end
+    end
+    for k in pairs(templates) do if foliageKey(k) then templates[k] = nil end end
+    lastPos = nil
+  end
+  Tint.onBad(function(name)
+    if foliageBad or not string.match(name, "^N_w[ts]%d+__") then return end
+    foliageBad = true
+    foliageWarn("贴图加载失败（导入时没传上去、或者还在审核）")
+    resetFoliage()
+  end)
+  G.sceneryFoliageBad = function() return foliageBad end   -- 测试用
 
   ---------------------------------------------------------------- 倒下的树（钢城 Map.TREES；服务器 Trees.lua 记谁倒了、往哪边倒）
   --   服务器发 fx { k = "tree", id, d 往哪边倒（方位角）}：这棵从直立往那边倒下去（1.3 秒，越倒越快，落地弹一下），倒完躺着（枝叶撑着，八十多度）；
@@ -505,7 +920,7 @@ function Scenery.init(G)
   --   不用在服务器上摆一大片（用户：海洋过于小了）。块按 2048 的格子对齐，地形海水那一片里的不摆（不和地形水面打架）
   local Map = G.Map
   -- 21 × 21 块：镜头外两万一千格（用户 11-22：视野改成无限远，大气放淡以后原来一万五千格的边看得出来；地形海水铺到 ±SEA_R 以后，这圈平面只在作战区边上才看得到）
-  local OS, ON = 2048, 10
+  local OS, ON = 2048, (Map.FAR_N or 10)   -- 阿哈加尔 FAR_N = 14：镜头外三万格（客户端地形网格画到三万格，再往外是这圈平地 + 雾）
   local ocean = Instance.new("Folder")
   ocean.Name = "Ocean"
   ocean.Parent = workspace
@@ -529,7 +944,8 @@ function Scenery.init(G)
   local HI0, HI1, HK0, HK1, SEA_Y = 0, -1, 0, -1, -0.6
   local zoneNow = nil
   -- 镜头在哪块（Zones.lua，用户 11-26 晚「每个地图单独一个区块」）：战场照这张图的远处（海 / 沙 / 草地）；
-  --   训练场是它自己的草地（顶面同训练场平地，开服先铺好的那片里沉下去）；大厅（主菜单、机库）一圈平地托在场景脚下
+  --   训练场是它自己的草地（顶面同训练场平地，开服先铺好的那片里沉下去）；大厅（主菜单、机库厂房、停机坪）一圈平地沉在三处场景的地面底下
+  --   （不和场景的地面同高、抢深度：下面 lobby 那段）
   -- 换地图：海岛是海水（地形海水占了 [−RI, RI) 这些格：近海 ±R 深水 + 外面 ±SEA_R 一圈薄水，World.lua）；
   --   沙海（Map.DESERT）也没有海：地形一直写到 ±SEA_R（外面一圈平地），再往外这圈平面是沙地，顶面和平原一样高
   local function oceanStyle(zn)
@@ -538,6 +954,11 @@ function Scenery.init(G)
     local far = Map.FAR   -- 钢城：一圈草地（MapCity 的 FAR：颜色、材质、高度）
     local RI = math.floor((Map.SEA_R or Map.R or 4096) / OS)
     HI0, HI1, HK0, HK1 = -RI, RI - 1, -RI, RI - 1
+    local CL = Map.COLL   -- 阿哈加尔：体素只写坦克战场那一块（Map.COLL），平地只在那一块里沉下去
+    if CL then
+      HI0, HI1 = math.floor(CL.x0 / OS), math.ceil(CL.x1 / OS) - 1
+      HK0, HK1 = math.floor(CL.z0 / OS), math.ceil(CL.z1 / OS) - 1
+    end
     SEA_Y = (far and far.y) or (Map.DESERT and ((Map.PLAIN or 12) - 0.5) or -0.6)
     if zoneNow == "range" and Map.Range then
       local Rg = Map.Range
@@ -548,7 +969,18 @@ function Scenery.init(G)
       HK0, HK1 = math.floor((Rg.Z + C0.w0) / OS), math.floor((Rg.Z + C0.w1) / OS) - 1
     elseif zoneNow == "lobby" then
       far, desert = { color = RGB(70, 82, 54), mat = "Grass" }, false
-      SEA_Y = 899.5   -- 大厅场景的地面都在 900 格高（Zones.HANGAR / HANGAR_AIR / MENU）
+      -- 大厅三处场景（Zones.HANGAR 厂房 / HANGAR_AIR 停机坪 / MENU 主菜单）的地面现在都在 900 格高；这圈平地沉到最低那处底下 15 格（顶面 885）。
+      --   原来 899.5（块厚 1，顶面正好 900）：和厂房水泥地、停机坪、主菜单地面的顶面重合，整片地面抢深度、一闪一闪
+      --   （用户 11-27「开始游戏的那个仓库有些频闪」），还把厂房的检修地沟口盖住了。885 在地沟底板（底 892）、
+      --   停机坪外圈那块地（底 897.9）底下；停机坪远处那道山（底 880）照旧插在地里。
+      --   三处取最低的（频闪审查 3）：以后哪处挪了高度，这圈平地跟着沉在它底下（tools/mock/hangarzfight.lua ④、range.lua ⑥ 查）
+      local Zn = Map.Zones
+      local ly = nil
+      for _, k in ipairs({ "HANGAR", "HANGAR_AIR", "MENU" }) do
+        local cf = Zn and Zn[k]
+        if cf then ly = math.min(ly or math.huge, cf.Position.Y) end
+      end
+      SEA_Y = (ly or 900) - 15.5
       HI0, HI1, HK0, HK1 = 0, -1, 0, -1
     end
     local sand = (Map.DESERT and Map.COLORS and Map.COLORS.Sand) or RGB(176, 142, 100)
@@ -556,7 +988,7 @@ function Scenery.init(G)
       if far then
         p.Color, p.Material, p.Reflectance, p.Name = far.color, Enum.Material[far.mat] or Enum.Material.Grass, 0, "FarLand"
       else
-        p.Color = desert and sand or (Map.SEA_FAR_COLOR or RGB(24, 84, 102))   -- 雪山冰岛：冷海的深灰蓝
+        p.Color = desert and sand or (Map.SEA_FAR_COLOR or RGB(24, 84, 102))   -- 海（图上给了 SEA_FAR_COLOR 就用它；雪山 11-29 起是雪原，走上面 Map.FAR）
         p.Material = desert and Enum.Material.Sand or Enum.Material.SmoothPlastic
         p.Reflectance = desert and 0 or 0.22
         p.Name = desert and "FarSand" or "Sea"
@@ -611,6 +1043,7 @@ function Scenery.init(G)
   if G.onMap then
     G.onMap(function()
       if Flora.reset then Flora.reset() end
+      farReset()
       resetCells()
       layersFor()
       maxR = 0
@@ -620,13 +1053,26 @@ function Scenery.init(G)
   end
 
   -- 每帧：镜头挪了 10 格以上、或者过了 0.3 秒，更新一次（每次最多 4 毫秒算格子、400 处换模型）
+  local prevCp = nil
   function G.stepScenery(dt)
+    do   -- 镜头的位置不是正常的数（NaN、无穷大）：这一帧不动（格子号算出来也是非数，往表里一存就报错）
+      local c0 = cam.CFrame.Position
+      local cs = c0.X + c0.Y + c0.Z
+      if cs - cs ~= 0 then return end
+    end
     stepOcean()
     stepFalls()
     local pk = G.perfK or 1
     if math.abs(pk - curK) > 0.01 then applyK(pk) end
     timer += dt
     local cp = cam.CFrame.Position
+    if prevCp and (dt or 0) > 1e-4 then
+      local v = (cp - prevCp) / dt
+      if v.Magnitude > 4000 then v = V(0, 0, 0) end   -- 镜头一下跳过去（出生、换载具、试驾）：不算速度
+      camVel = camVel:Lerp(v, math.min(1, dt * 3))
+    end
+    prevCp = cp
+    farStep(dt or 0)
     if (lastPos and (cp - lastPos).Magnitude < 10 and timer < 0.3) then return end
     if timer < 0.08 then return end
     timer = 0

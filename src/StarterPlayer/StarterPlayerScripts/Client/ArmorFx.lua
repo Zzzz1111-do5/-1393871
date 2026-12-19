@@ -18,6 +18,7 @@ function ArmorFx.init(G)
   local THUD = "rbxasset://sounds/action_jump_land.mp3"
   local TICK = "rbxasset://sounds/volume_slider.ogg"
   local me = Players.LocalPlayer
+  local RunService = game:GetService("RunService")
   local part = G.fxPart
   local function tween(o, t, props, style, dir)
     local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
@@ -100,64 +101,252 @@ function ArmorFx.init(G)
 
   G.fxExtra = G.fxExtra or {}
 
+  -- 爆反炸开（服务器 Era.lua detonate）：11-29 用户「爆反爆炸效果必须能看得出来」——原来几个霓虹小球零点三秒就没了，离远一点看不出哪块炸了。
+  --   照真车挨打的录像：一下很亮的白闪（夜里照亮车身和地面）、一团顺着块朝外喷的火（白热 → 橙 → 暗红，半秒多才暗下去）、
+  --   一锥往外飞的火星、盖板（块那么大的钢板）翻着飞出去落地、几片小钢片、一大团灰黑的硝烟往上翻、顺风散（留六到九秒）、底下一层灰；
+  --   「嘭」的脆响叠一声闷响；离得远（开镜看远处）画大一点。都用特效库的软贴图（不用硬边的霓虹块）
+  local VLe = G.vfx
+  local eraDefs = false
+  local function eraRecipes()
+    VLe = VLe or G.vfx
+    if eraDefs or not VLe then return VLe ~= nil end
+    eraDefs = true
+    local TX, ns, cs = VLe.TX, VLe.ns, VLe.cs
+    local FRONT = Enum.NormalId.Front
+    VLe.def("eraFlash", function(S) return { tex = TX.GLOW, life = { 0.07, 0.12 }, spd = { 0, 0 }, size = ns(0, 5 * S, 1, 12 * S), tr = ns(0, 0, 1, 1),
+      col = cs(RGB(255, 250, 232), RGB(255, 196, 120)), le = 1, li = 0, bright = 7, z = 3, prio = 1 } end)
+    VLe.def("eraFire", function(S) return { tex = TX.CORE, life = { 0.4, 0.8 }, spd = { 9 * S, 24 * S }, spread = 40, dir = FRONT, drag = 5, acc = V(0, 7, 0), rot = 60,
+      size = ns(0, 1.8 * S, 0.3, 4.4 * S, 1, 6 * S), tr = ns(0, 0, 0.3, 0.08, 0.65, 0.45, 1, 1),
+      col = cs(0, RGB(255, 244, 214), 0.3, RGB(255, 166, 70), 0.7, RGB(160, 64, 28), 1, RGB(60, 40, 30)), le = 0.85, li = 0, bright = 3, z = 2, prio = 1 } end)
+    VLe.def("eraSpark", function() return { tex = TX.GLOW, life = { 0.3, 0.85 }, spd = { 40, 115 }, spread = 42, dir = FRONT, drag = 1, acc = V(0, -60, 0),
+      size = ns(0, 0.45, 1, 0.1), tr = ns(0, 0, 1, 0.3), col = cs(RGB(255, 236, 180), RGB(255, 150, 60)), le = 1, li = 0, bright = 4, vp = true,
+      sq = ns(0, 2.4, 1, 1), prio = 3 } end, true)
+    VLe.def("eraSoot", function(S) return { tex = TX.SOOT, life = { 6, 9 }, spd = { 3 * S, 10 * S }, spread = 55, dir = FRONT, drag = 1.6, acc = V(0, 2.6, 0), wind = true,
+      rot = 6, wup = true, li = 1, le = 0, size = ns(0, 2.2 * S, 0.3, 6 * S, 1, 10 * S), tr = ns(0, 0.6, 0.05, 0.1, 0.45, 0.28, 0.8, 0.62, 1, 1),
+      col = cs(RGB(255, 255, 255)), prio = 2 } end)
+    VLe.def("eraHaze", function(S) return { tex = TX.SMOKE, life = { 3, 5 }, spd = { 4 * S, 11 * S }, spread = 75, dir = FRONT, drag = 2, acc = V(0, 1.2, 0), wind = true,
+      rot = 10, size = ns(0, 2 * S, 1, 7.5 * S), tr = ns(0, 0.35, 0.6, 0.6, 1, 1), col = cs(RGB(150, 146, 138), RGB(178, 174, 166)), prio = 2 } end)
+    return true
+  end
+  -- 盖板翻着飞出去：按真重力（格 / 秒²）飞一条抛物线、一边翻，落地停一下再淡掉
+  local GRAV = 9.81 * 2.8
+  local plateN = 0
+  local function flyPlate(p, n, u, w, h, color)
+    if plateN >= 8 then return end   -- 同时最多 8 块在飞
+    plateN += 1
+    local s = part(nil, V(math.max(0.4, w * 0.92), math.max(0.3, h * 0.92), 0.12), CFrame.fromMatrix(p, u, n:Cross(u).Unit, n), color, Enum.Material.Metal, 0)
+    s.CastShadow = true
+    local side = (u * (math.random() - 0.5) * 0.8 + V(0, 0.35 + math.random() * 0.4, 0))
+    local vel = (n * (16 + math.random() * 10) + side * 10)
+    local spin = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5).Unit * (6 + math.random() * 8)
+    local t, cf = 0, s.CFrame
+    local gy = p.Y - 4
+    if G.groundUnder then
+      local _, gp = G.groundUnder(p + V(0, 1, 0), 24)
+      if typeof(gp) == "Vector3" then gy = gp.Y end
+    end
+    local conn
+    conn = RunService.Heartbeat:Connect(function(dt)
+      t += dt
+      if not s.Parent or t > 3 then
+        conn:Disconnect()
+        plateN -= 1
+        if s.Parent then s:Destroy() end
+        return
+      end
+      if t < 2 then
+        vel += V(0, -GRAV * dt, 0)
+        local np = cf.Position + vel * dt
+        if np.Y < gy + 0.1 then np = V(np.X, gy + 0.1, np.Z) vel = V(vel.X * 0.3, math.abs(vel.Y) * 0.2, vel.Z * 0.3) spin *= 0.4 end
+        cf = CFrame.new(np) * CFrame.fromAxisAngle(spin.Magnitude > 0 and spin.Unit or V(0, 1, 0), spin.Magnitude * dt) * (cf - cf.Position)
+        s.CFrame = cf
+      else
+        s.Transparency = math.clamp((t - 2) / 1, 0, 1)
+      end
+    end)
+  end
+
+  -- 炮管挨打（服务器 Wt.lua G.wtBarrelHit）：没打烂——一蓬火星、「当」的一声；打烂了（kill）——炮管炸开：一下白闪、一小团火、
+  --   一大蓬火星、几片钢片飞出去、一团黑烟、「嘭」一声叠金属的尖响（用户 11-29「打烂炮管要有单独特效」）
+  G.fxExtra.barrelHit = function(e)
+    if typeof(e.p) ~= "Vector3" then return end
+    local p = e.p
+    local n = (typeof(e.n) == "Vector3" and e.n.Magnitude > 0.5) and e.n.Unit or V(0, 1, 0)
+    local ok = eraRecipes()
+    local out = CFrame.lookAt(p, p + n)
+    if e.kill then
+      if G.flash then G.flash(p + n, RGB(255, 196, 120), 30, 7, 0.25) end
+      if ok then
+        VLe.emit("eraFlash", 0.7, CF(p + n * 0.3), 1)
+        VLe.emit("eraFire", 0.6, out, 6)
+        VLe.emit("eraSpark", 1, out, 34)
+        VLe.emit("eraSoot", 0.6, CFrame.lookAt(p + n * 0.6, p + n * 2 + V(0, 1, 0)), 4)
+      end
+      debris(p + n * 0.2, n, 7, RGB(58, 56, 52), 0.3)
+      if G.sfx then G.sfx(SND.era, p, { must = true }) end
+      if G.sfx then G.sfx("clang", p, { vol = 1.2, rmin = 12, rmax = 400 }) end
+      if G.shake and nearMe(p, 40) then G.shake((G.drive and G.drive.id == e.id) and 0.35 or 0.12) end
+    else
+      if ok then VLe.emit("eraSpark", 1, out, e.big and 22 or 12) end
+      if G.flash then G.flash(p + n * 0.5, RGB(255, 214, 160), 14, 3, 0.1) end
+      if G.sfx then G.sfx("clang", p, { vol = 1, rmin = 10, rmax = 320 }) end
+    end
+    G.barrelFxCount = (G.barrelFxCount or 0) + 1   -- 测试用
+  end
+
   G.fxExtra.era = function(e)
     if typeof(e.p) ~= "Vector3" then return end
     local n = (typeof(e.n) == "Vector3" and e.n.Magnitude > 0.5) and e.n.Unit or V(0, 1, 0)
+    local u = (typeof(e.u) == "Vector3" and e.u.Magnitude > 0.5) and e.u.Unit or ((math.abs(n.Y) < 0.9) and n:Cross(V(0, 1, 0)).Unit or V(1, 0, 0))
     local p = e.p
-    if G.flash then G.flash(p + n, RGB(255, 170, 90), 34, 7, 0.22) end
-    fireball(p + n * 0.3, n, 2.4)
-    sparks(p + n * 0.3, n, 18, 16)
-    debris(p + n * 0.2, n, 4, RGB(64, 62, 54), 0.5)
-    smokeAt(p + n * 0.8, n, RGB(70, 68, 64), 5, 3.2, 14)
+    local ok = eraRecipes()
+    local tl, dd = 1, 0
+    if ok and VLe.lod then tl, dd = VLe.lod(p) end
+    local S = 1 + math.clamp((dd - 150) / 450, 0, 1.4)   -- 远了画大一点（开镜看远处也认得出哪块炸了）
+    if G.flash then G.flash(p + n * 1.5, RGB(255, 186, 110), 46, 9, 0.35, { day = 1.5 }) end
+    if ok then
+      local out = CFrame.lookAt(p + n * 0.3, p + n * 2)
+      VLe.emit("eraFlash", S, CF(p + n * 0.6), 1)
+      VLe.emit("eraFire", S, out, (tl <= 2) and 10 or 5)
+      if tl <= 2 then VLe.emit("eraSpark", 1, out, 26) end
+      VLe.emit("eraSoot", S, CFrame.lookAt(p + n * 1.2, p + n * 2 + V(0, 1, 0)), (tl <= 2) and 7 or 3)
+      if tl <= 2 then VLe.emit("eraHaze", S, out, 4) end
+    else   -- 特效库还没好（不会：Fx 先初始化）——老的几样
+      fireball(p + n * 0.3, n, 2.4)
+      smokeAt(p + n * 0.8, n, RGB(70, 68, 64), 5, 3.2, 14)
+    end
+    if tl <= 2 then
+      local col = RGB(78, 82, 62)   -- 爆反盒的钢板（橄榄绿、蒙着土）
+      flyPlate(p + n * 0.25, n, u, tonumber(e.w) or 1.2, tonumber(e.h) or 0.8, col)
+      debris(p + n * 0.2, n, 5, RGB(64, 62, 54), 0.4)
+    end
     if G.sfx then G.sfx(SND.era, p, { must = true }) end
-    if G.shake and nearMe(p, 60) then
+    if G.shake and nearMe(p, 70) then
       local mine = G.drive and G.drive.id == e.id
-      G.shake(mine and 0.45 or 0.2)
+      G.shake(mine and 0.5 or 0.22)
     end
     G.eraFxCount = (G.eraFxCount or 0) + 1   -- 测试用
   end
 
+  -- 主动防御拦截（用户 11-28 夜「部分有主动防御系统的坦克 可以选装 然后 要给aps加一个动画」）：原来零点一两秒一闪（亮球 + 一道线）就没了，看不清。
+  --   现在照真的系统各一套：
+  --   · Trophy（两侧能转的发射器）：离来袭弹最近的那个先转过去（0.1 秒）、打出一锥白热的爆炸成形弹丸，空中炸开；一秒以后慢慢转回去
+  --   · GL5（四角的发射单元）：那一角打出一发拦截弹，拖一道白烟飞过去，空中炸开
+  --   · 竞技场-M（座圈一圈的发射盒）：对抗弹往上抛到来袭弹上方，炸开往下打
+  --   都有：发射口一闪、一团白烟慢慢散；空中一团火、往外的火星、来袭弹的碎片顺着原来的方向掉，一团黑烟留几秒；「砰」一声、「嘭」一声
+  --   都用特效库的软贴图（不用硬边的霓虹块）
+  local VL = G.vfx
+  local apsDefs = false
+  local function apsRecipes()
+    VL = VL or G.vfx
+    if apsDefs or not VL then return end
+    apsDefs = true
+    local TX, ns, cs = VL.TX, VL.ns, VL.cs
+    local FRONT = Enum.NormalId.Front
+    VL.def("apsFlash", function() return { tex = TX.GLOW, life = { 0.07, 0.11 }, spd = { 0, 0 }, size = ns(0, 2.2, 1, 4.8), tr = ns(0, 0, 1, 1),
+      col = cs(RGB(255, 246, 222), RGB(255, 196, 120)), le = 1, li = 0, bright = 6, z = 3, prio = 1 } end, true)
+    VL.def("apsPuff", function() return { tex = TX.SMOKE, life = { 2.4, 3.8 }, spd = { 4, 10 }, spread = 25, dir = FRONT, drag = 2.4, acc = V(0, 1.6, 0), wind = true,
+      rot = 10, wup = true, size = ns(0, 1.2, 0.3, 2.8, 1, 4.6), tr = ns(0, 0.15, 0.5, 0.45, 1, 1), col = cs(RGB(222, 220, 214), RGB(176, 174, 168)), prio = 2 } end, true)
+    VL.def("apsTrail", function() return { tex = TX.SMOKE, life = { 1.0, 1.8 }, spd = { 0.5, 2 }, spread = 180, drag = 2, acc = V(0, 0.8, 0), wind = true, rot = 10,
+      size = ns(0, 0.55, 1, 1.8), tr = ns(0, 0.25, 1, 1), col = cs(RGB(228, 226, 222)), prio = 2 } end, true)
+    VL.def("apsFrag", function() return { tex = TX.GLOW, life = { 0.08, 0.16 }, spd = { 160, 260 }, spread = 7, dir = FRONT, size = ns(0, 0.38, 1, 0.12),
+      tr = ns(0, 0, 1, 0.4), col = cs(RGB(255, 240, 196), RGB(255, 172, 92)), le = 1, li = 0, bright = 4, vp = true, sq = ns(0, 3, 1, 2), prio = 1 } end, true)
+    VL.def("apsBurst", function() return { tex = TX.CORE, life = { 0.4, 0.7 }, spd = { 4, 14 }, spread = 180, drag = 5, acc = V(0, 4, 0), rot = 60,
+      size = ns(0, 1.6, 0.3, 3.8, 1, 4.8), tr = ns(0, 0, 0.4, 0.15, 0.8, 0.6, 1, 1),
+      col = cs(0, RGB(255, 240, 210), 0.35, RGB(255, 160, 70), 0.75, RGB(150, 64, 30), 1, RGB(60, 40, 30)), le = 0.85, li = 0, bright = 3, z = 2,
+      shape = { "Sphere", "Volume", "Outward" }, box = V(1.5, 1.5, 1.5), prio = 1 } end, true)
+    VL.def("apsSoot", function() return { tex = TX.SOOT, life = { 4, 7 }, spd = { 2, 6 }, spread = 180, drag = 1.6, acc = V(0, 1.8, 0), wind = true, rot = 6,
+      wup = true, li = 1, le = 0, size = ns(0, 2, 0.3, 4.6, 1, 7.5), tr = ns(0, 0.6, 0.05, 0.15, 0.45, 0.3, 1, 1), col = cs(RGB(255, 255, 255)), prio = 2 } end, true)
+    VL.def("apsSpark", function() return { tex = TX.GLOW, life = { 0.3, 0.8 }, spd = { 25, 60 }, spread = 70, dir = FRONT, drag = 1, acc = V(0, -50, 0),
+      size = ns(0, 0.4, 1, 0.1), tr = ns(0, 0, 1, 0.3), col = cs(RGB(255, 228, 160), RGB(255, 140, 60)), le = 1, li = 0, bright = 3, vp = true,
+      sq = ns(0, 2.2, 1, 1), prio = 3 } end, true)
+  end
+  local function emit(name, cf, n) if VL then VL.emit(name, 1, cf, n) end end
+
   G.fxExtra.aps = function(e)
     if typeof(e.p) ~= "Vector3" then return end
+    apsRecipes()
     local p = e.p
-    -- 发射器在哪：那辆车的炮塔上、来袭弹那一侧的发射器（VehModels 摆的）；找不到就从车中心
-    local lp = nil
     local v = G.viewById and G.viewById(e.id)
     local M = v and v.M
-    if M and M.eraL and M.eraL.aps and v.tF then
-      local tp = M.tpiv or V()
-      for _, a in ipairs(M.eraL.aps.l or {}) do
-        if (a[1] - tp.X) * (e.side or 1) > 0 then lp = (v.tF * CF(V(a[1], a[2], a[3]) - tp + V(a[4], a[5], a[6]) * 1.6)).Position end
+    local tF = v and v.tF
+    local sys = e.sys
+    local tv = (typeof(e.v) == "Vector3" and e.v.Magnitude > 0.5) and e.v.Unit or V(0, -1, 0)
+    -- 哪一个发射口：离来袭弹最近的那个（车模记在炮塔系里：VehModels 的 apsMuz）
+    local li, lcf = nil, nil
+    if M and tF and M.apsMuz then
+      local bd = math.huge
+      for j, m in pairs(M.apsMuz) do
+        local w = tF * m
+        local dd = (w.Position - p).Magnitude
+        if dd < bd then bd, li, lcf = dd, j, w end
       end
     end
-    if not lp and v and v.root then lp = v.root.CFrame.Position + V(0, 3, 0) end
-    lp = lp or (p - (typeof(e.v) == "Vector3" and e.v or V(0, -1, 0)) * 10)
-    local dir = (p - lp)
-    local dist = dir.Magnitude
-    dir = dist > 1e-3 and dir.Unit or V(0, 1, 0)
-    -- 发射器口一闪、一团白烟
-    if G.flash then G.flash(lp, RGB(255, 214, 150), 20, 5, 0.12) end
-    local puff = part(BALL, V(1.2, 1.2, 1.2), CF(lp), RGB(255, 236, 200), NEON, 0.1)
-    tween(puff, 0.12, { Size = V(2.4, 2.4, 2.4), Transparency = 1 })
-    Debris:AddItem(puff, 0.15)
-    smokeAt(lp, dir, RGB(200, 200, 196), 2.2, 1.6, 6)
-    if G.sfx then G.sfx(SND.apsPop, lp, { must = true }) end
-    -- 拦截弹的亮线（一下就到）
-    local beam = part(nil, V(0.16, 0.16, dist), CFrame.lookAt(lp + dir * dist / 2, p), RGB(255, 230, 170), NEON, 0)
-    tween(beam, 0.1, { Size = V(0.05, 0.05, dist), Transparency = 1 })
-    Debris:AddItem(beam, 0.12)
-    -- 空中炸开：火球、朝外的破片锥、来袭弹的碎片顺着原来的方向散
-    task.delay(0.04, function()
-      if G.flash then G.flash(p, RGB(255, 160, 80), 30, 6, 0.2) end
-      fireball(p, dir, 1.8)
-      sparks(p, dir, 22, 20, RGB(255, 210, 150))
-      local tv = (typeof(e.v) == "Vector3" and e.v.Magnitude > 0.5) and e.v.Unit or -dir
-      debris(p, tv, 5, RGB(80, 80, 76), 0.35)
-      smokeAt(p, tv, RGB(56, 54, 52), 4, 2.6, 12)
-      if G.sfx then G.sfx(SND.apsBoom, p, { must = true }) end
-      if G.shake and nearMe(p, 70) then G.shake((G.drive and G.drive.id == e.id) and 0.3 or 0.12) end
-    end)
+    local lp = lcf and lcf.Position or ((v and v.root and (v.root.CFrame.Position + V(0, 3, 0))) or (p - tv * 10))
+    -- Trophy：发射器先转过去（0.1 秒）再打；打完停一秒，再用一秒慢慢转回去（View 按 v.apsYaw 摆）
+    local wait0 = 0
+    if sys == "trophy" and M and M.apsPiv and li and M.apsPiv[li] and tF then
+      local piv = tF * M.apsPiv[li]
+      local lpos = piv:PointToObjectSpace(p)
+      local want = math.clamp(math.atan2(lpos.X, lpos.Z), -math.rad(100), math.rad(100))
+      v.apsYaw = v.apsYaw or {}
+      local y0 = v.apsYaw[li] or 0
+      local t0 = os.clock()
+      v.apsAnimT = t0 + 2.3
+      local conn
+      conn = RunService.RenderStepped:Connect(function()
+        local t = os.clock() - t0
+        local y
+        if t < 0.1 then y = y0 + (want - y0) * (t / 0.1)
+        elseif t < 1.1 then y = want
+        elseif t < 2.1 then
+          local u = (t - 1.1) / 1.0
+          y = want * (1 - u * u * (3 - 2 * u))
+        else y = 0 end
+        if v.apsYaw then v.apsYaw[li] = y end
+        if t >= 2.1 or v.M ~= M then
+          if v.apsYaw then v.apsYaw[li] = 0 end
+          conn:Disconnect()
+        end
+      end)
+      wait0 = 0.1
+      lp = (piv * CFrame.Angles(0, want, 0) * CF(0, 0.05, 1.35)).Position
+    end
     G.apsFxCount = (G.apsFxCount or 0) + 1   -- 测试用
+    G.apsFxLast = { li = li, sys = sys, lp = lp, p = p }
+    task.delay(wait0, function()
+      local dir = p - lp
+      local dist = dir.Magnitude
+      dir = dist > 1e-3 and dir.Unit or V(0, 1, 0)
+      -- 发射口一闪、一团白烟（慢慢散）
+      if G.flash then G.flash(lp, RGB(255, 214, 150), 22, 5, 0.18) end
+      emit("apsFlash", CF(lp), 1)
+      emit("apsPuff", CFrame.lookAt(lp, lp + dir), 6)
+      if G.sfx then G.sfx(SND.apsPop, lp, { must = true }) end
+      local hitAt = p
+      if sys == "trophy" then   -- 一锥白热的爆炸成形弹丸射向来袭弹
+        emit("apsFrag", CFrame.lookAt(lp, p), 14)
+      else   -- 拦截弹拖一道白烟飞过去（竞技场-M 往上抛到来袭弹上方）
+        hitAt = (sys == "arenam") and (p + V(0, 3.5, 0)) or p
+        local n = math.clamp(math.floor((hitAt - lp).Magnitude / 2.5), 3, 10)
+        for i = 1, n do
+          local q = lp:Lerp(hitAt, i / n)
+          task.delay(0.012 * i, function() emit("apsTrail", CF(q), 1) end)
+        end
+      end
+      task.delay((sys == "trophy") and 0.04 or 0.13, function()
+        -- 空中炸开：一团火、往外（竞技场往下）的火星、来袭弹的碎片顺着原来的方向掉、一团黑烟留几秒
+        if G.flash then G.flash(hitAt, RGB(255, 160, 80), 34, 7, 0.35) end
+        emit("apsFlash", CF(hitAt), 1)
+        emit("apsBurst", CF(hitAt), 8)
+        emit("apsSoot", CF(hitAt), 5)
+        local fd = (sys == "arenam") and V(0, -1, 0) or dir
+        emit("apsSpark", CFrame.lookAt(hitAt, hitAt + fd), 18)
+        debris(hitAt, tv, 6, RGB(80, 80, 76), 0.35)
+        if G.sfx then G.sfx(SND.apsBoom, hitAt, { must = true }) end
+        if G.shake and nearMe(hitAt, 70) then G.shake((G.drive and G.drive.id == e.id) and 0.3 or 0.12) end
+      end)
+    end)
   end
 
   -- 栅栏装甲卡住火箭弹（Kit.lua）：引信被栅条压坏、弹头没炸——一串火星、弹体碎片掉在地上、一点灰
@@ -169,6 +358,76 @@ function ArmorFx.init(G)
     debris(p, n + V(0, 0.6, 0), 4, RGB(62, 66, 54), 0.25)
     smokeAt(p, n, RGB(150, 146, 136), 1.4, 1.4, 5)
     if G.playSound then G.playSound("ric", p, 1.1) end
+  end
+  -- 发动机烟幕（服务器 Armor.lua 的 essStep，战雷的 ESS）：排气口一团团浓白烟，慢慢胀大、贴地顺风散开，留二三十秒（车开着就拖成一道烟墙）
+  local essDef = false
+  G.fxExtra.essPuff = function(e)
+    local p = e.p
+    if typeof(p) ~= "Vector3" then return end
+    VLe = VLe or G.vfx
+    if not VLe then return end
+    if not essDef then
+      essDef = true
+      local TX, ns, cs = VLe.TX, VLe.ns, VLe.cs
+      VLe.def("essSmoke", function() return { tex = TX.SMOKE, life = { 18, 26 }, spd = { 2, 6 }, spread = 60, drag = 1.2, acc = V(0, 0.6, 0), wind = true,
+        rot = 6, wup = true, size = ns(0, 3, 0.15, 9, 0.6, 16, 1, 20), tr = ns(0, 0.25, 0.1, 0.1, 0.7, 0.35, 1, 1),
+        col = cs(RGB(236, 236, 232), RGB(206, 206, 202)), li = 1, prio = 2 } end, true)
+    end
+    VLe.emit("essSmoke", 1, CFrame.lookAt(p, p + V(0, 1, 0)), 3)
+    G.essFxCount = (G.essFxCount or 0) + 1   -- 测试用
+  end
+  -- 栅栏被打掉一段（服务器 Kit.lua slatOff，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段的钢条（View 已经藏起来了）
+  --   七八根带着框散架往下掉、翻着砸在地上、蹦一下停住，一蓬火星、一团灰、「哐啷」一声；几秒后淡掉
+  local barN = 0
+  G.fxExtra.slatOff = function(e)
+    local p = e.p
+    if typeof(p) ~= "Vector3" then return end
+    local n = (typeof(e.n) == "Vector3" and e.n.Magnitude > 0.1) and e.n.Unit or V(0, 0, 1)
+    local u = (typeof(e.u) == "Vector3" and e.u.Magnitude > 0.1) and e.u.Unit or V(1, 0, 0)
+    local w, h = tonumber(e.w) or 6, tonumber(e.h) or 3
+    sparks(p, n, 14, 12, RGB(255, 206, 130))
+    smokeAt(p, n, RGB(140, 136, 128), 2.2, 2, 8)
+    if G.sfx then G.sfx("clang", p, { vol = 1.3, rmin = 12, rmax = 380 }) end
+    local gy = p.Y - h
+    if G.groundUnder then
+      local _, gp = G.groundUnder(p, 30)
+      if typeof(gp) == "Vector3" then gy = gp.Y end
+    end
+    local nb = math.clamp(math.floor(w / 0.9), 4, 9)
+    for k = 0, nb - 1 do
+      if barN >= 40 then break end
+      barN += 1
+      local x = -w / 2 + w * (k + 0.5) / nb
+      local c0 = CFrame.fromMatrix(p + u * x, u, n:Cross(u).Unit, n)
+      local s = part(nil, V(0.07, h * (0.55 + math.random() * 0.45), 0.32), c0, RGB(70, 72, 64), Enum.Material.Metal, 0)
+      local vel = n * (3 + math.random() * 6) + V((math.random() - 0.5) * 4, 2 + math.random() * 4, (math.random() - 0.5) * 4)
+      local spin = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5).Unit * (2 + math.random() * 5)
+      local t, cf, rest = 0, c0, false
+      local conn
+      conn = RunService.Heartbeat:Connect(function(dt)
+        t += dt
+        if not s.Parent or t > 6 then
+          conn:Disconnect()
+          barN -= 1
+          if s.Parent then s:Destroy() end
+          return
+        end
+        if t > 4.5 then s.Transparency = (t - 4.5) / 1.5 end
+        if rest then return end
+        vel += V(0, -GRAV * dt, 0)
+        local np = cf.Position + vel * dt
+        if np.Y < gy + 0.05 then
+          np = V(np.X, gy + 0.05, np.Z)
+          if math.abs(vel.Y) < 4 then rest = true end
+          vel = V(vel.X * 0.35, math.abs(vel.Y) * 0.25, vel.Z * 0.35)
+          spin *= 0.3
+        end
+        cf = CFrame.new(np) * CFrame.fromAxisAngle(spin.Magnitude > 0 and spin.Unit or V(0, 1, 0), spin.Magnitude * dt) * (cf - cf.Position)
+        if rest then cf = CFrame.new(np) * CFrame.Angles(0, math.random() * 6, math.pi / 2) end
+        s.CFrame = cf
+      end)
+    end
+    G.slatFxCount = (G.slatFxCount or 0) + 1   -- 测试用
   end
   -- 扫雷犁把雷翻到一边（Kit.lua）：一团土、一颗雷滚出去
   G.fxExtra.plowMine = function(e)
