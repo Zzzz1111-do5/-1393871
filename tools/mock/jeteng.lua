@@ -47,6 +47,13 @@ local spin0 = (view() or {}).spinJ or 0
 T.key(Enum.KeyCode.LeftShift, true)
 R.run(1.0)
 local v = view()
+local function flames()
+  local n = 0
+  for _, it in ipairs(v and v.M and v.M.flames or {}) do
+    if it.plume and it.fill.Enabled then n = n + 1 end
+  end
+  return n
+end
 -- 涡轮每帧转多少（18 片叶片，间隔 20°）：超过半个间隔看着就是停住 / 倒转
 local function perFrame()
   local mx = 0
@@ -65,8 +72,10 @@ print(string.format("  油门 %.0f → %.0f，推力 %.2f，表速 %.0f", thr0, 
 check(st.thr > 100, string.format("推满进了加力（%.0f）", st.thr))
 -- 飞行物理（FlightModel.engine，11-26 晚）：转速照这一型的加速时间往上走（歼-20 慢车到军推 4 秒，真涡扇三到五秒），油门推上去的同时一路跟着
 check((st.thrE or 0) > 60, string.format("发动机在跟上来（推满后 %.0f）", st.thrE or 0))
+check(v.c.jetPower < 100 and flames() == 0, "油门已推满，发动机还在升转时不提前喷火")
 R.run(1.6)
 check((st.thrE or 0) > 95, string.format("再过一会儿到军推、点上加力（%.0f）", st.thrE or 0))
+check(v.c.jetPower > 100 and flames() == 2, "实际点火后两侧喷口都有加力尾焰")
 local snd = st.engSnd
 if snd then
   print(string.format("  发动机声：音量 %.2f、音高 %.2f", snd.Volume, snd.PlaybackSpeed))
@@ -94,6 +103,7 @@ print(string.format("  涡轮每帧转（画面）：打坏后 %.2f°", math.deg
 check(spinDead < spinRateHi * 0.4, string.format("打坏了涡轮只剩风车转（%.2f°，加力时 %.2f°）", math.deg(spinDead), math.deg(spinRateHi)))
 check((v and v.c and v.c.thr or 1) == 0, "喷口不亮（c.thr = 0）")
 
+check(v.c.jetPower == 0 and flames() == 0, "发动机损坏后两侧尾焰都关闭")
 local offTxt = false
 for _, dd in ipairs(me.PlayerGui:GetDescendants()) do
   if dd:IsA("TextLabel") and dd.Text and dd.Text:find(C.T("wt.engOff"), 1, true) then offTxt = true end

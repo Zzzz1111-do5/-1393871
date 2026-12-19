@@ -240,6 +240,7 @@ function Fly.init(G)
       local engK = em:GetAttribute("WtaEng")
       local engDead = (engK ~= nil and engK <= 0) or em:GetAttribute("Fuel") == 0 or em:GetAttribute("Wreck") == true
       if engDead then c.thr = 0 end
+      if d.ab then c.jetPower = (c.thr > 0 and c.rpm or 0) end
       v.canS = approach(v.canS or c.can, c.can, dt * 0.7)   -- 座舱盖开关是 0 / 1：显示时一秒多一点慢慢掀开、合上
       c.can = v.canS
       v.foldS = approach(v.foldS or c.fold, c.fold, dt / 4.5)   -- 折叠机翼（用户：折叠机翼没有动画）：也是 0 / 1，显示时四秒多慢慢折起、展开
@@ -1933,7 +1934,9 @@ function Fly.init(G)
     st.c.fold = st.foldK
     st.c.hook = (d.gear and d.gear.hook and st.gear > 0.9 and not st.ground) and 1 or 0
     st.c.brk = (key(Enum.KeyCode.B)) and 1 or 0
-    st.c.rpm = st.thr
+    -- 加力机把飞行模型的实际转速和已点燃的加力量通过原有 Rpm 通道送给旁观者。
+    -- Thr 仍是油门杆，保留操纵、耗油和其他机型原来的含义。
+    st.c.rpm = (d.ab and st.thrE) or st.thr
   end
 
   ---------------------------------------------------------------- 物理：直升机
