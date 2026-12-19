@@ -784,7 +784,8 @@ function AM.build(d, team, load)
           --   原来照型号表的高低差挂，进气道下的挂点吊下来三四格）
           local S0 = w.shape or { d = 0.6 }
           local hp = (d.kind == "heli") and math.clamp(0.2 + S0.d * 0.25, 0.25, 0.6) or math.clamp(0.35 + S0.d * 0.55, 0.6, 1.3)
-          if s.own then hp = S0.d * 0.5 + 0.08 end   -- 原模型自己的挂架 / 导轨（米格-29、苏-25、苏-35）：弹顶着挂架底挂，不另画挂架
+          -- 12-18：nopyl——换成的新模型（mgg8 那一批）翼下的挂架去掉了：照普通挂点另画挂架
+          if s.own and not imp.info.nopyl then hp = S0.d * 0.5 + 0.08 end   -- 原模型自己的挂架 / 导轨（米格-29、苏-25、苏-35）：弹顶着挂架底挂，不另画挂架
           local ys = adj[1] + imp.O.Y
           pos = V(adj[3], ys - hp, adj[2])
           wy = ys
@@ -793,7 +794,7 @@ function AM.build(d, team, load)
         local fold = (d.fold and math.abs(pos.X) > d.fold) and side or nil
         local bayK = s.bay and ((s.bay == "main") and "bay" or "bayS") or nil
         -- 外挂：挂架（翼下的竖板）
-        if not s.bay and d.kind == "jet" and not (s.own and adj) then
+        if not s.bay and d.kind == "jet" and not (s.own and adj and not imp.info.nopyl) then
           local h = math.max(0.4, wy - pos.Y)
           local pyl = box(V(0.35, h, math.clamp(S.L * 0.38, 2.0, 5.5)), CF(pos.X, pos.Y + h / 2, pos.Z), skinD, MAT.Metal, fold and "f" or "b", fold and { fold = fold } or nil)
           table.insert(M.pylons, pyl)
