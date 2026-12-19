@@ -272,6 +272,16 @@ function Map.pointR(id)
   if id == "B" and BDOWN[2] then return Map.POINT_R_DOWN end
   return nil
 end
+-- 电脑车守这个点时停在哪（nil = 照老办法在点周围挑，AIVeh.lua holdSpot）：B 的桥断了——守在自己来的那一岸的桥头
+--   （引桥的路面上，离桥端 12 ~ 46 格，都在放大了的圈里；两岸沿河是步道、护栏、房子，随便挑一处多半开不到）
+function Map.pointHold(id, fromX)
+  if id == "B" and BDOWN[2] then
+    local b = BRIDGES[2]
+    local side = ((fromX or 0) < b.x) and -1 or 1
+    return b.x + side * (b.hx + 12 + math.random() * 34), b.z + (math.random() - 0.5) * 24
+  end
+  return nil
+end
 for _, p in ipairs(Map.POINTS) do p.y = heightAt(p.x, p.z) end
 Map.TOWN = { x = P_B.x, z = P_B.z, y = P_B.y }
 Map.PORT = Map.TOWN

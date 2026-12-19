@@ -6,7 +6,8 @@
 --   ③ 倒树：服务器说哪棵倒了本机跟着倒（转过去）、灌木压扁；自己的车撞上先在本机倒；新一局立回去
 --   ④ 桥断了：本机的 Map.BRIDGE_DOWN 跟着；小地图上那一道变红
 --   ⑤ 小地图：烘好的 16 张图铺在谷地那一块；Scenery.lua 在这张图上一层都不摆
---   ⑥ 没有报错
+--   ⑥ 河水声：离河近了在放、位置在水面上；走远、飞高了停
+--   ⑦ 没有报错
 --   noimp=1：都没导入——树画成圆柱、石头画成方块，只画近处；没有远景块、雪山（HoggarFar 照旧拼）
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
@@ -336,5 +337,46 @@ do
   check(C.lightKey == nil or C.lightKey == "vermilion", "光照用的是这张图的那一套（" .. tostring(C.lightKey) .. "）")
 end
 
-print("⑥ 没有报错")
+print("⑥ 河水声")
+do
+  local RV = st.river
+  check(RV ~= nil, "有河水声那一块")
+  -- 找一处水面（z = −1000 那一线从西往东找河）
+  local wx, wz = nil, -1000
+  for x = -600, 600, 8 do
+    if Map.terrain(x, wz) < -1 then wx = x break end
+  end
+  check(wx ~= nil, "z = −1000 那一线找得到河（x = " .. tostring(wx) .. "）")
+  if RV and wx then
+    -- 站在离水边 40 格的岸上
+    setCam(wx - 40, wz, 6)
+    R.run(4)
+    local p = RV.part
+    check(p ~= nil and RV.a ~= nil and RV.a.IsPlaying and RV.b.IsPlaying, "离河近：两层流水声在放")
+    if p then
+      local q = p.CFrame.Position
+      local dx, dz = q.X - (wx - 40), q.Z - wz
+      check(Map.terrain(q.X, q.Z) < -0.6, string.format("声音的位置在水面上（%.0f, %.0f，河床 %.1f）", q.X, q.Z, Map.terrain(q.X, q.Z)))
+      check(math.sqrt(dx * dx + dz * dz) <= RV.r + 1, string.format("在镜头附近（离镜头 %.0f 格）", math.sqrt(dx * dx + dz * dz)))
+      check(RV.a.Volume > 0.2 and RV.a.Volume <= RV.vol + 1e-6 and RV.a.Looped and not p.CanCollide and p.Transparency == 1,
+        string.format("音量 %.2f（上限 %.2f）、循环、零件看不见不碰撞", RV.a.Volume, RV.vol))
+    end
+    -- 走到水里：声音就在脚下
+    setCam(wx + 6, wz, 4)
+    R.run(1.5)
+    if RV.part then
+      local q = RV.part.CFrame.Position
+      check(math.abs(q.X - (wx + 6)) < 1 and math.abs(q.Z - wz) < 1, "镜头在水面上方：声音就在脚下")
+    end
+    -- 走远（镇子西边八百格的山坡）/ 飞高：慢慢没了、停掉
+    setCam(wx - 900, wz, 6)
+    R.run(6)
+    check(RV.want == 0 and RV.k == 0 and not RV.a.IsPlaying, string.format("离河远了：停了（音量系数 %.2f）", RV.k))
+    setCam(wx - 40, wz, 900)
+    R.run(6)
+    check(RV.k == 0 and not RV.a.IsPlaying, "飞在河上面九百格：听不见")
+  end
+end
+
+print("⑦ 没有报错")
 T.summary()

@@ -1603,10 +1603,16 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     所以网格是 Clone 的，模板留在 ReplicatedStorage）；能炸塌的带 `BldBase / BldSize / CityIdx`（Battle.lua 现成的那套）；桥的血量、残骸、
     `VpBridgeDown / VpBridgeHp` 属性、`G.navPatch`、桥上的车判毁；大石头碰撞体；路灯；`VpFlora / VpForest / VpFar` 告诉客户端哪几样导入了
   - **客户端 `Client/VermilionView.lua`**：树 / 岩石 / 远景块 / 雪山都在本机画（说明在文件头）。接管了 Scenery.lua 的 `G.treeKnock / onTreeFx / plantState /
-    treeIsDown`（按 `st.on` 分派，别的图照旧给 Scenery）；`G.farTiles`（HoggarFar 不拼雪山网格盖着的格）。画多远在开头的 `D0`
+    treeIsDown`（按 `st.on` 分派，别的图照旧给 Scenery）；`G.farTiles`（HoggarFar 不拼雪山网格盖着的格）。画多远在开头的 `D0`。
+    河水声（`RIVER`，测试看 `G.vpView.river`）：每 0.4 秒在镜头周围三圈找最近的水面（`Map.terrain < −0.6`），一个隐形零件摆过去，挂两层循环的
+    `G.sndIds.WIND`（截的区间、快慢、均衡不一样），音量按到水面的三维距离（50 ~ 260 格）淡入淡出；`RIVER.vol = 0` 就关了
   - **别处的改动**：`Nav.lua` `G.navPatch(x0, z0, x1, z1)`（只清那一块的边、流场后台重算；目的地没有陆地时把 `Map.pointR` 圈里的陆地都当终点）；
     `Round.lua` 统治 / 征服的出生单子补了 `baseAir`（**修了阿哈加尔 dom / conq 任务出飞机「出生点不可用」**）；`Depots / Tech / AIVeh / AIAir`
-    认 `Map.PADS` 和出生区；`WtSpawn.lua` 出生区一行（`deployVeh` 第三个参数）；`MapUI.lua` 烘好的图按 `box` 摆、桥 / 浅滩 / 出生区记号；
+    认 `Map.PADS` 和出生区；`AIVeh.lua` 还改了三处（模拟对局里测出来的：电脑车开上红桥守 B，掉头时半个车身探出桥边、整车歪在桥外卡死）：
+    ① `holdSpot`：先问 `Map.pointHold(id, fromX)`（B 的桥断了 → 自己那一岸桥头的路面上）；点在桥面上（`Map.deckAt`）就沿桥的中线在来的那一头挑
+    （`deckOk`：四面 14 格内没有 6 格以上的落差）；② `drive`：在桥面上时下一步的车身两侧、车头两角下面比桥面低 6 格以上就不走；被水 / 桥边
+    挡住时**原地转向**（原来直接 return、车头不转——面朝水的车永远卡着，所有图都有这个毛病）；③ `think`：有 `Map.pointR` 的图两秒查一次
+    守的位置（落进水里 / 出了圈就重挑：桥断、桥修好的时候）；`WtSpawn.lua` 出生区一行（`deployVeh` 第三个参数）；`MapUI.lua` 烘好的图按 `box` 摆、桥 / 浅滩 / 出生区记号；
     `Imports.lua` `P_vpf / P_vpm` → `Imported.Terrain`，块名允许减号；`World.lua` 水面参数、旗杆位置；`LightLooks` 的 `vermilion`；
     `TechUI.lua` 有自己地点的 extra 图列进地图栏；`tools/build.luau map=<id>`；`PluginTasks.lua` / `TerrainBake.lua` 照 `MapName` 烘焙、
     雪谷的导入提示、`B_vp / P_vp / N_vp` 网格碰撞精度改 Box
@@ -1617,7 +1623,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **测试**：`tools/mock/vermilionmap.lua`（数据：和 numpy 参考 3,050 点对表、桥、浅滩、出车位、散布表）、`vermilion.lua [mesh=1] [nav=1]`（开服）、
     `vermilionclient.lua [noimp=1]`（本机画的）、`vermilionvox.lua`（写体素）。全套老测试和第九十九包逐个比过，没有新坏的
   - **没做 / 可以接着做**：风车、水车不转（是并在一块网格里的）；两栖车过不了桥底（桥面矩形里高度就是桥面）；雪山是一片片平色（没烘贴图）；
-    没有河水声；远景块里倒了的树还立着（并在一张网格里）；多语言只补了这张图的字
+    河水声是风噪声滤的（没有真录音）；远景块里倒了的树还立着（并在一张网格里）；多语言只补了这张图的字
 - **B 第九十九包（12-19）**：全面大战场，用户「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」（后来又说「测试不用了」——没跑完整回归）——
   - **模型**：xFORTUNAx「F-117A Nighthawk - Game-Ready Jet」（Sketchfab uid `f14948348c2f4489aa91f72ce6756b54`，CC-BY 4.0，作者照参考图自己建的；
     62,058 个三角形、真实尺寸）。比过的别的几个：267,107 / 286,293 个三角形那几份是战雷扒的（不收）、mgg8 的 CC0 那架只有 2.7 万面（备用）。

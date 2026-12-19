@@ -76,7 +76,32 @@ function AIVeh.init(G)
     return best
   end
   -- 据点外一圈找块能停车的平地（攻方停在自己来的那一侧）
+  -- 桥面上的位置（赤桥雪谷：B 在钢桥正中，Map.deckAt）：四面 14 格以内都还是桥面（或者差不多高的岸）才算——车身整个在桥面里、掉头有余地
+  local function deckOk(x, z)
+    local dy = Map.deckAt and Map.deckAt(x, z)
+    if not dy then return true end
+    return Map.height(x + 14, z) >= dy - 6 and Map.height(x - 14, z) >= dy - 6 and Map.height(x, z + 14) >= dy - 6 and Map.height(x, z - 14) >= dy - 6
+  end
   local function holdSpot(p, from)
+    -- 地图自己定了守在哪的（Map.pointHold，赤桥雪谷：B 的钢桥炸断以后守在自己来的那一岸的桥头）
+    if Map.pointHold then
+      for _ = 1, 8 do
+        local hx, hz = Map.pointHold(p.id, from and from.X, from and from.Z)
+        if not hx then break end
+        if Map.isLand(hx, hz) and (not G.spotClear or G.spotClear(hx, hz, 7, 13, 8)) then return V(hx, 0, hz) end
+      end
+    end
+    -- 点在桥面上：沿着桥的中线、在自己来的那一头排开（桥是东西向的；随便朝一个方向挑十有八九落在桥外面的河里）
+    local dyP, br = nil, nil
+    if Map.deckAt then dyP, br = Map.deckAt(p.x, p.z) end
+    if dyP and br then
+      local side = (from and from.X < p.x) and -1 or 1
+      for _ = 1, 12 do
+        local x = p.x + side * (30 + math.random() * 80)
+        local z = (br.z or p.z) + (math.random() - 0.5) * 16
+        if Map.isLand(x, z) and deckOk(x, z) and (not G.spotClear or G.spotClear(x, z, 7, 13, 8)) then return V(x, 0, z) end
+      end
+    end
     for _ = 1, 16 do
       local a = math.random() * math.pi * 2
       if from then   -- 朝着来的方向 ±60°
@@ -85,7 +110,7 @@ function AIVeh.init(G)
       end
       local r = 50 + math.random() * 60
       local x, z = p.x + math.cos(a) * r, p.z + math.sin(a) * r
-      if Map.isLand(x, z) and Map.slope(x, z) < 0.35 and (not G.spotClear or G.spotClear(x, z, 7, 13, 8)) then return V(x, 0, z) end
+      if Map.isLand(x, z) and Map.slope(x, z) < 0.35 and deckOk(x, z) and (not G.spotClear or G.spotClear(x, z, 7, 13, 8)) then return V(x, 0, z) end
     end
     return V(p.x, 0, p.z)
   end
@@ -457,7 +482,27 @@ function AIVeh.init(G)
         if e.lcac and e.lcac.alive then G.moveEnt(e.lcac, G.lcacUnder(nb)) end
       end
     else
-      if Map.height(np.X, np.Z) < -2 and not d.amphib then A0.v = 0 e.model:SetAttribute("Sp", 0) return 0 end   -- 前面是海：不往下开
+      -- 前面是海：不往下开。在桥面上（Map.deckAt，赤桥雪谷）再加一条：车身两侧、车头探出桥边（下面比桥面低一大截）也不往前开——
+      --   原来只看车身中心，桥面窄，在桥上掉头时半个车身探出去、整车歪到桥外面卡死（12-19 模拟对局里测出来的）
+      local wet = Map.height(np.X, np.Z) < -2 and not d.amphib
+      if not wet and Map.deckAt then
+        local dy = Map.deckAt(p.X, p.Z)
+        if dy then
+          local hw = (d.W or 10) * 0.5 + 1.5
+          local rx, rz = -nl.Z, nl.X
+          local fk = ((v >= 0) and 1 or -1) * (d.L or 20) * 0.45
+          local fx, fz = np.X + nl.X * fk, np.Z + nl.Z * fk
+          if Map.height(np.X + rx * hw, np.Z + rz * hw) < dy - 6 or Map.height(np.X - rx * hw, np.Z - rz * hw) < dy - 6
+            or Map.height(fx + rx * hw, fz + rz * hw) < dy - 6 or Map.height(fx - rx * hw, fz - rz * hw) < dy - 6 then wet = true end
+        end
+      end
+      if wet then
+        -- 停住，车头原地转向要去的方向（原来停住就不转了：面朝水边的车想掉头也动不了，一直卡着）；旁边有别的车 / 残骸时不转（会蹭上）
+        A0.v = 0
+        e.model:SetAttribute("Sp", 0)
+        if #obs == 0 and (nl - look).Magnitude > 1e-4 then G.moveEnt(e, G.vehBaseAt(d, p.X, p.Z, nl) * CF(0, d.H / 2, 0)) end
+        return 0
+      end
       -- 前面是楼（Map.bldAt，车身半宽）就停住（卡住了 think 里会往旁边倒一下）；已经卡在楼边上的让它开出来
       if Map.bldAt then
         local hw = (d.W or 10) * 0.5
@@ -814,6 +859,12 @@ function AIVeh.init(G)
         end
       end
       if gp then
+        -- 圈会变的点（赤桥雪谷的 B：桥断了圈放大到两岸桥头，修好了缩回桥中间）：原来挑的位置落进了河里 / 落到了圈外面，重挑（两秒看一次）
+        if Map.pointR and A0.hold and not A0.pin and gp.x and t >= (A0.holdChk or 0) then
+          A0.holdChk = t + 2
+          local rr = Map.pointR(gp.id) or Map.POINT_R or 110
+          if not Map.isLand(A0.hold.X, A0.hold.Z) or (flat(A0.hold - V(gp.x, 0, gp.z))).Magnitude > math.max(rr, 110) + 5 then A0.hold = nil end
+        end
         A0.hold = A0.hold or holdSpot(gp, e.root.CFrame.Position)
         local here = e.root.CFrame.Position
         if A0.state == "hold" and engage and t < (A0.scootT or 0) and A0.scootTo then

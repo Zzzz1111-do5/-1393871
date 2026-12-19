@@ -430,6 +430,101 @@ if NAV then
   local e1 = G.navDist(east, "B")
   check(d1 ~= nil and d1 < d0 - 150 and e1 ~= nil and math.abs(e1 - d1) < 120,
     string.format("钢桥断了：两岸的车各去自己那一头的桥头（西岸 %s、东岸 %s，原来到桥中间 %d）", tostring(d1 and math.floor(d1)), tostring(e1 and math.floor(e1)), math.floor(d0)))
+  -- 电脑车守 B（AIVeh.lua）：桥断着的时候守在自己那一岸的桥头（圈里、引桥的路面上），不往河里拱；桥修好了回桥面上守——
+  --   挑的位置在桥的中线附近，车整个在桥面里；在桥上往桥边开会在桥边停住（不会半个车身探出去歪到桥外面）
+  do
+    local VD = R.require(RS:FindFirstChild("VehDefs"))
+    local vd = VD.get("t72b")
+    local pB
+    for _, q in ipairs(Map.POINTS) do if q.id == "B" then pB = q end end
+    local DECK = Map.BRIDGES[2]
+    local function newAi(team, x, z, look)
+      local e = G.newVehicle(team, "t72b", G.vehBaseAt(vd, x, z, look))
+      e.ai = { state = "go", goal = "B", land = "main", home = e.root.CFrame.Position, hold = nil, tgt = nil, seekT = 1e12, aimT = 0,
+        stuckT = 0, lastP = e.root.CFrame.Position, sideT = 0, holdT = R.clock() + 1e6, crew = { name = "AI" }, v = 0, shotN = 0, lastShot = -9, scootT = 0 }
+      e.model:SetAttribute("AI", true)
+      return e
+    end
+    local function drive(e, sec)
+      for _ = 1, sec * 10 do
+        if e.alive then G.aiVehThink(e, 0.1) end
+        R.run(0.1)
+      end
+    end
+    local function flatD(a, x, z) return math.sqrt((a.X - x) ^ 2 + (a.Z - z) ^ 2) end
+    local function level(e) return e.root.CFrame.UpVector.Y end
+    local w = newAi("atk", -520, 6, V3(1, 0, 0))
+    local e2 = newAi("def", 520, -6, V3(-1, 0, 0))
+    drive(w, 1)
+    drive(e2, 1)
+    local hw, he = w.ai.hold, e2.ai.hold
+    check(hw ~= nil and Map.isLand(hw.X, hw.Z) and hw.X < -DECK.hx - 8 and math.abs(hw.Z) <= 13 and flatD(hw, pB.x, pB.z) <= 300,
+      string.format("桥断着：西边来的车守在西岸桥头的路上（守的位置 %.0f, %.0f，离 B %.0f 格，在陆地上）", hw and hw.X or 0, hw and hw.Z or 0, hw and flatD(hw, pB.x, pB.z) or -1))
+    check(he ~= nil and Map.isLand(he.X, he.Z) and he.X > DECK.hx + 8 and math.abs(he.Z) <= 13 and flatD(he, pB.x, pB.z) <= 300,
+      string.format("东边来的守在东岸桥头（%.0f, %.0f，离 B %.0f 格）", he and he.X or 0, he and he.Z or 0, he and flatD(he, pB.x, pB.z) or -1))
+    for _ = 1, 30 do
+      if w.ai.state == "hold" and e2.ai.state == "hold" and math.abs(w.ai.v) < 0.1 and math.abs(e2.ai.v) < 0.1 then break end
+      drive(w, 1)
+      drive(e2, 1)
+    end
+    local pw, pe = w.root.CFrame.Position, e2.root.CFrame.Position
+    check(w.ai.state == "hold" and flatD(pw, pB.x, pB.z) <= 300 and Map.terrain(pw.X, pw.Z) > 0.4 and level(w) > 0.97,
+      string.format("西边那辆开到了、停在圈里的岸上（%.0f, %.0f，状态 %s，车身正着 %.2f）", pw.X, pw.Z, tostring(w.ai.state), level(w)))
+    check(e2.ai.state == "hold" and flatD(pe, pB.x, pB.z) <= 300 and Map.terrain(pe.X, pe.Z) > 0.4 and level(e2) > 0.97,
+      string.format("东边那辆也是（%.0f, %.0f，状态 %s）", pe.X, pe.Z, tostring(e2.ai.state)))
+    -- 修好：守的位置回到桥中间的小圈里（90 格），在桥的中线附近；车开上桥面、停稳、车身是正的
+    G.vpBridgeRestore(2)
+    T.runUntil(function() return G.navPatched == G.navPatches end, 4000, 0.5)
+    drive(w, 3)
+    local hw2 = w.ai.hold
+    check(hw2 ~= nil and flatD(hw2, pB.x, pB.z) <= 115 and Map.deckAt(hw2.X, hw2.Z) ~= nil and math.abs(hw2.Z) <= 8.5,
+      string.format("桥修好了：守的位置重挑到桥面的中线附近（%.0f, %.0f，离 B %.0f 格）", hw2 and hw2.X or 0, hw2 and hw2.Z or 0, hw2 and flatD(hw2, pB.x, pB.z) or -1))
+    local worstZ, worstUp = 0, 1
+    for _ = 1, 45 do
+      drive(w, 1)
+      local q = w.root.CFrame.Position
+      if Map.deckAt(q.X, q.Z) or math.abs(q.X) < DECK.hx then
+        worstZ = math.max(worstZ, math.abs(q.Z))
+        worstUp = math.min(worstUp, level(w))
+      end
+      if w.ai.state == "hold" and math.abs(w.ai.v) < 0.1 and flatD(q, hw2.X, hw2.Z) < 26 then break end
+    end
+    drive(w, 6)   -- 停稳以后再等几秒（原来是到了以后掉头时开出桥边的）
+    pw = w.root.CFrame.Position
+    worstZ = math.max(worstZ, math.abs(pw.Z))
+    check(w.ai.state == "hold" and Map.deckAt(pw.X, pw.Z) ~= nil and math.abs(pw.Y - Map.height(pw.X, pw.Z)) < 6 and flatD(pw, pB.x, pB.z) <= 115,
+      string.format("车开上了桥面、停在小圈里（%.0f, %.0f, 高 %.1f；桥面 %.1f）", pw.X, pw.Z, pw.Y, Map.height(pw.X, pw.Z)))
+    check(worstZ <= DECK.hz - 6 and worstUp > 0.97 and level(w) > 0.97,
+      string.format("一路都在桥面里面、车身是正的（离中线最远 %.1f 格，桥面半宽 %.1f；车身最歪 %.2f）", worstZ, DECK.hz, worstUp))
+    -- 在桥上硬往桥边开（钉一个桥外面的位置）：到桥边停住，车身中心离桥边至少半个车宽、车身是正的
+    local k = newAi("atk", -150, 0, V3(1, 0, 0))
+    k.ai.pin, k.ai.hold = true, V3(-110, 0, 70)
+    local maxZ, minUp = 0, 1
+    for _ = 1, 20 do
+      drive(k, 1)
+      local q = k.root.CFrame.Position
+      maxZ = math.max(maxZ, q.Z)
+      minUp = math.min(minUp, level(k))
+    end
+    local pk = k.root.CFrame.Position
+    check(maxZ <= DECK.hz - (vd.W or 10) * 0.5 and Map.deckAt(pk.X, pk.Z) ~= nil and minUp > 0.97,
+      string.format("硬往桥边开：在桥边停住（最远到 z = %.1f，桥边 %.1f；车身最歪 %.2f）", maxZ, DECK.hz, minUp))
+    -- 停在桥边、面朝外：换个要去的地方还转得过来（原来面朝水就一直卡着）
+    k.ai.hold = V3(-200, 0, 0)
+    k.ai.state = "go"
+    drive(k, 25)
+    pk = k.root.CFrame.Position
+    check(flatD(pk, -200, 0) < 30 and Map.deckAt(pk.X, pk.Z) ~= nil, string.format("停在桥边的车还能掉头开走（现在在 %.0f, %.0f）", pk.X, pk.Z))
+    if k.alive then G.removeEnt(k) end
+    -- 再炸断：桥上那辆跟着毁（别处测过）；东边那辆还在东岸桥头——位置还在陆地上、还在大圈里，不用重挑
+    G.vpBridgeCollapse(2, nil)
+    T.runUntil(function() return G.navPatched == G.navPatches end, 4000, 0.5)
+    drive(e2, 3)
+    local he2 = e2.ai.hold
+    check(he2 ~= nil and Map.isLand(he2.X, he2.Z) and he2.X > DECK.hx, string.format("又断了：东边那辆还守在东岸桥头（%.0f, %.0f）", he2 and he2.X or 0, he2 and he2.Z or 0))
+    if w.alive then G.removeEnt(w) end
+    if e2.alive then G.removeEnt(e2) end
+  end
   -- 从西岸去东岸的点（C 在东岸）：得绕别的桥 / 浅滩
   local dC1 = G.navDist(west, "C")
   check(dC1 ~= nil and dC0 ~= nil and dC1 >= dC0 - 1, "到 C 还走得到（绕别的桥 / 浅滩）：" .. tostring(dC1 and math.floor(dC1)))

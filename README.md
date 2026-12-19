@@ -29,6 +29,31 @@
 
 侧栏用相机图标和标题标出当前界面，标签与等宽数字分列显示。空行自动隐藏，状态栏收起时标题和数据保持原位。窄屏使用双栏，短竖屏把状态并入标题行。图标由 Roblox 界面组件绘制，无需另行上传图片。按键与操作方式保持原样。
 
+### 第二张图《赤桥雪谷》
+
+4 × 4 公里的阿尔卑斯河谷，由 codex 的 Blender 场景按 1 米 = 2.8 格一比一转换而来。三点统治：A 采石场、B 河心赤桥、C 风车。河只能从三座桥和两处浅滩过，桥可以炸断，房屋可以炸塌，树木可以撞倒。
+
+- 这张图用自己的地点文件 [TotalBattlefield_VermilionPass.rbxlx](TotalBattlefield_VermilionPass.rbxlx)。脚本与主文件相同，只多一个 Workspace 属性 `MapName = "vermilion"`。烘焙好的地形跟着地点文件保存，所以两张图各用各的文件。
+- 用 Studio 打开后先烘焙地形，再用「导入 3D」导入 `models/vermilion/` 下的六个 `.glb`。步骤见 [导入说明](docs/import_guide.txt) 的「第一百包」，上线方法见 [docs/places.md](docs/places.md)。
+- 未导入模型时，房屋和桥显示为方盒，树木显示为圆柱，远处没有林子和雪山。
+- 转换工具在 `tools/vermilion/`，数据格式和各模块的分工写在 [docs/ai_collab.md](docs/ai_collab.md) 的「B 第一百包」。
+
+```sh
+python3 tools/mock/run.py tools/mock/vermilionmap.lua
+python3 tools/mock/run.py tools/mock/vermilion.lua mesh=1 nav=1
+python3 tools/mock/run.py tools/mock/vermilionclient.lua
+python3 tools/mock/run.py tools/mock/vermilionclient.lua noimp=1
+python3 tools/mock/run.py tools/mock/vermilionvox.lua
+python3 tools/mock/run.py tools/mock/vermilionspawn.lua
+python3 tools/mock/run.py tools/mock/vermilionfar.lua
+python3 tools/mock/run.py tools/mock/vermilionfar.lua noimp=1
+python3 tools/mock/run.py tools/mock/vermilionai.lua min=6
+```
+
+最后一项让电脑按正式流程打一局（排队、匹配、开战、中途炸断红桥）。模拟器的射线逐个零件检测，这张图有七千多个碰撞体，这一项要跑半小时左右。
+
+模型导入、帧率和多人同步尚未在 Studio 中验证。
+
 ### 回归测试
 
 在装有 Python 3 和 Lua 5.4 运行库的环境里，从仓库根目录运行。去掉 `touch` 或 `mobile` 参数可检查桌面布局。

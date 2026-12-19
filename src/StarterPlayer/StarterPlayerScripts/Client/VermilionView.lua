@@ -13,6 +13,7 @@
 --   ④ 谷外山坡上的林子（只有远景块，一直摆着）、四周的雪山（models/vermilion/vermilion_far.glb：照地形函数切的光滑网格，铺到 ±18432 格；
 --      再往外由 HoggarFar.lua 照同一个函数用零件拼）：进图时一次摆好。雪山归这里画的那一圈，HoggarFar 不再拼（G.farTiles）
 --   ⑤ 桥被炸断（workspace 属性 VpBridgeDown，服务器 VermilionBuild）：本机的 Map.BRIDGE_DOWN 跟着换——桥面不再算地面
+--   ⑥ 河水声：镜头离河近了有一点流水声（跟着离镜头最近的那一处水面走）
 --   没导入模型（workspace 属性 VpFlora = false）：树画成一根圆柱 / 一团球、石头画成方块，只画近处（能玩，不好看）
 --   别的图上这个模块什么也不做（数据模块也不载）
 local RS = game:GetService("ReplicatedStorage")
@@ -635,6 +636,91 @@ function VermilionView.init(G)
   end
   workspace:GetAttributeChangedSignal("VpBridgeDown"):Connect(syncBridges)
 
+  ---------------------------------------------------------------- 河水声
+  -- 镜头离河近了有一点流水声：一个看不见的零件摆在离镜头最近的那一处水面上，挂两层循环的噪声（Roblox 自带的风声采样截一段、削掉低音——
+  --   没有真的流水录音；两层的循环长度、快慢不一样，接缝互相盖住）。离水面两百六十格以外听不见，飞在天上听不见；
+  --   嫌吵 / 不像：RIVER.vol 改小，改成 0 就没有了
+  local RIVER = { r = 260, vol = 0.6, part = nil, a = nil, b = nil, t = 0, k = 0, want = 0, pos = nil }
+  st.river = RIVER
+  local function riverLayer(parent, id, lo, hi, speed, eq)
+    local s = Instance.new("Sound")
+    s.Name = "River"
+    s.SoundId = id
+    s.Looped = true
+    s.Volume = 0
+    s.PlaybackSpeed = speed
+    s.RollOffMode = Enum.RollOffMode.InverseTapered
+    s.RollOffMinDistance, s.RollOffMaxDistance = 70, RIVER.r * 1.6
+    pcall(function()
+      s.PlaybackRegionsEnabled = true
+      s.LoopRegion = NumberRange.new(lo, hi)
+    end)
+    local e = Instance.new("EqualizerSoundEffect")
+    e.LowGain, e.MidGain, e.HighGain = eq[1], eq[2], eq[3]
+    e.Parent = s
+    if G.sndOutside then pcall(G.sndOutside, s) end   -- 车外的声音那一组（坐在车里闷一点；音量设置跟着走）
+    s.Parent = parent
+    return s
+  end
+  local function riverStep(cp, now, dt)
+    local ids = G.sndIds
+    if not (ids and ids.WIND) or RIVER.vol <= 0 then return end
+    if now - RIVER.t > 0.4 then
+      RIVER.t = now
+      -- 离镜头最近的水面：脚下就是的话就是脚下，不然周围三圈各 12 个方向找（河床在水面以下半格多的才算水）
+      local bx, bz, bd = nil, nil, 1e9
+      if Map.terrain(cp.X, cp.Z) < -0.6 then
+        bx, bz, bd = cp.X, cp.Z, 0
+      else
+        for ring = 1, 3 do
+          local r = ring * RIVER.r / 3
+          for k = 0, 11 do
+            local a = k * math.pi / 6 + ring * 0.26
+            local x, z = cp.X + sin(a) * r, cp.Z + cos(a) * r
+            if not bx and Map.terrain(x, z) < -0.6 then bx, bz, bd = x, z, r end
+          end
+          if bx then break end
+        end
+      end
+      if bx then
+        local up = max(cp.Y, 0)
+        local d = sqrt(bd * bd + up * up)
+        RIVER.want = math.clamp(1 - (d - 50) / (RIVER.r - 50), 0, 1)
+        RIVER.pos = V(bx, 1, bz)
+      else
+        RIVER.want = 0
+      end
+    end
+    RIVER.k += (RIVER.want - RIVER.k) * min(1, dt * 1.5)
+    if RIVER.k < 0.01 and RIVER.want == 0 then
+      RIVER.k = 0
+      if RIVER.part and RIVER.a.IsPlaying then
+        RIVER.a:Stop()
+        RIVER.b:Stop()
+      end
+      return
+    end
+    if not RIVER.part then
+      local p = Instance.new("Part")
+      p.Name = "RiverSound"
+      p.Anchored, p.Transparency = true, 1
+      p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+      p.Size = V(1, 1, 1)
+      p.CFrame = CF(RIVER.pos or cp)
+      p.Parent = folder
+      RIVER.part = p
+      RIVER.a = riverLayer(p, ids.WIND, 2.0, 5.2, 1.35, { -20, -3, 3 })     -- 亮的一层：哗哗的
+      RIVER.b = riverLayer(p, ids.WIND, 2.6, 4.9, 0.8, { -12, 0, -6 })      -- 低的一层：闷一点的底
+    end
+    if RIVER.pos then RIVER.part.CFrame = CF(RIVER.pos) end
+    RIVER.a.Volume = RIVER.k * RIVER.vol
+    RIVER.b.Volume = RIVER.k * RIVER.vol * 0.75
+    if not RIVER.a.IsPlaying then
+      RIVER.a:Play()
+      RIVER.b:Play()
+    end
+  end
+
   ---------------------------------------------------------------- 开、关（换图）
   local function stop()
     if not st.on then return end
@@ -652,6 +738,7 @@ function VermilionView.init(G)
     table.clear(moveP)
     table.clear(moveC)
     floraReady, forestReady, farReady = false, false, false
+    RIVER.part, RIVER.a, RIVER.b, RIVER.k, RIVER.want, RIVER.pos = nil, nil, nil, 0, 0, nil   -- 零件在 folder 里，跟着一起没了
     st.mode, st.trees, st.rocks, st.tiles, st.far, st.mount, st.queue, st.cells = nil, 0, 0, 0, 0, 0, 0, 0
     if G.farTiles then
       G.farTiles = nil
@@ -722,6 +809,7 @@ function VermilionView.init(G)
       resolveT = now
       resolve()
     end
+    pcall(riverStep, cp, now, (type(dt) == "number" and dt > 0) and min(dt, 0.1) or 1 / 60)
     if not floraReady then return end
     stepFalls()
     if abs(quality() - (D.k or 1)) > 0.01 then
@@ -735,7 +823,6 @@ function VermilionView.init(G)
       plan(cp)
     end
     work()
-    local _ = dt
   end))
   if G.onMap then G.onMap(function() start() end) end
   start()

@@ -1726,7 +1726,16 @@ function Drive.init(G)
       local hb = Map.height(np.X, np.Z)
       local o = st.pos + V(0, Map.ground(st.pos.X, st.pos.Z) - st.pos.Y + d.hullH * 0.55, 0)
       local hit = workspace:Raycast(o, sv.Unit * (d.W * 0.5 + sv.Magnitude + 0.5), mapParams)
-      if hit or (hb < -2.5 and not d.amphib) then
+      -- 桥面上横着滑：滑过去的那一侧探出桥边也停（同下面往前挪的那一条）
+      local edge = false
+      if Map.deckAt then
+        local dy = Map.deckAt(st.pos.X, st.pos.Z)
+        if dy then
+          local su = sv.Unit
+          edge = Map.height(np.X + su.X * (d.W * 0.5 + 2.5), np.Z + su.Z * (d.W * 0.5 + 2.5)) < dy - 6
+        end
+      end
+      if hit or edge or (hb < -2.5 and not d.amphib) then
         if hit then bump(math.abs(st.slL)) end
         st.slL = 0
       else
@@ -1739,6 +1748,17 @@ function Drive.init(G)
       local h1 = Map.height(np.X, np.Z)
       local blocked = false
       if h1 < -2.5 and not d.amphib and not carried then blocked = true end
+      -- 桥面上（Map.deckAt，赤桥雪谷的三座桥）：往前走的那一头的两个车角探出桥边（下面比桥面低一大截）就算挡住——桥的栏杆、桁架没有做成
+      --   碰撞体（炮弹要能从杆件中间穿过去），原来只看车身中心：半个车身能悬到桥外面去、歪在半空
+      if not blocked and not carried and Map.deckAt then
+        local dy = Map.deckAt(st.pos.X, st.pos.Z)
+        if dy then
+          local sg = math.sign(step)
+          local hw = d.W * 0.5 + 2.5
+          local cx, cz = np.X + fwd.X * sg * d.L * 0.45, np.Z + fwd.Z * sg * d.L * 0.45
+          if Map.height(cx - fwd.Z * hw, cz + fwd.X * hw) < dy - 6 or Map.height(cx + fwd.Z * hw, cz - fwd.X * hw) < dy - 6 then blocked = true end
+        end
+      end
       -- 坡度按地面（海里按水面）算：比约 40° 陡上不去。按前方 4 格取样——原来按这一帧走的距离算（每帧零点几格），
       --   岸边零点几格的小坎就算成陡坡，两栖车卡在水线上不去；帧率越高越容易卡
       local probe = math.max(4, math.abs(step))
