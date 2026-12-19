@@ -1,4 +1,4 @@
--- 《赤桥雪谷》真人开车过桥（客户端 Drive.lua，模拟器）：python3 tools/mock/run.py tools/mock/vermilionbridge.lua
+-- 《赤桥雪谷》真人开车过桥（客户端 Drive.lua，模拟器）：python3 tools/mock/run.py tools/mock/vermilionbridge.lua [only=gap 只跑 ⑤]
 --   桥的栏杆、桁架没有做成碰撞体（炮弹要能从杆件中间穿过去），车靠 Drive.lua 里「桥面上车角不探出桥边」那一条留在桥上：
 --   ① 顺着桥开：一路在桥面上、车底贴着桥面，开得到对岸（桥头接着岸，不拦）
 --   ② 在桥上对着桥边开（正对着 / 斜着）：到桥边停住——四个车角都还在桥面里，车身是正的（原来只看车身中心，半个车身悬在桥外）
@@ -107,6 +107,8 @@ local function drive(key, sec)
 end
 local function upY() return e.root.CFrame.UpVector.Y end
 
+local ONLY = TEST_ARGS:match("only=(%w+)")   -- only=gap：只跑 ③（带客户端开车在模拟器里慢，单改那一段的时候用）
+if not ONLY then
 print("① 顺着钢桥从西岸开到东岸")
 place(sx, sz, yawTo(1, 0))
 local maxOff, minUp, offDeck = 0, 1, 0
@@ -172,6 +174,8 @@ do
     string.format("停在桥边外面、没跳上桥面、没翘头（车身中心 z = %.1f，桥边 %.1f；车底最高 %.1f；车身最歪 %.2f）", q.Z, -B2.hz, topY2, minUp2))
 end
 
+end
+
 print("③ 桥炸断以后往缺口开")
 place(-B2.hx - 80, 0, yawTo(1, 0))
 G.vpBridgeCollapse(2, nil)
@@ -187,8 +191,11 @@ end
 T.key(Enum.KeyCode.W, false)
 R.run(0.6)
 local p = st.pos
-check(p.X < -120 and minH > -2.6 and P.vehicle == e and e.alive,
+check(p.X < -120 and minH > -2.6,
   string.format("往缺口开：顺着岸坡下到水边停住，没开进深水（停在 x = %.0f，那儿地面 %.1f；一路最低 %.1f）", p.X, CMap.height(p.X, p.Z), minH))
+R.run(3)
+check(P.vehicle == e and e.alive, string.format("车停在岸坡上好好的（没被当成悬在缺口上的车收掉；车底高 %.1f、地面 %.1f）",
+  e.root.CFrame.Position.Y - def.H / 2, Map.height(e.root.CFrame.Position.X, e.root.CFrame.Position.Z)))
 
 print("④ 没有报错")
 T.summary()

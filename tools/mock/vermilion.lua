@@ -257,10 +257,16 @@ do
     if hov then G.moveEnt(hov, CF(30, D.y + d.H / 2, -4)) end
     if bank then G.moveEnt(bank, CF(bx, Map.height(bx, 0) + d.H / 2, 0)) end
     check(Map.height(bx, 0) > 2 and Map.height(bx, 0) < D.y - 4, string.format("原来桥底下的岸坡（x = %.0f）是陆地、比桥面低（%.1f）", bx, Map.height(bx, 0)))
+    -- 岸坡上再停一辆、垫高 9 格（真人的车底会被残骸、地形修正垫高）：下面是陆地，也不算悬空
+    local bx2 = D.hx - 40
+    local bank2 = G.newVehicle("def", "t72b3", CF(bx2, Map.height(bx2, 0) + 9 + d.H / 2, 0))
+    if bank2 then G.moveEnt(bank2, CF(bx2, Map.height(bx2, 0) + 9 + d.H / 2, 0)) end
     R.run(1.6)
     check(hov and not hov.alive, "悬在缺口上面的车一秒多以后毁了")
     check(bank and bank.alive, "站在岸坡上的车没事")
+    check(bank2 and bank2.alive, "岸坡上垫高了几格的车也没事（下面是陆地）")
     if bank and bank.alive then G.removeEnt(bank) end
+    if bank2 and bank2.alive then G.removeEnt(bank2) end
   end
   check((G.navPatches or 0) >= 1 or not G.navReady, "寻路把这一块重算（G.navPatch）")
   -- B 点在桥中间：桥断了圈放大到两岸桥头
