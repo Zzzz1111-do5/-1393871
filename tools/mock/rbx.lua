@@ -470,6 +470,7 @@ local ENUMS = {
   CameraType = "Fixed Attach Watch Track Follow Custom Scriptable Orbital",
   RaycastFilterType = "Exclude Include Blacklist Whitelist",
   NormalId = "Right Top Back Left Bottom Front",
+  TextureMode = "Stretch Wrap Static",
   ProximityPromptStyle = "Default Custom",
   ProximityPromptExclusivity = "OnePerButton OneGlobally AlwaysShow",
   SurfaceGuiSizingMode = "FixedSize PixelsPerStud",
@@ -1269,6 +1270,7 @@ def("SpotLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number,
 def("SurfaceLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 16 }, Angle = { T.number, 90 }, Color = { T.Color3, newC3(1, 1, 1) },
   Face = { E("NormalId"), Enum.NormalId.Front }, Shadows = { T.bool, false }, Enabled = { T.bool, true } })
 def("Beam", "Instance", {
+  TextureMode = { E("TextureMode"), Enum.TextureMode.Stretch },
   Attachment0 = { T.Instance, nil }, Attachment1 = { T.Instance, nil }, Color = { T.ColorSequence, ColorSequence.new(newC3(1, 1, 1)) }, Transparency = { T.NumberSequence, NumberSequence.new(0.5) },
   Width0 = { T.number, 1 }, Width1 = { T.number, 1 }, LightEmission = { T.number, 0 }, FaceCamera = { T.bool, false }, Enabled = { T.bool, true }, Segments = { T.number, 10 },
   CurveSize0 = { T.number, 0 }, CurveSize1 = { T.number, 0 }, Texture = { T.string, "" }, TextureSpeed = { T.number, 1 }, TextureLength = { T.number, 1 }, ZOffset = { T.number, 0 },
@@ -1445,6 +1447,7 @@ R.services = {}
 
 local camera = make("Camera")
 def("Camera", "Instance", {
+  Focus = { T.CFrame, CFrame.new() },
   CFrame = { T.CFrame, CFrame.new(0, 20, 20) }, CameraType = { E("CameraType"), Enum.CameraType.Custom }, CameraSubject = { T.Instance, nil }, FieldOfView = { T.number, 70 },
 }, { ro = { ViewportSize = newV2(1280, 720) }, methods = {   -- 能新建（挂载编辑器给 ViewportFrame 一个自己的镜头）
   ScreenPointToRay = function(o, x, y)

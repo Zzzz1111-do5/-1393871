@@ -17,7 +17,7 @@
 
 ## 直接玩
 
-1. 下载[马赫环版完整游戏](releases/MachDiamonds/RobloxTotalBattlefield.zip?raw=1)，解压后用 Roblox Studio 打开里面的 `RobloxTotalBattlefield.rbxlx`。已有机模的工程可用[三个飞机模块补丁及说明](releases/MachDiamonds/README.md)。根目录的未压缩地点保留旧版。
+1. 下载[全机队动画版完整游戏](releases/FleetMotion/RobloxTotalBattlefield.zip?raw=1)，解压后用 Roblox Studio 打开里面的 `RobloxTotalBattlefield.rbxlx`。已有机模的工程可用[五个模块的补丁和说明](releases/FleetMotion/README.md)。看 44 种机型的动作可单独打开[试飞场景](releases/FleetMotion/FlightReview.rbxlx?raw=1)。根目录未压缩地点保留旧版。
 2. 「测试 → 开始游戏」。开服先生成地形，要几秒（屏幕上有进度）。
 3. 多人：「测试」页选「服务器 + 几个玩家」一起开，人会被随机分到两边。
 

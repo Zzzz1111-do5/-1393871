@@ -6,7 +6,16 @@ local DayClock = require(game:GetService("ReplicatedStorage"):WaitForChild("DayC
 local V, RGB = Vector3.new, Color3.fromRGB
 local NK, CK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
 local sin, exp, floor, clamp = math.sin, math.exp, math.floor, math.clamp
+local Motion = require(script.Parent:WaitForChild("AirMotion"))
 local AB = {}
+-- 喉部、剪切层、尾端、反射光。喷口轮廓和激波仍由原几何决定。
+local tones = {
+  ember = { RGB(255, 222, 171), RGB(255, 151, 75), RGB(196, 70, 41), RGB(255, 139, 78) },
+  amber = { RGB(255, 238, 205), RGB(252, 162, 103), RGB(203, 85, 53), RGB(255, 168, 101) },
+  pearl = { RGB(227, 238, 255), RGB(233, 181, 163), RGB(201, 111, 78), RGB(255, 193, 138) },
+  iris  = { RGB(215, 223, 255), RGB(182, 161, 224), RGB(209, 125, 106), RGB(225, 183, 192) },
+}
+local smoke = "rbxasset://textures/particles/smoke_main.dds"
 local CELLS, LEVELS = 9, 64
 local PEAK, SHOULDER = 0.36, 0.68
 
@@ -24,6 +33,8 @@ for level = 0, LEVELS do
     NumberSequence.new({ NK(0, 1), NK(0.52, 1 - a * 0.26), NK(1, 1 - a) }),
     NumberSequence.new({ NK(0, 1 - a), NK(0.42, 1 - a * 0.66), NK(1, 1 - a * 0.32) }),
     NumberSequence.new({ NK(0, 1 - a * 0.32), NK(0.46, 1 - a * 0.09), NK(1, 1) }),
+    skin = NumberSequence.new({ NK(0, 1), NK(0.12, 1 - a * 0.36), NK(0.46, 1 - a * 0.22), NK(1, 1) }),
+    wake = NumberSequence.new({ NK(0, 1), NK(0.16, 1 - a * 0.115), NK(0.53, 1 - a * 0.045), NK(1, 1) }),
     halo = NumberSequence.new({ NK(0, 1), NK(0.2, 1 - 0.04 * a), NK(PEAK, 1 - 0.19 * a),
       NK(0.56, 1 - 0.085 * a), NK(1, 1) }),
     body = NumberSequence.new({ NK(0, 1 - a * 0.48), NK(0.25, 1 - a * 0.33),
@@ -37,8 +48,9 @@ local function quant(a)
   return floor(clamp(a, 0, 1) * LEVELS + 0.5)
 end
 
-function AB.new(index)
-  return { phase = index * 2.39996, power = 0, heat = 0, on = false, age = 0 }
+function AB.new(index, aircraft)
+  local profile = aircraft and Motion.profile(aircraft) or Motion.presets.f15
+  return { profile = profile, phase = index * 2.39996, power = 0, heat = 0, on = false, age = 0 }
 end
 
 -- 每台发动机只算一次，稳定器、内壁和尾焰共用。按实际秒数积分，远距离跳帧也能跟上。
@@ -73,7 +85,7 @@ function AB.advance(s, t, now)
   local hot = RGB(255, 124, 54):Lerp(RGB(255, 184, 110), 0.14 + 0.28 * p + 0.1 * s.wave)
   s.holder = dark:Lerp(hot, h):Lerp(RGB(255, 248, 226), flash)
   local mil = RGB(150, 40, 20):Lerp(RGB(255, 118, 42), clamp(t / 100, 0, 1))
-  s.color = mil:Lerp(RGB(255, 149, 82):Lerp(RGB(255, 190, 156), p), h):Lerp(RGB(255, 244, 211), flash)
+  s.color = mil:Lerp(RGB(255, 149, 82):Lerp(tones[s.profile.tone][1], 0.72 * p), h):Lerp(RGB(255, 244, 211), flash)
   s.tr = clamp(0.95 - t * 0.0055, 0.4, 0.95) * (1 - h) + (0.2 - 0.155 * p) * h
 end
 
@@ -96,20 +108,35 @@ function AB.build(it, flat)
   end
   it.flat, it.diaD = flat, r * (flat and 1.3 or 2)
   local root = attach("P0")
+  local palette = tones[it.burner.profile.tone]
+  local throat, rim, endColor = palette[1], palette[2], palette[3]
   it.fillEnd, it.coreEnd = attach("FillEnd"), attach("CoreEnd")
   it.fill = beam("AbFill", root, it.fillEnd, ColorSequence.new({
-    CK(0, RGB(255, 179, 123)), CK(0.38, RGB(255, 129, 73)), CK(1, RGB(217, 70, 43)) }), 9, 0.82)
-  it.coreB = beam("AbCore", root, it.coreEnd, ColorSequence.new(RGB(255, 236, 211), RGB(255, 153, 113)), 6)
+    CK(0, throat), CK(0.38, rim), CK(1, endColor) }), 9, 0.82)
+  it.coreB = beam("AbCore", root, it.coreEnd, ColorSequence.new(throat, rim), 6)
   it.tailA, it.tailB = attach("TailA"), attach("TailB")
-  it.tail = beam("AbTail", it.tailA, it.tailB, ColorSequence.new(RGB(255, 162, 106), RGB(223, 85, 54)), 8)
+  it.tail = beam("AbTail", it.tailA, it.tailB, ColorSequence.new(rim, endColor), 8)
+  -- 上下两层由同一喷口发出，沿流向逐渐偏移。边缘软化，正后方让出热芯。
+  it.layers = {}
+  for i = 1, 2 do
+    local point = attach("Mix" .. i)
+    local skin = beam("AbShear", root, point, ColorSequence.new(i == 1 and throat or rim, endColor), 8)
+    skin.Texture, skin.TextureMode, skin.TextureLength, skin.TextureSpeed = smoke, Enum.TextureMode.Stretch, 1, 0
+    it.layers[i] = { point = point, beam = skin }
+  end
+  local bounce = Instance.new("PointLight")
+  bounce.Name, bounce.Enabled, bounce.Shadows = "AbBounce", false, false
+  bounce.Color, bounce.Range, bounce.Brightness = palette[4], math.min(20, 5.2 * it.diaD), 0
+  bounce.Parent = root
+  it.bounce = bounce
   it.dia0, it.dia, it.visible = attach("Dia0"), {}, 0
   it.dia0.Position = V(0, 0, it.diaD * 0.12)
   local prev = it.dia0
   for k = 1, CELLS do
     local f = (k - 1) / (CELLS - 1)
-    local tip = RGB(255, 152, 95):Lerp(RGB(212, 70, 42), f)
-    local peak = RGB(255, 251, 232):Lerp(RGB(255, 152, 91), f)
-    local mid = RGB(255, 189, 147):Lerp(RGB(236, 100, 61), f)
+    local tip = rim:Lerp(endColor, f)
+    local peak = RGB(255, 251, 232):Lerp(throat, 0.42):Lerp(rim, f)
+    local mid = throat:Lerp(rim, 0.57):Lerp(endColor, f)
     local a, b, c = attach("DiaC" .. k), attach("DiaB" .. k), attach("DiaT" .. k)
     local bm = {
       beam("AbDiamond", prev, a, ColorSequence.new(tip, peak), 3),
@@ -127,8 +154,8 @@ function AB.build(it, flat)
   pe.LockedToPart, pe.EmissionDirection = true, Enum.NormalId.Back
   pe.SpreadAngle = Vector2.new(2.4, flat and 1.1 or 2.4)
   pe.LightEmission, pe.LightInfluence = 1, 0
-  pe.Color = ColorSequence.new({ CK(0, RGB(255, 221, 179)), CK(0.34, RGB(255, 163, 89)),
-    CK(0.7, RGB(244, 110, 62)), CK(1, RGB(180, 56, 37)) })
+  pe.Color = ColorSequence.new({ CK(0, throat), CK(0.34, rim),
+    CK(0.7, rim:Lerp(endColor, 0.7)), CK(1, endColor) })
   local d = it.diaD
   pe.Size = NumberSequence.new({ NK(0, d * 0.73), NK(0.5, d * 0.54), NK(1, d * 0.24) })
   pe.Transparency = NumberSequence.new({ NK(0, 0.52), NK(0.38, 0.73), NK(1, 1) })
@@ -189,7 +216,7 @@ local function shocks(it, s, night, high, width, face, distance)
   local d, p = it.diaD, s.power
   local detail = 1 - smooth((distance - 115) / 195)
   local vibration = s.wave * detail
-  local step = d * (1.04 + 0.205 * p) * (1 + 0.52 * high) * (1 + 0.014 * vibration)
+  local step = d * s.profile.spacing * (1.04 + 0.205 * p) * (1 + 0.52 * high) * (1 + 0.014 * vibration)
   local w = width * (0.43 + 0.10 * p) * (1 + 0.2 * high)
   local n = (1.5 + 4.5 * p + night * (0.8 + 2.6 * p)) * (1 - 0.32 * high)
   local tau = (2.94 + 1.55 * night) * (0.55 + 0.45 * p) * (1 - 0.3 * high)
@@ -223,10 +250,10 @@ local function shocks(it, s, night, high, width, face, distance)
   enable(it.tail, tail > 0)
 end
 
-local function particles(it, s, length, face, distance)
+local function particles(it, s, length, face, distance, quality)
   local pe = it.pe
   local fade = 1 - smooth((distance - 130) / 340)
-  local rate = floor((42 + 54 * s.power + 24 * (1 - face)) * fade + 0.5)
+  local rate = floor((42 + 54 * s.power + 24 * (1 - face)) * fade * quality + 0.5)
   if rate > 0 then
     local v = length * 8.2
     if not it.speed or math.abs(v - it.speed) > it.speed * 0.065 then
@@ -237,13 +264,81 @@ local function particles(it, s, length, face, distance)
   enable(pe, rate > 0)
 end
 
+-- 干推或无加力时的近景混合尾迹。颗粒很淡，随喷口移动，不留长烟柱。
+-- 核心零件的圆柱轴是 X，先消掉 ALONG_Z，再将发射点移回喷口外沿。
+function AB.exhaust(it, d, flat)
+  local a = Instance.new("Attachment")
+  a.Name, a.CFrame = "DryExit", CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(0, 0, 0.34)
+  a.Parent = it.p
+  local pe = Instance.new("ParticleEmitter")
+  pe.Name, pe.Enabled, pe.Rate = "ExhaustMix", false, 0
+  pe.Texture, pe.LockedToPart = smoke, true
+  pe.EmissionDirection = Enum.NormalId.Back
+  pe.SpreadAngle = Vector2.new(6, flat and 2 or 6)
+  pe.Lifetime, pe.Rotation, pe.RotSpeed = NumberRange.new(0.105, 0.174), NumberRange.new(0, 360), NumberRange.new(-75, 75)
+  pe.LightInfluence, pe.LightEmission = 0.83, 0.05
+  pe.Color = ColorSequence.new(RGB(134, 135, 140), RGB(184, 190, 202))
+  local r = it.r * (flat and 0.68 or 1)
+  pe.Size = NumberSequence.new({ NK(0, 1.27 * r), NK(0.47, 2.05 * r), NK(1, 3.28 * r) })
+  pe.Transparency = profiles[0].wake
+  pe.Parent = a
+  it.dry, it.haze = pe, Motion.profile(d).haze or 0.35
+end
+
+function AB.dryPose(it, c, t, dist)
+  local pe = it.dry
+  local amount = 0
+  if not c.dead and dist < 370 and t > 0 and not (it.burner and it.burner.on) then
+    local n = clamp((c.dryPower or t) / 100, 0, 1)
+    amount = quant(it.haze * n * (0.48 + 0.52 * n) * (1 - smooth((dist - 130) / 240)) * (c.quality or 1))
+  end
+  if it.amount == amount then return end
+  it.amount = amount
+  if amount == 0 then
+    if pe.Enabled then pe.Enabled = false pe:Clear() end
+    return
+  end
+  pe.Rate = 10 + amount * 0.44
+  local v = it.r * (23 + amount * 0.32)
+  pe.Speed, pe.Transparency = NumberRange.new(0.77 * v, 1.15 * v), profiles[amount].wake
+  pe.Enabled = true
+end
+
+local function mixLayers(it, s, c, distance, night, face, width, length)
+  local quality = c.quality or 1
+  local near = 1 - smooth((distance - 95) / 205)
+  local f = near * smooth(s.age / 0.089) * face * quality
+  local on = near > 0 and quality > 0.54
+  enable(it.bounce, on)
+  if on then
+    it.bounce.Brightness = (0.36 + night * 1.16) * near * (s.power + s.flash * 1.35) * (1 + s.wave * 0.052)
+  end
+  for i, layer in ipairs(it.layers) do
+    local b = layer.beam
+    local level = quant(f * (0.4 + 0.5 * s.power + 0.1 * s.flash) * (i == 1 and 1 or 0.69))
+    enable(b, level > 0)
+    if level > 0 then
+      local phase = s.phase * i + s.last * (i == 1 and 19.5 or 28.6)
+      local spread = width * (i == 1 and 0.12 or 0.21)
+      local x = (c.flowX or 0) * length * 0.23 + spread * sin(phase)
+      local y = (c.flowY or 0) * length * 0.23 + spread * sin(phase * 1.37)
+      layer.point.Position = V(x, y, length * (0.83 + i * 0.157 + 0.043 * sin(phase * 0.72)))
+      b.Width0, b.Width1 = width * (1.31 + 0.18 * i), width * (0.51 + 0.1 * sin(phase))
+      if layer.level ~= level then b.Transparency, layer.level = profiles[level].skin, level end
+    end
+  end
+end
+
 -- 渲染只改已有挂点。远景保留便宜的底光，斜视时用粒子补厚度，正对喷口时以热芯为主。
-function AB.pose(it, out, cameraPos, distance)
+function AB.pose(it, out, cameraPos, distance, c)
+  c = c or {}
   local s = it.burner
   if not s.on then
     if it.fill.Enabled then
       it.fill.Enabled, it.coreB.Enabled, it.pe.Enabled = false, false, false
       it.pe:Clear()
+      it.bounce.Enabled = false
+      for _, layer in ipairs(it.layers) do layer.beam.Enabled = false end
       trim(it, 0)
       it.drawTime = nil
     end
@@ -274,7 +369,7 @@ function AB.pose(it, out, cameraPos, distance)
   local high = smooth((out.Position.Y / 2.8 - 1500) / 9000)
   local flutter = lod <= 2 and s.wave or 0
   local reach = 0.26 + 0.74 * smooth(s.age / 0.155)
-  local length = it.r * 2 * (2.1 + 4.9 * p) * (1 + 0.135 * night + 0.08 * high) * reach
+  local length = it.r * 2 * s.profile.length * (2.1 + 4.9 * p) * (1 + 0.135 * night + 0.08 * high) * reach
   length = length * (1 + 0.046 * flutter + 0.065 * s.flash)
   it.diaL = length
   it.fillEnd.Position = V(0, 0, length)
@@ -292,7 +387,8 @@ function AB.pose(it, out, cameraPos, distance)
   end
   enable(it.fill, true)
   enable(it.coreB, true)
-  particles(it, s, length, face, distance)
+  particles(it, s, length, face, distance, c.quality or 1)
+  mixLayers(it, s, c, distance, night, face, w, length)
   if lod < 4 then shocks(it, s, night, high, width, face, distance) else trim(it, 0) end
 end
 

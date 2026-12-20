@@ -33,6 +33,7 @@ local GLASS, GOLD, DARK, TIRE, STEEL, RADOME = RGB(36, 52, 62), RGB(150, 122, 62
 
 local RS = game:GetService("ReplicatedStorage")
 local Afterburner = require(script.Parent:WaitForChild("Afterburner"))
+local Motion = require(script.Parent:WaitForChild("AirMotion"))
 local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没出来时的底色（原贴图的平均色）
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈：摆的时候转回来
 local IA = nil   -- 原模型的元数据（tools/models/air2glb.py 生成）
@@ -487,6 +488,9 @@ function AM.build(d, team, load)
 
   ---------------------------------------------------------------- 旋翼、尾桨、螺旋桨
 
+  local function tiltDisk(key)
+    return function(c) return Motion.disk(c, d.style == "chinook", key == "spin2") end
+  end
   local function rotor(R, kind, spinKey, axis)
     local t0 = TAG
     TAG = "rotor"
@@ -497,7 +501,7 @@ function AM.build(d, team, load)
     else hub = CF(R.hub) * CFrame.Angles(math.pi / 2, 0, 0) end
     local dir = R.dir or 1
     local f = function(c) return (c[spinKey] or 0) * dir end
-    local tiltF = (axis == "y") and function(c) return CFrame.Angles(-(c.pit or 0) * 0.07, 0, -(c.rol or 0) * 0.07) end or nil
+    local tiltF = (axis == "y") and tiltDisk(spinKey) or nil
     local n = R.blades
     local chord = R.chord or ((axis == "y") and 1.4 or 0.6)
     local th = (axis == "y") and 0.28 or 0.18
@@ -507,13 +511,17 @@ function AM.build(d, team, load)
     for k = 1, n do
       local a = (k - 1) / n * math.pi * 2
       local scissor = (R.scissor and k % 2 == 0) and rad(-35) or 0
-      local cf = CFrame.Angles(0, a + scissor, 0) * CF(R.r / 2 + hubD * 0.3, 0, 0) * CFrame.Angles(rad((axis == "y") and 6 or 4), 0, 0) * CFrame.Angles(0, 0, rad((axis == "y") and 2.5 or 0))
-      local it = add(newPart(m, V(R.r, th, chord), DARK, MAT.SmoothPlastic), cf, "r", { hub = hub, f = f, tilt = tiltF })
-      table.insert(M.blades, it)
-      if axis == "y" then   -- 桨尖的黄色警示条
-        local tip = add(newPart(m, V(1.2, th + 0.02, chord + 0.02), RGB(220, 190, 60), MAT.SmoothPlastic), CFrame.Angles(0, a, 0) * CF(R.r + hubD * 0.3 - 0.6, 0, 0) * CFrame.Angles(rad(6), 0, 0) * CFrame.Angles(0, 0, rad(2.5)), "r",
-          { hub = hub, f = f, tilt = tiltF })
-        table.insert(M.blades, tip)
+      -- 桨尖条与桨叶共用径向铰链。主桨停转下垂，升转后随总距抬起和变距。
+      local azimuth = CFrame.Angles(0, a + scissor, 0)
+      local function blade(part, x)
+        local localCF = CF(x, 0, 0) * CFrame.Angles(rad((axis == "y") and 6 or 4), 0, 0)
+        local it = add(part, azimuth * localCF, "r", { hub = hub, f = f, tilt = tiltF })
+        if axis == "y" then it.arm, it.leaf = azimuth, localCF end
+        table.insert(M.blades, it)
+      end
+      blade(newPart(m, V(R.r, th, chord), DARK, MAT.SmoothPlastic), R.r / 2 + hubD * 0.3)
+      if axis == "y" then
+        blade(newPart(m, V(1.2, th + 0.02, chord + 0.02), RGB(220, 190, 60), MAT.SmoothPlastic), R.r + hubD * 0.3 - 0.6)
       end
     end
     -- 转起来的桨盘（模糊的一圈）
@@ -556,7 +564,8 @@ function AM.build(d, team, load)
   local function gearLeg(top, len, r, ax, ang, twin, bogie, fixed)
     local t0 = TAG
     TAG = "gear"
-    local f = fixed and function() return 0 end or function(c) return (1 - (c.gear or 1)) * ang end
+    -- 前四分之一行程让舱门先开，收轮时顺序反过来。
+    local f = fixed and function() return 0 end or function(c) return (1 - sstep(((c.gear or 1) - 0.23) / 0.77)) * ang end
     local ex = { hp = top, ax = ax, f = f }
     local function e() return table.clone(ex) end
     local sd = math.clamp(r * 0.42, 0.42, 1.3)   -- 支柱粗细按机轮大小
@@ -582,7 +591,8 @@ function AM.build(d, team, load)
       local back = -up.Unit
       rod(V(top.X, top.Y - len * 0.38, top.Z), top + back * (len * 0.42) + V(0, -0.15, 0), sd * 0.42, GEARW, MAT.SmoothPlastic, "h", e())
     end
-    -- 轮叉、轮轴、机轮
+    -- 轮叉、轮轴、机轮。只有转向架跟前轮转，斜撑杆不动。
+    ex.steer = top.X == 0
     if bogie then
       box(V(0.5, 0.5, r * 4.6), CF(bottom), STEEL, MAT.Metal, "h", e())
       for _, dz in ipairs({ -r * 1.2, r * 1.2 }) do
@@ -667,12 +677,16 @@ function AM.build(d, team, load)
   --   fold：翼尖的灯跟着折叠的外翼走（舰载机停在甲板上折翼）
   local function navLights(L0)
     if imp then L0 = impLights(L0, imp, d) end
+    local start = #items + 1
     local fk = L0.fold and "f" or nil
     lamp(L0.tip, NAV_G, "nav", 0.42, 9, fk, fk and { fold = 1 } or nil)
     lamp(V(-L0.tip.X, L0.tip.Y, L0.tip.Z), NAV_R, "nav", 0.42, 9, fk, fk and { fold = -1 } or nil)
     if L0.strobe then
       lamp(L0.strobe, STROBE, "strobe", 0.36, 22, fk, fk and { fold = 1 } or nil)
       lamp(V(-L0.strobe.X, L0.strobe.Y, L0.strobe.Z), STROBE, "strobe", 0.36, 22, fk, fk and { fold = -1 } or nil)
+    end
+    if M.sweepPin then
+      for i = start, #items do items[i].sweep = items[i].cf0.Position.X < 0 and -1 or 1 end
     end
     for _, t in ipairs(L0.tails or {}) do lamp(t, NAV_W, "nav", 0.36, 7) end
     if L0.top then lamp(L0.top, BEACON, "beacon", 0.48, 14, nil, nil, 0) end
@@ -848,7 +862,7 @@ function AM.build(d, team, load)
               local f = vec
               if H then   -- 调节片：绕自己的铰链张开
                 local hp, ax = throat + V(H.p[1], H.p[2], H.p[3]) * k, V(H.a[1], H.a[2], H.a[3])
-                f = function(c) return vec(c) * CF(hp) * CFrame.fromAxisAngle(ax, tvcOpen(c.jetPower or c.thr or 0) * T.A) * CF(-hp) end
+                f = function(c) return vec(c) * CF(hp) * CFrame.fromAxisAngle(ax, tvcOpen(c.nozzlePower or c.jetPower or c.thr or 0) * T.A) * CF(-hp) end
               end
               table.insert(M.tvc, add(mp, cc0, "m", { f = f, petal = H ~= nil }))
             end
@@ -860,7 +874,7 @@ function AM.build(d, team, load)
       local base = CF(E.x, E.y, E.z)
       local burner = nil
       if d.ab and not E.cold and not E.prop then
-        burner = Afterburner.new(j)
+        burner = Afterburner.new(j, d)
         table.insert(M.burners, burner)
       end
       if E.fan then   -- 涡扇发动机进气口里的风扇（A-10）：跟着油门转，转快了是一圈模糊的盘
@@ -877,19 +891,40 @@ function AM.build(d, team, load)
         box(V(E.r * 2.6, E.r * 1.3, 3), base * CF(0, 0, -1.5), skinD, MAT.Metal, d.tvc and "h" or "b", hinge())
         box(V(E.r * 2.2, E.r * 0.9, 0.2), base * CF(0, 0, 0.05), DARK, MAT.SmoothPlastic, d.tvc and "h" or "b", hinge())
         -- 零件版的热芯、光带和喷口外壳共用铰链。导入版仍然用自己的喷口骨架。
-        if d.tvc and not imp then
+        if d.tvc and not tvcVec then
+          -- F-22 导入网格只有固定外壳。给出口补一对铰接的上、下唇，焰芯和喷流共用同一轴。
+          if imp then pivot = V(E.x, E.y, E.z - E.r * 0.34) end
           tvcVec = function(c) return CF(pivot) * CFrame.Angles(angle(c), 0, 0) * CF(-pivot) end
+          local before = TAG
+          TAG = "tvc"
+          local mouth = base * CF(0, 0, imp and 0.26 * E.r or 0.12)
+          for side = -1, 1, 2 do
+            local pin = mouth * CF(0, side * E.r * 0.48, -E.r * 0.55)
+            local inv = pin:Inverse()
+            local function lip(c)
+              local open = tvcOpen(c.nozzlePower or c.jetPower or c.thr or 0)
+              return tvcVec(c) * pin * CFrame.Angles(side * (1 - open) * rad(8), 0, 0) * inv
+            end
+            local it = box(V(E.r * 2.14, E.r * 0.075, E.r * 0.76), pin * CF(0, 0, E.r * 0.38), DARK, MAT.Metal, "m", { f = lip })
+            it.p.Name = "NozzleLip"
+          end
+          base, TAG = mouth, before
         end
       else
-        cylZ(3.2, E.r * 2.05, base * CF(0, 0, -1.6), E.cold and skinD or RGB(86, 82, 78), MAT.Metal)
-        cylZ(0.2, E.r * 1.7, base * CF(0, 0, 0.02), DARK, MAT.SmoothPlastic)
+        -- 没装导入模型时也要让苏-35 的斜面喷口、苏-57/T-50 的三维喷口带动外筒和尾焰。
+        if not imp and d.tvc then
+          tvcVec = nozVec({ p = { E.x, E.y, E.z - 2.4 }, a = { 0, 0, 1 }, tv = d.id == "su35" and "pl" or "3d" }, V())
+        end
+        local function barrel() return tvcVec and { f = tvcVec } or nil end
+        cylZ(3.2, E.r * 2.05, base * CF(0, 0, -1.6), E.cold and skinD or RGB(86, 82, 78), MAT.Metal, tvcVec and "m" or "b", barrel())
+        cylZ(0.2, E.r * 1.7, base * CF(0, 0, 0.02), DARK, MAT.SmoothPlastic, tvcVec and "m" or "b", barrel())
         if d.ab then   -- 8 片调节片：加力时往外张
           for k = 0, 7 do
             local a = k / 8 * math.pi * 2
             local hp = (base * CF(0, 0, -0.2) * CFrame.Angles(0, 0, a) * CF(0, E.r * 0.98, 0)).Position
             local axis = (CF() * CFrame.Angles(0, 0, a) * V(1, 0, 0))
             box(V(E.r * 0.82, 0.12, 1.4), base * CFrame.Angles(0, 0, a) * CF(0, E.r * 0.95, 0.5), RGB(70, 66, 62), MAT.Metal, "h",
-              { hp = hp, ax = axis, f = function(c) local t = c.jetPower or c.thr or 0 return -(t > 100 and rad(12) * math.min(1, (t - 100) / 25) or rad(-4) * (1 - t / 100)) end })
+              { hp = hp, ax = axis, sleeve = tvcVec, f = function(c) return rad(5) - rad(17) * tvcOpen(c.nozzlePower or c.jetPower or c.thr or 0) end })
           end
         end
       end
@@ -942,6 +977,11 @@ function AM.build(d, team, load)
         local core = E.flat and neon(V(0.12, E.r * 0.85, E.r * 2.1), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), Enum.PartType.Block)   -- 二元喷口：扁的
           or neon(V(0.12, E.r * 1.55, E.r * 1.55), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), CYL)
         core.p.Transparency = 1
+        if not d.ab then
+          core.mild = true
+          if E.flat then core.cold = true end
+        end
+        Afterburner.exhaust(core, d, E.flat)
         table.insert(M.flames, core)
         if burner then
           local src = newPart(m, V(0.2, 0.2, 0.2), RGB(255, 255, 255), MAT.SmoothPlastic, nil, 1)
@@ -956,6 +996,7 @@ function AM.build(d, team, load)
     -- 机翼（舵面：后 22% 弦长；有折叠的在折叠线分开）
     local Wg = d.wing
     if Wg then
+      local wingStart = #items + 1
       local th = d.flyingWing and 1.2 or ((d.bomber or d.straight) and 0.9 or 0.55)
       local foldU = d.fold and math.clamp((d.fold - Wg.xr) / (Wg.xt - Wg.xr), 0.05, 0.95) or nil
       for s = -1, 1, 2 do
@@ -994,6 +1035,16 @@ function AM.build(d, team, load)
       local pu = P(0.68, 0.45)
       roundel(CF(pu.X, pu.Y + th / 2 + 0.05, pu.Z), math.min(2.6, (Wg.xt - Wg.xr) * 0.1))
       roundel(CF(-pu.X, pu.Y + th / 2 + 0.05, pu.Z), math.min(2.6, (Wg.xt - Wg.xr) * 0.1))
+      if d.id == "f14" and not imp then
+        -- 零件版的翼盒、舵面、翼徽一起转。导入版 Body 是整块，不能硬转整片机身。
+        M.sweepPin = V(Wg.xr, Wg.y, Wg.zr0 + 2.8)
+        for i = wingStart, #items do
+          items[i].sweep = items[i].cf0.Position.X < 0 and -1 or 1
+        end
+        for side = -1, 1, 2 do
+          tri(V(side * 3.6, Wg.y, -10.2), V(side * 9.6, Wg.y, -5.3), V(side * 3.6, Wg.y, 5.6), th + 0.07, skin)
+        end
+      end
     end
     if d.canard then
       local Cd = d.canard
@@ -1331,7 +1382,7 @@ function AM.build(d, team, load)
       add(mp, cc0, "m", { f = function(c)
         local nf = M.nozF and M.nozF[nz]
         local base = nf and nf(c) or CF()
-        return base * H * CFrame.fromAxisAngle(ax, sg * (tvcOpen(c.jetPower or c.thr or 0) - r0) * A) * Hi
+        return base * H * CFrame.fromAxisAngle(ax, sg * (tvcOpen(c.nozzlePower or c.jetPower or c.thr or 0) - r0) * A) * Hi
       end })
       return
     end
@@ -1375,6 +1426,7 @@ function AM.build(d, team, load)
     M.blades, M.discs = {}, {}
     local I, O = imp.info, imp.O
     wingOf = {}
+    local disks = {}
     for name, p in pairs(I.parts) do
       local src = imp.folder:FindFirstChild("A_" .. imp.key .. "__" .. name)
       if src and src:IsA("BasePart") then
@@ -1422,8 +1474,17 @@ function AM.build(d, team, load)
           local hub = CF(V(R.p[1], R.p[2], R.p[3]) + O) * axisY(V(R.a[1], R.a[2], R.a[3]).Unit)
           local spinKey = (g == "Rotor" and "spin1") or (g == "Rotor2" and "spin2") or "spinT"
           local dir = R0 and R0.dir or 1
-          local tilt = (g ~= "TRotor") and function(cc) return CFrame.Angles(-(cc.pit or 0) * 0.07, 0, -(cc.rol or 0) * 0.07) end or nil
+          local tilt = (g ~= "TRotor") and tiltDisk(spinKey) or nil
           local it = add(mp, hub:Inverse() * cc0, "r", { hub = hub, f = function(cc) return (cc[spinKey] or 0) * dir end, tilt = tilt })
+          if R0 and not disks[g] and not BLUR[string.gsub(imp.key, "_v%d+$", "")] then
+            -- 导入的整副主桨通常只有桨叶，没有模糊盘。每根主轴只建一片，按原轴线倾斜。
+            local span = R0.r * 2
+            local part = newPart(m, V(0.065, span, span), RGB(68, 71, 73), MAT.Glass, CYL, 1)
+            part.Name, part.CastShadow = "RotorBlur", false
+            local disc = add(part, UPRIGHT, "r", { hub = hub, f = function() return 0 end, tilt = tilt })
+            disks[g] = disc
+            table.insert(M.discs, disc)
+          end
           local bl = BLUR[string.gsub(imp.key, "_v%d+$", "")]   -- 按不带版本号的键查（同一个模型的各版本块名一样）
           if bl and bl[name] then
             mp.CastShadow = false
@@ -1558,6 +1619,21 @@ function AM.pose(M, cf, c, now, world)
   for _, burner in ipairs(M.burners) do
     Afterburner.advance(burner, c.jetPower or c.thr or 0, now)
   end
+  local coning
+  if M.def.rotor and not M.imported then
+    local lift = sstep(((c.rpm or 0) - 10) / 78)
+    local collective = math.clamp(c.col or 0, -1, 1)
+    local angle = Motion.profile(M.def).cone * (-2.1 + lift * (4.2 + 1.32 * collective))
+    coning = CFrame.Angles(0, 0, rad(angle)) * CFrame.Angles(rad(collective * 4.6 * lift), 0, 0)
+  end
+  local swept
+  if M.sweepPin then
+    swept = {}
+    for side = -1, 1, 2 do
+      local pt = V(M.sweepPin.X * side, M.sweepPin.Y, M.sweepPin.Z)
+      swept[side] = cf * CF(pt) * CFrame.Angles(0, -side * rad(27) * (c.sweep or 0), 0) * CF(-pt)
+    end
+  end
   local fold = { [1] = nil, [-1] = nil }
   if M.def.fold then fold[1], fold[-1] = foldCF(M, 1, c), foldCF(M, -1, c) end
   -- 弹舱里的弹：舱门开了才看得见
@@ -1567,7 +1643,7 @@ function AM.pose(M, cf, c, now, world)
   M.bayVis = vis
   for i, it in ipairs(M.items) do
     local k = it.kind
-    local base = cf
+    local base = it.sweep and swept[it.sweep] or cf
     if it.fh then   -- 自己有铰链的折叠面（原模型歼-15 的平尾外段）
       local h, sd = it.fh, it.fold
       base = cf * CF(sd * h.x, h.y, 0) * CFrame.Angles(0, 0, sd * (c.fold or 0) * h.A) * CF(-sd * h.x, -h.y, 0)
@@ -1575,16 +1651,18 @@ function AM.pose(M, cf, c, now, world)
     local out
     if k == "b" then
       if it.neck then out = cf * it.neck * CFrame.Angles(0, c.hy or 0, 0) * CFrame.Angles(c.hp or 0, 0, 0) * it.neck:Inverse() * it.cf0   -- 飞行员的头：c.hy 左右、c.hp 上下（Fly.lua 算）
-      else out = cf * it.cf0 end
+      else out = base * it.cf0 end
     elseif k == "f" then out = base * it.cf0
     elseif k == "h" then
+      if it.sleeve then base = base * it.sleeve(c) end
       if it.steer then out = base * it.H * CFrame.fromAxisAngle(it.ax, it.f(c)) * CFrame.Angles(0, -(c.steer or 0), 0) * it.off   -- 前轮转向（c.steer 往右为正）
       else out = base * it.H * CFrame.fromAxisAngle(it.ax, it.f(c)) * it.off end
     elseif k == "m" then out = cf * it.f(c) * it.cf0
     elseif k == "r" then
       local hub = cf * it.hub
       if it.tilt then hub = hub * it.tilt(c) end
-      out = hub * CFrame.Angles(0, it.f(c), 0) * it.cf0
+      local leaf = it.arm and coning and (it.arm * coning * it.leaf) or it.cf0
+      out = hub * CFrame.Angles(0, it.f(c), 0) * leaf
     elseif k == "t" then
       local yaw = -rad(c.ty or 0)
       local piv = CF(it.piv)
@@ -1600,8 +1678,11 @@ function AM.pose(M, cf, c, now, world)
         if it.p.Color ~= col then it.p.Color = col end
       elseif it.core then
         out = cf * b0 * CF(0, 0, -0.25) * ALONG_Z   -- 凹进喷口一点：从侧面看不见，从后面看喷口里发亮
-        if it.mild then   -- 涡扇：喷口里只有暗暗的橙红（排气温度低）
-          tr = math.clamp(0.98 - t / 100 * 0.32, 0.62, 0.98)
+        Afterburner.dryPose(it, c, t, distance)
+        if it.cold or c.dead then
+          tr = 1
+        elseif it.mild then   -- 涡扇：喷口里只有暗暗的橙红（排气温度低）
+          tr = math.clamp(1 - (c.dryPower or t) / 100 * 0.23, 0.77, 1)
           local col = RGB(110, 36, 18):Lerp(RGB(196, 84, 36), math.clamp(t / 100, 0, 1))
           if it.p.Color ~= col then it.p.Color = col end
         elseif it.burner then
@@ -1614,7 +1695,7 @@ function AM.pose(M, cf, c, now, world)
         end
       elseif it.plume then
         out = cf * b0 * CF(0, 0, 0.1)
-        Afterburner.pose(it, out, cameraPos, distance)
+        Afterburner.pose(it, out, cameraPos, distance, c)
       end
       if math.abs(it.p.Transparency - tr) > 0.01 then it.p.Transparency = tr end
     else out = cf * it.cf0 end
@@ -1633,21 +1714,18 @@ function AM.pose(M, cf, c, now, world)
     end
   end
   (world or workspace):BulkMoveTo(plist, clist, Enum.BulkMoveMode.FireCFrameChanged)
-  -- 旋翼：转快了桨叶变虚、桨盘出现
-  local rpm = c.rpm or 0
-  local blur = (rpm > 55) and 1 or 0
+  -- 逐渐模糊。重点是低转速仍能看清旋向，不能过一个阈值就突然切成透明玻璃片。
+  local prop, fan = M.def.prop, M.def.fanEng
+  local rpm = prop and (c.rpmP or 0) or fan and (c.rpmF or 0) or (c.rpm or 0)
+  local blur = math.floor(48 * sstep((rpm - (prop and 32 or 19)) / (prop and 47 or 68)) + 0.5) / 48
   if blur ~= M.blur then
     M.blur = blur
-    for _, it in ipairs(M.blades) do it.p.Transparency = (blur == 1) and 0.72 or 0 end
-    for _, it in ipairs(M.discs) do it.p.Transparency = (blur == 1) and 0.86 or 1 end
-  end
-  if M.pblades then   -- 原模型拆出来的螺旋桨：按螺旋桨自己的转速（c.rpmP，Fly.lua）变虚、出桨盘；机库里没开车（nil）就是清清楚楚的三片桨
-    local pb = ((c.rpmP or 0) > 40) and 1 or 0
-    if pb ~= M.pblur then
-      M.pblur = pb
-      for _, it in ipairs(M.pblades) do it.p.Transparency = (pb == 1) and 0.68 or 0 end
-      for _, it in ipairs(M.pdiscs or {}) do it.p.Transparency = (pb == 1) and 0.88 or 1 end
+    local blades, discs = M.pblades or M.blades, M.pdiscs or M.discs
+    for _, it in ipairs(blades) do
+      it.p.Transparency = it.tr0 + (1 - it.tr0) * blur * (prop and 0.72 or 0.68)
     end
+    for _, it in ipairs(discs) do it.p.Transparency = 1 - blur * (prop and 0.12 or 0.14) end
+    if prop then M.pblur = blur end
   end
   -- 灯：航行灯常亮；防撞灯一秒闪一下（机背、机腹错开半拍）；翼尖频闪双闪；着陆灯随起落架；被击毁 / 关灯（M.dark）全灭
   local gearDown = (c.gear or 0) > 0.6
@@ -1671,9 +1749,9 @@ end
 ---------------------------------------------------------------- 飞机动画第二批用（AirAnim.lua）：加跟着机体的零件、飞行员显隐、弹射、翼尖位置
 
 -- 加一个跟着机体走的零件（翼尖涡流的拖尾架、凝结雾的发射点）：cf0 是机体坐标
-function AM.attach(M, part, cf0)
+function AM.attach(M, part, cf0, wingSide)
   part.Parent = M.model
-  local it = { p = part, cf0 = cf0, kind = "b", tr0 = part.Transparency }
+  local it = { p = part, cf0 = cf0, kind = "b", tr0 = part.Transparency, sweep = M.sweepPin and wingSide or nil }
   table.insert(M.items, it)
   M.plist[#M.items] = part
   M.n = #M.items
