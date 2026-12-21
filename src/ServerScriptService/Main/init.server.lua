@@ -284,6 +284,9 @@ task.spawn(function()
   local t0 = os.clock()
   while not G.mapId and os.clock() - t0 < 2 do task.wait(0.1) end
   if G.testBattleSnow and G.testBattleSnow() then return end
+  -- 雾冠河谷（12-21，Map.RANGE_LAZY）：图太小（800 × 550 米），摆不下几百米到两公里的靶道，试驾不在这张图上；
+  --   训练场区块也不开服就建（地点文件里的地形是烘好的，开服本来不用写体素）——有人点试驾时才建（Tech.lua 按需 G.ensureRange）
+  if G.Map and G.Map.RANGE_LAZY then return end
   if not G.wantLocalRange or G.wantLocalRange() then G.ensureRange() end
 end)
 

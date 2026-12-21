@@ -25,7 +25,7 @@ function Perf.init(G)
     tablet = L("平板", "tablet"), tacpad = L("战术平板", "tacpad"), menu = L("菜单", "menu"), coach = L("指导", "coach"),
     daynight = L("昼夜", "daynight"), airfx = L("机动云雾", "airfx"), mslcam = L("导弹小窗", "mslcam"),
     farTerrain = L("远处地形", "farTerrain"), pebbles = L("碎石", "pebbles"), duneTiles = L("沙丘网格", "duneTiles"), bigRocks = L("大石头", "bigRocks"),
-    vermilion = L("雪谷的树石", "vermilion"),
+    vermilion = L("雪谷的树石", "vermilion"), mistfall = L("河谷的草木", "mistfall"),
   }
 
   local gui = Instance.new("ScreenGui")

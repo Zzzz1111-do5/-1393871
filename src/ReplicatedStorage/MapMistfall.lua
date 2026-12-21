@@ -61,6 +61,7 @@ Map.CEIL = 4000        -- 飞机最高飞到多高（山最高 490 格）
 Map.HALF = 1280
 Map.PLAIN = 12
 Map.BUILD = "MistfallBuild"
+Map.RANGE_LAZY = true  -- 试驾不在这张图上（太小，摆不下靶道）；训练场区块等有人点试驾才建（init.server.lua）
 -- 固定翼在自己一侧后方的海上、带速度朝河谷飞：后方 6000 格，海拔 1500 格（轰炸机 2200）
 Map.AIR_START = { back = 6000, h = 1200, hBomber = 1800, spread = 400, alt = 1500, altBomber = 2200 }
 function Map.farTol() return 0 end

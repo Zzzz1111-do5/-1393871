@@ -7,7 +7,8 @@
 --   ③ 电脑飞机：两边都派得出，没有自己撞山的
 --   ④ 树：电脑车一路撞倒了树（服务器记着、属性 TreesDown 里有）；新一局立回去
 --   ⑤ 阵雨：这几分钟里来过一阵，强度不过 0.4
---   ⑥ 整局没有脚本报错
+--   ⑥ 训练场区块开服不建，有人点试驾才建
+--   ⑦ 整局没有脚本报错
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
@@ -41,6 +42,13 @@ do
   end
   check(n == 2125 and shown == 0 and soft == 0, string.format("都在 workspace.Map 底下（客户端开车的射线打得到）：%d 个，显出来的 %d、不挡东西的 %d", n, shown, soft))
   check(R.workspace:GetAttribute("MfSolid") == 2125, "Workspace 属性 MfSolid")
+end
+-- 训练场区块：这张图上不开服就建（Map.RANGE_LAZY），试驾也不在这张图上（太小）
+do
+  R.run(3)
+  local where, ok = G.testWhere()
+  check(G.testBattleSnow() == false and where == "zone" and ok == false and G.rangeReady ~= true,
+    string.format("试驾不在这张图上、训练场区块开服没有建（去哪 %s、好了没 %s、rangeReady %s）", tostring(where), tostring(ok), tostring(G.rangeReady)))
 end
 local me = T.join("P1", 9971, false)
 T.runUntil(function() return G.round ~= nil and G.P[me] ~= nil end, 30)
@@ -232,8 +240,12 @@ for _, s in pairs(seen) do
   if s.wet > 0 then forders = forders + 1 end
 end
 check(tot >= 4, "出过的电脑车 " .. tot .. " 辆")
-check(movedN >= tot * 0.75, string.format("大多数都开动了（%d / %d 辆开了两百格以上）", movedN, tot))
-check(nearer >= tot * 0.6, string.format("往据点开：%d / %d 辆离目标近了（近了 150 格以上，或者到了跟前）", nearer, tot))
+if MIN >= 4 then
+  check(movedN >= tot * 0.75, string.format("大多数都开动了（%d / %d 辆开了两百格以上）", movedN, tot))
+  check(nearer >= tot * 0.6, string.format("往据点开：%d / %d 辆离目标近了（近了 150 格以上，或者到了跟前）", nearer, tot))
+else
+  print(string.format("   （模拟不到 4 分钟，开了多远不查：%d / %d 辆开了两百格以上、%d 辆离目标近了）", movedN, tot, nearer))
+end
 check(everRing > 0, "有电脑车进了据点的圈（同时最多 " .. everRing .. " 辆）")
 check(forders > 0 and fordMax < Map.WADE + 0.5, string.format("有车蹚水过河（%d 辆蹚过，最深 %.1f 格；这张图蹚得过 %.1f 格）", forders, fordMax, Map.WADE))
 check(deep == 0, "没有车陷在深水里（" .. deep .. " 次：" .. table.concat(deepNames, "、", 1, math.min(#deepNames, 4)) .. "）")
@@ -288,5 +300,13 @@ else
   print(string.format("   （模拟不到 5 分钟，不查；强度最大到过 %.2f）", stormMax))
 end
 
-print("⑥ 没有报错")
+print("⑥ 有人点试驾：这时候才建训练场区块")
+do
+  G.ensureRange()
+  T.runUntil(function() return G.rangeReady == true end, 120)
+  local where, ok = G.testWhere()
+  check(G.rangeReady == true and ((where == "zone" and ok == true) or where == "battle"), string.format("按需建好了（去哪 %s、好了没 %s）", tostring(where), tostring(ok)))
+end
+
+print("⑦ 没有报错")
 T.summary()

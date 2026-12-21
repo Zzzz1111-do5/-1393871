@@ -360,6 +360,8 @@ function MistfallView.init(G)
       st.mist.beams -= 1
     end
   end
+  local indexTree   -- 倒树那一段的：认 T<编号> 模型（下面定义）
+  -- 接到 codex 的零件上（Workspace.Rainforest）：先把已经送到的扫一遍，以后送到一个认一个（流式加载：走到哪送到哪）、卸掉的忘掉
   local function hookWorld(world)
     if MI.hooked == world then return end
     for _, c in ipairs(MI.conns) do c:Disconnect() end
@@ -369,13 +371,14 @@ function MistfallView.init(G)
     st.mist.n, st.mist.beams = 0, 0
     MI.hooked = world
     if not world then return end
-    MI.conns[1] = world.DescendantAdded:Connect(register)
+    MI.conns[1] = world.DescendantAdded:Connect(function(d)
+      register(d)
+      indexTree(d)
+    end)
     MI.conns[2] = world.DescendantRemoving:Connect(forget)
-    for _, name in ipairs({ "Falls", "Cloud forest" }) do
-      local group = world:FindFirstChild(name)
-      if group then
-        for _, e in ipairs(group:GetDescendants()) do register(e) end
-      end
+    for _, e in ipairs(world:GetDescendants()) do
+      register(e)
+      indexTree(e)
     end
   end
   -- 0.42 秒一次：离镜头远的发射器关掉、稍远的减量。瀑布（Foam / Veil / Plunge）看得远，林间的雾气、花粉近处才有
@@ -450,26 +453,11 @@ function MistfallView.init(G)
 
   ---------------------------------------------------------------- 倒树（服务器 Trees.lua 记谁倒了；这张图的树是 codex 的零件，归这里放倒）
   --   down[编号] = { yaw 往哪边倒（方位角）, t0 开始倒的时刻, m 这棵的模型（T<编号>）, parts / orig 零件和它们立着时的位置, final 倒到多少度 }
-  local TR = { down = {}, index = {}, conns = {}, hooked = nil, anim = {}, slow = 0 }
-  local function indexTree(d)
+  local TR = { down = {}, index = {}, anim = {}, slow = 0 }
+  indexTree = function(d)
     if d:IsA("Model") then
       local id = tonumber(string.match(d.Name, "^T(%d+)$"))
       if id then TR.index[id] = d end
-    end
-  end
-  local function hookTrees(world)
-    if TR.hooked == world then return end
-    for _, c in ipairs(TR.conns) do c:Disconnect() end
-    table.clear(TR.conns)
-    table.clear(TR.index)
-    TR.hooked = world
-    if not world then return end
-    for _, name in ipairs({ "Understorey", "Coconut palms" }) do
-      local group = world:FindFirstChild(name)
-      if group then
-        TR.conns[#TR.conns + 1] = group.DescendantAdded:Connect(indexTree)
-        for _, d in ipairs(group:GetDescendants()) do indexTree(d) end
-      end
     end
   end
   local function fallAngle(e, age)
@@ -622,8 +610,8 @@ function MistfallView.init(G)
     if now >= worldAt then   -- 两秒看一眼 codex 的零件在不在（流式加载：进图头几秒可能还没到）
       worldAt = now + 2
       local world = workspace:FindFirstChild("Rainforest")
+      if world ~= MI.hooked then table.clear(TR.index) end
       hookWorld(world)
-      hookTrees(world)
     end
     stepSound(eye, now, dt)
     stepPlants(cf, now)
@@ -650,7 +638,7 @@ function MistfallView.init(G)
         clearPlants()
         resetTrees()
         hookWorld(nil)
-        hookTrees(nil)
+        table.clear(TR.index)
       end
     end
     if not on then return end
