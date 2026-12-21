@@ -1752,7 +1752,7 @@ function Drive.init(G)
           edge = Map.height(np.X + su.X * (d.W * 0.5 + 2.5), np.Z + su.Z * (d.W * 0.5 + 2.5)) < dy - 6
         end
       end
-      if hit or edge or (hb < -2.5 and not d.amphib) then
+      if hit or edge or (hb < -(Map.WADE or 2.5) and not d.amphib) then   -- 水深限：别的图 2.5 格，雾冠河谷的河能蹚（Map.WADE）
         if hit then bump(math.abs(st.slL)) end
         st.slL = 0
       else
@@ -1764,7 +1764,7 @@ function Drive.init(G)
       local h0 = Map.height(st.pos.X, st.pos.Z)
       local h1 = Map.height(np.X, np.Z)
       local blocked = false
-      if h1 < -2.5 and not d.amphib and not carried then blocked = true end
+      if h1 < -(Map.WADE or 2.5) and not d.amphib and not carried then blocked = true end
       -- 桥面上（Map.deckAt，赤桥雪谷的三座桥）：往前走的那一头的两个车角探出桥边（下面比桥面低一大截）就算挡住——桥的栏杆、桁架没有做成
       --   碰撞体（炮弹要能从杆件中间穿过去），原来只看车身中心：半个车身能悬到桥外面去、歪在半空
       if not blocked and not carried and Map.deckAt then

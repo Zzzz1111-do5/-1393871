@@ -17,6 +17,9 @@ function Nav.init(G)
     G.navCell = CELL
   end
   local NX, NZ = math.ceil((X1 - X0) / CELL), math.ceil((Z1 - Z0) / CELL)
+  -- 比这低的格子不算陆地（下水了）：别的图 0.4 格；能蹚水的图（雾冠河谷 Map.WADE，12-21）水深限以内的浅滩也算，留 0.6 格——
+  --   电脑车开到 Map.WADE − 0.4 就不往下开了（AIVeh.lua），寻路不把它带到蹚不过去的地方
+  local LOW = Map.WADE and -(Map.WADE - 0.6) or 0.4
   -- 选了地图以后（navBuild）按那张图重新定范围（沙海给了 NAVBOX、NAVCELL）
   local function setGrid()
     if Map.NAVBOX then   -- 沙海：自己给了范围、格子大小（原来只在开服时看——那时地图还没定、是岛，沙海的网格盖不住南边的红方基地）
@@ -25,6 +28,7 @@ function Nav.init(G)
     end
     NX, NZ = math.ceil((X1 - X0) / CELL), math.ceil((Z1 - Z0) / CELL)
     G.navCell = CELL
+    LOW = Map.WADE and -(Map.WADE - 0.6) or 0.4
   end
   local MAXSLOPE = 0.9   -- 比这陡（约 42°）走不了
   local H = {}           -- [格号] = 高度（只记陆地）
@@ -67,7 +71,7 @@ function Nav.init(G)
       for q = 1, 4 do
         local t = q / 4
         local h = (q == 4) and H[o] or Map.height(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)
-        if h < 0.4 then worst = 99 break end   -- 中间下水
+        if h < LOW then worst = 99 break end   -- 中间下水（能蹚水的图：比水深限深的才算）
         -- 钢城：中间穿过楼、车厢（外扩车身半宽）的边不通（格子中心都落在街中线上，顺着街的边整条在路上）
         if Map.navBlocked and q < 4 and Map.navBlocked(x0 + (x1 - x0) * (t - 0.125), z0 + (z1 - z0) * (t - 0.125)) then worst = 99 break end
         local sl = math.abs(h - prev) / (L / 4)
@@ -201,7 +205,7 @@ function Nav.init(G)
         for i = 0, NX - 1 do
           local x, z = X0 + (i + 0.5) * CELL, Z0 + (k + 0.5) * CELL
           local h = Map.height(x, z)
-          if h > 0.4 and not (Map.navBlocked and Map.navBlocked(x, z)) then H[id(i, k)] = h end   -- 钢城：楼里的格子不算
+          if h > LOW and not (Map.navBlocked and Map.navBlocked(x, z)) then H[id(i, k)] = h end   -- 钢城：楼里的格子不算
           if i % 64 == 63 then yieldMaybe(64, 2000) end
         end
       end
@@ -232,7 +236,7 @@ function Nav.init(G)
         local c = id(i, k)
         local x, z = center(c)
         local h = Map.height(x, z)
-        H[c] = (h > 0.4 and not (Map.navBlocked and Map.navBlocked(x, z))) and h or nil
+        H[c] = (h > LOW and not (Map.navBlocked and Map.navBlocked(x, z))) and h or nil
         for d = 1, 8 do edge[c * 8 + d] = nil end
       end
     end

@@ -1,0 +1,316 @@
+# 《雾冠河谷》（Mistfall）：把 codex 做的 Roblox 雨林工程接进全面大战场要的数据都从这里出。
+#   codex 12-21 在分支 claude/keen-heisenberg-6zzaoc 上提交了 maps/Mistfall/Mistfall_Rainforest.zip（里面一个 38.7 MB 的 .rbxlx）：
+#   一条河从北边的瀑布往南流进海的雨林河谷，自带「坦克对直升机」的小玩法。这里只读它的数据，不执行它里面的任何脚本。
+#
+#   python3 -I tools/mistfall/mist_place.py fetch <分支或提交> <目录>        取回 zip、校验、解出 .rbxlx
+#   python3 -I tools/mistfall/mist_place.py data <目录> <仓库根目录>          出数据模块（src/ReplicatedStorage/MistfallH / Mat / Meta）、
+#                                                                             测试用的参考点（tools/mock/mistfall_ref.lua）、
+#                                                                             写进地点文件的地形（<目录>/SmoothGrid.game.bin）
+#   python3 -I tools/mistfall/mist_place.py verify <目录>                     核对地形格式：照高度表重新生成，要和 codex 文件里的一个字节不差
+#
+#   坐标：codex 的工程水面在 y = 20，游戏里水面一律在 y = 0——整张图往下挪 20 格（零件在 tools/build.luau 里挪，地形在这里重写）；
+#   东西、南北不动，比例不动（它的坦克 6.8 格高，和游戏的 1 米 = 2.8 格对得上）。
+#   高度表：832 × 704 格、4 格一格，盖 x −1664…1664、z −1408…1408；格子的数是那一列体素顶的高（格的 1/8）。
+import sys, os, re, io, json, math, hashlib, zipfile, subprocess, base64, collections
+import xml.etree.ElementTree as ET
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+ZIP_PATH = 'maps/Mistfall/Mistfall_Rainforest.zip'
+ZIP_SHA256 = '1a76e8ffb60ad8bdff7d471fad989e54dd4d00893e54d1e2271140fc5154adb3'
+PLACE = 'Mistfall_Rainforest.rbxlx'
+W, H, CELL, X0, Z0 = 832, 704, 4, -1664, -1408
+LIFT = 20.0            # codex 的水面高；游戏里的高 = 它的高 − LIFT
+SEA_FLOOR = -17.0      # 表外面接到的海底（游戏的高；codex 的海底是 3 格）
+FALL = 560.0           # 表外面多远接到海底
+PAD = 1024             # 写进地点文件的地形：1024 × 1024 格（±2048 格）
+NAMES = ["Air", "Water", "Grass", "Slate", "Concrete", "Brick", "Sand", "WoodPlanks", "Rock", "Glacier", "Snow", "Sandstone",
+         "Mud", "Basalt", "Ground", "CrackedLava", "Asphalt", "Cobblestone", "Ice", "LeafyGrass", "Salt", "Limestone", "Pavement"]
+MATS = ["Sand", "Rock", "Grass", "Slate", "Limestone", "LeafyGrass", "Ground", "Mud"]   # 这张图用到的八种（MistfallMat 里的序号 0～7）
+ALPHA = ''.join(chr(c) for c in range(33, 127) if c not in (34, 92))                    # 92 个字符（同 VermilionTerrain 的 DEC）
+assert len(ALPHA) == 92
+
+def fetch(ref, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    data = subprocess.run(['git', 'show', '%s:%s' % (ref, ZIP_PATH)], check=True, capture_output=True).stdout
+    h = hashlib.sha256(data).hexdigest()
+    if h != ZIP_SHA256:
+        raise SystemExit('SHA-256 对不上：%s（记着的是 %s）——codex 换了新版的话先看看改了什么' % (h, ZIP_SHA256))
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        if len(infos) != 1 or os.path.basename(infos[0].filename) != PLACE:
+            raise SystemExit('zip 里不是那一个文件：%s' % [i.filename for i in infos])
+        body = z.read(infos[0])
+    open(os.path.join(outdir, PLACE), 'wb').write(body)
+    print('取回 %s：%d 字节（zip %d 字节，SHA-256 对得上）' % (PLACE, len(body), len(data)))
+
+# ---------------------------------------------------------------- 读 .rbxlx
+def _props(item):
+    pr = item.find('Properties'); d = {}
+    if pr is not None:
+        for c in pr: d[c.get('name')] = c
+    return d
+def _txt(e): return (e.text or '') if e is not None else ''
+def _name(item): return _txt(_props(item).get('Name'))
+def _vec(e): return [float(e.find(k).text) for k in ('X', 'Y', 'Z')]
+
+def load(d):
+    import numpy as np
+    root = ET.parse(os.path.join(d, PLACE)).getroot()
+    R = {}
+    # 高度表
+    land = rules = ter = None
+    for it in root.iter('Item'):
+        c = it.get('class')
+        if c == 'ModuleScript' and _name(it) == 'Land': land = it
+        elif c == 'ModuleScript' and _name(it) == 'Rules': rules = it
+        elif c == 'Terrain': ter = it
+    strips = {}
+    for k in land.findall('Item'):
+        n = _name(k)
+        if n.startswith('Strip'): strips[int(n[5:])] = _txt(_props(k)['Value'])
+    data = ''.join(strips[i] for i in range(1, len(strips) + 1))
+    assert len(data) == W * H * 3, '高度表不是 832 × 704'
+    alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-"
+    dig = np.full(256, -1, dtype=np.int32)
+    for i, ch in enumerate(alphabet): dig[ord(ch)] = i
+    b = np.frombuffer(data.encode('ascii'), dtype=np.uint8).reshape(H, W, 3)
+    assert (dig[b] >= 0).all()
+    R['hq'] = (dig[b[:, :, 0]] * 64 + dig[b[:, :, 1]]).astype(np.int32)       # [z][x]，格的 1/8（codex 的高）
+    R['mat'] = dig[b[:, :, 2]].astype(np.uint8)                              # 引擎里的材质号
+    R['rules'] = _txt(_props(rules)['Source'])
+    for pr in ter.find('Properties'):
+        if pr.get('name') == 'SmoothGrid':
+            R['grid'] = base64.b64decode(''.join((pr.text or '').split()))
+    # 零件
+    ws = [t for t in root.findall('Item') if t.get('class') == 'Workspace'][0]
+    rf = [k for k in ws.findall('Item') if _name(k) == 'Rainforest'][0]
+    parts = []
+    def walk(item, cat, cell):
+        for k in item.findall('Item'):
+            c = k.get('class')
+            if c == 'Part':
+                p = _props(k)
+                cf = p['CFrame']
+                size = _vec(p['size'] if 'size' in p else p['Size'])
+                shp = _txt(p.get('shape') if 'shape' in p else p.get('Shape'))
+                parts.append({'cat': cat, 'cell': cell, 'name': _name(k), 'pos': _vec(cf),
+                              'rot': [float(cf.find(a).text) for a in ('R00', 'R01', 'R02', 'R10', 'R11', 'R12', 'R20', 'R21', 'R22')],
+                              'size': size, 'shape': int(shp or 1), 'collide': _txt(p.get('CanCollide')) == 'true',
+                              'mat': int(_txt(p.get('Material')) or 0)})
+            else:
+                walk(k, cat, cell or (_name(k) if c == 'Model' else ''))
+    for catf in rf.findall('Item'): walk(catf, _name(catf), '')
+    R['parts'] = parts
+    return R
+
+# ---------------------------------------------------------------- 地形函数（和 src/ReplicatedStorage/MistfallTerrain.lua 一模一样）
+def smooth01(t):
+    t = 0.0 if t < 0 else (1.0 if t > 1 else t)
+    return t * t * (3 - 2 * t)
+
+def height_fn(hq):
+    """游戏的高（水面 0）。表里按格子中心双线性插值；表外面：最近的边上的高，往外 FALL 格平滑接到海底"""
+    def f(x, z):
+        u, v = (x - X0 - CELL / 2) / CELL, (z - Z0 - CELL / 2) / CELL
+        uc = min(max(u, 0.0), W - 1.0); vc = min(max(v, 0.0), H - 1.0)
+        ix = min(int(math.floor(uc)), W - 2); iz = min(int(math.floor(vc)), H - 2)
+        tx, tz = uc - ix, vc - iz
+        a = hq[iz][ix] + (hq[iz][ix + 1] - hq[iz][ix]) * tx
+        b = hq[iz + 1][ix] + (hq[iz + 1][ix + 1] - hq[iz + 1][ix]) * tx
+        h = (a + (b - a) * tz) / 8.0 - LIFT
+        if u != uc or v != vc:
+            dx, dz = (u - uc) * CELL, (v - vc) * CELL
+            k = smooth01(math.sqrt(dx * dx + dz * dz) / FALL)
+            h = h + (SEA_FLOOR - h) * k
+        return h
+    return f
+
+def parse_rules(src):
+    def block(name):
+        i = src.index(name + '={')
+        j = i + len(name) + 1
+        depth, k = 0, j
+        while True:
+            ch = src[k]
+            if ch == '{': depth += 1
+            elif ch == '}':
+                depth -= 1
+                if depth == 0: break
+            k += 1
+        return src[j:k + 1]
+    num = r'(-?[\d.]+)'
+    sectors = [(m.group(1), m.group(2), float(m.group(3)), float(m.group(4)), float(m.group(5)))
+               for m in re.finditer(r'\{"(\w)","([^"]+)",V\(%s,%s,%s\)\}' % (num, num, num), block('Sectors'))]
+    def lines(name):
+        out = []
+        for ln in re.findall(r'\{((?:V\([^)]*\),?)+)\}', block(name)):
+            out.append([(float(a), float(b), float(c)) for a, b, c in re.findall(r'V\(%s,%s,%s\)' % (num, num, num), ln)])
+        return out
+    river = [(float(a), float(b), float(c)) for a, b, c in re.findall(r'\{%s,%s,%s\}' % (num, num, num), block('River'))]
+    bounds = re.search(r'Bounds=Vector2\.new\(%s,%s\)' % (num, num), src)
+    return {'sectors': sectors, 'roads': lines('Roads'), 'links': lines('Links'), 'river': river,
+            'bounds': (float(bounds.group(1)), float(bounds.group(2))), 'ceiling': float(re.search(r'Ceiling=%s' % num, src).group(1))}
+
+def orient(r):
+    """旋转矩阵（行排）→ CFrame.fromOrientation(rx, ry, rz) 的三个角（R = Ry · Rx · Rz）"""
+    sx = -r[5]
+    sx = max(-1.0, min(1.0, sx))
+    rx = math.asin(sx)
+    if abs(sx) > 0.99999:        # 正好竖着：ry、rz 分不开，全算在 ry 上
+        return rx, math.atan2(-r[6], r[0]), 0.0
+    return rx, math.atan2(r[2], r[8]), math.atan2(r[3], r[4])
+
+def from_orient(rx, ry, rz):
+    cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+    return [cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx, cx * sz, cx * cz, -sx, -sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx]
+
+# 哪些零件是挡东西的：{ (类, 名字): 种 }。1 石头、2 大树的树干、3 小树、4 椰树、5 瀑布边的石柱
+KIND = {('Limestone', 'Stone'): 1, ('Rainforest', 'Ironwood'): 2, ('Understorey', 'Sapling'): 3,
+        ('Coconut palms', 'Palm bole'): 4, ('Coconut palms', 'Palm stem'): 4, ('Falls', 'Pillar'): 5}
+
+def enc2(v):
+    assert 0 <= v < 8464, v
+    return ALPHA[v // 92] + ALPHA[v % 92]
+
+def lua_num(v, nd=2):
+    s = ('%.' + str(nd) + 'f') % v
+    if '.' in s: s = s.rstrip('0').rstrip('.')
+    return '0' if s in ('-0', '') else s
+
+def data(d, repo):
+    import numpy as np
+    import smoothgrid as SG
+    R = load(d)
+    hq, mat = R['hq'], R['mat']
+    rs = os.path.join(repo, 'src', 'ReplicatedStorage')
+    # ---- 高度
+    rows = [''.join(enc2(int(v)) for v in hq[j]) for j in range(H)]
+    with open(os.path.join(rs, 'MistfallH.lua'), 'w', encoding='utf-8') as f:
+        f.write('-- 《雾冠河谷》的高度表（tools/mistfall/mist_place.py data 生成，别手改）：%d 行（从北往南）× %d 列（从西往东），4 格一格；\n' % (H, W))
+        f.write('--   每格两个字符（92 进制，同 VermilionTerrain 的 DEC）= codex 的工程里这一列体素顶的高 × 8（它的水面在 20 格：游戏里的高 = 数 / 8 − 20）\n')
+        f.write('return {\n')
+        for r in rows: f.write('"%s",\n' % r)
+        f.write('}\n')
+    # ---- 材质
+    mi = np.full(256, -1, dtype=np.int32)
+    for k, n in enumerate(MATS): mi[NAMES.index(n)] = k
+    mm = mi[mat]
+    assert (mm >= 0).all(), '有没见过的材质'
+    with open(os.path.join(rs, 'MistfallMat.lua'), 'w', encoding='utf-8') as f:
+        f.write('-- 《雾冠河谷》的地表材质（mist_place.py data 生成）：%d 行，每行一段一段存——两个字符 = （连着几格 − 1）× 8 + 材质序号；\n' % H)
+        f.write('--   序号 0～7：%s\n' % '、'.join(MATS))
+        f.write('return {\n')
+        for j in range(H):
+            row = mm[j]; out = []; i = 0
+            while i < W:
+                k = i
+                while k + 1 < W and row[k + 1] == row[i] and k + 1 - i < 1057: k += 1
+                out.append(enc2((k - i) * 8 + int(row[i])))
+                i = k + 1
+            f.write('"%s",\n' % ''.join(out))
+        f.write('}\n')
+    # ---- 路、据点、河、挡东西的零件
+    RU = parse_rules(R['rules'])
+    hf = height_fn(hq)
+    cols, kinds = [], collections.Counter()
+    worst = 0.0
+    for p in R['parts']:
+        k = KIND.get((p['cat'], p['name']))
+        if not k or not p['collide']: continue
+        rx, ry, rz = orient(p['rot'])
+        back = from_orient(rx, ry, rz)
+        worst = max(worst, max(abs(a - b) for a, b in zip(back, p['rot'])))
+        cols.append((k, p['pos'][0], p['pos'][1] - LIFT, p['pos'][2], p['size'][0], p['size'][1], p['size'][2], rx, ry, rz, p['shape']))
+        kinds[k] += 1
+    assert worst < 2e-4, '朝向换算差太多：%g' % worst
+    total_coll = sum(1 for p in R['parts'] if p['collide'])
+    assert total_coll == len(cols), 'codex 标了碰撞的零件有 %d 个，认出来 %d 个——有新的种类' % (total_coll, len(cols))
+    falls = []
+    for p in R['parts']:
+        if p['cat'] == 'Falls' and p['name'] == 'Plunge':
+            falls.append((p['pos'][0], p['pos'][1] - LIFT, p['pos'][2]))
+    with open(os.path.join(rs, 'MistfallMeta.lua'), 'w', encoding='utf-8') as f:
+        f.write('-- 《雾冠河谷》：codex 的工程里量出来的东西（mist_place.py data 生成，别手改）。高都是游戏的高（水面 0 = 它的 20 格）\n')
+        f.write('return {\n')
+        f.write('  zip = "%s",\n' % ZIP_SHA256)
+        f.write('  bounds = { %s, %s }, ceiling = %s,\n' % (lua_num(RU['bounds'][0]), lua_num(RU['bounds'][1]), lua_num(RU['ceiling'] - LIFT)))
+        f.write('  -- 据点：{ 编号, codex 起的名字, x, y, z }\n  sectors = {\n')
+        for s in RU['sectors']: f.write('    { "%s", "%s", %s, %s, %s },\n' % (s[0], s[1], lua_num(s[2]), lua_num(s[3] - LIFT), lua_num(s[4])))
+        f.write('  },\n')
+        for key, note in (('roads', '六条进攻路线（前三条从西边出发到 A / B / C，后三条从东边）：一串 { x, z }'), ('links', '把路线连起来的岔路')):
+            f.write('  -- %s\n  %s = {\n' % (note, key))
+            for ln in RU[key]: f.write('    { %s },\n' % ', '.join('{ %s, %s }' % (lua_num(a), lua_num(c)) for a, _, c in ln))
+            f.write('  },\n')
+        f.write('  -- 河道中线：{ x, z, 宽 }（从北往南）\n  river = { %s },\n' % ', '.join('{ %s, %s, %s }' % (lua_num(a), lua_num(b), lua_num(c)) for a, b, c in RU['river']))
+        f.write('  -- 瀑布落水的地方：{ x, y, z }\n  falls = { %s },\n' % ', '.join('{ %s, %s, %s }' % tuple(lua_num(v, 1) for v in q) for q in falls))
+        f.write('  -- 挡车挡弹的零件（codex 标了碰撞的那 %d 个）：{ 种, x, y, z, 长, 宽, 高（零件自己的轴）, rx, ry, rz（CFrame.fromOrientation）, 形状（1 方块、2 圆柱：轴是 X） }\n' % len(cols))
+        f.write('  --   种：1 石灰岩 %d、2 大树的树干 %d、3 小树 %d、4 椰树 %d、5 瀑布边的石柱 %d\n' % tuple(kinds[k] for k in (1, 2, 3, 4, 5)))
+        f.write('  col = {\n')
+        for c in cols:
+            f.write('{%d,%s,%s,%s,%s,%s,%s,%s,%s,%s,%d},\n' % ((c[0],) + tuple(lua_num(v, 2) for v in c[1:7]) + tuple(lua_num(v, 4) for v in c[7:10]) + (c[10],)))
+        f.write('  },\n}\n')
+    # ---- 测试用的参考点
+    import random
+    rnd = random.Random(20261221)
+    pts = [(-119, -470), (-24, 0), (96, 480), (-900, 0), (900, 0), (-1662, -1406), (1662, 1406), (-1700, -1500), (0, -1900), (2000, 0), (0, 1500), (-1664, 0)]
+    for _ in range(400): pts.append((rnd.uniform(-1660, 1660), rnd.uniform(-1404, 1404)))
+    for _ in range(80): pts.append((rnd.uniform(-2300, 2300), rnd.uniform(-2300, 2300)))
+    with open(os.path.join(repo, 'tools', 'mock', 'mistfall_ref.lua'), 'w', encoding='utf-8') as f:
+        f.write('-- 《雾冠河谷》地形函数的参考点（mist_place.py data 用同样的算法在 Python 里算的）：{ x, z, 高 }\nreturn {\n')
+        for x, z in pts: f.write('{%r,%r,%r},\n' % (float(x), float(z), float(hf(x, z))))
+        f.write('}\n')
+    # ---- 写进地点文件的地形：±2048 格、水面挪到 0、底下垫岩石
+    xs = (np.arange(PAD) + 0.5) * CELL - PAD * CELL / 2
+    u = np.clip((xs - X0 - CELL / 2) / CELL, 0, W - 1); v = np.clip((xs - Z0 - CELL / 2) / CELL, 0, H - 1)
+    iu = np.rint(u).astype(np.int64); iv = np.rint(v).astype(np.int64)
+    hp = np.zeros((PAD, PAD)); mp = np.zeros((PAD, PAD), dtype=np.uint8)
+    for j in range(PAD):
+        z = xs[j]
+        inside_z = Z0 <= z < Z0 + H * CELL
+        for i in range(PAD):
+            x = xs[i]
+            if inside_z and X0 <= x < X0 + W * CELL:
+                hp[j, i] = hq[int((z - Z0) // CELL), int((x - X0) // CELL)]
+            else:
+                hp[j, i] = round((hf(x, z) + LIFT) * 8)
+            mp[j, i] = mat[iv[j], iu[i]]
+    chunks = SG.from_height(hp.astype(np.int64), mp, y_shift=5, water_top=5, deep=3, floor_layers=27)
+    blob = SG.encode(chunks)
+    open(os.path.join(d, 'SmoothGrid.game.bin'), 'wb').write(blob)
+    # 自己解一遍：每一列最高的实心体素对得上高度
+    dec = SG.decode(blob)
+    top = np.full((PAD, PAD), -1e9)
+    for (cx, cy, cz), m, o in dec:
+        mm3 = m.reshape(32, 32, 32); oo3 = o.reshape(32, 32, 32).astype(np.float64)
+        solid = (mm3 > 1)
+        lay = (np.arange(32) + cy * 32)[:, None, None]
+        t = np.where(solid, lay + (oo3 + 1) / 256.0, -1e9).max(axis=0)          # [z][x]
+        i0, j0 = (cx + PAD // 64) * 32, (cz + PAD // 64) * 32
+        top[j0:j0 + 32, i0:i0 + 32] = np.maximum(top[j0:j0 + 32, i0:i0 + 32], t)
+    err = np.abs(top * 4 - (hp / 8.0 - LIFT)).max()
+    assert err < 1e-6, '写出来的地形和高度表差 %g 格' % err
+    ys = sorted(set(c[0][1] for c in dec))
+    print('数据模块写好了：MistfallH %d 行、MistfallMat、MistfallMeta（挡东西的零件 %d 个：%s；瀑布 %d 处；据点 %d、路 %d + %d 条）' % (
+        H, len(cols), dict(kinds), len(falls), len(RU['sectors']), len(RU['roads']), len(RU['links'])))
+    print('地形：%d 块、%d 字节（±%d 格，块的 Y 从 %d 到 %d），解回来每一列的高和表一样' % (len(dec), len(blob), PAD * CELL // 2, ys[0], ys[-1]))
+    json.dump({'zip': ZIP_SHA256, 'lift': LIFT, 'grid_bytes': len(blob), 'grid_sha256': hashlib.sha256(blob).hexdigest(), 'colliders': len(cols)},
+              open(os.path.join(d, 'mistfall.json'), 'w'))
+
+def verify(d):
+    import smoothgrid as SG
+    R = load(d)
+    gen = SG.encode(SG.from_height(R['hq'], R['mat']))
+    ok = gen == R['grid']
+    print('照高度表重新生成 codex 的地形：%s（%d / %d 字节）' % ('一个字节不差' if ok else '不一样', len(gen), len(R['grid'])))
+    re2 = SG.encode({c: (m, o) for c, m, o in SG.decode(R['grid'])})
+    print('解开再编回去：%s' % ('一个字节不差' if re2 == R['grid'] else '不一样'))
+    if not ok or re2 != R['grid']: raise SystemExit(1)
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if len(a) == 3 and a[0] == 'fetch': fetch(a[1], a[2])
+    elif len(a) == 3 and a[0] == 'data': data(a[1], a[2])
+    elif len(a) == 2 and a[0] == 'verify': verify(a[1])
+    else: raise SystemExit(__doc__ or '用法见文件头')

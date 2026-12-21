@@ -458,7 +458,8 @@ function Scenery.init(G)
   local function layersFor()
     LAYERS = (G.Map and G.Map.TREES) and { "rock", "tree" } or { "rock" }
     -- 赤桥雪谷（12-19）：树、灌木、岩石归 Client/VermilionView.lua 画（九万来件，按 200 米一块换远景网格、每棵自己的宽高）——这里一层都不摆
-    if G.Map and G.Map.VERMILION then LAYERS = {} end
+    --   雾冠河谷（12-21）：树、灌木、石头是地点文件里 codex 摆的零件（Map.OWN_FLORA）——同样一层都不摆
+    if G.Map and (G.Map.VERMILION or G.Map.OWN_FLORA) then LAYERS = {} end
   end
   layersFor()
   local maxR = 0
@@ -1052,7 +1053,7 @@ function Scenery.init(G)
   -- 倒一棵 / 没一棵：g 空 = 推倒（树、大仙人掌），1 炸开、2 压扁 / 碾碎、3 小一号的炸开（只有仙人掌）；animate 播不播（后进来补的不播）
   local function fall(id, yaw, animate, g)
     local M = G.Map
-    if M and M.VERMILION then return end   -- 赤桥雪谷的树归 VermilionView.lua（倒树也是它画）
+    if M and (M.VERMILION or M.OWN_FLORA) then return end   -- 赤桥雪谷的树归 VermilionView.lua（倒树也是它画）；雾冠河谷的树是 codex 的零件
     local t = M and M.TREES and M.TREES[id]
     if not t then return end
     local dn = down[id]

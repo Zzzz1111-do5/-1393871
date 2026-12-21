@@ -484,7 +484,7 @@ function AIVeh.init(G)
     else
       -- 前面是海：不往下开。在桥面上（Map.deckAt，赤桥雪谷）再加一条：车身两侧、车头探出桥边（下面比桥面低一大截）也不往前开——
       --   原来只看车身中心，桥面窄，在桥上掉头时半个车身探出去、整车歪到桥外面卡死（12-19 模拟对局里测出来的）
-      local wet = Map.height(np.X, np.Z) < -2 and not d.amphib
+      local wet = Map.height(np.X, np.Z) < -(Map.WADE and (Map.WADE - 0.4) or 2) and not d.amphib   -- 能蹚水的图（雾冠河谷 Map.WADE）：比玩家的限浅 0.4 格
       if not wet and Map.deckAt then
         local dy = Map.deckAt(p.X, p.Z)
         if dy then
