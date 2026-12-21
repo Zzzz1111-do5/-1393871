@@ -7,6 +7,8 @@
 #                                                                             测试用的参考点（tools/mock/mistfall_ref.lua）、
 #                                                                             写进地点文件的地形（<目录>/SmoothGrid.game.bin）
 #   python3 -I tools/mistfall/mist_place.py verify <目录>                     核对地形格式：照高度表重新生成，要和 codex 文件里的一个字节不差
+#   python3 -I tools/mistfall/mist_place.py check <地点文件.rbxl> <目录> <pylib>  出好的地点文件（tools/build.luau map=mistfall codex=<目录>，
+#                                                                             压没压过都行）用另一套解析器读回来对一遍；<pylib> 里要有 lz4、zstandard
 #
 #   坐标：codex 的工程水面在 y = 20，游戏里水面一律在 y = 0——整张图往下挪 20 格（零件在 tools/build.luau 里挪，地形在这里重写）；
 #   东西、南北不动，比例不动（它的坦克 6.8 格高，和游戏的 1 米 = 2.8 格对得上）。
@@ -370,9 +372,105 @@ def verify(d):
     print('解开再编回去：%s' % ('一个字节不差' if re2 == R['grid'] else '不一样'))
     if not ok or re2 != R['grid']: raise SystemExit(1)
 
+def check(place, d, pylib):
+    """出好的地点文件读回来核对（只读数据）：地形是不是那一份、标记、零件都不碰撞、树的模型、codex 的对战脚本没混进来"""
+    import numpy as np
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'vermilion')); sys.path.insert(0, pylib)
+    import rbxl_read, zstandard, lz4.block
+    import smoothgrid as SG
+    info = json.load(open(os.path.join(d, 'mistfall.json')))
+    R = rbxl_read.load(place, lz4mod=lz4.block, zstdmod=zstandard)
+    bad = []
+    def ok(cond, msg):
+        print(('  通过 ' if cond else '  不对 ') + msg)
+        if not cond: bad.append(msg)
+    def names(cls): return [x.decode('utf-8', 'replace') for x in R.classes[cls]['props']['Name'][1]] if cls in R.classes else []
+    # 地形
+    T = R.classes['Terrain']
+    t, v = T['props']['SmoothGrid']
+    grid = v[0]
+    ok(hashlib.sha256(grid).hexdigest() == info['grid_sha256'] and len(grid) == info['grid_bytes'],
+       '地形（Terrain.SmoothGrid，属性类型 0x%02X，%d 字节）就是 mist_place.py data 出的那一份' % (t, len(grid)))
+    pg = T['props'].get('PhysicsGrid')
+    ok(pg is None or len(pg[1][0]) <= 4, '没带 PhysicsGrid（引擎照体素自己重建碰撞）：%s' % ('没有这一项' if pg is None else '%d 字节' % len(pg[1][0])))
+    at = T['props'].get('AttributesSerialize')
+    ver = re.search(r'Map\.TERRAIN_VER = "([^"]+)"', open(os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'ReplicatedStorage', 'MapMistfall.lua'), encoding='utf-8').read()).group(1)
+    ok(at is not None and b'Baked' in at[1][0] and ('mistfall|' + ver).encode() in at[1][0], 'Terrain 属性 Baked = mistfall|%s' % ver)
+    W = R.classes['Workspace']
+    wa = W['props'].get('AttributesSerialize')
+    ok(wa is not None and b'MapName' in wa[1][0] and b'mistfall' in wa[1][0] and b'MfCodex' in wa[1][0], 'Workspace 属性 MapName = mistfall、MfCodex')
+    se = W['props'].get('StreamingEnabled')
+    ok(se is not None and bool(se[1][0]), '流式加载开着')
+    # 解开地形：随机两百列，最高的实心体素和高度表对得上
+    Rr = load(d)
+    hf = height_fn(Rr['hq'])
+    dec = {c: (m, o) for c, m, o in SG.decode(grid)}
+    import random
+    rnd = random.Random(7)
+    worst = 0.0
+    for _ in range(200):
+        x, z = rnd.uniform(-1600, 1600), rnd.uniform(-1380, 1380)
+        ix, iz = int(math.floor(x / 4)), int(math.floor(z / 4))
+        top = None
+        for cy in (3, 2, 1, 0, -1):
+            c = dec.get((ix // 32, cy, iz // 32))
+            if c is None: continue
+            m = c[0].reshape(32, 32, 32)[:, iz % 32, ix % 32]; o = c[1].reshape(32, 32, 32)[:, iz % 32, ix % 32]
+            sol = [k for k in range(32) if m[k] > 1]
+            if sol:
+                k = sol[-1]; top = ((cy * 32 + k) + (int(o[k]) + 1) / 256.0) * 4
+                break
+        want = Rr['hq'][int((z - Z0) // CELL), int((x - X0) // CELL)] / 8.0 - LIFT
+        if top is None: worst = 1e9
+        else: worst = max(worst, abs(top - want))
+    ok(worst < 1e-6, '地点文件里的地形解开，随机 200 列的高和 codex 的高度表（往下挪 20 格）最多差 %.2g 格' % worst)
+    # 零件：Rainforest 底下的都不碰撞
+    par = R.parent
+    F = R.classes['Folder']; fn = names('Folder')
+    ws_ref = int(W['refs'][0])
+    rf = [int(F['refs'][i]) for i, n in enumerate(fn) if n == 'Rainforest' and par.get(int(F['refs'][i])) == ws_ref]   # 里面还有一类也叫 Rainforest
+    ok(len(rf) == 1, 'Workspace.Rainforest 在')
+    under = {}
+    def in_rf(ref):
+        chain = []
+        r = ref
+        while r not in under and r in par and par[r] != -1 and r != rf[0]:
+            chain.append(r); r = par[r]
+        res = under.get(r, r == rf[0])
+        for c in chain: under[c] = res
+        return res
+    P = R.classes['Part']
+    refs = P['refs'].tolist()
+    cc = P['props']['CanCollide'][1]; cq = P['props']['CanQuery'][1]
+    pos = P['props']['CFrame'][1]['pos']
+    n_rf = n_coll = 0; lo = 1e9
+    for i, r in enumerate(refs):
+        if rf and in_rf(r):
+            n_rf += 1
+            if cc[i] or cq[i]: n_coll += 1
+            lo = min(lo, float(pos[i][1]))
+    ok(n_rf == 30822 and n_coll == 0, 'Rainforest 底下 %d 个零件，会碰撞 / 挡射线的 %d 个；最低的在 y = %.1f' % (n_rf, n_coll, lo))
+    mn = names('Model')
+    nt = sum(1 for n in mn if re.match(r'^T\d+$', n))
+    ok(nt == info['trees'], '撞得倒的树 %d 棵各有一个 T<编号> 模型（%d）' % (info['trees'], nt))
+    ok('MistfallKit' in fn and 'Plants' in fn and 'Sites' in names('StringValue'), '小植物的原型和摆放表在（ReplicatedStorage.MistfallKit）')
+    # codex 的对战脚本没混进来；游戏的脚本在
+    sc, ls, ms = names('Script'), names('LocalScript'), names('ModuleScript')
+    # （游戏自己也有叫 Battle、Optics 的模块：只看 codex 独有的名字）
+    stray = [n for n in ('Pilot',) if n in ls] + [n for n in ('Fleet', 'Monsoon', 'Botany', 'RiverFX') if n in ms] + [n for n in ('RiverFX_Local', 'SurveyPoint') if n in names('Part')]
+    ok(not stray and 'Valley' not in fn, 'codex 自己的对战脚本没带进来（%s）' % (' '.join(stray) or '没有'))
+    need = ['MapMistfall', 'MistfallTerrain', 'MistfallH', 'MistfallMat', 'MistfallMeta', 'MistfallBuild', 'MistfallView', 'AirMotion', 'Config']
+    ok(all(n in ms for n in need), '游戏的模块在：' + '、'.join(need))
+    src = R.classes['ModuleScript']['props']['Source'][1][ms.index('Config')].decode('utf-8', 'replace')
+    print('  构建标记：' + re.search(r'Config\.Build = "[^"]*"', src).group(0))
+    print('  实例 %d 个；文件 %d 字节' % (sum(len(c['refs']) for c in R.classes.values()), os.path.getsize(place)))
+    if bad: raise SystemExit('不对 %d 处' % len(bad))
+    print('全部通过')
+
 if __name__ == '__main__':
     a = sys.argv[1:]
     if len(a) == 3 and a[0] == 'fetch': fetch(a[1], a[2])
     elif len(a) == 3 and a[0] == 'data': data(a[1], a[2])
     elif len(a) == 2 and a[0] == 'verify': verify(a[1])
+    elif len(a) == 4 and a[0] == 'check': check(a[1], a[2], a[3])
     else: raise SystemExit(__doc__ or '用法见文件头')

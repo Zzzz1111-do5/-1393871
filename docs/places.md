@@ -22,6 +22,7 @@
 |---|---|
 | `训练场` / `range` / `试驾` | 训练场 |
 | `赤桥` / `雪谷` / `vermilion` | 只打《赤桥雪谷》（第一百包；发布的是 `TotalBattlefield_VermilionPass.rbxl`，见下面） |
+| `雾冠` / `河谷` / `雨林` / `mistfall` / `rainforest` | 只打《雾冠河谷》（第一百零二包；发布的是 `TotalBattlefield_Mistfall.rbxl`，见下面） |
 | `阿哈加尔` / `hoggar` / `雪山` / `snow` | 只打阿哈加尔 |
 | 别的（起始地点） | 阿哈加尔（现在投票的单子里只有这一张） |
 
@@ -33,12 +34,25 @@
    Workspace 属性 `MapName = "vermilion"`、`VpCodex = true`）。怎么出：`tools/vermilion/codex_place.py fetch / prepare` →
    `lune run tools/build.luau map=vermilion codex=<目录>` → `codex_place.py pack`（见 docs/ai_collab.md 第一百包）。
 2. Studio 打开它：插件自动烘焙这张图的地形；保存。不用导入模型（要线上的小地图有那张地表图：「导入 3D」`models/vermilion/vermilion_map.glb`）。
-   上线前在游戏设置 → 安全里打开「允许网格 / 图像 API」，不然线上看到的是零件拼的那一版。
+   线上默认只看零件拼的那一版（第一百零一包起）；要线上也是 codex 的高精度模型：账号实名、游戏设置 → 安全里打开「允许网格 / 图像 API」，
+   再给 Workspace 加属性 `VpDetailLive = true` 后发布。
 3. 在同一个游戏里「添加新地点」，起名「赤桥雪谷」，把这个文件发布上去。
 4. 主地点的机库里，地图那一栏会多出「赤桥雪谷」（服务器看到有这个名字的地点才列），点了传送过去；那边的存档、解锁和主地点共用。
 
 以后只换脚本：两个地点都插一次 `ScriptsUpdate.rbxmx`（同一个包）。地图数据改了（`MapVermilion.TERRAIN_VER` 换了）要在《赤桥雪谷》的地点里重新烘焙一次。
 Studio 里直接打开这个文件点「开始」就是这张图（不用传送）。
+
+### 《雾冠河谷》的地点（第一百零二包；同样用自己的地点文件）
+
+1. 仓库里的 `TotalBattlefield_Mistfall.rbxl`（二进制，16 MB 上下）：游戏的脚本 + codex 摆的雨林（`Workspace.Rainforest`，三万多个零件，都不碰撞）+
+   写好的地形（Terrain 属性 `Baked = "mistfall|<版本>"`）；Workspace 属性 `MapName = "mistfall"`、`MfCodex = true`。
+   怎么出：`tools/mistfall/mist_place.py fetch / data` → `lune run tools/build.luau map=mistfall codex=<目录>` → `tools/vermilion/codex_place.py pack` →
+   `mist_place.py check`（见 docs/ai_collab.md 第一百零二包）。
+2. Studio 打开就能点「开始」：不用烘焙（地形在文件里；开服会用射线核对一遍，对不上才现写）、不用导入模型、不用开网格 / 图像 API。
+3. 在同一个游戏里「添加新地点」，名字里带「雾冠」「河谷」「雨林」之一，把这个文件发布上去；主地点机库的地图那一栏会多出它。
+4. 试驾不在这张图上（太小）：有训练场地点就传送过去，没有的话有人点试驾时本服才建训练场区块。
+
+以后只换脚本：这个地点也插一次 `ScriptsUpdate.rbxmx`。地形或零件要换（`MapMistfall.TERRAIN_VER` 换了、codex 更新了地图）：重出这个文件。
 
 ## 在 Studio 里设置（只做一次）
 

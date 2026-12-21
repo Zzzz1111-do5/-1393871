@@ -1575,6 +1575,81 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零二包（12-21）**：全面大战场。用户「看最新提交 新版本然后完善」——codex 12-20 / 12-21 提交了两样（都在它自己的分支上、
+  都基于 11-27 的老代码 `a88e2cb6`）：新地图 `maps/Mistfall/Mistfall_Rainforest.zip`（分支 `claude/keen-heisenberg-6zzaoc` 提交 `20a83b27`）、
+  飞机动画 `releases/FleetMotion/`（分支 `codex/aircraft-motion` 提交 `c94dd9aa`）。两样都接进了现在的代码；用户还说了「你自己弄不要开 agent」，这一包没有开代理。
+  构建标记 `@@STAMP@@`。
+  - **新地图《雾冠河谷》（地图 id `mistfall`，第三张图，`Map.extra`，不进投票）**。做法同赤桥雪谷的 codex 版：**看得见的归 codex 的零件，
+    打仗的归游戏**。地点文件 `TotalBattlefield_Mistfall.rbxl`（Workspace 属性 `MapName = "mistfall"`、`MfCodex = true`）。
+    - **codex 的工程**（38.7 MB 的 .rbxlx）：`Workspace.Rainforest`（12 类 × 每格一个 Model，零件 30822 个，其中 23443 个是圆球网格；
+      另有 Beam 15、ParticleEmitter 157）、Terrain（SmoothGrid 256 万字节）、`ReplicatedStorage.Valley`（它的规则 / 界面 / 遥控事件 +
+      `Plants` 12 种小植物的原型 + `Habitat.Sites` 7905 处摆放表）、`ServerScriptService.Battle`（里面的 `Land` 存着 832 × 704 的高度 + 材质表）、
+      `StarterPlayerScripts.Pilot`。它的比例本来就是 1 米 ≈ 2.8 格，**不缩放**；它的水面在 y = 20，游戏一律 y = 0：**整张图往下挪 20 格**。
+    - **`tools/mistfall/`**（只读它的数据，不执行它的脚本；Python 都带 `-I` 跑）：
+      `mist_place.py fetch <分支> <目录>`（取 zip、对 SHA-256、解出 rbxlx）→ `data <目录> <仓库>`（出 `MistfallH` / `MistfallMat` / `MistfallMeta`
+      三个数据模块、测试参考点 `tools/mock/mistfall_ref.lua`、写进地点文件的地形 `SmoothGrid.game.bin`、`mistfall.json`）→
+      `lune run tools/build.luau map=mistfall codex=<目录> <输出>`（见下）→ `tools/vermilion/codex_place.py <pylib> pack`（重压成 zstd，28 MB → 16 MB）→
+      `mist_place.py check <地点文件> <目录> <pylib>`（另一套解析器读回来核对）。`verify <目录>`：核对地形格式（见下）。
+    - **地形格式 `Terrain.SmoothGrid`（拆出来的，`tools/mistfall/smoothgrid.py`）**：头两字节 `01 05`；32³ 体素一块（4 格一个体素），全空的块不存，
+      块的顺序 Z 最外、X、Y 最里；每块先 12 字节 = 相对上一块的坐标差（三个 int32 大端，按字节交错存）；然后 32768 个体素（Y 最外、Z、X 最里）
+      按游程存：一个标志字节（低 6 位材质号：0 Air 1 Water 2 Grass 3 Slate 4 Concrete 5 Brick 6 Sand 7 WoodPlanks 8 Rock 9 Glacier 10 Snow
+      11 Sandstone 12 Mud 13 Basalt 14 Ground 15 CrackedLava 16 Asphalt 17 Cobblestone 18 Ice 19 LeafyGrass 20 Salt 21 Limestone 22 Pavement；
+      `0x40` = 后面跟一个占有率字节 (字节 + 1) / 256，没有 = 满；`0x80` = 后面跟游程长度 − 1）。codex 的编码器不把占有率不满的体素并进游程（照做）。
+      **验证**：`mist_place.py verify` 用这套编码照它的高度表重新生成它的地形，和它文件里的 SmoothGrid **一个字节不差**；解开再编回去也一个字节不差。
+      游戏用的那份：同一套写法、水面挪到 0、四周垫到 ±2048 格（表外 560 格平滑接到 −17 的海底）、底下垫 27 层岩石，2210 块、417 万字节。
+      **没法离线验证的**：Studio / 引擎读不读得进 Lune 写的这份（`PhysicsGrid` 没带，等引擎自己重建）。保险：`Map.BAKE_CHECK` →
+      `World.bakeCheck()`（据点、两边基地、前六条路的中点共 11 处往下打射线，落点和 `Map.voxelHeight` 差 6 格以内的要有七成）；不过就按没烘好办
+      （清掉、开服现写，照老流程）。过了的话在那里补设水的颜色 / 透明度和各材质的颜色（离线写的没经过「现写」那一段；Lune 读写不了 `MaterialColors`）。
+    - **`tools/build.luau map=mistfall codex=<目录>`**：读 codex 的 rbxlx；`Workspace.Rainforest` 的零件 Y − 20、`CanCollide / CanQuery / CanTouch = false`；
+      小树、椰树的零件按顺序收进 `T<编号>` 模型（一格里的顺序是「树干、这棵的枝叶……、下一棵的树干」；编号按树根位置对 `MistfallMeta.trees`，
+      差 0.1 格以上就报错）；`Valley.Plants` + `Habitat.Sites` 收进 `ReplicatedStorage.MistfallKit`；地形写进游戏自己的 Terrain、属性
+      `Baked = "mistfall|<Map.TERRAIN_VER>"`、水的参数和云照 codex 的；流式加载 1536 / 16384；codex 的脚本、遥控事件、试飞用的载具模型一概不带。
+      写完自己读回来对一遍（地形原样、属性、零件数、树的模型数、没有 `Valley` / `Battle`）。
+    - **模块**：`MistfallTerrain`（高度：格子中心双线性，表外接海底；`grad`、材质）、`MapMistfall`（接口同 MapVermilion）、`MistfallBuild`（服务器）、
+      `MistfallView`（客户端）、数据 `MistfallH / Mat / Meta`。要点：
+      - `Map.WADE = 4.8`：水深这么多格以内车能蹚（`Drive.lua` 两处、`AIVeh.lua`（浅 0.4 格）、`Nav.lua` 的 `LOW`（浅 0.6 格）都问它，没有这一项的图照旧 2.5 / 2 / 0.4）。
+      - 碰撞：`MistfallMeta.col` 2125 行（石灰岩 1101、大树干 964、瀑布边石柱 60）→ `MistfallBuild` 在 `workspace.Map.Scenery.Mistfall.Solid` 摆看不见的碰撞体
+        （没有 codex 的零件时显出来）；`Map.OBS` / `obsAt` / `rockAt` / `navBlocked`（外扩 6 格 **+ 坡度 > `Map.NAV_SLOPE` 0.85 也不通**：
+        `Nav.lua` 只看顺着走的方向陡不陡，横穿陡坡不拦，模拟对局里有坦克横在 56° 的坡上）/ `segBlocked` / `lineClear` /
+        `Map.bldAt`（电脑车往前一步要开进实心的东西里就停，外扩 = 车身半宽 − 2.5）。
+      - 撞得倒的树：`MistfallMeta.trees` 710 行（小树 535、椰树 175：树根、树干半径、树高）→ `Map.TREES` / `Map.treesNear`，走 `Trees.lua` 那一套
+        （车撞、炮弹、机枪、爆炸；属性 `TreesDown`）。`MistfallView` 接过 `G.treeKnock / onTreeFx / plantState / treeIsDown`（这张图上归它，别的图转给原来的）：
+        按名字找到 `T<编号>` 模型，全部零件绕树根转（1.3 秒、落地弹一下、倒到贴着坡面）；模型后送到 / 卸掉又送回来的半秒内补摆；`treeReset` 立回原位。
+      - 大灌木：`MistfallMeta.soft` 1493 行（水平半径 ≥ 4 格的 Thicket / Scrub / Shrub）→ `Map.softHit`，`Map.lineClear` 里算（视线离中心不到半径七成、
+        高度在上下八成以内就挡；两头各让开 14 格）。只影响问 `lineClear` 的（电脑车的视线等），不挡弹。
+      - 客户端 `MistfallView`（codex 的 Botany / Monsoon 里只在本机跑的那些，照同样的数据重做）：小植物（96 格一格找、近的先摆、按「份」限总量：
+        画质 ≥ 1.05 → 半径 208 / 3280 份，往下 155 / 1780、112 / 900、78 / 385；池子留 490 份；`G.mfView.plants.off`）、
+        水雾发射器按距离开关 / 减量、泡沫带宽度晃、六只雨燕、河水声 / 瀑布声。在 `Workspace.Rainforest` 根上接一次 `DescendantAdded`（流式送到一个认一个）。
+      - 阵雨：`Battle.lua` 的暴风雨认 `Map.STORM`（同 `Config.Battle.storm`，另有 `kmax` 最大强度、`every` 隔多久再来）；这张图 `kmax = 0.4`（不到 0.4 不打闪）。
+      - 光照 `LightLooks.MISTFALL`：白天照 codex 的数，雾的浓度 / 浑浊度封顶 0.1 / 0.8（用户 11-22「视野无限远」）；黄昏 / 夜 / 清晨照 SNOW 那套推的。
+      - `Map.RANGE_LAZY`：试驾不在这张图上（太小），训练场区块不开服就建（`init.server.lua`），有人点试驾才建。
+      - `Map.OWN_FLORA`：`Scenery` 一层都不摆、`Flora` 返回空；`Imports` 不扫 `Workspace.Rainforest`。
+      - `PluginTasks`：这张图不提醒导入阿哈加尔的模型。
+    - **没带 / 没做**：codex 自己的对战（`Battle` / `Pilot` / `Valley` 的规则界面）；大树不能倒；主地点硬开这张图（没有 codex 的零件）只有地形和显出来的碰撞体，
+      树看不见——这张图只用它自己的地点文件。
+  - **飞机：接 codex 的 FleetMotion（`c94dd9aa`）**。它改了 `Afterburner / AirFx / AirModels / Fly` 四个模块、新加 `AirMotion`，都在老代码上
+    （它的 `Fly.lua` 3152 行，这边 5723 行；这边没有 `Afterburner.lua`——尾焰在 `AirModels` 的 plume 里，是 12 月初重做的另一套）。**不能整个换**，
+    逐项对过后照它的做法改到现在的代码上：
+    - `AirMotion.lua`（新，改自它的同名模块）：`profile(d)` 每型一套（舵面跟随时间；直升机另有锥角幅度、下洗强度；它的表里没有的 11 型直升机 + 苏-15 照同类补了）、
+      `settle`（一阶跟随）、`actuator`（匀速作动、两头缓）、`step(v, dt, own, ground, dead)`（只改视图的 `v.c`）、`spin`、`disk`、`blur`、`coning`、`wash`。
+      `AirModels` 把它挂在 `AM.Motion`（**`Fly.init` 的局部变量到上限了，那边不另 `require`**；`AM.build` 里也不加局部变量：`tiltDisk` 写在模块层、补的桨盘记在 `M.impDisc`）。
+    - `Fly.lua` 的飞机视图那一段：`AM.Motion.step`；转的东西只在真摆的那一帧按累计的时间转（`v.spinDt`）；主桨看上去的转速 0.3 → 0.64；A-10 风扇 `v.rpmF` 有惯性；
+      下洗按每副旋翼的桨毂（`v.wash` / `v.washRear`，测试用 `v.washK` / `v.washRearK`）；滑行转向量 `st.visualSteer`。
+    - `AirModels.lua`：主桨叶 / 桨尖条记 `it.arm`（方位）、`it.leaf`（叶片自己的位置），`AM.pose` 在中间夹 `Motion.coning`；桨盘倾走 `Motion.disk`；
+      淡出走 `Motion.blur`（满转速时和原来一样：桨叶 0.72、桨盘 0.86；`tr0 = 1` 的（打掉藏起来的）照旧藏着）；导入的直升机补 `RotorBlur`；
+      起落架腿 `sstep((gear − 0.23) / 0.77)`；零件版前起落架 `ex.steer`；调节片 `c.nozzlePower or c.thr`。
+    - `AirFx.lua`：**别人的飞机原来读 `v.vel`（视图上没有这个字段，快照速度在 `v.fl.vel`）——一直没有拖线 / 水汽 / 蒸汽锥 / 音爆**，改对；
+      法向过载；33 档浓淡；断翼（`M.wingGone.R / .L`）、折翼不拖；蒸汽锥的浓度带 + 八个发射点的环；`S.sup == nil` 先记基线、
+      位置一跳或速度一步变了四分之一个音速以上（这条是我加的：刚出生带速度进场的也会误放）重新记基线；按距离减量。
+    - **没接**：座舱盖 / 滑门 / 跳板开合（用户 12-01「全程关闭」，`c.can = 0`、`c.door, c.ramp = 0, 0` 照旧）；只在零件版上有的 F-14 后掠翼、
+      F-22 喷口唇、苏-35 / 57 / T-50 喷口偏转；每型加力的色温 / 长度 / 波节间距（`presets` 里那几列没搬）；外焰跟着侧滑 / 迎角偏（这边的尾焰是沿喷口轴的光带）。
+      它的测试 `airfleet / airrotors / airpreview` 是照它的代码写的，没搬；这边另写了 `airmotion.lua`。
+  - **模拟器（`tools/mock/rbx.lua`）**：`R.castRay` 原来每条射线把整个 Workspace 的子孙收一遍、每个零件算一次逆矩阵。现在零件表按实例树的版本
+    （`R.treeVer`，`setParent` / `Clone` 里加一）缓存，锚定的零件先用包围球筛。结果不变（新旧各跑一遍比过输出），雾冠河谷的电脑对局从十几分钟降到三分半。
+    另加了 `Model:ScaleTo / GetScale`（只记数）。**全量回归**：@@REGRESS@@
+  - **测试**：@@TESTS2@@
+  - **没验证**：真 Studio / 线上（地形读不读得进、帧率、观感）。本地话题合并这一包时 `MapUI` 要手工加那两小段（见导入说明）。
+
 - **B 第一百零一包（12-19 夜）**：全面大战场。用户「我又开了个话题你跟他联动一下」——新话题是用户电脑上的本地 Claude 话题
   （`session_01FhMEBtpe1EpgzSaWCTGbbL`「Roblox 游戏瞄准镜和小地图 bug」，能操作用户的 Studio）。云端这边**发不了消息给它**
   （`elevated_session_untrusted_device`，别绕），只能只读看它的记录（`list_events`）；它那边有仓库的克隆（`~/Downloads/全面大战场/.repo`），

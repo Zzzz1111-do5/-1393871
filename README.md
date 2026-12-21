@@ -53,6 +53,21 @@ python3 tools/mock/run.py tools/mock/vermilionai.lua min=6
 
 模型导入、帧率和多人同步尚未在 Studio 中验证。
 
+### 第三张图《雾冠河谷》
+
+800 × 550 米的雨林河谷，近战图，地图是 codex 做的。一条河从北边的瀑布流进南边的海。三点统治：A 双帘瀑布、B 榕心洲、C 白沙湾。水深 1.7 米以内的河段车能蹚过去，小树和椰树可以撞倒，大灌木丛挡电脑的视线，隔几分钟下一阵雨。
+
+- 这张图用自己的地点文件 [TotalBattlefield_Mistfall.rbxl](TotalBattlefield_Mistfall.rbxl)：游戏的脚本加上 codex 摆好的雨林，地形已经写在文件里。Studio 打开就能玩，不用导入模型，不用烘焙，线上也不需要「允许网格 / 图像 API」。
+- 上线方法见 [docs/places.md](docs/places.md)，说明见 [导入说明](docs/import_guide.txt) 的「第一百零二包」。
+- 转换工具在 `tools/mistfall/`，地形格式和各模块的分工写在 [docs/ai_collab.md](docs/ai_collab.md) 的「B 第一百零二包」。
+
+```sh
+python3 tools/mock/run.py tools/mock/mistfallmap.lua
+python3 tools/mock/run.py tools/mock/mistfallai.lua
+python3 tools/mock/run.py tools/mock/mistfallview.lua
+python3 tools/mock/run.py tools/mock/mistfallwash.lua
+```
+
 ### 回归测试
 
 在装有 Python 3 和 Lua 5.4 运行库的环境里，从仓库根目录运行。去掉 `touch` 或 `mobile` 参数可检查桌面布局。
