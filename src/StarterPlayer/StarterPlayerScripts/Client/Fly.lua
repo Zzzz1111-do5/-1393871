@@ -499,75 +499,108 @@ function Fly.init(G)
       c.can = 0   -- 座舱盖全程关着（用户 12-01「全部全程关闭」）：自己的、别人的、没人开的飞机都一样，不看服务器发来的 Can
       v.foldS = approach(v.foldS or c.fold, c.fold, dt / 4.5)   -- 折叠机翼（用户：折叠机翼没有动画）：也是 0 / 1，显示时四秒多慢慢折起、展开
       c.fold = v.foldS
-      local onGround = c.gear > 0.9 and (v.cf.Position.Y - ground(v.cf.Position.X, v.cf.Position.Z) - d.gearH) < 1.5
+      local onGround = (own and own.ground) or (not own and c.gear > 0.9 and (v.cf.Position.Y - ground(v.cf.Position.X, v.cf.Position.Z) - d.gearH) < 1.5)
       c.door, c.ramp = 0, 0   -- 直升机的滑门、后跳板也全程关着（用户 12-01「所有飞机的座舱都要全程关闭」；原来落地就打开）
-      -- 旋翼、螺旋桨转（看着慢一点，免得一格一格跳）
-      local rpm = c.rpm or 0
-      if d.rotor then v.spin1 = spinStep(v.spin1, rpm / 100 * d.rotor.rpm / 60 * math.pi * 2 * 0.3, d.rotor.blades or 4, dt) end
-      if d.rotor2 then v.spin2 = spinStep(v.spin2, rpm / 100 * d.rotor2.rpm / 60 * math.pi * 2 * 0.3, d.rotor2.blades or 4, dt) end
-      if d.tail then v.spinT = spinStep(v.spinT, rpm / 100 * 18, (type(d.tail) == "table" and d.tail.blades) or 4, dt) end
-      if d.prop then   -- 推进式螺旋桨（MQ-9、攻击-2）：慢车也转（原来按油门，收了油门桨就停在半空）；打坏 / 没油几秒里慢下来，只剩迎风空转
-        v.rpmP = approach(v.rpmP or 32, engDead and 8 or (32 + 0.68 * math.clamp(c.thr or 0, 0, 100)), (engDead and 10 or 45) * dt)
-        v.spinP = spinStep(v.spinP, v.rpmP / 100 * 34, 3, dt)
-      end
-      if d.fanEng then v.spinF = spinStep(v.spinF, (0.25 + (c.thr or 0) / 100) * 9, 14, dt) end   -- 涡扇风扇（A-10）：慢车也转
-      -- 喷气发动机的涡轮（AirModels 的发动机后段，18 片叶片）：跟着转速，慢车也转；
-      --   发动机打坏 / 没油 / 成了残骸：转速几秒里掉到只剩风车转（原来照着油门接着转）
-      if d.kind == "jet" and not d.prop then
-        v.rpmJ = approach(v.rpmJ or rpm, engDead and 0 or math.clamp(rpm, 0, 110), (engDead and 25 or 70) * dt)
-        v.spinJ = spinStep(v.spinJ, (0.12 + v.rpmJ / 100) * 7.6, 18, dt)
-      end
-      c.spin1, c.spin2, c.spinT, c.spinP, c.spinF, c.spinJ = v.spin1, v.spin2, v.spinT, v.spinP, v.spinF, v.spinJ
-      c.rpmP = v.rpmP   -- 螺旋桨转速：AM.pose 按它让桨叶变虚、出桨盘
-      AM.setStores(M, em:GetAttribute("Stores"))
-      -- 远的少摆几次（一架几百个零件）
+      -- 看上去的动作（AirMotion.lua，12-21 接 codex 的飞机更新）：舵面 / 桨盘不一格一格跳、旋翼停车有个过程、襟翼 / 减速板 / 尾钩有收放的过程、
+      --   前轮转向、喷口调节片的惯性。只改 v.c 这一份（画面用），自己开的那份操纵量（own.c）不动
+      AM.Motion.step(v, dt, own or nil, onGround and true or false, engDead)
+      -- 远的少摆几次（一架几百个零件）。转的东西只在真摆的那一帧往前转、按隔了多久转（原来每帧照一帧的时间转、隔几帧才摆一次：
+      --   远处的直升机桨叶一跳一跳，有时看着倒转）
       v.frame += 1
       local dist = (v.cf.Position - camPos).Magnitude
       local tracked = st and st.eo and st.tgp and st.tgp.em == em
       local every = (own or tracked or dist < 1500) and 1 or ((dist < 4000) and 2 or 4)
-      if v.frame % every == 0 then AM.pose(M, v.cf, c, os.clock()) end
+      local draw = v.frame % every == 0
+      v.spinDt = (v.spinDt or 0) + dt
+      local sdt = draw and v.spinDt or 0
+      if draw then v.spinDt = 0 end
+      -- 旋翼、螺旋桨转（看着比真的慢，免得一格一格跳；主桨原来是真转速的三成，桨叶改成越转越虚以后提到六成四）
+      local rpm = c.rpm or 0
+      if d.rotor then v.spin1 = spinStep(v.spin1, rpm / 100 * d.rotor.rpm / 60 * math.pi * 2 * 0.64, d.rotor.blades or 4, sdt) end
+      if d.rotor2 then v.spin2 = spinStep(v.spin2, rpm / 100 * d.rotor2.rpm / 60 * math.pi * 2 * 0.64, d.rotor2.blades or 4, sdt) end
+      if d.tail then v.spinT = spinStep(v.spinT, rpm / 100 * 18, (type(d.tail) == "table" and d.tail.blades) or 4, sdt) end
+      if d.prop then   -- 推进式螺旋桨（MQ-9、攻击-2）：慢车也转（原来按油门，收了油门桨就停在半空）；打坏 / 没油几秒里慢下来，只剩迎风空转
+        v.rpmP = approach(v.rpmP or 32, engDead and 8 or (32 + 0.68 * math.clamp(c.thr or 0, 0, 100)), (engDead and 10 or 45) * dt)
+        v.spinP = spinStep(v.spinP, v.rpmP / 100 * (AM.Motion.profile(d).prop or 34), 3, sdt)
+      end
+      if d.fanEng then   -- 涡扇风扇（A-10）：慢车也转；转速跟着油门有惯性（原来油门一动风扇立刻变速），发动机停了几秒里停下来
+        v.rpmF = approach(v.rpmF or 25, engDead and 0 or (25 + 0.75 * math.clamp(c.thr or 0, 0, 100)), (engDead and 14 or 53) * dt)
+        v.spinF = spinStep(v.spinF, v.rpmF / 100 * 11.25, 14, sdt)
+      end
+      -- 喷气发动机的涡轮（AirModels 的发动机后段，18 片叶片）：跟着转速，慢车也转；
+      --   发动机打坏 / 没油 / 成了残骸：转速几秒里掉到只剩风车转（原来照着油门接着转）
+      if d.kind == "jet" and not d.prop then
+        v.rpmJ = approach(v.rpmJ or rpm, engDead and 0 or math.clamp(rpm, 0, 110), (engDead and 25 or 70) * dt)
+        v.spinJ = spinStep(v.spinJ, (0.12 + v.rpmJ / 100) * 7.6, 18, sdt)
+      end
+      c.spin1, c.spin2, c.spinT, c.spinP, c.spinF, c.spinJ = v.spin1, v.spin2, v.spinT, v.spinP, v.spinF, v.spinJ
+      c.rpmP = v.rpmP   -- 螺旋桨转速：AM.pose 按它让桨叶变虚、出桨盘
+      AM.setStores(M, em:GetAttribute("Stores"))
+      if draw then AM.pose(M, v.cf, c, os.clock()) end
       if G.aeroStep then G.aeroStep(v, dt, own or nil, camPos) end   -- 机翼凝结雾、翼尖涡流、蒸汽锥、音爆（Aero.lua）
       if G.airSoundStep then G.airSoundStep(v, own or nil, engDead, c) end   -- 别人的飞机的发动机声：记位置、油门（AirSound.lua，声速延迟 + 多普勒）
-      -- 旋翼下洗（用户 11-20：载具照 UE5 的水平升级）：直升机离地 / 水面 70 格以内，正下方往四周吹起一圈尘土（陆地）或水雾（海面），越低越浓
-      if d.rotor and dist < 2200 then
-        local p = v.cf.Position
-        local h = Map.height(p.X, p.Z)
-        local gy = math.max(h, 0)
-        local k = math.clamp(rpm / 100, 0, 1) * math.clamp(1 - (p.Y - gy) / 70, 0, 1)
-        local W = v.wash
-        if k > 0.03 and not W then
-          local part = Instance.new("Part")
-          part.Name = "RotorWash"
-          part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-          part.Transparency, part.Size = 1, Vector3.new(1, 1, 1)
-          part.Parent = v.model
-          local pe = Instance.new("ParticleEmitter")
-          pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
-          pe.Rate = 0
-          pe.Lifetime = NumberRange.new(1.2, 2.6)
-          pe.Speed = NumberRange.new(22, 44)
-          pe.SpreadAngle = Vector2.new(88, 88)   -- 从正上方张开到快水平：往四周吹
-          pe.EmissionDirection = Enum.NormalId.Top
-          pe.Acceleration = V(0, 3, 0)
-          pe.Drag = 2.2
-          pe.Rotation = NumberRange.new(0, 360)
-          pe.RotSpeed = NumberRange.new(-40, 40)
-          pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 17) })
-          pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
-          pe.LightInfluence = 1
-          pe.Parent = part
-          W = { part = part, pe = pe }
-          v.wash = W
-        end
-        if W then
-          W.part.CFrame = CF(p.X, gy + 0.6, p.Z)
-          local water = h < 0.4
-          if W.water ~= water then
-            W.water = water
-            W.pe.Color = ColorSequence.new(water and Color3.fromRGB(226, 234, 236) or Color3.fromRGB(170, 150, 118))
+      -- 旋翼下洗（用户 11-20：载具照 UE5 的水平升级）：直升机贴着地 / 水面，桨盘正下方往四周吹起一圈尘土（陆地）或水雾（海面），越低越浓。
+      --   12-21 接 codex 的飞机更新：按每副旋翼自己的桨毂算（原来整架只在机身正下方一圈、离地 70 格以内一律算）——
+      --   · 离地不到 1.9 个桨径才有，按转速的平方、拉着总距更强（Motion.wash）；机身倾着的时候那一圈往倾的反方向偏一点
+      --   · 纵列双旋翼（CH-47）前后各一圈（v.wash、v.washRear）；共轴的（卡-52）两副叠着，只算一圈
+      --   · 水面上是又快又短的白水雾（半秒多就落回去），陆地上的尘土飘得久
+      if d.rotor then
+        local tandem = d.style == "chinook"
+        for wi = 1, tandem and 2 or 1 do
+          local key = (wi == 1) and "wash" or "washRear"
+          local rotor = (wi == 1) and d.rotor or d.rotor2
+          local W = v[key]
+          local k = 0
+          if dist < 2200 and not v.wreck and rpm >= 5 and rotor then
+            local center = v.cf * rotor.hub
+            local h = Map.height(center.X, center.Z)
+            local gy = math.max(h, 0)
+            local altitude = math.max(0, center.Y - gy)
+            k = AM.Motion.wash(d, c, rotor.r, altitude)
+            if not W and k > 0.025 then
+              local part = Instance.new("Part")
+              part.Name = "RotorWash"
+              part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+              part.Transparency, part.Size = 1, V(rotor.r * 1.12, 0.2, rotor.r * 1.12)
+              part.Parent = v.model
+              local pe = Instance.new("ParticleEmitter")
+              pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+              pe.Enabled, pe.Rate = false, 0
+              pe.SpreadAngle = Vector2.new(88, 88)   -- 从正上方张开到快水平：往四周吹
+              pe.EmissionDirection = Enum.NormalId.Top
+              pe.Drag = 2.8
+              pe.Rotation = NumberRange.new(0, 360)
+              pe.RotSpeed = NumberRange.new(-40, 40)
+              pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, rotor.r * 0.17), NumberSequenceKeypoint.new(1, rotor.r * 0.78) })
+              pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.78), NumberSequenceKeypoint.new(0.16, 0.59), NumberSequenceKeypoint.new(1, 1) })
+              pe.LightInfluence = 1
+              pe.Parent = part
+              W = { part = part, pe = pe }
+              v[key] = W
+            end
+            if W then
+              local water = h < 0.4
+              if W.water ~= water then
+                W.water = water
+                W.pe.Color = ColorSequence.new(water and Color3.fromRGB(222, 233, 237) or Color3.fromRGB(170, 150, 118))
+                W.pe.Lifetime = water and NumberRange.new(0.35, 0.94) or NumberRange.new(0.82, 1.85)
+                W.pe.Acceleration = V(0, water and -12 or 2, 0)
+              end
+              local drift = v.cf.RightVector * (c.rol or 0) + v.cf.LookVector * (c.pit or 0)
+              W.part.CFrame = CF(center.X - drift.X * altitude * 0.09, gy + 0.56, center.Z - drift.Z * altitude * 0.09)
+              local level = math.floor(k * 16 + 0.5)
+              if W.level ~= level then
+                W.level = level
+                W.pe.Speed = NumberRange.new(12 + level * 0.69, 20 + level * 1.56)
+              end
+              local rate = (k > 0.025) and (6 + 85 * k) * math.clamp(G.perfK or 1, 0.4, 1) * (tandem and 0.66 or 1) or 0
+              if math.abs(W.pe.Rate - rate) > 1 or (rate == 0) ~= (W.pe.Rate == 0) then W.pe.Rate = rate end
+              if W.pe.Enabled ~= (rate > 0) then W.pe.Enabled = rate > 0 end
+            end
+          elseif W and W.pe.Enabled then
+            W.pe.Enabled, W.pe.Rate = false, 0
           end
-          W.pe.Rate = (k > 0.03) and (8 + 70 * k) or 0
-          v.washK = k   -- 测试用
+          if wi == 1 then v.washK = k else v.washRearK = k end   -- 测试用
         end
       end
     end,
@@ -2990,6 +3023,7 @@ function Fly.init(G)
     st.nCmd = clamp(nCmd, -2, GMAX)
     st.yawCmd = yc
     local stickMode = G.mobile or (kb and not st.eo and (not mAim or stickHeld or st.mHold))   -- 键盘 / 手机摇杆直接操纵（不然教官飞）
+    st.visualSteer = 0
     if st.ground then st.pr, st.rr, st.yr = 0, 0, 0 st.c.pit, st.c.rol, st.c.yaw = 0, 0, 0 end
     local pos = cf.Position
     if st.ground and st.cat then
@@ -3038,6 +3072,7 @@ function Fly.init(G)
       local steer = G.mobile and 0 or clamp(math.atan2(lg.X, math.max(-lg.Z, 0.05)) * 1.5, -1, 1)
       if yawIn ~= 0 or rollIn ~= 0 or G.mobile then steer = (yawIn ~= 0) and yawIn or rollIn end
       local sk = (st.spd >= 0) and clamp(st.spd / 25, 0.15, 1) or -clamp(-st.spd / 25, 0.15, 0.5)   -- 倒退时前轮转向反过来
+      st.visualSteer = steer   -- 画前轮转向用（AirMotion.lua）
       st.yaw -= steer * rad(30) * sk * dt
       -- 航母甲板：没上弹射器滑不快（起飞要靠弹射器）；挂上拦阻索的一路被拉停
       local deck = AD.onDeck(Map, pos.X, pos.Z)

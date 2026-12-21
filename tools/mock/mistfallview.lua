@@ -9,6 +9,7 @@
 --   ⑥ 河水声、瀑布声：近了在放、远了停
 --   ⑦ 地形核对（World.bakeCheck）：对的地形过、没写进去的不过、没往下挪 20 格的不过
 --   ⑧ 没有报错
+--   （直升机在河面上悬停的下洗：另见 mistfallwash.lua——要人出了机库、镜头在跟前才画）
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
