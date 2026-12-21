@@ -3,8 +3,9 @@
 --   用户 12-21「看最新提交 新版本然后完善」：codex 的雨林河谷（Mistfall_Rainforest）接进游戏。
 --   地点文件是拿 codex 的工程当底并出来的（tools/build.luau map=mistfall codex=…）：Workspace.Rainforest 里是 codex 摆的三万来个零件
 --   （树、灌木、石灰岩、瀑布、河床），整体往下挪了 20 格（水面到 y = 0），都不碰撞、不挡射线——只管看。
---   这里照 MistfallMeta.col（codex 自己标了碰撞的那 3008 个零件：石灰岩、大树的树干、小树、椰树、瀑布边的石柱）摆看不见的碰撞体：
+--   这里照 MistfallMeta.col（codex 自己标了碰撞的零件里撞不倒的那 2125 个：石灰岩、大树的树干、瀑布边的石柱）摆看不见的碰撞体：
 --   大小、朝向同原来的零件，挡车、挡弹、挡镜头（都在 workspace.Map 底下，Drive.lua 的射线打得到）。
+--   小树、椰树（710 棵）不摆碰撞体：撞得倒、打得断，归 Trees.lua（Map.TREES），倒下去的样子归 Client/MistfallView.lua。
 --   地点文件里没有 codex 的零件时（拿主地点文件硬开这张图、测试台）：碰撞体自己显出来（灰绿的石头、褐色的树干），起码看得见挡着什么
 local RS = game:GetService("ReplicatedStorage")
 local MistfallBuild = {}
@@ -63,8 +64,8 @@ function MistfallBuild.build(World, root, G)
     warn("[雾冠河谷] 这个地点文件里没有 codex 的雨林（Workspace.Rainforest）：只看得到石头、树干的碰撞体，没有树冠、灌木、瀑布。"
       .. "这张图要用 tools/build.luau map=mistfall codex=<目录> 出的地点文件（TotalBattlefield_Mistfall.rbxl）")
   end
-  print(string.format("[雾冠河谷] 碰撞体 %d 个（石灰岩 %d、大树 %d、小树 %d、椰树 %d、石柱 %d）；%s", info.solid,
-    info.kinds[1], info.kinds[2], info.kinds[3], info.kinds[4], info.kinds[5], CODEX and "看得见的是 codex 的零件" or "没有 codex 的零件，碰撞体自己显出来"))
+  print(string.format("[雾冠河谷] 碰撞体 %d 个（石灰岩 %d、大树 %d、石柱 %d）、撞得倒的树 %d 棵；%s", info.solid,
+    info.kinds[1], info.kinds[2], info.kinds[5], #(META.trees or {}), CODEX and "看得见的是 codex 的零件" or "没有 codex 的零件，碰撞体自己显出来"))
 end
 
 return MistfallBuild

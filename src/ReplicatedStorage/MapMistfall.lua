@@ -9,8 +9,10 @@
 --   · 河能蹚：Map.WADE——水深 4.8 格（1.7 米）以内车开得过去（别的图是 2.5 格；Drive.lua、AIVeh.lua、Nav.lua 问它）。
 --     codex 的六条路线里四条要蹚水（最深 4 格）；中间那个据点在河心的沙洲上
 --   · 据点：A 双帘瀑布（北）、B 榕心洲（河心）、C 白沙湾（南），三点统治；两边基地一西一东，各两处出车位（北 / 南）
---   · 石头、树干、石柱（codex 标了碰撞的 3008 个零件）：位置在 MistfallMeta，服务器 MistfallBuild 照着摆看不见的碰撞体；
---     这里只管寻路、视线要问的那一套（按占地的圆算）
+--   · 石头、大树的树干、石柱（codex 标了碰撞的零件里撞不倒的 2125 个）：位置在 MistfallMeta.col，服务器 MistfallBuild 照着摆看不见的
+--     碰撞体；这里只管寻路、视线要问的那一套（按占地的圆算）
+--   · 小树、椰树（710 棵，MistfallMeta.trees）：撞得倒、炸得倒、打得断（Map.TREES + Trees.lua，同别的图）；倒下去的样子归 Client/MistfallView.lua
+--   · 大灌木（1493 丛，MistfallMeta.soft）：不挡车不挡弹，挡视线——电脑隔着灌木丛看不见人（Map.lineClear）
 --   接口同 MapVermilion（height / ground / material / POINTS / BASES / chunkKind……），Map.use("mistfall") 换进 Map 表
 local Map = {}
 local RS = script.Parent
@@ -239,8 +241,8 @@ function Map.peakH() return nil end
 Map.BLD, Map.BLD_DOWN = {}, {}
 function Map.bldAt() return nil end
 
----------------------------------------------------------------- 挡东西的零件（石头、树干、石柱）：按占地的圆记，寻路、视线、挑位置问
---   Map.OBS[i] = { id, k 种（1 石灰岩、2 大树、3 小树、4 椰树、5 石柱）, x, z, r 占地半径, y0 底, top 顶 }
+---------------------------------------------------------------- 挡东西的零件（石头、大树的树干、石柱）：按占地的圆记，寻路、视线、挑位置问
+--   Map.OBS[i] = { id, k 种（1 石灰岩、2 大树、5 石柱）, x, z, r 占地半径, y0 底, top 顶 }
 local OBS = {}
 Map.OBS = OBS
 local OCELL, ogrid = 64, {}
@@ -300,6 +302,93 @@ end
 Map.obsAt = obsAt
 function Map.rockAt(x, z, pad) return obsAt(x, z, pad, true) end
 
+---------------------------------------------------------------- 撞得倒、打得断的树（小树、椰树）：Trees.lua、Drive.lua、AIVeh.lua 问
+--   Map.TREES[编号] = { id, k "sapling" / "palm", x, y, z 树根, r 树干半径（碰撞用，放宽一点）, h 树高, s 大小（0～1：掉多少速、几枪打断） }
+--   编号 = MistfallMeta.trees 的第几行 = 地点文件里那棵树的模型名 T<编号>
+local TREES = {}
+Map.TREES = TREES
+local TCELL, tgrid = 64, {}
+for i, c in ipairs(META.trees or {}) do
+  local palm = c[1] == 4
+  local t = { id = i, k = palm and "palm" or "sapling", x = c[2], y = c[3], z = c[4], r = c[5] + 0.5, h = c[6], s = palm and 0.8 or 0.4 }
+  TREES[i] = t
+  local kk = okey(floor(t.x / TCELL), floor(t.z / TCELL))
+  local l = tgrid[kk]
+  if not l then l = {} tgrid[kk] = l end
+  l[#l + 1] = t
+end
+Map.TREE_N = #TREES
+function Map.treesNear(x, z, r, out)
+  out = out or {}
+  table.clear(out)
+  local g0, g1 = floor((x - r - 4) / TCELL), floor((x + r + 4) / TCELL)
+  local h0, h1 = floor((z - r - 4) / TCELL), floor((z + r + 4) / TCELL)
+  for gx = g0, g1 do
+    for gz = h0, h1 do
+      local l = tgrid[okey(gx, gz)]
+      if l then
+        for i = 1, #l do
+          local t = l[i]
+          local dx, dz = t.x - x, t.z - z
+          local rr = r + t.r
+          if dx * dx + dz * dz < rr * rr then out[#out + 1] = t end
+        end
+      end
+    end
+  end
+  return out
+end
+
+---------------------------------------------------------------- 大灌木：挡视线（电脑隔着它看不见人），不挡车、不挡弹
+--   Map.SOFT[i] = { x, y, z, r 水平半径, hy 上下半高 }。视线从它中间穿过去（离中心不到半径的七成、高度在它上下八成以内）就算挡住
+local SOFT = {}
+Map.SOFT = SOFT
+local sgrid = {}
+for i, c in ipairs(META.soft or {}) do
+  local q = { x = c[1], y = c[2], z = c[3], r = c[4] * 0.7, hy = c[5] * 0.8 }
+  SOFT[i] = q
+  for gx = floor((q.x - q.r) / OCELL), floor((q.x + q.r) / OCELL) do
+    for gz = floor((q.z - q.r) / OCELL), floor((q.z + q.r) / OCELL) do
+      local kk = okey(gx, gz)
+      local l = sgrid[kk]
+      if not l then l = {} sgrid[kk] = l end
+      l[#l + 1] = q
+    end
+  end
+end
+-- 线段 a → b（Vector3）有没有穿过哪一丛：两头各让开 skip 格（自己蹲在灌木里往外看、目标紧贴着灌木：不算）
+local function softHit(a, b, skip)
+  local dx, dy, dz = b.X - a.X, b.Y - a.Y, b.Z - a.Z
+  local L2 = dx * dx + dz * dz
+  if L2 < 1 then return nil end
+  local L = sqrt(L2)
+  skip = skip or 14
+  if L < skip * 2 + 4 then return nil end
+  local u0, u1 = skip / L, 1 - skip / L
+  local n = max(1, floor(L / OCELL) + 1)
+  for q = 0, n do
+    local t = q / n
+    local gx, gz = floor((a.X + dx * t) / OCELL), floor((a.Z + dz * t) / OCELL)
+    for ix = gx - 1, gx + 1 do
+      for iz = gz - 1, gz + 1 do
+        local l = sgrid[okey(ix, iz)]
+        if l then
+          for i = 1, #l do
+            local s = l[i]
+            local u = ((s.x - a.X) * dx + (s.z - a.Z) * dz) / L2
+            if u > u0 and u < u1 then
+              local ex, ez = a.X + dx * u - s.x, a.Z + dz * u - s.z
+              if ex * ex + ez * ez < s.r * s.r and abs(a.Y + dy * u - s.y) < s.hy then return s end
+            end
+          end
+        end
+      end
+    end
+  end
+  return nil
+end
+Map.softHit = softHit
+
 ---------------------------------------------------------------- 寻路、视线
 -- 车身半宽六格上下：石头外扩 6 格、树干外扩 5 格
 function Map.navBlocked(x, z) return obsAt(x, z, 6) ~= nil end
@@ -323,6 +412,7 @@ function Map.lineClear(a, b, step)
     local q = obsAt(p.X, p.Z, 0)
     if q and p.Y < q.top - 1 and p.Y > q.y0 - 1 then return false end
   end
+  if softHit(a, b) then return false end
   return true
 end
 

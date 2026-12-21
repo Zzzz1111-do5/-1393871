@@ -146,7 +146,7 @@ return function(ctx)
 			local a = workspace:GetAttribute("MapName")
 			if type(a) == "string" and a ~= "" and ctx.RS:FindFirstChild("Map" .. string.upper(string.sub(a, 1, 1)) .. string.sub(a, 2)) then mapId = a end
 		end)
-		if mapId == "vermilion" then mapZh = "赤桥雪谷" elseif mapId ~= "hoggar" then mapZh = mapId end
+		if mapId == "vermilion" then mapZh = "赤桥雪谷" elseif mapId == "mistfall" then mapZh = "雾冠河谷" elseif mapId ~= "hoggar" then mapZh = mapId end
 		local ms = ctx.RS:FindFirstChild("Map" .. string.upper(string.sub(mapId, 1, 1)) .. string.sub(mapId, 2))
 		if not (tb and tb:IsA("ModuleScript") and ms and ms:IsA("ModuleScript")) then return end
 		local okV, ver = pcall(function() return require(ms).TERRAIN_VER end)
@@ -259,6 +259,18 @@ return function(ctx)
 				gui.Parent = game:GetService("CoreGui")
 				task.delay(90, function() pcall(function() gui:Destroy() end) end)
 			end)
+			return
+		end
+		-- 第一百零二包：《雾冠河谷》的地点文件（MapName = mistfall）——整张图是 codex 摆的零件加烘好的地形，没有要导入的模型
+		local mf = false
+		pcall(function() mf = workspace:GetAttribute("MapName") == "mistfall" end)
+		if mf then
+			local okC, codexMap = pcall(function() return workspace:GetAttribute("MfCodex") == true and workspace:FindFirstChild("Rainforest") ~= nil end)
+			if okC and codexMap then
+				print("[全面大战场] 《雾冠河谷》：雨林、瀑布、地形都在这个地点文件里，不用导入模型")
+			else
+				warn("[全面大战场] 《雾冠河谷》：这个地点文件里没有 codex 的雨林（Workspace.Rainforest）——能玩，但只看得到地形和代替用的石头、树干。请用 TotalBattlefield_Mistfall.rbxl 这个文件")
+			end
 			return
 		end
 		local haveDune, haveRock = false, false

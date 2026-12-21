@@ -4,6 +4,8 @@
 --   ③ 路：codex 的六条路线最深蹚多深（都在 Map.WADE 以内）；路上不压石头、树干
 --   ④ 挡东西的零件：数目、占地、视线、寻路
 --   ⑤ 从两边基地都开得到三个据点（照寻路的格子、水深限、坡度限、石头树干灌一遍）
+--   ⑥ 撞得倒的树（小树、椰树）：棵数、树根在地面上、Map.treesNear 找得到、不算进寻路的障碍；出车位上没有树
+--   ⑦ 大灌木挡视线：隔着一丛看不见、从上面看得见、人就蹲在灌木边上不算挡
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
@@ -134,8 +136,8 @@ do
       if bad <= 3 then print(string.format("   怪的：种 %d (%.0f, %.0f) r %.2f y0 %.1f top %.1f", q.k, q.x, q.z, q.r, q.y0, q.top)) end
     end
   end
-  check(#Map.OBS == 3008 and n[1] == 1101 and n[2] == 964 and n[3] == 535 and n[4] == 348 and n[5] == 60,
-    string.format("3008 个：石灰岩 %d、大树 %d、小树 %d、椰树 %d、石柱 %d", n[1], n[2], n[3], n[4], n[5]))
+  check(#Map.OBS == 2125 and n[1] == 1101 and n[2] == 964 and n[3] == 0 and n[4] == 0 and n[5] == 60,
+    string.format("2125 个：石灰岩 %d、大树 %d、石柱 %d（小树、椰树不在这里：撞得倒，见 ⑥）", n[1], n[2], n[5]))
   check(bad == 0 and rmax < 8, string.format("占地、上下都算得出（树干占地半径最大 %.1f 格）", rmax))
   local q = nil
   for _, o in ipairs(Map.OBS) do if o.k == 1 and o.r > 8 and math.abs(o.x) < 900 and math.abs(o.z) < 600 and o.top - o.y0 > 12 then q = o break end end
@@ -193,6 +195,129 @@ do
   end
   print(string.format("   寻路格子 %d × %d（%d 格一格），能走的 %d 格", NX, NZ, CELL, pass))
   check(res.atk == "ABC" and res.def == "ABC", "攻方到得了 " .. res.atk .. "、守方到得了 " .. res.def .. "（水深限、坡度限、石头树干都算上）")
+end
+print("⑥ 撞得倒的树")
+do
+  local TR = Map.TREES
+  local nk = { sapling = 0, palm = 0 }
+  local bad, off, worst = 0, 0, 0
+  for id, t in ipairs(TR) do
+    nk[t.k] = (nk[t.k] or 0) + 1
+    if t.id ~= id or not (t.r > 0.7 and t.r < 2.6 and t.h > 8 and t.h < 90 and t.s > 0 and t.s <= 1) then bad = bad + 1 end
+    local e = math.abs(t.y - Map.ground(t.x, t.z))
+    if e > worst then worst = e end
+    if e > 6 then off = off + 1 end
+  end
+  check(#TR == 710 and Map.TREE_N == 710 and nk.sapling == 535 and nk.palm == 175, string.format("710 棵：小树 %d、椰树 %d", nk.sapling, nk.palm))
+  check(bad == 0, "每棵的编号、树干半径、树高、大小都在数")
+  check(off == 0, string.format("树根都在地面上下（离地形函数的高最多差 %.1f 格；树根插在土里一点）", worst))
+  -- treesNear：每一棵都找得到自己；和挨个量出来的一样
+  local miss, buf = 0, {}
+  for _, t in ipairs(TR) do
+    local found = false
+    for _, q in ipairs(Map.treesNear(t.x, t.z, 1, buf)) do if q == t then found = true end end
+    if not found then miss = miss + 1 end
+  end
+  check(miss == 0, "Map.treesNear：在每棵树的位置都找得到它自己")
+  local diff = 0
+  for i = 1, 300 do
+    local x, z, r = (i * 7919) % 2200 - 1100, (i * 104729) % 1500 - 750, 20 + (i % 5) * 15
+    local got = #Map.treesNear(x, z, r, buf)
+    local want = 0
+    for _, t in ipairs(TR) do if (t.x - x) ^ 2 + (t.z - z) ^ 2 < (r + t.r) ^ 2 then want = want + 1 end end
+    if got ~= want then diff = diff + 1 end
+  end
+  check(diff == 0, "Map.treesNear 和挨个量的结果一样（300 处）")
+  -- 树不算寻路的障碍（电脑车直接撞过去）；出车位、据点正中没有树
+  local blocked = 0
+  for _, t in ipairs(TR) do
+    local q = Map.obsAt(t.x, t.z, 0)
+    if q and math.abs(q.x - t.x) < 0.5 and math.abs(q.z - t.z) < 0.5 then blocked = blocked + 1 end
+  end
+  check(blocked == 0, "树自己不在挡车的那张表里")
+  local onPad = {}
+  for _, side in ipairs({ "atk", "def" }) do
+    for kind, list in pairs(Map.PADS[side]) do
+      for _, q in ipairs(list) do
+        if #Map.treesNear(q.x, q.z, 16, buf) > 0 then onPad[#onPad + 1] = string.format("%s %s (%d, %d)", side, kind, q.x, q.z) end
+      end
+    end
+  end
+  check(#onPad == 0, "出车位 16 格以内没有树（" .. table.concat(onPad, "；") .. "）")
+  local inPlay = 0
+  for _, t in ipairs(TR) do if math.abs(t.x) < 1130 and math.abs(t.z) < 776 then inPlay = inPlay + 1 end end
+  print(string.format("   能开到的范围里有 %d 棵", inPlay))
+end
+
+print("⑦ 大灌木挡视线")
+do
+  local SF = Map.SOFT
+  check(#SF == 1493, "1493 丛（" .. #SF .. "）")
+  -- 找一丛两边开阔的：视线（高度取灌木中心往上一点）沿东西向穿过它，地形、石头不挡，线上也没有别的灌木
+  local s, sy = nil, nil
+  local D = 40
+  local nClear = 0
+  for _, q in ipairs(SF) do
+    if q.hy > 3 and math.abs(q.x) < 1100 and math.abs(q.z) < 760 then
+      for _, k in ipairs({ 0.8, 0.5, 0.2 }) do
+        local y = q.y + q.hy * k
+        local clear = true
+        for dx = -D, D, 4 do
+          if Map.ground(q.x + dx, q.z) > y - 0.3 or Map.obsAt(q.x + dx, q.z, 0) then clear = false break end
+        end
+        if clear then
+          nClear = nClear + 1
+          local others = 0
+          for _, o in ipairs(SF) do
+            if o ~= q and math.abs(o.z - q.z) < o.r + 4 and math.abs(o.x - q.x) < D + o.r and math.abs(o.y - y) < o.hy + 8 then others = others + 1 end
+          end
+          if others == 0 then s, sy = q, y break end
+        end
+      end
+      if s then break end
+    end
+  end
+  if not s then print("   地形不挡的候选 " .. nClear .. " 个，都有别的灌木挨着") end
+  check(s ~= nil, "找得到一丛两边开阔的灌木")
+  if s then
+    local y = sy
+    print(string.format("   拿 (%.0f, %.0f) 那一丛测：挡视线的半径 %.1f 格、上下 ±%.1f 格", s.x, s.z, s.r, s.hy))
+    check(Map.softHit(V3(s.x - D, y, s.z), V3(s.x + D, y, s.z)) == s, "视线从正中穿过：softHit 认出这一丛")
+    check(not Map.lineClear(V3(s.x - D, y, s.z), V3(s.x + D, y, s.z), 10), "隔着灌木丛：lineClear 说看不见")
+    check(Map.softHit(V3(s.x - D, s.y + s.hy + 6, s.z), V3(s.x + D, s.y + s.hy + 6, s.z)) == nil, "从灌木顶上过：不挡")
+    check(Map.softHit(V3(s.x - D, y, s.z + s.r + 3), V3(s.x + D, y, s.z + s.r + 3)) == nil, "从旁边擦过去：不挡")
+    check(Map.softHit(V3(s.x - 5, y, s.z), V3(s.x + D, y, s.z)) == nil, "人就蹲在灌木里往外看：不挡（两头各让开 14 格）")
+    check(Map.softHit(V3(s.x - D, y, s.z), V3(s.x + 5, y, s.z)) == nil, "目标紧贴着灌木：不挡")
+  end
+  -- 坦克车长的眼睛（离地 7 格）平着看：多少丛挡得住（矮的灌木挡不住，本来就该这样）
+  local tall = 0
+  for _, q in ipairs(SF) do
+    if math.abs(Map.ground(q.x, q.z) + 7 - q.y) < q.hy then tall = tall + 1 end
+  end
+  print(string.format("   %d 丛里够高、挡得住坦克平视（眼睛离地 7 格）的 %d 丛", #SF, tall))
+  check(tall > 150, "挡得住坦克平视的灌木不少于 150 丛")
+  -- 两边基地之间沿着主路看：不该全程都被灌木挡死（每条主路上相邻两个拐点之间看得见的比例）
+  local seg, clear = 0, 0
+  for _, r in ipairs(Map.ROADS) do
+    if r.main then
+      for i = 2, #r.x do
+        local a = V3(r.x[i - 1], Map.ground(r.x[i - 1], r.z[i - 1]) + 7, r.z[i - 1])
+        local b = V3(r.x[i], Map.ground(r.x[i], r.z[i]) + 7, r.z[i])
+        seg = seg + 1
+        if not Map.softHit(a, b) then clear = clear + 1 end
+      end
+    end
+  end
+  print(string.format("   主路上相邻拐点之间 %d 段里 %d 段不被灌木挡", seg, clear))
+  check(clear / seg > 0.6, "主路上大半段视线不被灌木挡")
+  local t1, n = os.clock(), 0
+  for i = 1, 20000 do
+    local x, z = (i * 7919) % 2000 - 1000, (i * 104729) % 1400 - 700
+    Map.softHit(V3(x, 30, z), V3(x + 400, 30, z + 300))
+    n = n + 1
+  end
+  local us = (os.clock() - t1) / n * 1e6
+  check(us < 400, string.format("查一次 500 格长的视线 %.0f 微秒（纯 Lua 测试台）", us))
 end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 600))
 T.summary()

@@ -167,8 +167,42 @@ def from_orient(rx, ry, rz):
     return [cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx, cx * sz, cx * cz, -sx, -sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx]
 
 # 哪些零件是挡东西的：{ (类, 名字): 种 }。1 石头、2 大树的树干、3 小树、4 椰树、5 瀑布边的石柱
+#   3、4 是撞得倒、打得断的树（TREE_TRUNK）：不摆碰撞体，归游戏的 Trees.lua 管，另出一张表（trees）
 KIND = {('Limestone', 'Stone'): 1, ('Rainforest', 'Ironwood'): 2, ('Understorey', 'Sapling'): 3,
         ('Coconut palms', 'Palm bole'): 4, ('Coconut palms', 'Palm stem'): 4, ('Falls', 'Pillar'): 5}
+TREE_TRUNK = {('Understorey', 'Sapling'): 3, ('Coconut palms', 'Palm bole'): 4}
+# 挡视线不挡车的大灌木（电脑的视线问 Map.lineClear）：圆球网格的零件，按占地的圆 + 上下半高记
+SOFT = {('Brush', 'Thicket'), ('Uplands', 'Scrub'), ('Grove', 'Shrub')}
+
+def cyl_ends(p):
+    """圆柱零件（轴是自己的 X）的两头：返回（低的一头, 高的一头）"""
+    ax = (p['rot'][0], p['rot'][3], p['rot'][6])
+    L = p['size'][0] / 2.0
+    a = [p['pos'][i] - ax[i] * L for i in range(3)]
+    b = [p['pos'][i] + ax[i] * L for i in range(3)]
+    return (a, b) if a[1] <= b[1] else (b, a)
+
+def tree_groups(parts):
+    """撞得倒的树：一格里零件的顺序是「树干、这棵的枝叶……、下一棵的树干……」，照这个顺序一棵一组。
+    返回 [{kind, base 树根（codex 的坐标）, r 树干半径, h 树高, n 零件数, reach 枝叶离树根最远（水平）, trunk 树干零件}]"""
+    out, cur = [], None
+    where = None
+    for p in parts:
+        key = (p['cat'], p['cell'])
+        k = TREE_TRUNK.get((p['cat'], p['name']))
+        if k:
+            lo, hi = cyl_ends(p)
+            cur = {'kind': k, 'base': lo, 'top': hi[1], 'r': max(p['size'][1], p['size'][2]) / 2.0, 'n': 0, 'reach': 0.0, 'trunk': p}
+            out.append(cur)
+            where = key
+        elif key != where:
+            cur = None
+        if cur is not None:
+            cur['n'] += 1
+            cur['top'] = max(cur['top'], p['pos'][1] + min(p['size']) / 2.0)
+            cur['reach'] = max(cur['reach'], math.hypot(p['pos'][0] - cur['base'][0], p['pos'][2] - cur['base'][2]))
+    for t in out: t['h'] = t['top'] - t['base'][1]
+    return out
 
 def enc2(v):
     assert 0 <= v < 8464, v
@@ -216,9 +250,12 @@ def data(d, repo):
     hf = height_fn(hq)
     cols, kinds = [], collections.Counter()
     worst = 0.0
+    n_known = 0
     for p in R['parts']:
         k = KIND.get((p['cat'], p['name']))
         if not k or not p['collide']: continue
+        n_known += 1
+        if k == 3 or k == 4: continue          # 撞得倒的树：不摆碰撞体（下面的 trees）
         rx, ry, rz = orient(p['rot'])
         back = from_orient(rx, ry, rz)
         worst = max(worst, max(abs(a - b) for a, b in zip(back, p['rot'])))
@@ -226,7 +263,22 @@ def data(d, repo):
         kinds[k] += 1
     assert worst < 2e-4, '朝向换算差太多：%g' % worst
     total_coll = sum(1 for p in R['parts'] if p['collide'])
-    assert total_coll == len(cols), 'codex 标了碰撞的零件有 %d 个，认出来 %d 个——有新的种类' % (total_coll, len(cols))
+    assert total_coll == n_known, 'codex 标了碰撞的零件有 %d 个，认出来 %d 个——有新的种类' % (total_coll, n_known)
+    # 撞得倒的树
+    groups = tree_groups(R['parts'])
+    trees, tkinds = [], collections.Counter()
+    for t in groups:
+        assert t['trunk']['shape'] == 2, '树干不是圆柱'
+        assert 0.3 < t['r'] < 2.0 and 8 < t['h'] < 90, '树的尺寸不对：%r' % (t,)
+        assert t['reach'] < (30 if t['kind'] == 3 else 45), '有一棵树的枝叶离树根 %.1f 格——分组分错了' % t['reach']
+        trees.append((t['kind'], t['base'][0], t['base'][1] - LIFT, t['base'][2], t['r'], t['h']))
+        tkinds[t['kind']] += 1
+    # 挡视线的大灌木：水平半径 4 格以上的
+    soft = []
+    for p in R['parts']:
+        if (p['cat'], p['name']) in SOFT:
+            rh = (p['size'][0] + p['size'][2]) / 4.0
+            if rh >= 4.0: soft.append((p['pos'][0], p['pos'][1] - LIFT, p['pos'][2], rh, p['size'][1] / 2.0))
     falls = []
     for p in R['parts']:
         if p['cat'] == 'Falls' and p['name'] == 'Plunge':
@@ -245,11 +297,20 @@ def data(d, repo):
             f.write('  },\n')
         f.write('  -- 河道中线：{ x, z, 宽 }（从北往南）\n  river = { %s },\n' % ', '.join('{ %s, %s, %s }' % (lua_num(a), lua_num(b), lua_num(c)) for a, b, c in RU['river']))
         f.write('  -- 瀑布落水的地方：{ x, y, z }\n  falls = { %s },\n' % ', '.join('{ %s, %s, %s }' % tuple(lua_num(v, 1) for v in q) for q in falls))
-        f.write('  -- 挡车挡弹的零件（codex 标了碰撞的那 %d 个）：{ 种, x, y, z, 长, 宽, 高（零件自己的轴）, rx, ry, rz（CFrame.fromOrientation）, 形状（1 方块、2 圆柱：轴是 X） }\n' % len(cols))
-        f.write('  --   种：1 石灰岩 %d、2 大树的树干 %d、3 小树 %d、4 椰树 %d、5 瀑布边的石柱 %d\n' % tuple(kinds[k] for k in (1, 2, 3, 4, 5)))
+        f.write('  -- 挡车挡弹的零件（codex 标了碰撞的、撞不倒的那 %d 个）：{ 种, x, y, z, 长, 宽, 高（零件自己的轴）, rx, ry, rz（CFrame.fromOrientation）, 形状（1 方块、2 圆柱：轴是 X） }\n' % len(cols))
+        f.write('  --   种：1 石灰岩 %d、2 大树的树干 %d、5 瀑布边的石柱 %d\n' % tuple(kinds[k] for k in (1, 2, 5)))
         f.write('  col = {\n')
         for c in cols:
             f.write('{%d,%s,%s,%s,%s,%s,%s,%s,%s,%s,%d},\n' % ((c[0],) + tuple(lua_num(v, 2) for v in c[1:7]) + tuple(lua_num(v, 4) for v in c[7:10]) + (c[10],)))
+        f.write('  },\n')
+        f.write('  -- 撞得倒、打得断的树（小树 %d 棵、椰树 %d 棵；编号 = 第几行，地点文件里这棵树的零件收在名叫 T<编号> 的模型里）：\n' % (tkinds[3], tkinds[4]))
+        f.write('  --   { 种（3 小树、4 椰树）, 树根 x, y, z, 树干半径, 树高 }\n')
+        f.write('  trees = {\n')
+        for t in trees: f.write('{%d,%s,%s,%s,%s,%s},\n' % ((t[0],) + tuple(lua_num(v, 2) for v in t[1:4]) + (lua_num(t[4], 2), lua_num(t[5], 1))))
+        f.write('  },\n')
+        f.write('  -- 挡视线、不挡车的大灌木（%d 丛）：{ x, y, z, 水平半径, 上下半高 }\n' % len(soft))
+        f.write('  soft = {\n')
+        for q in soft: f.write('{%s,%s,%s,%s,%s},\n' % tuple(lua_num(v, 1) for v in q))
         f.write('  },\n}\n')
     # ---- 测试用的参考点
     import random
@@ -292,10 +353,11 @@ def data(d, repo):
     err = np.abs(top * 4 - (hp / 8.0 - LIFT)).max()
     assert err < 1e-6, '写出来的地形和高度表差 %g 格' % err
     ys = sorted(set(c[0][1] for c in dec))
-    print('数据模块写好了：MistfallH %d 行、MistfallMat、MistfallMeta（挡东西的零件 %d 个：%s；瀑布 %d 处；据点 %d、路 %d + %d 条）' % (
-        H, len(cols), dict(kinds), len(falls), len(RU['sectors']), len(RU['roads']), len(RU['links'])))
+    print('数据模块写好了：MistfallH %d 行、MistfallMat、MistfallMeta（挡东西的零件 %d 个：%s；撞得倒的树 %d 棵：%s，一棵最多 %d 个零件；大灌木 %d 丛；瀑布 %d 处；据点 %d、路 %d + %d 条）' % (
+        H, len(cols), dict(kinds), len(trees), dict(tkinds), max(t['n'] for t in groups), len(soft), len(falls), len(RU['sectors']), len(RU['roads']), len(RU['links'])))
     print('地形：%d 块、%d 字节（±%d 格，块的 Y 从 %d 到 %d），解回来每一列的高和表一样' % (len(dec), len(blob), PAD * CELL // 2, ys[0], ys[-1]))
-    json.dump({'zip': ZIP_SHA256, 'lift': LIFT, 'grid_bytes': len(blob), 'grid_sha256': hashlib.sha256(blob).hexdigest(), 'colliders': len(cols)},
+    json.dump({'zip': ZIP_SHA256, 'lift': LIFT, 'grid_bytes': len(blob), 'grid_sha256': hashlib.sha256(blob).hexdigest(), 'colliders': total_coll,
+               'solid': len(cols), 'trees': len(trees)},
               open(os.path.join(d, 'mistfall.json'), 'w'))
 
 def verify(d):

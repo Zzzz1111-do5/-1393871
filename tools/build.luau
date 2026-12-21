@@ -25,6 +25,10 @@ local mapBuild = nil   -- --map <图的 id>：这张图自己的地点文件
 --   <目录> 里是 tools/vermilion/codex_place.py fetch + prepare 出来的 codex_lz4.rbxl（codex 的 VermilionPass_Ready.rbxl）和 VermilionDetail.lua。
 --   出的是二进制的 TotalBattlefield_VermilionPass.rbxl：游戏的脚本 + codex 的整张地图（零件拼的房子、桥、树、石头、远山 +
 --   内嵌的高精度模型 + 他那段把高精度模型换上去的客户端脚本），打开就能玩，不用导入模型。见下面「codex 的地图」那一段
+-- 12-21（用户「看最新提交 新版本然后完善」：codex 新做的《雾冠河谷》）：lune run tools/build.luau map=mistfall codex=<目录>
+--   <目录> 里是 tools/mistfall/mist_place.py fetch + data 出来的 Mistfall_Rainforest.rbxlx（codex 的工程）、SmoothGrid.game.bin
+--   （照游戏的高度基准重写的地形）、mistfall.json。出的是二进制的 TotalBattlefield_Mistfall.rbxl：游戏的脚本 + codex 的雨林
+--   （三万多个零件、瀑布的水带和水雾、小植物的原型和摆放表）+ 烘好的地形，打开就能玩。见下面「雾冠河谷」那一段
 local codexDir = nil
 do
 	local args, i = process.args, 1
@@ -50,8 +54,11 @@ if mapBuild then
 		error("没有这张图：" .. tostring(mapBuild) .. "（src/ReplicatedStorage/" .. modName .. ".lua 不存在）")
 	end
 end
-if codexDir and mapBuild ~= "vermilion" then error("codex=<目录> 只和 map=vermilion 一起用") end
-if codexDir then MAP_OUT.vermilion = "TotalBattlefield_VermilionPass.rbxl" end
+if codexDir and mapBuild ~= "vermilion" and mapBuild ~= "mistfall" then error("codex=<目录> 只和 map=vermilion / map=mistfall 一起用") end
+if codexDir then
+	MAP_OUT.vermilion = "TotalBattlefield_VermilionPass.rbxl"
+	MAP_OUT.mistfall = "TotalBattlefield_Mistfall.rbxl"
+end
 local out = outArg or (mapBuild and (MAP_OUT[mapBuild] or ("TotalBattlefield_" .. mapBuild .. ".rbxlx")))
 	or (rtsBuild and "SandtableNations.rbxlx" or (medBuild and "IronCrown.rbxlx" or "RobloxTotalBattlefield.rbxlx"))
 
@@ -299,6 +306,178 @@ do
 	plug0.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
 	plug0.Parent = SS
 end
+-- ---------------------------------------------------------------- 雾冠河谷（map=mistfall codex=<目录>）
+--   codex 的工程本来就是 1 米 ≈ 2.8 格，不用缩；游戏把水面放在 0（codex 的水面在 20），所以整张图往下挪 20 格：
+--   · 零件（Workspace.Rainforest，三万多个：树干树冠、石灰岩、瀑布、藤、灌木）原样带上，只挪高度；全都不碰撞、不挡射线——
+--     碰撞归游戏自己照这些零件量出来的那 3008 个看不见的碰撞体（Main/MistfallBuild.lua，数据在 MistfallMeta.col）
+--   · 地形：tools/mistfall/mist_place.py data 照 codex 的高度表重写好的体素（SmoothGrid.game.bin：水面在 0、四周垫到 ±2048 格、
+--     底下垫一层岩石），直接写进地点文件——开服不用现写（Terrain 属性 Baked = "mistfall|<版本>"；开服 World.bakeCheck 再用射线对一遍）
+--   · 小植物（蕨、露兜、姜、兰、芋、芭蕉、芦苇、睡莲、落叶、榕须、藤、垂叶 12 种的原型 + 7905 处摆放表）放进 ReplicatedStorage.MistfallKit，
+--     客户端照镜头远近现摆（Client/MistfallView.lua）
+--   · codex 自己那套对战脚本（Battle、Pilot、Valley 里的规则 / 界面 / 遥控事件、RiverFX、试飞用的载具模型）不要：打仗是游戏自己的
+if codexDir and mapBuild == "mistfall" then
+	local t0 = os.clock()
+	local serde = require("@lune/serde")
+	local info = serde.decode("json", fs.readFile(codexDir .. "/mistfall.json"))
+	local ver = string.match(fs.readFile("src/ReplicatedStorage/MapMistfall.lua"), 'Map%.TERRAIN_VER = "([^"]+)"')
+	assert(ver, "MapMistfall.lua 里没找到 Map.TERRAIN_VER")
+	local cg = roblox.deserializePlace(fs.readFile(codexDir .. "/Mistfall_Rainforest.rbxlx"))
+	local cws = cg:GetService("Workspace")
+	local rf = cws:FindFirstChild("Rainforest")
+	assert(rf and rf.ClassName == "Folder", "codex 的工程里没有 Workspace.Rainforest")
+	local LIFT = info.lift
+	assert(type(LIFT) == "number" and LIFT > 0, "mistfall.json 里没有 lift")
+	local CFn = roblox.CFrame.new
+	local SEEN = { Folder = true, Model = true, SpecialMesh = true, Attachment = true, Beam = true, ParticleEmitter = true }
+	local nPart, nSolid, nFx = 0, 0, 0
+	for _, d in ipairs(rf:GetDescendants()) do
+		local cn = d.ClassName
+		if cn == "Part" then
+			local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = d.CFrame:GetComponents()
+			d.CFrame = CFn(x, y - LIFT, z, r00, r01, r02, r10, r11, r12, r20, r21, r22)
+			if d.CanCollide then nSolid += 1 end
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			nPart += 1
+		elseif cn == "Beam" or cn == "ParticleEmitter" then
+			nFx += 1
+		elseif not SEEN[cn] then
+			error("codex 的地图里有没见过的东西：" .. cn .. " " .. d:GetFullName())
+		end
+	end
+	-- 数据模块（MistfallMeta.col）是照同一个文件量的：会碰撞的零件数对不上就是两边不是同一版
+	assert(nSolid == info.colliders, string.format("会碰撞的零件 %d 个，数据模块里是 %d 个——先重跑 tools/mistfall/mist_place.py data", nSolid, info.colliders))
+	-- 撞得倒的树（小树、椰树；MistfallMeta.trees，编号 = 第几行）：一格里零件的顺序是「树干、这棵的枝叶……、下一棵的树干……」，
+	--   照这个顺序把每棵树的零件收进一个叫 T<编号> 的模型——客户端倒树（Client/MistfallView.lua）按名字找到整棵，绕树根放倒。
+	--   编号按树根的位置对（和数据模块里那一行差不到 0.1 格），对不上就是两边不是同一版
+	local meta = require("@lune/luau").load(fs.readFile("src/ReplicatedStorage/MistfallMeta.lua"))()
+	assert(#meta.trees == info.trees, "MistfallMeta.trees 的棵数和 mistfall.json 对不上——先重跑 tools/mistfall/mist_place.py data")
+	local tgrid = {}
+	for id, t in ipairs(meta.trees) do
+		local key = math.floor(t[2] / 8) * 4096 + math.floor(t[4] / 8)
+		tgrid[key] = tgrid[key] or {}
+		table.insert(tgrid[key], { id = id, x = t[2], y = t[3], z = t[4], n = 0 })
+	end
+	local function treeAt(x, y, z)
+		local gx, gz = math.floor(x / 8), math.floor(z / 8)
+		for ix = gx - 1, gx + 1 do
+			for iz = gz - 1, gz + 1 do
+				for _, q in ipairs(tgrid[ix * 4096 + iz] or {}) do
+					if math.abs(q.x - x) < 0.1 and math.abs(q.y - y) < 0.1 and math.abs(q.z - z) < 0.1 then return q end
+				end
+			end
+		end
+		return nil
+	end
+	local TRUNK = { ["Understorey"] = "Sapling", ["Coconut palms"] = "Palm bole" }
+	local nTree, nTreePart = 0, 0
+	for fname, trunkName in pairs(TRUNK) do
+		local f = rf:FindFirstChild(fname)
+		assert(f, "codex 的地图里没有 " .. fname)
+		for _, cell in ipairs(f:GetChildren()) do
+			local cur = nil
+			for _, d in ipairs(cell:GetChildren()) do   -- GetChildren 是照文件里的顺序
+				if d.ClassName == "Part" then
+					if d.Name == trunkName then
+						-- 树根 = 圆柱（轴是零件的 X）低的那一头；这时候零件已经往下挪过了
+						local cf = d.CFrame
+						local half = cf.XVector * (d.Size.X / 2)
+						local a, b = cf.Position - half, cf.Position + half
+						local base = (a.Y <= b.Y) and a or b
+						local q = treeAt(base.X, base.Y, base.Z)
+						assert(q and q.n == 0, "有一棵树在数据模块里找不到（或者重了）：" .. d:GetFullName())
+						q.n = 1
+						cur = Instance.new("Model")
+						cur.Name = "T" .. q.id
+						cur.Parent = cell
+						nTree += 1
+					end
+					if cur then
+						d.Parent = cur
+						nTreePart += 1
+					end
+				end
+			end
+		end
+	end
+	assert(nTree == #meta.trees, string.format("收了 %d 棵树，数据模块里是 %d 棵", nTree, #meta.trees))
+	-- 小植物的原型和摆放表
+	local valley = cg:GetService("ReplicatedStorage"):FindFirstChild("Valley")
+	local plants = valley and valley:FindFirstChild("Plants")
+	local habitat = valley and valley:FindFirstChild("Habitat")
+	local sites = habitat and habitat:FindFirstChild("Sites")
+	assert(plants and sites and sites.ClassName == "StringValue", "codex 的工程里没有 Valley.Plants / Valley.Habitat.Sites")
+	assert(#sites.Value % 11 == 0, "Sites 的长度不是 11 的倍数")
+	local nKit = 0
+	for _, d in ipairs(plants:GetDescendants()) do
+		local cn = d.ClassName
+		if cn == "Part" then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			d.Anchored = true
+			nKit += 1
+		elseif cn ~= "Model" and cn ~= "SpecialMesh" then
+			error("小植物的原型里有没见过的东西：" .. cn .. " " .. d:GetFullName())
+		end
+	end
+	local kit = Instance.new("Folder")
+	kit.Name = "MistfallKit"
+	plants.Parent = kit
+	sites.Parent = kit
+	kit.Parent = rs
+	-- 地形
+	local grid = fs.readFile(codexDir .. "/SmoothGrid.game.bin")
+	assert(#grid == info.grid_bytes, string.format("SmoothGrid.game.bin 是 %d 字节，mistfall.json 里记的是 %d", #grid, info.grid_bytes))
+	local ct = cws:FindFirstChildOfClass("Terrain")
+	local mt = ws:FindFirstChildOfClass("Terrain")
+	assert(ct and mt, "没有 Terrain")
+	mt.SmoothGrid = grid
+	mt:SetAttribute("Baked", "mistfall|" .. ver)
+	mt.WaterColor, mt.WaterTransparency, mt.WaterReflectance = ct.WaterColor, ct.WaterTransparency, ct.WaterReflectance
+	mt.WaterWaveSize, mt.WaterWaveSpeed = ct.WaterWaveSize, ct.WaterWaveSpeed
+	mt.Decoration = true
+	mt.GrassLength = ct.GrassLength
+	local clouds = ct:FindFirstChildOfClass("Clouds")
+	if clouds and not mt:FindFirstChildOfClass("Clouds") then clouds.Parent = mt end
+	rf.Parent = ws
+	ws:SetAttribute("MfCodex", true)
+	-- 流式加载：这张图连垫的海底一共 ±2048 格、零件三万多个（赤桥雪谷是四十多万个）——照游戏别的图的办法整张送：
+	--   一定送到的 1536 格（约 550 米）、尽量送到的 16384 格；只在内存紧的时候才卸。远处没送到的格由 Roblox 换成低精度的替身
+	--   （codex 的每格模型是 Automatic）。codex 自己定的是 292 / 1144（坦克够用，飞机上看远处的树一片片冒出来）
+	ws.StreamingMinRadius = 1536
+	ws.StreamingTargetRadius = 16384
+	local bin = roblox.serializePlace(game)
+	fs.writeFile(out, bin)
+	-- 写完再读一遍对一下：地形原样在、标记在、零件数对
+	local back = roblox.deserializePlace(bin)
+	local bws = back:GetService("Workspace")
+	local bt = bws:FindFirstChildOfClass("Terrain")
+	assert(bt.SmoothGrid == grid, "读回来的地形和写进去的不一样")
+	assert(bt:GetAttribute("Baked") == "mistfall|" .. ver, "读回来的 Baked 标记不对")
+	assert(bws:GetAttribute("MapName") == "mistfall" and bws:GetAttribute("MfCodex") == true, "读回来的 Workspace 属性不对")
+	local bParts, bLow = 0, 1e9
+	for _, d in ipairs(bws.Rainforest:GetDescendants()) do
+		if d.ClassName == "Part" then
+			bParts += 1
+			assert(not d.CanCollide and not d.CanQuery, "读回来有零件还会碰撞")
+			bLow = math.min(bLow, d.CFrame.Position.Y)
+		end
+	end
+	assert(bParts == nPart, "读回来的零件数不对")
+	local bTrees = 0
+	for _, d in ipairs(bws.Rainforest:GetDescendants()) do
+		if d.ClassName == "Model" and string.match(d.Name, "^T%d+$") then bTrees += 1 end
+	end
+	assert(bTrees == nTree, "读回来的树的模型数不对")
+	local bKit = back:GetService("ReplicatedStorage"):FindFirstChild("MistfallKit")
+	assert(bKit and bKit:FindFirstChild("Plants") and #bKit.Plants:GetChildren() == 12 and #bKit.Sites.Value == #sites.Value, "读回来的小植物不对")
+	assert(not back:GetService("ReplicatedStorage"):FindFirstChild("Valley") and not back:GetService("ServerScriptService"):FindFirstChild("Battle"), "codex 的对战脚本混进来了")
+	print(string.format("雾冠河谷并进来了：零件 %d 个（往下挪 %g 格，都不碰撞；原来会碰撞的 %d 个）、水带和水雾 %d 个、小植物原型 %d 件 / 摆放 %d 处，%.1f 秒",
+		nPart, LIFT, nSolid, nFx, nKit, #sites.Value / 11, os.clock() - t0))
+	print(string.format("   撞得倒的树 %d 棵（%d 个零件收进 T<编号> 模型）；地形 %d 字节（Baked = mistfall|%s）；最低的零件在 %.1f；流式加载半径 %d / %d",
+		nTree, nTreePart, #grid, ver, bLow, ws.StreamingMinRadius, ws.StreamingTargetRadius))
+	print(string.format("写好了 %s（二进制，%.1f MB）：Script %d、LocalScript %d、ModuleScript %d、Folder %d；构建标记 %s",
+		out, #bin / 1e6, count.Script, count.LocalScript, count.ModuleScript, count.Folder, stamp))
+	return
+end
 -- ---------------------------------------------------------------- codex 的地图（codex=<目录>）
 --   codex 的工程是 1 米 = 3.2 格（谷地 ±6400 格），游戏里 1 米 = 2.8 格（车、弹道、地图模块 MapVermilion 都照这个）：
 --   · 零件（45.7 万个）整体缩到 0.875：位置、大小都乘；全都不碰撞、不挡射线——碰撞和交互照旧归游戏自己的碰撞盒（VermilionBuild.lua，
@@ -306,7 +485,7 @@ end
 --   · 地形不用 codex 写好的那份（缩不了）：游戏照同一份 Blender 高程自己写（插件打开时烘焙 / 开服时写），材质图、颜色都是 codex 的
 --   · VP_Source（内嵌的高精度模型）原样带上；VermilionDetail 换成打过缩放补丁的（tools/vermilion/codex_place.py）
 --   · 四个 SpawnLocation 不要（出生归游戏管）；codex 的光照抄在 LightLooks.lua 的 VERMILION 里，云带上
-if codexDir then
+if codexDir and mapBuild == "vermilion" then
 	local t0 = os.clock()
 	local cg = roblox.deserializePlace(fs.readFile(codexDir .. "/codex_lz4.rbxl"))
 	local cws = cg:GetService("Workspace")
