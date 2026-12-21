@@ -315,7 +315,12 @@ do
     AM.pose(M, base, chan({ rpm = 100 }), 0)
     check(math.abs(blur[1].Transparency - 0.86) < 1e-6, "满转速：淡淡的一圈（0.86）")
     local rel = base:Inverse() * blur[1].CFrame
-    local hubP = M.blades[1].hub.Position   -- 原模型的桨轴（导入的桨叶绕它转）
+    -- 原模型的主桨轴（导入的主桨叶绕它转）。M.blades 里也有尾桨的块、先后顺序每次运行不一样（按字符串键遍历）：挑带桨盘倾的（主桨才有）
+    local hubP = nil
+    for _, it in ipairs(M.blades) do
+      if it.tilt and not hubP then hubP = it.hub.Position end
+    end
+    hubP = hubP or R.Vector3.new(1e9, 0, 0)
     check((rel.Position - hubP).Magnitude < 0.01 and math.abs(blur[1].Size.Y - d.rotor.r * 2) < 0.01,
       string.format("在原模型的主桨轴上、桨径那么大（%.1f, %.1f, %.1f；直径 %.1f）", rel.Position.X, rel.Position.Y, rel.Position.Z, blur[1].Size.Y))
     AM.pose(M, base, chan({ rpm = 100, rol = 1 }), 0)
