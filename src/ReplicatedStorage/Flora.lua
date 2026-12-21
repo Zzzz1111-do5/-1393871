@@ -129,6 +129,7 @@ end
 
 function Flora.cell(cx, cz, layer)
   -- 赤桥雪谷（12-19）：树、灌木、电线杆、岩石都照 Blender 的散布表（MapVermilion 按格现解），不另外撒
+  if Map.OWN_FLORA then return {} end   -- 雾冠河谷（12-21）：树、石头是地点文件里 codex 摆的零件
   if Map.VERMILION then
     if layer == "tree" then return Map.treesInCell(cx, cz) end
     if layer == "rock" then return Map.rocksInCell(cx, cz) or {} end

@@ -82,6 +82,14 @@ function MapUI.init(G)
       if y < 3400 then return 4 end
       return 5
     end
+    if Map.MISTFALL then   -- 雾冠河谷（12-21）：水（不画，露底色；蹚得过去的浅水也算水）、沙滩和河滩、谷底的林子、山坡、石灰岩山、山顶
+      if y <= 0.3 then return nil end
+      if y < 6 then return 1 end
+      if y < 60 then return 2 end
+      if y < 160 then return 3 end
+      if y < 320 then return 4 end
+      return 5
+    end
     if Map.SNOW or Map.HOGGAR then   -- 雪山 / 阿哈加尔（没有海）：谷底、谷边、山麓、高处、山尖
       if y < 30 then return 1 end
       if y < 120 then return 2 end
@@ -112,6 +120,13 @@ function MapUI.init(G)
       BAND = { RGB(122, 124, 78), RGB(62, 74, 50), RGB(104, 100, 92), RGB(150, 150, 150), RGB(206, 212, 218), RGB(62, 74, 50) }
       MINI = { RGB(136, 138, 84), RGB(70, 84, 56), RGB(116, 112, 104), RGB(164, 164, 164), RGB(222, 228, 234), RGB(70, 84, 56) }
       SEA.map, SEA.mini = RGB(40, 92, 100), RGB(44, 104, 112)
+      root.BackgroundColor3 = SEA.map
+      return
+    end
+    if Map.MISTFALL then   -- 雾冠河谷（12-21）：白沙滩、深绿的雨林、往高处的灰绿石灰岩；底色是 codex 调的河水
+      BAND = { RGB(188, 176, 138), RGB(52, 84, 46), RGB(66, 92, 56), RGB(112, 120, 100), RGB(150, 152, 136), RGB(52, 84, 46) }
+      MINI = { RGB(204, 192, 152), RGB(60, 96, 52), RGB(76, 104, 64), RGB(124, 132, 110), RGB(164, 166, 150), RGB(60, 96, 52) }
+      SEA.map, SEA.mini = RGB(26, 92, 92), RGB(30, 106, 104)
       root.BackgroundColor3 = SEA.map
       return
     end

@@ -19,6 +19,7 @@ local Places = {}
 local WORDS = {
   { "range", { "训练场", "訓練場", "试驾", "試駕", "range", "training", "testdrive", "test drive" } },
   { "vermilion", { "赤桥", "雪谷", "vermilion", "vermillion" } },   -- 12-19《赤桥雪谷》：地点名带这些字的开这张（排在「雪山」前面：「赤桥雪谷」里没有「雪山」，但别让以后的改动认错）
+  { "mistfall", { "雾冠", "河谷", "雨林", "mistfall", "rainforest" } },   -- 12-21《雾冠河谷》（排在赤桥雪谷后面：「赤桥雪谷」里没有「河谷」，名字两个都带的按前面的）
   { "hoggar", { "阿哈加尔", "哈加尔", "hoggar", "ahaggar", "雪山", "snow" } },   -- 原来叫「雪山」的地点照样开这张（12-01 雪山换成阿哈加尔）
 }
 function Places.roleOfName(name)

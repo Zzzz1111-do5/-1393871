@@ -1786,6 +1786,32 @@ add("vp.bridge.viaduct.short", "石拱桥", "Viaduct")
 add("vp.bridge.truss.short", "赤桥", "Red bridge")
 add("vp.bridge.causeway.short", "木栈桥", "Causeway")
 add("vp.ford", "浅滩", "Ford")
+---------------------------------------------------------------- 雾冠河谷（MapMistfall.lua，地图 id mistfall；用户 12-21「看最新提交 新版本然后完善」：codex 的雨林河谷接进来）
+add("map.mistfall.name", "雾冠河谷", "MISTFALL VALLEY")
+add("map.mistfall.mode", "雨林近战", "JUNGLE CLOSE COMBAT")
+add("map.mistfall.desc", "雨林里的一条河谷，能开车的一块只有 800 × 550 米：北边是瀑布和五百格高的山，东、西、南三面是海。河从北往南流，水浅的地方车能直接蹚过去（水深 1.7 米以内），中间那个据点就在河心的沙洲上。林子密、石头多，交火距离近，直升机贴着树梢飞。",
+  "A river valley in the rainforest with only 800 × 550 m of drivable ground: waterfalls and 500-stud peaks to the north, sea on the other three sides. The river runs north to south and vehicles can ford it wherever it is shallow (up to 1.7 m); the middle zone sits on a sandbar in midstream. Dense jungle and limestone make for short-range fights, with helicopters skimming the canopy.")
+add("faction.sub@mistfall", "雾冠河谷 · 雨林装甲战", "MISTFALL VALLEY · JUNGLE ARMOR")
+add("faction.atk.role@mistfall", "西岸  ·  从河谷西头出发", "WEST BANK  ·  ROLL OUT FROM THE WEST END")
+add("faction.def.role@mistfall", "东岸  ·  从河谷东头出发", "EAST BANK  ·  ROLL OUT FROM THE EAST END")
+add("faction.atk.desc@mistfall", "从河谷西头的出生区出发（北边的车位离瀑布近，南边的离海湾近），抢三个据点：A 双帘瀑布、B 榕心洲、C 白沙湾。占得多的一边让对面掉兵力。河水浅的地方能直接蹚过去，深水绕开。",
+  "Deploy from the west end (north pads are closer to the falls, south pads to the bay) and fight for three zones: A Twin Falls, B Banyan Isle, C White Sand Bay. Whoever holds more zones drains the enemy's tickets. Ford the river where it is shallow and go around the deep pools.")
+add("faction.def.desc@mistfall", "从河谷东头的出生区出发（北边的车位离瀑布近，南边的离海湾近），抢三个据点：A 双帘瀑布、B 榕心洲、C 白沙湾。占得多的一边让对面掉兵力。河水浅的地方能直接蹚过去，深水绕开。",
+  "Deploy from the east end (north pads are closer to the falls, south pads to the bay) and fight for three zones: A Twin Falls, B Banyan Isle, C White Sand Bay. Whoever holds more zones drains the enemy's tickets. Ford the river where it is shallow and go around the deep pools.")
+add("point.A@mistfall", "A 双帘瀑布", "A Twin Falls")
+add("point.B@mistfall", "B 榕心洲", "B Banyan Isle")
+add("point.C@mistfall", "C 白沙湾", "C White Sand Bay")
+add("spawn.base@mistfall", "本方出生区", "Home pads")
+add("spawn.redbase@mistfall", "西头出生区", "West pads")
+add("spawn.af2@mistfall", "西侧空中出生点", "West air spawn")
+add("spawn.camp@mistfall", "东头出生区", "East pads")
+add("spawn.af3@mistfall", "东侧空中出生点", "East air spawn")
+add("operation.day@mistfall", "雾冠河谷", "MISTFALL VALLEY")
+add("stage.valley@mistfall", "控制河谷", "HOLD THE VALLEY")
+add("stage.valley.atk@mistfall", "占领 A、B、C", "Capture A, B and C")
+add("stage.valley.def@mistfall", "占领 A、B、C", "Capture A, B and C")
+add("stage.valley.short@mistfall", "河谷", "VALLEY")
+add("place.mistfall", "雾冠河谷", "Mistfall Valley")
 
 add("spawn.af3", "守方主基地机场（固定翼）", "Main Base Airfield (jets)")
 -- 用户 11-25 昼夜更替：开场名字按钟点（Operation.lua）

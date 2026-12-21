@@ -1194,11 +1194,63 @@ end
 --   原来雪山图开服前只写两边基地一带，其余四千七百多块起伏地块开服以后在后台写十几二十分钟：服务器一直占着、客户端一直在重建地形网格，
 --   没写到的地方是一块块垫底的平地（截图「雪山图这一块一直加载不 这个图非常卡顿」）。对不上（烘的是别的图、旧版本）：清掉，照旧开服现写
 local function bakeKey() return tostring(Map.id) .. "|" .. tostring(Map.TERRAIN_VER) end
+-- 核对地点文件里的地形是不是这张图的（Map.BAKE_CHECK 的图才查）。雾冠河谷（12-21）的地形不是在 Studio 里烘的，是离线照格式写进
+--   地点文件的（tools/mistfall/smoothgrid.py：格式是对着 codex 的文件量出来的，引擎认不认没法离线验证）——
+--   在据点、两边基地、几个路口各打一条竖直的射线，落点的高和地形函数对得上（差不到 6 格）的要有七成。
+--   ray(x, z)：这一点地形顶的高（打不到返回 nil）；不给就真打射线（测试给假的）。返回 对上几处、查了几处
+function World.bakeCheck(ray)
+  local T = workspace.Terrain
+  if not ray then
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Include
+    rp.FilterDescendantsInstances = { T }
+    rp.IgnoreWater = true
+    local top = (Map.MAXH or 600) + 80
+    ray = function(x, z)
+      local r = workspace:Raycast(V(x, top, z), V(0, -(top + 200), 0), rp)
+      return r and r.Position.Y or nil
+    end
+  end
+  local pts = {}
+  for _, p in ipairs(Map.POINTS or {}) do pts[#pts + 1] = { p.x, p.z } end
+  for _, side in ipairs({ "atk", "def" }) do
+    local B = Map.BASES and Map.BASES[side]
+    if B then pts[#pts + 1] = { B.x, B.z } end
+  end
+  for i, r in ipairs(Map.ROADS or {}) do
+    if i > 6 then break end
+    local k = math.max(1, math.floor(#r.x / 2))
+    pts[#pts + 1] = { r.x[k], r.z[k] }
+  end
+  local hit = 0
+  for _, p in ipairs(pts) do
+    local okR, y = pcall(ray, p[1], p[2])
+    if okR and type(y) == "number" and math.abs(y - (Map.voxelHeight or Map.height)(p[1], p[2])) < 6 then hit += 1 end
+  end
+  return hit, #pts
+end
 function World.terrain(onProgress, G, bake)
   local T = workspace.Terrain
   local baked = nil
   pcall(function() baked = T:GetAttribute("Baked") end)
-  if not bake and Map.TERRAIN_VER and baked == bakeKey() then
+  local wrong = nil   -- 版本对得上、核对却没过：照对不上办（清掉现写）
+  if not bake and Map.TERRAIN_VER and baked == bakeKey() and Map.BAKE_CHECK then
+    local hit, n = World.bakeCheck()
+    if n > 0 and hit < math.ceil(n * 0.7) then
+      wrong = string.format("核对了 %d 处、只对上 %d 处", n, hit)
+    else
+      print(string.format("[地形] 地点文件里的地形核对过了（%d 处里对上 %d 处）", n, hit))
+      -- 离线写的地形没有经过下面「现写」那一段：水、各种材质的颜色在这里设
+      pcall(function()
+        T.WaterColor = Map.WATER_COLOR or T.WaterColor
+        local WQ = Map.WATER or {}
+        T.WaterTransparency, T.WaterReflectance = WQ.tr or T.WaterTransparency, WQ.refl or T.WaterReflectance
+        T.WaterWaveSize, T.WaterWaveSpeed = WQ.wave or T.WaterWaveSize, WQ.speed or T.WaterWaveSpeed
+      end)
+      for m, c in pairs(Map.COLORS or {}) do pcall(function() T:SetMaterialColor(MAT[m], c) end) end
+    end
+  end
+  if not bake and Map.TERRAIN_VER and baked == bakeKey() and not wrong then
     print("[地形] 地点文件里已经烘焙好了这张图的地形（" .. baked .. "）：开服不再写")
     if G then G.terrainRest, G.terrainTilesLeft, G.terrainBaked = 0, 0, true end
     pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
@@ -1206,7 +1258,9 @@ function World.terrain(onProgress, G, bake)
     return 0, 0
   end
   if baked ~= nil or bake then
-    if baked ~= nil and not bake then
+    if wrong then
+      warn("[地形] 地点文件里记着烘焙好了（" .. tostring(baked) .. "），可是地形和这张图对不上（" .. wrong .. "）：清掉，开服现写")
+    elseif baked ~= nil and not bake then
       warn("[地形] 地点文件里烘焙的地形是「" .. tostring(baked) .. "」，跟这一局的图（" .. bakeKey() .. "）对不上：清掉，开服现写（卡十几分钟）。"
         .. "要重新烘焙：停止游戏，在 Studio 的命令栏里跑 require(game.ServerScriptService.Main.TerrainBake)() ，跑完存档")
     end

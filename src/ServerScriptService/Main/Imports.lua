@@ -54,11 +54,13 @@ function Imports.init(G)
     d.Parent = f
   end
   -- 赤桥雪谷用 codex 的工程时 Workspace.VermilionPass 里有四十五万个零件（codex 拼的整张图，不是导入的模型）：不翻它
+  --   雾冠河谷（12-21）同样：Workspace.Rainforest 里三万来个零件（workspace 属性 MfCodex 记着这是 codex 的图）
   local roots = { ServerStorage, RS }
   local codexMap = workspace:FindFirstChild("VermilionPass")
-  if codexMap then
+  local codexMap2 = workspace:GetAttribute("MfCodex") == true and workspace:FindFirstChild("Rainforest") or nil
+  if codexMap or codexMap2 then
     for _, ch in ipairs(workspace:GetChildren()) do
-      if ch ~= codexMap then roots[#roots + 1] = ch end
+      if ch ~= codexMap and ch ~= codexMap2 then roots[#roots + 1] = ch end
     end
   else
     roots[#roots + 1] = workspace
@@ -123,7 +125,8 @@ function Imports.init(G)
     local moved = {}
     local holder = nil
     for _, ch in ipairs(workspace:GetChildren()) do
-      if (ch:IsA("Model") or ch:IsA("Folder")) and not ch:IsA("Terrain") and ch.Name ~= "VermilionPass" then
+      if (ch:IsA("Model") or ch:IsA("Folder")) and not ch:IsA("Terrain") and ch.Name ~= "VermilionPass"
+        and not (ch.Name == "Rainforest" and workspace:GetAttribute("MfCodex") == true) then
         local meshes, bad = 0, false
         for _, x in ipairs(ch:GetDescendants()) do
           if x:IsA("MeshPart") then meshes += 1

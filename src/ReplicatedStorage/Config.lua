@@ -56,6 +56,10 @@ Config.StagesByMap = {
   vermilion = {
     { id = "pass", points = { "A", "B", "C" }, time = 25 * 60 },
   },
+  -- 雾冠河谷（12-21）：同样三个点一直开着（统治）；图小，一局 18 分钟
+  mistfall = {
+    { id = "valley", points = { "A", "B", "C" }, time = 18 * 60 },
+  },
   snow = {
     { id = "sawmill", points = { "A" }, time = 6 * 60 },
     { id = "radar", points = { "B" }, time = 6 * 60 },

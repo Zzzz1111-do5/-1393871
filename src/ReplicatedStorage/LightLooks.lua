@@ -139,10 +139,25 @@ VERMILION.dusk = with(SNOW.dusk, { bot = RGB(76, 66, 70), exp = 0.02, off = 0.16
 VERMILION.night = with(SNOW.night, { bot = RGB(16, 18, 26), exp = 0.42 })
 VERMILION.dawn = with(VERMILION.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, ccS = 0.07 })
 
-L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION }
+---------------------------------------------------------------- 雾冠河谷（12-21：codex 的雨林河谷，清晨）
+-- 白天这一套照 codex 的工程（Mistfall_Rainforest.rbxlx 的 Lighting / Atmosphere「Morning mist」/ ColorCorrection「Grade」）：
+--   亮度 3.04、环境光 66,81,76、天光 121,147,156、色偏 39,23,7 / 5,12,7、漫反射 0.89、高光 1、曝光 +0.046、阴影 0.285、
+--   大气颜色 200,223,218、衰减 170,180,146、偏移 0.123、眩光 0.225、泛光 0.165 / 26 / 1.58、光束 0.086 / 0.841、
+--   对比 0.103、饱和 0.083、色调 255,250,234。同赤桥雪谷，两项没照抄：他的大气密度 0.259、霾 1.38（几百米外就白成一片）——
+--   用户 11-22 要过「视野无限远」，取到上限 0.1 / 0.8；林子里的雾气靠他摆的那一百多团雾（Cloud forest 那一组零件）
+local MISTFALL = {}
+MISTFALL.day = { bright = 3.04, amb = RGB(66, 81, 76), oamb = RGB(121, 147, 156), top = RGB(39, 23, 7), bot = RGB(5, 12, 7),
+  diff = 0.89, spec = 1, exp = 0.046, shadow = 0.285, dens = 0.1, off = 0.123, acol = RGB(200, 223, 218), adec = RGB(170, 180, 146),
+  glare = 0.225, haze = 0.8, bloomI = 0.165, bloomS = 26, bloomT = 1.58, rays = 0.086, raysSpread = 0.841,
+  ccB = 0.006, ccC = 0.103, ccS = 0.083, ccTint = RGB(255, 250, 234) }
+MISTFALL.dusk = with(SNOW.dusk, { bot = RGB(40, 46, 40), exp = 0.05, off = 0.14, ccS = 0.1 })
+MISTFALL.night = with(SNOW.night, { bot = RGB(10, 16, 14), exp = 0.42 })
+MISTFALL.dawn = with(MISTFALL.dusk, { top = RGB(255, 204, 170), acol = RGB(226, 200, 190), adec = RGB(120, 120, 140), glare = 0.6, ccS = 0.07 })
+
+L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION, mistfall = MISTFALL }
 L.LEGACY_FOG = { hoggar = true }   -- 这些图不用 Atmosphere、用 Lighting 的距离雾
 -- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
-for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION }) do
+for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL }) do
   for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
     local v = P[k]
     if v.fogc == nil then v.fogc = v.acol end
@@ -153,10 +168,10 @@ end
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 39 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照 codex 的工程（39°）
+L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 39, mistfall = 14.6 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照 codex 的工程（39°）
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
-L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7), mistfall = Vector3.new(4, 0, 3) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
 
 -- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
 function L.keyFor(Map, p)
