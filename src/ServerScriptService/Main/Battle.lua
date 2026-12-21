@@ -466,21 +466,28 @@ function Battle.init(G)
     if stormAcc < 0.5 then return end
     stormAcc = 0
     local R = G.round
+    -- 这张图自己的天气（Map.STORM，同 Config.Battle.storm 的几项，另有 kmax 最大多大、every 隔多久再来一场）：
+    --   雾冠河谷（12-21）是雨林里的阵雨——一局里隔几分钟来一阵，一两分钟就过去，雨不大（kmax 0.4：不打闪）
+    local C = Map.STORM or ST
     if R and R.phase == "battle" and stormRound ~= R.n then
       stormRound = R.n
-      if math.random() < (ST.chance or 0.85) then
-        local at, du = ST.at or { 150, 420 }, ST.dur or { 150, 230 }
+      if math.random() < (C.chance or 0.85) then
+        local at, du = C.at or { 150, 420 }, C.dur or { 150, 230 }
         storm = { t0 = now() + rnd(at[1], at[2]), dur = rnd(du[1], du[2]) }
       end
     end
     local k = 0
     if storm then
       local u = now() - storm.t0
-      local ramp = ST.ramp or 25
+      local ramp = C.ramp or 25
       if u > 0 and u < storm.dur then
-        k = math.clamp(math.min(u / ramp, (storm.dur - u) / ramp), 0, 1)
+        k = math.clamp(math.min(u / ramp, (storm.dur - u) / ramp), 0, 1) * (C.kmax or 1)
       elseif u >= storm.dur then
         storm = nil
+        if C.every and R and R.phase == "battle" then
+          local du = C.dur or { 150, 230 }
+          storm = { t0 = now() + rnd(C.every[1], C.every[2]), dur = rnd(du[1], du[2]) }
+        end
       end
     end
     setStormK(k)

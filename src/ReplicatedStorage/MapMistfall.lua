@@ -64,6 +64,9 @@ Map.BUILD = "MistfallBuild"
 -- 固定翼在自己一侧后方的海上、带速度朝河谷飞：后方 6000 格，海拔 1500 格（轰炸机 2200）
 Map.AIR_START = { back = 6000, h = 1200, hBomber = 1800, spread = 400, alt = 1500, altBomber = 2200 }
 function Map.farTol() return 0 end
+-- 天气（服务器 Battle.lua 的暴风雨那一套，这张图自己的参数）：雨林里的阵雨——开战一分半到四分钟来第一阵，一阵 55～100 秒，
+--   过后隔四到七分钟再来；雨不大（强度最多 0.4：不打闪，雾近一点、云厚一点）。codex 自己的工程里也是「偶尔一阵暖雨」
+Map.STORM = { chance = 1, at = { 90, 240 }, dur = { 55, 100 }, ramp = 16, kmax = 0.4, every = { 240, 420 } }
 
 local MAT = Enum.Material
 local RGB = Color3.fromRGB
@@ -239,7 +242,6 @@ Map.PROPS = { sandbag = {}, wire = {}, fence = {}, pole = {}, logs = {}, hay = {
 Map.PEAKS, Map.SPIRES, Map.STARTS = {}, {}, {}
 function Map.peakH() return nil end
 Map.BLD, Map.BLD_DOWN = {}, {}
-function Map.bldAt() return nil end
 
 ---------------------------------------------------------------- 挡东西的零件（石头、大树的树干、石柱）：按占地的圆记，寻路、视线、挑位置问
 --   Map.OBS[i] = { id, k 种（1 石灰岩、2 大树、5 石柱）, x, z, r 占地半径, y0 底, top 顶 }
@@ -301,6 +303,9 @@ local function obsAt(x, z, pad, rockOnly)
 end
 Map.obsAt = obsAt
 function Map.rockAt(x, z, pad) return obsAt(x, z, pad, true) end
+-- 「这里有没有房子」的口子（这张图没有房子）：电脑车问它往前一步会不会开进实心的东西里（AIVeh.lua：会就停住、倒一下绕开）——
+--   石头、大树的树干、石柱照样算。外扩比车身半宽少 2.5 格（占地的圆本来就画得宽；寻路那边留的是 6 格，这里再宽就把窄路堵死了）
+function Map.bldAt(x, z, pad) return obsAt(x, z, max(0, (pad or 0) - 2.5)) end
 
 ---------------------------------------------------------------- 撞得倒、打得断的树（小树、椰树）：Trees.lua、Drive.lua、AIVeh.lua 问
 --   Map.TREES[编号] = { id, k "sapling" / "palm", x, y, z 树根, r 树干半径（碰撞用，放宽一点）, h 树高, s 大小（0～1：掉多少速、几枪打断） }
@@ -390,8 +395,11 @@ end
 Map.softHit = softHit
 
 ---------------------------------------------------------------- 寻路、视线
--- 车身半宽六格上下：石头外扩 6 格、树干外扩 5 格
-function Map.navBlocked(x, z) return obsAt(x, z, 6) ~= nil end
+-- 车身半宽六格上下：石头、树干、石柱外扩 6 格。
+-- 陡坡（坡度 0.85 以上，约 40°）也算不通：这张图是石灰岩的孤峰、陡坎，Nav.lua 自己只看顺着走的方向陡不陡（0.9 以内就走），
+--   横着从陡坡上斜穿过去不拦——12-21 模拟对局里有坦克横在 56° 的坡上（车身歪到快翻）
+Map.NAV_SLOPE = 0.85
+function Map.navBlocked(x, z) return obsAt(x, z, 6) ~= nil or slopeAt(x, z) > Map.NAV_SLOPE end
 function Map.segBlocked(ax, az, bx, bz, pad)
   pad = pad or 8
   local dx, dz = bx - ax, bz - az

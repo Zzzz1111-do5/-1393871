@@ -808,6 +808,7 @@ local function setParent(o, p)
   end
   rawset(o, "_parent", p)
   if p then table.insert(p._kids, o) end
+  R.treeVer = (R.treeVer or 0) + 1   -- 实例树变了（射线那边缓存的零件表按它作废）
   if old and old._ev.ChildRemoved then old._ev.ChildRemoved:Fire(o) end
   if p and p._ev.ChildAdded then p._ev.ChildAdded:Fire(o) end
   -- DescendantAdded：新放进来的这个和它的子孙，对每一层祖先各发一次（有人连了才算）
@@ -959,6 +960,7 @@ function base.Clone(o)
       local kc = copy(kid)
       rawset(kc, "_parent", c)
       table.insert(c._kids, kc)
+      R.treeVer = (R.treeVer or 0) + 1
     end
     return c
   end
@@ -1112,6 +1114,16 @@ end
 function pv.GetPivot(o)
   if isA(o._cls, "BasePart") then return o.CFrame end
   return o._p.WorldPivot or CFrame.new()
+end
+-- Model:ScaleTo / GetScale：模拟器只记个数（不真去缩零件）
+function pv.ScaleTo(o, k)
+  if type(k) ~= "number" or not (k > 0) then error("ScaleTo 要正数", 2) end
+  if not isA(o._cls, "Model") then error("ScaleTo 只有 Model 有", 2) end
+  rawset(o, "_scale", k)
+end
+function pv.GetScale(o)
+  if not isA(o._cls, "Model") then error("GetScale 只有 Model 有", 2) end
+  return rawget(o, "_scale") or 1
 end
 def("PVInstance", "Instance", {}, { methods = pv, noCreate = true })
 def("BasePart", "PVInstance", {
@@ -1819,9 +1831,41 @@ function R.castRay(origin, dir, params, root)   -- root：从哪里往下找零�
   local bpn = nil   -- 打中零件那一面的法线
   local inc = params and params.FilterType == Enum.RaycastFilterType.Include
   local list = params and params.FilterDescendantsInstances or {}
-  for _, o in ipairs(descendants(root or ws, {})) do
+  -- 12-21：这棵树底下的零件表记着，实例树没变（R.treeVer）就不重新收——原来每条射线都把整个 Workspace 的子孙收一遍
+  --   （雾冠河谷两千多个碰撞体、赤桥雪谷七千多个，电脑对局里每秒几百条视线射线，模拟一分钟要算十几分钟）。
+  --   会不会打（CanQuery、CanCollide、透明度、名单）照旧每条射线现看：这些不动实例树也会变
+  local rootObj = root or ws
+  local rc = R.rayParts and R.rayParts[rootObj]
+  if not rc or rc.ver ~= R.treeVer then
+    local parts = {}
+    for _, o in ipairs(descendants(rootObj, {})) do
+      if isA(o._cls, "BasePart") and o._cls ~= "Terrain" then parts[#parts + 1] = o end
+    end
+    rc = { ver = R.treeVer, parts = parts }
+    R.rayParts = R.rayParts or setmetatable({}, { __mode = "k" })
+    R.rayParts[rootObj] = rc
+  end
+  local ox, oy, oz, dx, dy, dz = origin._x, origin._y, origin._z, d._x, d._y, d._z
+  for _, o in ipairs(rc.parts) do
     -- 真 Roblox：CanQuery = false 只在 CanCollide = false 时才管用（碰撞开着的零件射线照样打得到——12-02 阿哈加尔四周看不见的墙就是这样把飞机判撞的）
-    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and (o._p.CanQuery ~= false or o._p.CanCollide ~= false) and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
+    local P = o._p
+    local far = false
+    -- 包围球先筛：锚定的零件（位置就是 CFrame，不用顺着焊接算）离这条射线比它的半对角线还远、或者整个在已经找到的落点后面——不可能是答案
+    if P.Anchored then
+      local c = P.CFrame
+      if c then
+        local cp, sz = c.p, P.Size
+        local px, py, pz = cp._x - ox, cp._y - oy, cp._z - oz
+        local tp = px * dx + py * dy + pz * dz
+        local r2 = sz and (sz._x * sz._x + sz._y * sz._y + sz._z * sz._z) * 0.25 or 6
+        local pp = px * px + py * py + pz * pz
+        if pp > r2 then   -- 起点在球外面才筛（在里面的一定要细算）
+          local r = math.sqrt(r2) + 1e-6
+          if tp < -r or tp > bt + r or pp - tp * tp > r2 * 1.000001 + 1e-6 then far = true end
+        end
+      end
+    end
+    if not far and (P.CanQuery ~= false or P.CanCollide ~= false) and not (P.Transparency == 1 and P.CanCollide == false and P.Name ~= "Root" and P.Name ~= "Hit") then
       local ok = true
       if params then
         local u = underAny(o, list)

@@ -121,6 +121,21 @@ do
   check(deep > 2.5 and deep < Map.WADE - 0.6, string.format("路上最深蹚 %.1f 格：比别的图的 2.5 格深、在这张图的 Map.WADE（%.1f）以内（寻路留 0.6 格）", deep, Map.WADE))
   print(string.format("   路上 %.1f%% 的点在水里；压着石头 / 树干的点 %d 个（共 %d 个点）", 100 * wet / tot, blocked, tot))
   check(blocked / tot < 0.02, "路上基本不压石头、树干")
+  -- 路上的坡：电脑车的寻路把 0.85 以上的陡坡当不通（Map.NAV_SLOPE）——codex 的路线不该走在这种坡上
+  local steepN, smax = 0, 0
+  for _, r in ipairs(Map.ROADS) do
+    for i = 2, #r.x do
+      local ax, az, bx, bz = r.x[i - 1], r.z[i - 1], r.x[i], r.z[i]
+      local n = math.max(1, math.floor(math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2) / 4))
+      for k = 0, n do
+        local sl = Map.slope(ax + (bx - ax) * k / n, az + (bz - az) * k / n)
+        if sl > smax then smax = sl end
+        if sl > Map.NAV_SLOPE then steepN = steepN + 1 end
+      end
+    end
+  end
+  print(string.format("   路上最陡的地方坡度 %.2f；比寻路的坡度限（%.2f）陡的点 %d 个", smax, Map.NAV_SLOPE, steepN))
+  check(steepN / tot < 0.01, "路上基本没有电脑车上不去的陡坡")
   check(Map.onRoad(Map.ROADS[1].x[2], Map.ROADS[1].z[2]) and not Map.onRoad(0, -1200), "Map.onRoad 认得路上、路外")
 end
 
@@ -145,6 +160,8 @@ do
   if q then
     local mid = (q.y0 + q.top) / 2
     check(Map.rockAt(q.x, q.z, 0) ~= nil and Map.navBlocked(q.x, q.z), "石头正中：rockAt、navBlocked 都认")
+    check(Map.bldAt(q.x, q.z, 6) ~= nil and Map.bldAt(q.x + q.r + 3, q.z, 6) ~= nil and Map.bldAt(q.x + q.r + 4.5, q.z, 6) == nil,
+      "Map.bldAt（电脑车问前面有没有实心的东西）：石头里、车身蹭进去 2.5 格以上算有，再远不算")
     check(not Map.lineClear(V3(q.x - q.r - 30, mid, q.z), V3(q.x + q.r + 30, mid, q.z), 4), "隔着石头看不见")
     check(Map.lineClear(V3(q.x - q.r - 30, q.top + 40, q.z), V3(q.x + q.r + 30, q.top + 40, q.z), 4) or Map.ground(q.x, q.z) > q.top + 40, "从石头上面看得见")
     check(Map.segBlocked(q.x - q.r - 30, q.z, q.x + q.r + 30, q.z, 8), "segBlocked：穿过石头的一段不通")
@@ -194,6 +211,13 @@ do
     res[side] = table.concat(got)
   end
   print(string.format("   寻路格子 %d × %d（%d 格一格），能走的 %d 格", NX, NZ, CELL, pass))
+  -- 陡坡不算能走的（Map.NAV_SLOPE）：能走的格里没有比它陡的
+  local steep = 0
+  for c, _ in pairs(H) do
+    local i, k = c % NX, math.floor(c / NX)
+    if Map.slope(NB.x0 + (i + 0.5) * CELL, NB.z0 + (k + 0.5) * CELL) > Map.NAV_SLOPE then steep = steep + 1 end
+  end
+  check(steep == 0 and Map.NAV_SLOPE == 0.85, "能走的格里没有坡度 0.85 以上的陡坡（" .. steep .. "）")
   check(res.atk == "ABC" and res.def == "ABC", "攻方到得了 " .. res.atk .. "、守方到得了 " .. res.def .. "（水深限、坡度限、石头树干都算上）")
 end
 print("⑥ 撞得倒的树")
