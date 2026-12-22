@@ -1,0 +1,286 @@
+[
+ {
+  "key": "ds_h1",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 6.6,
+  "tris": 4000,
+  "name": "泥砖两层民房（大）",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "two",
+  "keep": [
+   "Desert House_001"
+  ],
+  "mod": "只取合集里的一座（Desert House 001）"
+ },
+ {
+  "key": "ds_h2",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 6.5,
+  "tris": 4000,
+  "name": "泥砖两层窄楼",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "two",
+  "keep": [
+   "Desert House_002"
+  ],
+  "mod": "只取合集里的一座（Desert House 002）"
+ },
+ {
+  "key": "ds_h3",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 3.4,
+  "tris": 4000,
+  "name": "泥砖平房（大）",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "one",
+  "keep": [
+   "Desert House_003"
+  ],
+  "mod": "只取合集里的一座（Desert House 003）"
+ },
+ {
+  "key": "ds_h4",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 3.4,
+  "tris": 4000,
+  "name": "泥砖平房",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "one",
+  "keep": [
+   "Desert House_004"
+  ],
+  "mod": "只取合集里的一座（Desert House 004）"
+ },
+ {
+  "key": "ds_h5",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 3.6,
+  "tris": 4000,
+  "name": "泥砖窄平房",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "one",
+  "keep": [
+   "Desert House_005"
+  ],
+  "mod": "只取合集里的一座（Desert House 005）"
+ },
+ {
+  "key": "ds_h6",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 6.8,
+  "tris": 4000,
+  "name": "泥砖两层民房",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "two",
+  "keep": [
+   "Desert House_006"
+  ],
+  "mod": "只取合集里的一座（Desert House 006）"
+ },
+ {
+  "key": "ds_c1",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 6.8,
+  "tris": 4000,
+  "name": "水泥两层民房",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "two",
+  "keep": [
+   "Concrete House_001"
+  ],
+  "mod": "只取合集里的一座（Concrete House 001）"
+ },
+ {
+  "key": "ds_c2",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 6.5,
+  "tris": 4000,
+  "name": "水泥两层窄楼",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "two",
+  "keep": [
+   "Concrete House_002"
+  ],
+  "mod": "只取合集里的一座（Concrete House 002）"
+ },
+ {
+  "key": "ds_c4",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 3.4,
+  "tris": 4000,
+  "name": "水泥平房",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "one",
+  "keep": [
+   "Concrete House_004"
+  ],
+  "mod": "只取合集里的一座（Concrete House 004）"
+ },
+ {
+  "key": "ds_c5",
+  "file": "bd4917fa72c84e41aa1e5299871f1b2e/scene.gltf",
+  "h": 3.4,
+  "tris": 4000,
+  "name": "水泥小平房",
+  "title": "Desert Mud Concrete House Lowpoly",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e",
+  "uid": "bd4917fa72c84e41aa1e5299871f1b2e",
+  "kind": "one",
+  "keep": [
+   "Concrete House_005"
+  ],
+  "mod": "只取合集里的一座（Concrete House 005）"
+ },
+ {
+  "key": "ds_arab1",
+  "file": "83ba2c68075d4d0f862b0069edadb83b/scene.gltf",
+  "h": 5.5,
+  "tris": 9000,
+  "name": "抹灰平房（带院门）",
+  "title": "Arab house model",
+  "author": "123a9el",
+  "url": "https://sketchfab.com/models/83ba2c68075d4d0f862b0069edadb83b",
+  "uid": "83ba2c68075d4d0f862b0069edadb83b",
+  "kind": "one"
+ },
+ {
+  "key": "ds_arab2",
+  "file": "da4172d66b144acbadd9b9e86c39469d/scene.gltf",
+  "h": 3.5,
+  "tris": 9000,
+  "name": "抹灰小平房",
+  "title": "Arab house model 2",
+  "author": "123a9el",
+  "url": "https://sketchfab.com/models/da4172d66b144acbadd9b9e86c39469d",
+  "uid": "da4172d66b144acbadd9b9e86c39469d",
+  "kind": "one"
+ },
+ {
+  "key": "ds_deco",
+  "file": "e4069e94d7b64f8da969b2c1adb3e7b3/scene.gltf",
+  "h": 4.2,
+  "tris": 9000,
+  "name": "拱门土坯房",
+  "title": "Arabic house 4",
+  "author": "sechela",
+  "url": "https://sketchfab.com/models/e4069e94d7b64f8da969b2c1adb3e7b3",
+  "uid": "e4069e94d7b64f8da969b2c1adb3e7b3",
+  "kind": "one"
+ },
+ {
+  "key": "ds_mud",
+  "file": "05a40bbcdacc48b4af93f60a6836ecb4/scene.gltf",
+  "h": 4.0,
+  "tris": 4000,
+  "name": "泥墙院落",
+  "title": "Mud House Tomb Low Poly Village",
+  "author": "00amza",
+  "url": "https://sketchfab.com/models/05a40bbcdacc48b4af93f60a6836ecb4",
+  "uid": "05a40bbcdacc48b4af93f60a6836ecb4",
+  "kind": "one"
+ },
+ {
+  "key": "ds_stone",
+  "file": "b3179b5b68264806b85441eec1dd8da4/scene.gltf",
+  "h": 10.0,
+  "tris": 9000,
+  "name": "石砌两层楼",
+  "title": "Low poly desert builing",
+  "author": "spicybamer",
+  "url": "https://sketchfab.com/models/b3179b5b68264806b85441eec1dd8da4",
+  "uid": "b3179b5b68264806b85441eec1dd8da4",
+  "kind": "two"
+ },
+ {
+  "key": "ds_balc",
+  "file": "dfd9dd93d3ed4e8eae1b1b4c2659857e/scene.gltf",
+  "h": 8.5,
+  "tris": 6000,
+  "name": "带阳台的两层楼",
+  "title": "Desert House",
+  "author": "Avgust9",
+  "url": "https://sketchfab.com/models/dfd9dd93d3ed4e8eae1b1b4c2659857e",
+  "uid": "dfd9dd93d3ed4e8eae1b1b4c2659857e",
+  "kind": "two"
+ },
+ {
+  "key": "ds_ruin",
+  "file": "2f7b88bbcf1b454cad2c3e9dbc9dd18e/scene.gltf",
+  "h": 4.2,
+  "tris": 9000,
+  "name": "塌了的泥砖房（沙袋墙）",
+  "title": "Desert house 01 FREE",
+  "author": "filthycent",
+  "url": "https://sketchfab.com/models/2f7b88bbcf1b454cad2c3e9dbc9dd18e",
+  "uid": "2f7b88bbcf1b454cad2c3e9dbc9dd18e",
+  "kind": "ruin",
+  "drop": [
+   "GROUND_SAND"
+  ],
+  "mod": "去掉自带的一大块沙地"
+ },
+ {
+  "key": "ds_mosque",
+  "file": "d4509c0c922f498f82aeb46cf32d310d/scene.gltf",
+  "h": 18.0,
+  "tris": 6000,
+  "name": "清真寺（方形宣礼塔）",
+  "title": "Mosque Al Mohamadi",
+  "author": "Karpulya",
+  "url": "https://sketchfab.com/models/d4509c0c922f498f82aeb46cf32d310d",
+  "uid": "d4509c0c922f498f82aeb46cf32d310d",
+  "kind": "mosque"
+ },
+ {
+  "key": "ds_minaret",
+  "file": "f34b611b65094c9a895722f6a73e79b4/scene.gltf",
+  "h": 16.0,
+  "tris": 6000,
+  "name": "残破的砖砌宣礼塔",
+  "title": "The Mudhafaria Minaret of Erbil",
+  "author": "ahmedkurdish1",
+  "url": "https://sketchfab.com/models/f34b611b65094c9a895722f6a73e79b4",
+  "uid": "f34b611b65094c9a895722f6a73e79b4",
+  "kind": "minaret"
+ },
+ {
+  "key": "ds_tent",
+  "file": "832f6e357b3b40fba89c3e76ca4a3728/scene.gltf",
+  "h": 3.2,
+  "tris": 6000,
+  "name": "图阿雷格人的帐篷",
+  "title": "Tuareg Tent",
+  "author": "dariotolkien",
+  "url": "https://sketchfab.com/models/832f6e357b3b40fba89c3e76ca4a3728",
+  "uid": "832f6e357b3b40fba89c3e76ca4a3728",
+  "kind": "tent"
+ }
+]

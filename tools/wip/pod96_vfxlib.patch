@@ -1,0 +1,129 @@
+--- a/src/StarterPlayer/StarterPlayerScripts/Client/VfxLib.lua
++++ b/src/StarterPlayer/StarterPlayerScripts/Client/VfxLib.lua
+@@ -280,6 +280,60 @@
+   end
+   L.apply = apply
+ 
++  ---------------------------------------------------------------- 光电吊舱里不画烟（12-18 用户「光电吊舱不要再显示爆炸产生的烟雾和导弹的烟雾轨迹」）
++  --   开着光电吊舱 / 直升机光电（Fly 的 st.eo；按 L 跟着导弹看的时候不算）：爆炸的烟和尘、毁伤后冒的烟、导弹 / 火箭弹的烟绳和烟团、
++  --   发射那一团烟云都藏起来——火球、闪光、火星、带火的碎块照画；关了吊舱原样放回来（藏着的时候照样喷，出来烟还在）。
++  --   不藏：炮口 / 枪口的烟（m 开头的层）、子弹 / 机炮打地的小股尘（Imp_、acDust：吊舱里看弹着点靠它）、命中火花的烟、
++  --   烟幕（essSmoke、烟幕弹罐 canTrail、Fx 的 smokeCloud：藏了等于透视）、水花水雾
++  --   怎么藏：发射器、Trail、Beam 的透明度换成整条全透明（已经在飘的一起没了），记着原来的，放回去时照原样。
++  --   池里的层按名字、贴图认（podLayer）；不走池的（导弹烟绳、碎块的黑烟、残骸冒的烟……）由建它的模块交给 L.podSmoke
++  local NS1 = NumberSequence.new(1)
++  local POD_KEEP = { acDust = true, hsPuff = true, ricSmoke = true, essSmoke = true, canTrail = true, wCol = true, wMist = true,
++    splash = true, gFoam = true, kWCol = true, kWRing = true }
++  local function podLayer(e)
++    if e.pod == nil then
++      local n = e.name or ""
++      local tex = e.o and e.o.tex
++      e.pod = (tex == TX.SMOKE or tex == TX.SOOT) and not POD_KEEP[n] and string.sub(n, 1, 1) ~= "m" and string.sub(n, 1, 4) ~= "Imp_"
++    end
++    return e.pod
++  end
++  L.podLayer = podLayer   -- 测试用
++  local podOn = false
++  local podReg = setmetatable({}, { __mode = "k" })    -- 别的模块交来的：[实例] = true
++  local podOrig = setmetatable({}, { __mode = "k" })   -- 正藏着的：[实例] = 原来的透明度
++  local function podHideOne(x)
++    if not x or podOrig[x] ~= nil then return end
++    local ok, tr = pcall(function() return x.Transparency end)
++    if ok and typeof(tr) == "NumberSequence" then
++      podOrig[x] = tr
++      x.Transparency = NS1
++    end
++  end
++  local function podShowOne(x)
++    local tr = x and podOrig[x]
++    if tr == nil then return end
++    podOrig[x] = nil
++    pcall(function() x.Transparency = tr end)
++  end
++  -- 别的模块建了烟（粒子发射器、Trail、Beam）：交过来；吊舱开着就马上藏
++  function L.podSmoke(x)
++    if typeof(x) ~= "Instance" then return x end
++    podReg[x] = true
++    if podOn then podHideOne(x) end
++    return x
++  end
++  -- 藏着的时候别的模块要改透明度（MslSmoke 跟弹视角收回烟绳头上那一截）：改记着的那份、返回 true（实例本身先不动）
++  function L.podSetTr(x, tr)
++    if x and podOrig[x] ~= nil then
++      podOrig[x] = tr
++      return true
++    end
++    return false
++  end
++  function L.podOrigTr(x) return x and podOrig[x] end
++  function L.podOn() return podOn end
++
+   local warming = false   -- 正在预建（不算进「每秒新建了几个」）
+   local function newSite(e)
+     local n = #e.sites
+@@ -287,6 +341,7 @@
+     local pe = Instance.new("ParticleEmitter")
+     apply(pe, e.o)
+     pe.Parent = h
++    if podOn and podLayer(e) then podHideOne(pe) end
+     local s = { h = h, pe = pe, cf = nil, t = -1e9, till = 0 }
+     e.sites[n + 1] = s
+     nEm += 1
+@@ -583,7 +638,9 @@
+     pcall(function() pe.LockedToPart = true end)
+     pe.Parent = h
+     miniMade += 1
+-    return { h = h, pe = pe, key = key }
++    local pod = podLayer(e)
++    if podOn and pod then podHideOne(pe) end
++    return { h = h, pe = pe, key = key, pod = pod }
+   end
+   -- 中间挡没挡着：按真位置 64 格一格，0.35 秒查一次（FarSee 的射线：不算特效、车的样子、自己的角色）
+   local losCache = {}
+@@ -647,6 +704,37 @@
+       for k, c in pairs(losCache) do if now - c.t > 5 then losCache[k] = nil end end
+     end
+   end
++  local function podSet(on)
++    if on == podOn then return end
++    podOn = on
++    local f = on and podHideOne or podShowOne
++    for _, e in pairs(POOLS) do
++      if podLayer(e) then
++        for _, st in ipairs(e.sites) do f(st.pe) end
++      end
++    end
++    for _, st in ipairs(miniLive) do if st.pod then f(st.pe) end end
++    for _, list in pairs(miniFree) do
++      for _, st in ipairs(list) do if st.pod then f(st.pe) end end
++    end
++    for x in pairs(podReg) do
++      if x.Parent then f(x)
++      else
++        podReg[x] = nil
++        podOrig[x] = nil
++      end
++    end
++    L.stat.podToggles = (L.stat.podToggles or 0) + 1
++  end
++  L.podSet = podSet   -- 测试用（平时 L.step 按吊舱开没开自己切）
++  -- 这一刻该不该藏：开着光电吊舱 / 直升机光电、没在跟着导弹看
++  local function podWant()
++    if G.podSmokeForce ~= nil then return G.podSmokeForce == true end   -- 测试用
++    local fl = G.fly
++    if not (fl and fl.eo == true and not fl.crashed) then return false end
++    if G.mslFollowing and G.mslFollowing() then return false end
++    return true
++  end
+   function L.miniList() return miniLive end   -- 测试用
+   function L.miniCount() return #miniLive, miniMade end
+   -- 镜头的位置在别的地方最后才定的（步行时 Roblox 自带的镜头脚本）：这一帧画之前再摆一次
+@@ -986,6 +1074,8 @@
+   function L.onStep(f) stepHooks[#stepHooks + 1] = f end
+   function L.step(dt)
+     local now = os.clock()
++    local pw = podWant()
++    if pw ~= podOn then podSet(pw) end
+     for i = 1, MAXL do
+       local s = LS[i]
+       if s.on then

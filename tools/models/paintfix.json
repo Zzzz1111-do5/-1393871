@@ -1,0 +1,25 @@
+{
+  "_说明": "没贴图的原模型材质底色（sRGB 0–255）：转换时留下的是粉、紫、淡蓝的占位色。猎豹 = 联邦国防军青铜绿（RAL 6031）；BMP-2 = 苏军 4BO 保护绿",
+  "gepard": {
+    "flakpz_i_gepard_body_c": [70, 77, 58],
+    "flakpz_i_gepard_turret_c": [72, 79, 60],
+    "flakpz_i_gepard_gun_c": [56, 59, 52],
+    "net_f_c": [84, 84, 62],
+    "headlight_glass_c": [150, 152, 148],
+    "ger_flakpz_i_gepard_track_c_left": [50, 48, 45],
+    "ger_flakpz_i_gepard_track_c_right": [50, 48, 45]
+  },
+  "bmp2": {
+    "bmp_2_body_c": [80, 90, 60],
+    "bmp_2_turret_c": [82, 92, 62],
+    "bmp_2_gun_c": [60, 66, 52],
+    "rifled_barrel_b_c": [56, 60, 50],
+    "mg_pkt_c": [42, 44, 42],
+    "9m113_rocket_c": [88, 94, 70],
+    "us_turret_glass_c": [62, 72, 82],
+    "headlight_glass_c": [170, 172, 168],
+    "net_f_c": [88, 88, 66],
+    "ussr_bmp_1_track_c_left": [52, 50, 47],
+    "ussr_bmp_1_track_c_right": [52, 50, 47]
+  }
+}

@@ -1,0 +1,5973 @@
+{
+ "cn_fk_2000": {
+  "id": "cn_fk_2000",
+  "title": "FK-2000",
+  "armorFeat": [],
+  "hull": [
+   "9 / 9 / 9 mm"
+  ],
+  "turret": [
+   "6 / 6 / 6 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Dual control"
+  ],
+  "fwd": [
+   "100",
+   "109"
+  ],
+  "back": [
+   "100",
+   "109"
+  ],
+  "hp": [
+   "550",
+   "486",
+   "962",
+   "781"
+  ],
+  "weight": [
+   "37"
+  ],
+  "lrf": true,
+  "zoom": [
+   "5.8x–28.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "FK-2000 SAM",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "12 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "5.2 → 4 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "0 / 67°"
+  ],
+  "trav": [
+   "49",
+   "41.7",
+   "85.3",
+   "61.6"
+  ],
+  "elevV": [
+   "35",
+   "28",
+   "106.7",
+   "68.3"
+  ],
+  "shells": [
+   [
+    "FK-2000",
+    "SAM",
+    47,
+    47,
+    47,
+    47,
+    47,
+    47
+   ]
+  ],
+  "weapons": [
+   "30 mm HEI",
+   "30 mm AP-T"
+  ]
+ },
+ "cn_hq_17": {
+  "id": "cn_hq_17",
+  "title": "HQ17",
+  "armorFeat": [],
+  "hull": [
+   "9 / 9 / 9 mm"
+  ],
+  "turret": [
+   "6 / 6 / 6 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Dual control"
+  ],
+  "fwd": [
+   "65",
+   "71"
+  ],
+  "back": [
+   "65",
+   "71"
+  ],
+  "hp": [
+   "780",
+   "690",
+   "1,364",
+   "1,108"
+  ],
+  "weight": [
+   "37"
+  ],
+  "lrf": false,
+  "zoom": [
+   "8.0x–18.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "HQ17 SAM",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "8 rounds"
+  ],
+  "reload": null,
+  "vert": null,
+  "shells": [
+   [
+    "HQ17",
+    "SAM",
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ]
+  ],
+  "weapons": []
+ },
+ "cn_pgz_09": {
+  "id": "cn_pgz_09",
+  "title": "PGZ09",
+  "armorFeat": [],
+  "hull": [
+   "12 / 10 / 10 mm"
+  ],
+  "turret": [
+   "8 / 8 / 8 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "65",
+   "71"
+  ],
+  "back": [
+   "15",
+   "17"
+  ],
+  "hp": [
+   "800",
+   "708",
+   "1,399",
+   "1,136"
+  ],
+  "weight": [
+   "38"
+  ],
+  "lrf": true,
+  "zoom": [
+   "1.5x–6.0x",
+   "1.5x–6.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "2 x",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "480 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "1.3 → 1 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-2 / 85°"
+  ],
+  "trav": [
+   "63",
+   "53.6",
+   "109.7",
+   "79.3"
+  ],
+  "elevV": [
+   "29.4",
+   "23.5",
+   "89.7",
+   "57.4"
+  ],
+  "shells": [],
+  "weapons": [
+   "35 mm PG99-35-2 cannon"
+  ]
+ },
+ "cn_pgz_625_fb10": {
+  "id": "cn_pgz_625_fb10",
+  "title": "CS/SA5",
+  "armorFeat": [],
+  "hull": [
+   "25 / 15 / 10 mm"
+  ],
+  "turret": [
+   "25 / 15 / 15 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "90",
+   "98"
+  ],
+  "back": [
+   "14",
+   "15"
+  ],
+  "hp": [
+   "485",
+   "429",
+   "848",
+   "689"
+  ],
+  "weight": [
+   "26"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "FB-10 SAM",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "8 rounds"
+  ],
+  "reload": null,
+  "vert": [
+   "-5 / 60°"
+  ],
+  "trav": [
+   "39.9",
+   "33.9",
+   "69.5",
+   "50.2"
+  ],
+  "elevV": [
+   "31.5",
+   "25.2",
+   "96.1",
+   "61.5"
+  ],
+  "shells": [],
+  "weapons": [
+   "30 mm PGZ-625 cannon",
+   "30 mm HEI",
+   "30 mm AP-T",
+   "30 mm PTFP"
+  ]
+ },
+ "cn_type_59": {
+  "id": "cn_type_59",
+  "title": "Type 59",
+  "armorFeat": [],
+  "hull": [
+   "100 / 80 / 45 mm"
+  ],
+  "turret": [
+   "200 / 155 / 65 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [],
+  "fwd": [
+   "50",
+   "56"
+  ],
+  "back": [
+   "8",
+   "km/h"
+  ],
+  "hp": [
+   "520",
+   "460",
+   "992",
+   "806"
+  ],
+  "weight": [
+   "36"
+  ],
+  "lrf": false,
+  "zoom": [
+   "3.5x–7.0x",
+   "1.0x–5.0x",
+   "—"
+  ],
+  "optdev": null,
+  "gun": "100 mm Type 59 cannon",
+  "stab": "Vertical stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "34 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "9.7 → 7.5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-5 / 18°"
+  ],
+  "trav": [
+   "7",
+   "6",
+   "13.2",
+   "9.5"
+  ],
+  "elevV": [
+   "3.1",
+   "2.5",
+   "11",
+   "7.1"
+  ],
+  "shells": [
+   [
+    "BR-412",
+    "APHE",
+    218,
+    212,
+    189,
+    164,
+    142,
+    123
+   ],
+   [
+    "OF-412",
+    "HE",
+    27,
+    27,
+    26,
+    24,
+    23,
+    21
+   ],
+   [
+    "BR-412B",
+    "APHEBC",
+    218,
+    215,
+    201,
+    184,
+    169,
+    155
+   ],
+   [
+    "BR-412D",
+    "APCBC",
+    239,
+    236,
+    220,
+    202,
+    185,
+    170
+   ],
+   [
+    "BR-412P",
+    "APCR",
+    224,
+    216,
+    186,
+    153,
+    127,
+    105
+   ],
+   [
+    "Type 59 APDS",
+    "APDS",
+    361,
+    356,
+    335,
+    311,
+    288,
+    267
+   ],
+   [
+    "Type 73 HEAT-FS",
+    "HEATFS",
+    390,
+    390,
+    390,
+    390,
+    390,
+    390
+   ]
+  ],
+  "weapons": [
+   "100 mm Type 59 cannon",
+   "12.7 mm Type 54 machine gun",
+   "7.62 mm Type 59 machine gun"
+  ]
+ },
+ "cn_type_69": {
+  "id": "cn_type_69",
+  "title": "Type 69",
+  "armorFeat": [],
+  "hull": [
+   "100 / 80 / 45 mm"
+  ],
+  "turret": [
+   "200 / 155 / 65 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [],
+  "fwd": [
+   "50",
+   "56"
+  ],
+  "back": [
+   "8",
+   "km/h"
+  ],
+  "hp": [
+   "580",
+   "513",
+   "1,107",
+   "899"
+  ],
+  "weight": [
+   "36.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.5x–7.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "100 mm Type 69 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "44 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "9.7 → 7.5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-5 / 18°"
+  ],
+  "trav": [
+   "10.5",
+   "8.9",
+   "19.8",
+   "14.3"
+  ],
+  "elevV": [
+   "3.1",
+   "2.5",
+   "11",
+   "7.1"
+  ],
+  "shells": [
+   [
+    "Type 71 APDS-FS",
+    "APFSDS",
+    218,
+    214,
+    197,
+    176,
+    155,
+    135
+   ],
+   [
+    "Type 71 HE",
+    "HE",
+    26,
+    26,
+    23,
+    19,
+    17,
+    17
+   ],
+   [
+    "Type 73 HEAT-FS",
+    "HEATFS",
+    390,
+    390,
+    390,
+    390,
+    390,
+    390
+   ]
+  ],
+  "weapons": [
+   "100 mm Type 69 cannon",
+   "12.7 mm Type 54 machine gun",
+   "7.62 mm Type 59 machine gun"
+  ]
+ },
+ "cn_zbd_04a": {
+  "id": "cn_zbd_04a",
+  "title": "ZBD04A",
+  "armorFeat": [],
+  "hull": [
+   "30 / 25 / 20 mm"
+  ],
+  "turret": [
+   "65 / 25 / 25 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "70",
+   "78"
+  ],
+  "back": [
+   "17",
+   "19"
+  ],
+  "hp": [
+   "600",
+   "531",
+   "1,145",
+   "930"
+  ],
+  "weight": [
+   "22.9"
+  ],
+  "lrf": true,
+  "zoom": [
+   "6.0x–11.0x",
+   "1.0x–5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Night vision device"
+  ],
+  "gun": "100 mm ZPL04 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "50 rounds"
+  ],
+  "reload": [
+   "5.2 s",
+   "Available ammunition",
+   "Ammunition"
+  ],
+  "vert": [
+   "-6 / 60°"
+  ],
+  "trav": [
+   "24.5",
+   "20.8",
+   "46.1",
+   "33.3"
+  ],
+  "elevV": [
+   "24.5",
+   "19.6",
+   "85.7",
+   "54.9"
+  ],
+  "shells": [
+   [
+    "3OF32",
+    "HE",
+    31,
+    31,
+    31,
+    31,
+    31,
+    31
+   ],
+   [
+    "3OF70",
+    "HE",
+    36,
+    36,
+    36,
+    36,
+    36,
+    36
+   ],
+   [
+    "APS03",
+    "ATGM (tandem)",
+    600,
+    600,
+    600,
+    600,
+    600,
+    600
+   ]
+  ],
+  "weapons": [
+   "100 mm ZPL04 cannon",
+   "30 mm ZPL02 cannon",
+   "5.8 mm QJT machine gun (coaxial)"
+  ]
+ },
+ "cn_ztz_96": {
+  "id": "cn_ztz_96",
+  "title": "ZTZ96",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "100 / 50 / 45 mm"
+  ],
+  "turret": [
+   "220 / 50 / 20 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "57",
+   "64"
+  ],
+  "back": [
+   "9",
+   "10"
+  ],
+  "hp": [
+   "730",
+   "646",
+   "1,393",
+   "1,131"
+  ],
+  "weight": [
+   "41"
+  ],
+  "lrf": true,
+  "zoom": [
+   "7.2x–8.0x",
+   "1.0x–5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm Type 88C cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "40 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-6 / 14°"
+  ],
+  "vert": [
+   "-6 / 14°"
+  ],
+  "trav": [
+   "21",
+   "17.9",
+   "39.5",
+   "28.6"
+  ],
+  "elevV": [
+   "4.2",
+   "3.4",
+   "14.7",
+   "9.4"
+  ],
+  "shells": [
+   [
+    "DTP-125",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DTB-125",
+    "HE",
+    45,
+    45,
+    45,
+    45,
+    45,
+    45
+   ],
+   [
+    "Type 1985-I APFSDS",
+    "APFSDS",
+    466,
+    465,
+    459,
+    451,
+    443,
+    434
+   ]
+  ],
+  "weapons": [
+   "125 mm Type 88C cannon",
+   "12.7 mm QJC88A machine gun",
+   "7.62 mm Type 86 machine gun"
+  ]
+ },
+ "cn_ztz_96a": {
+  "id": "cn_ztz_96a",
+  "title": "ZTZ96A",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "100 / 50 / 45 mm"
+  ],
+  "turret": [
+   "220 / 50 / 20 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "59",
+   "66"
+  ],
+  "back": [
+   "6",
+   "7"
+  ],
+  "hp": [
+   "800",
+   "708",
+   "1,526",
+   "1,240"
+  ],
+  "weight": [
+   "42.8"
+  ],
+  "lrf": true,
+  "zoom": [
+   "6.0x–11.0x",
+   "1.0x–5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm Type 88C cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "40 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-5 / 12°"
+  ],
+  "vert": [
+   "-5 / 12°"
+  ],
+  "trav": [
+   "21",
+   "17.9",
+   "39.5",
+   "28.6"
+  ],
+  "elevV": [
+   "4.2",
+   "3.4",
+   "14.7",
+   "9.4"
+  ],
+  "shells": [
+   [
+    "DTP-125",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DTB-125",
+    "HE",
+    45,
+    45,
+    45,
+    45,
+    45,
+    45
+   ],
+   [
+    "Type 1985-I APFSDS",
+    "APFSDS",
+    466,
+    465,
+    459,
+    451,
+    443,
+    434
+   ]
+  ],
+  "weapons": [
+   "125 mm Type 88C cannon",
+   "12.7 mm QJC88A machine gun",
+   "7.62 mm Type 86 machine gun"
+  ]
+ },
+ "cn_ztz_99": {
+  "id": "cn_ztz_99",
+  "title": "ZTZ99-II",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "80 / 50 / 45 mm"
+  ],
+  "turret": [
+   "220 / 45 / 35 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "65",
+   "72"
+  ],
+  "back": [
+   "5",
+   "km/h"
+  ],
+  "hp": [
+   "1,200",
+   "1,061",
+   "2,290",
+   "1,860"
+  ],
+  "weight": [
+   "51"
+  ],
+  "lrf": true,
+  "zoom": [
+   "6.0x–11.0x",
+   "3.0x–10.7x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Night vision device"
+  ],
+  "gun": "125 mm ZPT98 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "39 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-6 / 14°"
+  ],
+  "vert": [
+   "-6 / 14°"
+  ],
+  "trav": [
+   "21",
+   "17.9",
+   "39.5",
+   "28.6"
+  ],
+  "elevV": [
+   "4.2",
+   "3.4",
+   "14.7",
+   "9.4"
+  ],
+  "shells": [
+   [
+    "DTP-125",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DTB-125",
+    "HE",
+    45,
+    45,
+    45,
+    45,
+    45,
+    45
+   ],
+   [
+    "Type 1985-I APFSDS",
+    "APFSDS",
+    466,
+    465,
+    459,
+    451,
+    443,
+    434
+   ],
+   [
+    "DTC10-125",
+    "APFSDS",
+    577,
+    575,
+    566,
+    556,
+    545,
+    534
+   ],
+   [
+    "GP125",
+    "ATGM (tandem)",
+    850,
+    850,
+    850,
+    850,
+    850,
+    850
+   ],
+   [
+    "DTB12-125",
+    "HE-VT",
+    43,
+    43,
+    43,
+    43,
+    43,
+    43
+   ]
+  ],
+  "weapons": [
+   "125 mm ZPT98 cannon",
+   "12.7 mm QJC88A machine gun",
+   "7.62 mm Type 86 machine gun"
+  ]
+ },
+ "cn_ztz_99a": {
+  "id": "cn_ztz_99a",
+  "title": "ZTZ99A",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "70 / 50 / 45 mm"
+  ],
+  "turret": [
+   "85 / 60 / 35 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "75",
+   "83"
+  ],
+  "back": [
+   "34",
+   "38"
+  ],
+  "hp": [
+   "1,500",
+   "1,327",
+   "2,862",
+   "2,325"
+  ],
+  "weight": [
+   "55"
+  ],
+  "lrf": true,
+  "zoom": [
+   "6.0x–11.0x",
+   "3.0x–10.7x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Night vision device"
+  ],
+  "gun": "125 mm Type 99A cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "39 rounds"
+  ],
+  "reload": [
+   "6.7 s",
+   "Vertical guidance",
+   "-5 / 13°"
+  ],
+  "vert": [
+   "-5 / 13°"
+  ],
+  "trav": [
+   "26.6",
+   "22.6",
+   "50.1",
+   "36.2"
+  ],
+  "elevV": [
+   "10.5",
+   "8.4",
+   "36.7",
+   "23.5"
+  ],
+  "shells": [
+   [
+    "DTP-125",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DTB-125",
+    "HE",
+    45,
+    45,
+    45,
+    45,
+    45,
+    45
+   ],
+   [
+    "Type 1985-I APFSDS",
+    "APFSDS",
+    466,
+    465,
+    459,
+    451,
+    443,
+    434
+   ],
+   [
+    "DTC10-125",
+    "APFSDS",
+    577,
+    575,
+    566,
+    556,
+    545,
+    534
+   ],
+   [
+    "GP125",
+    "ATGM (tandem)",
+    850,
+    850,
+    850,
+    850,
+    850,
+    850
+   ],
+   [
+    "DTB12-125",
+    "HE-VT",
+    43,
+    43,
+    43,
+    43,
+    43,
+    43
+   ]
+  ],
+  "weapons": [
+   "125 mm Type 99A cannon",
+   "12.7 mm QJC88A machine gun",
+   "5.8 mm QJT machine gun (coaxial)"
+  ]
+ },
+ "fr_leclerc_s1": {
+  "id": "fr_leclerc_s1",
+  "title": "Leclerc",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "80 / 35 / 20 mm"
+  ],
+  "turret": [
+   "90 / 90 / 20 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "72",
+   "80"
+  ],
+  "back": [
+   "38",
+   "42"
+  ],
+  "hp": [
+   "1,500",
+   "1,327",
+   "2,862",
+   "2,325"
+  ],
+  "weight": [
+   "53.7"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.3x–10.0x",
+   "2.5x–10.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "120 mm CN120-26 F1 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "40 rounds"
+  ],
+  "reload": [
+   "5 s",
+   "Vertical guidance",
+   "-8 / 20°"
+  ],
+  "vert": [
+   "-8 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "21",
+   "16.8",
+   "73.5",
+   "47"
+  ],
+  "shells": [
+   [
+    "OCC 120 G1",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "OFL 120 F2",
+    "APFSDS",
+    562,
+    561,
+    556,
+    550,
+    544,
+    538
+   ],
+   [
+    "OFL 120 F1",
+    "APFSDS",
+    576,
+    574,
+    567,
+    557,
+    548,
+    538
+   ],
+   [
+    "F1 HE",
+    "HE",
+    37,
+    37,
+    37,
+    37,
+    37,
+    37
+   ]
+  ],
+  "weapons": [
+   "120 mm CN120-26 F1 cannon",
+   "12.7 mm CRC F1 machine gun"
+  ]
+ },
+ "germ_flakpz_1a2_gepard": {
+  "id": "germ_flakpz_1a2_gepard",
+  "title": "Gepard 1A2",
+  "armorFeat": [],
+  "hull": [
+   "30 / 25 / 20 mm"
+  ],
+  "turret": [
+   "25 / 20 / 20 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "65",
+   "71"
+  ],
+  "back": [
+   "25",
+   "27"
+  ],
+  "hp": [
+   "830",
+   "734",
+   "1,451",
+   "1,179"
+  ],
+  "weight": [
+   "47.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "1.5x–6.0x",
+   "1.5x–6.0x",
+   "—"
+  ],
+  "optdev": [
+   "—",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "Fliegerfaust 2 Stinger",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "4 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "1.3 → 1 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-5 / 85°"
+  ],
+  "trav": [
+   "63",
+   "53.6",
+   "109.7",
+   "79.3"
+  ],
+  "elevV": [
+   "29.4",
+   "23.5",
+   "89.7",
+   "57.4"
+  ],
+  "shells": [],
+  "weapons": [
+   "35 mm Oerlikon KDA cannon"
+  ]
+ },
+ "germ_flakpz_i_gepard": {
+  "id": "germ_flakpz_i_gepard",
+  "title": "Gepard",
+  "armorFeat": [],
+  "hull": [
+   "30 / 25 / 20 mm"
+  ],
+  "turret": [
+   "25 / 20 / 20 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "65",
+   "71"
+  ],
+  "back": [
+   "25",
+   "27"
+  ],
+  "hp": [
+   "830",
+   "734",
+   "1,451",
+   "1,179"
+  ],
+  "weight": [
+   "46"
+  ],
+  "lrf": false,
+  "zoom": [
+   "1.5x–6.0x",
+   "1.5x–6.0x",
+   "—"
+  ],
+  "optdev": null,
+  "gun": "2 x",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "680 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "1.3 → 1 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-5 / 85°"
+  ],
+  "trav": [
+   "63",
+   "53.6",
+   "109.7",
+   "79.3"
+  ],
+  "elevV": [
+   "29.4",
+   "23.5",
+   "89.7",
+   "57.4"
+  ],
+  "shells": [],
+  "weapons": [
+   "35 mm Oerlikon KDA cannon"
+  ]
+ },
+ "germ_kpz_70": {
+  "id": "germ_kpz_70",
+  "title": "KPz-70",
+  "armorFeat": [],
+  "hull": [
+   "80 / 46 / 25 mm"
+  ],
+  "turret": [
+   "168 / 168 / 35 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "64",
+   "71"
+  ],
+  "back": [
+   "64",
+   "71"
+  ],
+  "hp": [
+   "1,500",
+   "1,327",
+   "2,862",
+   "2,325"
+  ],
+  "weight": [
+   "50.4"
+  ],
+  "lrf": true,
+  "zoom": [
+   "7.0x–14.0x",
+   "2.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "152 mm XM150E5 gun/launcher",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "48 rounds"
+  ],
+  "reload": [
+   "6 s",
+   "Vertical guidance",
+   "-10 / 20°"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "25.2",
+   "21.4",
+   "47.4",
+   "34.3"
+  ],
+  "elevV": [
+   "17.5",
+   "14",
+   "61.2",
+   "39.2"
+  ],
+  "shells": [
+   [
+    "M409A1",
+    "HEAT",
+    380,
+    380,
+    380,
+    380,
+    380,
+    380
+   ],
+   [
+    "MGM-51C",
+    "ATGM",
+    431,
+    431,
+    431,
+    431,
+    431,
+    431
+   ],
+   [
+    "XM410E1",
+    "Smoke",
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   [
+    "XM578E1",
+    "APFSDS",
+    285,
+    281,
+    270,
+    254,
+    239,
+    223
+   ]
+  ],
+  "weapons": [
+   "152 mm XM150E5 gun/launcher",
+   "20 mm Rh202 cannon",
+   "7.62 mm MG3A1 machine gun"
+  ]
+ },
+ "germ_leopard_2a4": {
+  "id": "germ_leopard_2a4",
+  "title": "Leopard 2A4",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "80 / 65 / 25 mm"
+  ],
+  "turret": [
+   "80 / 80 / 25 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "31",
+   "34"
+  ],
+  "hp": [
+   "1,500",
+   "1,327",
+   "2,502",
+   "2,032"
+  ],
+  "weight": [
+   "58.1"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "2.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "120 mm Rh120 L/44 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "42 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "7.8 → 6 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-9 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "28",
+   "22.4",
+   "98",
+   "62.7"
+  ],
+  "shells": [
+   [
+    "DM12",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DM13",
+    "APFSDS",
+    393,
+    390,
+    384,
+    376,
+    367,
+    359
+   ],
+   [
+    "DM23",
+    "APFSDS",
+    408,
+    407,
+    400,
+    393,
+    385,
+    377
+   ]
+  ],
+  "weapons": [
+   "120 mm Rh120 L/44 cannon",
+   "7.62 mm MG3A1 machine gun",
+   "7.62 mm MG3A1 machine gun"
+  ]
+ },
+ "germ_leopard_2a5": {
+  "id": "germ_leopard_2a5",
+  "title": "Leopard 2A5",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "80 / 30 / 20 mm"
+  ],
+  "turret": [
+   "75 / 80 / 20 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "31",
+   "34"
+  ],
+  "hp": [
+   "1,500",
+   "1,327",
+   "2,502",
+   "2,032"
+  ],
+  "weight": [
+   "59.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "2.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Night vision device"
+  ],
+  "gun": "120 mm Rh120 L/44 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "42 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "7.8 → 6 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-9 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "28",
+   "22.4",
+   "98",
+   "62.7"
+  ],
+  "shells": [
+   [
+    "DM12A1",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DM33",
+    "APFSDS",
+    481,
+    480,
+    472,
+    462,
+    451,
+    441
+   ],
+   [
+    "DM53",
+    "APFSDS",
+    623,
+    621,
+    611,
+    599,
+    587,
+    574
+   ]
+  ],
+  "weapons": [
+   "120 mm Rh120 L/44 cannon",
+   "7.62 mm MG3A1 machine gun",
+   "7.62 mm MG3A1 machine gun"
+  ]
+ },
+ "germ_leopard_2a6": {
+  "id": "germ_leopard_2a6",
+  "title": "Leopard 2A6",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "80 / 30 / 20 mm"
+  ],
+  "turret": [
+   "75 / 80 / 20 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "31",
+   "34"
+  ],
+  "hp": [
+   "1,500",
+   "1,327",
+   "2,502",
+   "2,032"
+  ],
+  "weight": [
+   "59.9"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "2.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Night vision device"
+  ],
+  "gun": "120 mm Rh120 L/55 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "42 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "7.8 → 6 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-9 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "28",
+   "22.4",
+   "98",
+   "62.7"
+  ],
+  "shells": [
+   [
+    "DM12A1",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DM43",
+    "APFSDS",
+    564,
+    562,
+    555,
+    545,
+    535,
+    525
+   ],
+   [
+    "DM53",
+    "APFSDS",
+    653,
+    650,
+    641,
+    629,
+    617,
+    605
+   ]
+  ],
+  "weapons": [
+   "120 mm Rh120 L/55 cannon",
+   "7.62 mm MG3A1 machine gun",
+   "7.62 mm MG3A1 machine gun"
+  ]
+ },
+ "germ_leopard_2a7v": {
+  "id": "germ_leopard_2a7v",
+  "title": "Leopard 2A7V",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "80 / 35 / 20 mm"
+  ],
+  "turret": [
+   "80 / 80 / 25 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "63",
+   "70"
+  ],
+  "back": [
+   "29",
+   "32"
+  ],
+  "hp": [
+   "1,500",
+   "1,327",
+   "2,502",
+   "2,032"
+  ],
+  "weight": [
+   "66.3"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "2.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Thermal imager"
+  ],
+  "gun": "120 mm Rh120 L/55 A1 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "37 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "7.8 → 6 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-7 / 17°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "28",
+   "22.4",
+   "98",
+   "62.7"
+  ],
+  "shells": [
+   [
+    "DM12A1",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "DM43",
+    "APFSDS",
+    564,
+    562,
+    555,
+    545,
+    535,
+    525
+   ],
+   [
+    "DM11",
+    "HE-TF",
+    37,
+    37,
+    37,
+    37,
+    37,
+    37
+   ],
+   [
+    "DM53",
+    "APFSDS",
+    653,
+    650,
+    641,
+    629,
+    617,
+    605
+   ]
+  ],
+  "weapons": [
+   "120 mm Rh120 L/55 A1 cannon",
+   "7.62 mm MG3A1 machine gun",
+   "7.62 mm MG3A1 machine gun"
+  ]
+ },
+ "germ_marder_1a3": {
+  "id": "germ_marder_1a3",
+  "title": "Marder 1A3",
+  "armorFeat": [],
+  "hull": [
+   "32 / 15 / 11 mm"
+  ],
+  "turret": [
+   "25 / 15 / 15 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "75",
+   "83"
+  ],
+  "back": [
+   "75",
+   "83"
+  ],
+  "hp": [
+   "600",
+   "531",
+   "1,145",
+   "930"
+  ],
+  "weight": [
+   "33.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "2.0x–6.0x",
+   "2.0x–6.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "MILAN anti-tank guided missile",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "4 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "13 → 10 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-5 / 20°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "10.5",
+   "8.4",
+   "36.7",
+   "23.5"
+  ],
+  "shells": [
+   [
+    "MILAN",
+    "ATGM",
+    530,
+    530,
+    530,
+    530,
+    530,
+    530
+   ]
+  ],
+  "weapons": [
+   "MILAN anti-tank guided missile",
+   "20 mm Rh202 cannon",
+   "7.62 mm MG3A1 machine gun"
+  ]
+ },
+ "jp_type_10": {
+  "id": "jp_type_10",
+  "title": "Type 10",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "40 / 35 / 25 mm"
+  ],
+  "turret": [
+   "50 / 35 / 25 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "70",
+   "78"
+  ],
+  "back": [
+   "70",
+   "78"
+  ],
+  "hp": [
+   "1,200",
+   "1,061",
+   "2,001",
+   "1,626"
+  ],
+  "weight": [
+   "44.4"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–13.3x",
+   "4.0x–13.3x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Thermal imager"
+  ],
+  "gun": "120 mm TKG cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "35 rounds"
+  ],
+  "reload": [
+   "4 s",
+   "Vertical guidance",
+   "-7 / 10°"
+  ],
+  "vert": [
+   "-7 / 10°"
+  ],
+  "trav": [
+   "21",
+   "17.9",
+   "39.5",
+   "28.6"
+  ],
+  "elevV": [
+   "7",
+   "5.6",
+   "24.5",
+   "15.7"
+  ],
+  "shells": [
+   [
+    "JM12A1",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "JM33",
+    "APFSDS",
+    481,
+    480,
+    472,
+    462,
+    451,
+    441
+   ],
+   [
+    "Type 10",
+    "APFSDS",
+    615,
+    613,
+    605,
+    594,
+    583,
+    571
+   ]
+  ],
+  "weapons": [
+   "120 mm TKG cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm Type 74 machine gun"
+  ]
+ },
+ "jp_type_74": {
+  "id": "jp_type_74",
+  "title": "Type 74 (E)",
+  "armorFeat": [],
+  "hull": [
+   "80 / 30 / 20 mm"
+  ],
+  "turret": [
+   "132 / 67 / 37 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "53",
+   "59"
+  ],
+  "back": [
+   "7",
+   "8"
+  ],
+  "hp": [
+   "870",
+   "769",
+   "1,660",
+   "1,348"
+  ],
+  "weight": [
+   "39.9"
+  ],
+  "lrf": true,
+  "zoom": [
+   "7.4x–8.0x",
+   "1.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "105 mm L7A3 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "50 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "8.7 → 6.7 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-6 / 9°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "2.8",
+   "2.2",
+   "9.8",
+   "6.3"
+  ],
+  "shells": [
+   [
+    "Type 91",
+    "HEATFS",
+    400,
+    400,
+    400,
+    400,
+    400,
+    400
+   ],
+   [
+    "M416",
+    "Smoke",
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   [
+    "M735",
+    "APFSDS",
+    292,
+    291,
+    284,
+    275,
+    266,
+    257
+   ],
+   [
+    "Type 93",
+    "APFSDS",
+    405,
+    404,
+    397,
+    387,
+    378,
+    369
+   ]
+  ],
+  "weapons": [
+   "105 mm L7A3 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm Type 74 machine gun"
+  ]
+ },
+ "jp_type_74_mod_g_kai": {
+  "id": "jp_type_74_mod_g_kai",
+  "title": "Type 74 (G)",
+  "armorFeat": [],
+  "hull": [
+   "80 / 30 / 20 mm"
+  ],
+  "turret": [
+   "132 / 67 / 37 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "53",
+   "59"
+  ],
+  "back": [
+   "17",
+   "19"
+  ],
+  "hp": [
+   "870",
+   "769",
+   "1,660",
+   "1,348"
+  ],
+  "weight": [
+   "38.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "7.4x–8.0x",
+   "1.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "105 mm L7A3 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "50 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "8.7 → 6.7 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-6 / 9°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "2.8",
+   "2.2",
+   "9.8",
+   "6.3"
+  ],
+  "shells": [
+   [
+    "Type 91",
+    "HEATFS",
+    400,
+    400,
+    400,
+    400,
+    400,
+    400
+   ],
+   [
+    "M416",
+    "Smoke",
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   [
+    "M735",
+    "APFSDS",
+    292,
+    291,
+    284,
+    275,
+    266,
+    257
+   ],
+   [
+    "Type 93",
+    "APFSDS",
+    405,
+    404,
+    397,
+    387,
+    378,
+    369
+   ]
+  ],
+  "weapons": [
+   "105 mm L7A3 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm Type 74 machine gun"
+  ]
+ },
+ "jp_type_87_rcv": {
+  "id": "jp_type_87_rcv",
+  "title": "Type 87 RCV",
+  "armorFeat": [],
+  "hull": [
+   "20 / 10 / 10 mm"
+  ],
+  "turret": [
+   "20 / 10 / 10 mm"
+  ],
+  "crew": [
+   "5 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "100",
+   "112"
+  ],
+  "back": [
+   "11",
+   "13"
+  ],
+  "hp": [
+   "305",
+   "270",
+   "582",
+   "473"
+  ],
+  "weight": [
+   "15"
+  ],
+  "lrf": false,
+  "zoom": [
+   "7.4x–8.0x",
+   "1.0x–4.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "25 mm Oerlikon KBA B02 cannon",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "400 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "10.4 → 8 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-10 / 45°"
+  ],
+  "trav": [
+   "42",
+   "35.7",
+   "79.1",
+   "57.1"
+  ],
+  "elevV": [
+   "42",
+   "33.6",
+   "147",
+   "94.1"
+  ],
+  "shells": [],
+  "weapons": [
+   "25 mm Oerlikon KBA B02 cannon",
+   "7.62 mm Type 74 machine gun"
+  ]
+ },
+ "us_adats_bradley": {
+  "id": "us_adats_bradley",
+  "title": "ADATS",
+  "armorFeat": [],
+  "hull": [
+   "38 / 25 / 44 mm"
+  ],
+  "turret": [
+   "12 / 12 / 12 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "ESS"
+  ],
+  "fwd": [
+   "66",
+   "72"
+  ],
+  "back": [
+   "14",
+   "15"
+  ],
+  "hp": [
+   "507",
+   "448",
+   "887",
+   "720"
+  ],
+  "weight": [
+   "25"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–18.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "MIM-146",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "8 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "10.4 → 8 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-10 / 85°"
+  ],
+  "trav": [
+   "49",
+   "41.7",
+   "85.3",
+   "61.6"
+  ],
+  "elevV": [
+   "42",
+   "33.6",
+   "128.1",
+   "82"
+  ],
+  "shells": [
+   [
+    "MIM-146",
+    "SAM",
+    900,
+    900,
+    900,
+    900,
+    900,
+    900
+   ]
+  ],
+  "weapons": [
+   "25 mm M242 cannon",
+   "12.7 mm M3P machine gun"
+  ]
+ },
+ "us_m163_vulcan": {
+  "id": "us_m163_vulcan",
+  "title": "M163",
+  "armorFeat": [],
+  "hull": [
+   "38 / 44 / 38 mm"
+  ],
+  "turret": [
+   "17 / 17 / 17 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [],
+  "fwd": [
+   "64",
+   "70"
+  ],
+  "back": [
+   "15",
+   "16"
+  ],
+  "hp": [
+   "212",
+   "188",
+   "371",
+   "301"
+  ],
+  "weight": [
+   "11.2"
+  ],
+  "lrf": false,
+  "zoom": [
+   "6.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "20 mm M168 cannon",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "2,200 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "26 → 20 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-5 / 80°"
+  ],
+  "trav": [
+   "52.5",
+   "44.6",
+   "91.4",
+   "66"
+  ],
+  "elevV": [
+   "42",
+   "33.6",
+   "128.1",
+   "82"
+  ],
+  "shells": [],
+  "weapons": [
+   "20 mm M168 cannon",
+   "20 mm HEFI-T",
+   "20 mm API-T"
+  ]
+ },
+ "us_m1_abrams": {
+  "id": "us_m1_abrams",
+  "title": "M1 Abrams",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "133 / 60 / 32 mm"
+  ],
+  "turret": [
+   "139 / 120 / 13 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "72",
+   "80"
+  ],
+  "back": [
+   "40",
+   "45"
+  ],
+  "hp": [
+   "1,519",
+   "1,343",
+   "2,533",
+   "2,058"
+  ],
+  "weight": [
+   "55.7"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–10.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "105 mm M68A1 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "55 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "6.5 → 5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "16.8",
+   "13.4",
+   "58.8",
+   "37.6"
+  ],
+  "shells": [
+   [
+    "M456A2",
+    "HEATFS",
+    400,
+    400,
+    400,
+    400,
+    400,
+    400
+   ],
+   [
+    "M416",
+    "Smoke",
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   [
+    "M393A2",
+    "HESH",
+    127,
+    127,
+    127,
+    127,
+    127,
+    127
+   ],
+   [
+    "M735",
+    "APFSDS",
+    292,
+    291,
+    284,
+    275,
+    266,
+    257
+   ],
+   [
+    "M774",
+    "APFSDS",
+    372,
+    371,
+    366,
+    359,
+    352,
+    345
+   ]
+  ],
+  "weapons": [
+   "105 mm M68A1 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m1a1_abrams": {
+  "id": "us_m1a1_abrams",
+  "title": "M1A1",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "133 / 60 / 32 mm"
+  ],
+  "turret": [
+   "139 / 120 / 13 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "38",
+   "42"
+  ],
+  "hp": [
+   "1,519",
+   "1,343",
+   "2,533",
+   "2,058"
+  ],
+  "weight": [
+   "57.2"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–10.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "120 mm M256 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "40 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "6.5 → 5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "16.8",
+   "13.4",
+   "58.8",
+   "37.6"
+  ],
+  "shells": [
+   [
+    "M830",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "M829",
+    "APFSDS",
+    469,
+    468,
+    463,
+    457,
+    451,
+    444
+   ],
+   [
+    "M830A1",
+    "HEAT MP",
+    350,
+    350,
+    350,
+    350,
+    350,
+    350
+   ],
+   [
+    "M829A1",
+    "APFSDS",
+    600,
+    599,
+    590,
+    580,
+    569,
+    558
+   ],
+   [
+    "M908",
+    "HE-OR",
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ]
+  ],
+  "weapons": [
+   "120 mm M256 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m1a1_hc_abrams": {
+  "id": "us_m1a1_hc_abrams",
+  "title": "M1A1 HC",
+  "armorFeat": [
+   "Composite armour",
+   "Electro-optical APS"
+  ],
+  "hull": [
+   "133 / 60 / 32 mm"
+  ],
+  "turret": [
+   "139 / 120 / 13 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "38",
+   "42"
+  ],
+  "hp": [
+   "1,519",
+   "1,343",
+   "2,533",
+   "2,058"
+  ],
+  "weight": [
+   "64.2"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–10.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "120 mm M256 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "40 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "6.5 → 5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "16.8",
+   "13.4",
+   "58.8",
+   "37.6"
+  ],
+  "shells": [
+   [
+    "M830",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "M829",
+    "APFSDS",
+    469,
+    468,
+    463,
+    457,
+    451,
+    444
+   ],
+   [
+    "M830A1",
+    "HEAT MP",
+    350,
+    350,
+    350,
+    350,
+    350,
+    350
+   ],
+   [
+    "M829A2",
+    "APFSDS",
+    629,
+    628,
+    621,
+    613,
+    605,
+    597
+   ],
+   [
+    "M908",
+    "HE-OR",
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ]
+  ],
+  "weapons": [
+   "120 mm M256 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m1a2_abrams": {
+  "id": "us_m1a2_abrams",
+  "title": "M1A2 Abrams",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "133 / 60 / 32 mm"
+  ],
+  "turret": [
+   "139 / 120 / 13 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "38",
+   "42"
+  ],
+  "hp": [
+   "1,519",
+   "1,343",
+   "2,533",
+   "2,058"
+  ],
+  "weight": [
+   "62.1"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–10.0x",
+   "3.0x–10.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Night vision device"
+  ],
+  "gun": "120 mm M256 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "42 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "6.5 → 5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "16.8",
+   "13.4",
+   "58.8",
+   "37.6"
+  ],
+  "shells": [
+   [
+    "M830",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "M829",
+    "APFSDS",
+    469,
+    468,
+    463,
+    457,
+    451,
+    444
+   ],
+   [
+    "M830A1",
+    "HEAT MP",
+    350,
+    350,
+    350,
+    350,
+    350,
+    350
+   ],
+   [
+    "M829A2",
+    "APFSDS",
+    629,
+    628,
+    621,
+    613,
+    605,
+    597
+   ],
+   [
+    "M908",
+    "HE-OR",
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ]
+  ],
+  "weapons": [
+   "120 mm M256 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m1a2_sep2_abrams": {
+  "id": "us_m1a2_sep2_abrams",
+  "title": "M1A2 SEPv2",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "133 / 60 / 32 mm"
+  ],
+  "turret": [
+   "139 / 120 / 13 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "38",
+   "42"
+  ],
+  "hp": [
+   "1,519",
+   "1,343",
+   "2,533",
+   "2,058"
+  ],
+  "weight": [
+   "68.7"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–13.0x",
+   "3.0x–13.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Thermal imager"
+  ],
+  "gun": "120 mm M256 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "42 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "6.5 → 5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "16.8",
+   "13.4",
+   "58.8",
+   "37.6"
+  ],
+  "shells": [
+   [
+    "M830",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "M829A2",
+    "APFSDS",
+    629,
+    628,
+    621,
+    613,
+    605,
+    597
+   ],
+   [
+    "M830A1",
+    "HEAT MP",
+    350,
+    350,
+    350,
+    350,
+    350,
+    350
+   ],
+   [
+    "M829A3",
+    "APFSDS",
+    633,
+    632,
+    624,
+    614,
+    605,
+    595
+   ],
+   [
+    "M908",
+    "HE-OR",
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ]
+  ],
+  "weapons": [
+   "120 mm M256 cannon",
+   "12.7 mm M2HB machine gun",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m1a2_sep3_abrams": {
+  "id": "us_m1a2_sep3_abrams",
+  "title": "M1A2 SEPv3",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "133 / 60 / 32 mm"
+  ],
+  "turret": [
+   "139 / 120 / 13 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "38",
+   "42"
+  ],
+  "hp": [
+   "1,519",
+   "1,343",
+   "2,533",
+   "2,058"
+  ],
+  "weight": [
+   "69.8"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–13.0x",
+   "3.0x–13.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Thermal imager"
+  ],
+  "gun": "120 mm M256 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "42 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "6.5 → 5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "16.8",
+   "13.4",
+   "58.8",
+   "37.6"
+  ],
+  "shells": [
+   [
+    "M830",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "M829A2",
+    "APFSDS",
+    629,
+    628,
+    621,
+    613,
+    605,
+    597
+   ],
+   [
+    "M830A1",
+    "HEAT MP",
+    350,
+    350,
+    350,
+    350,
+    350,
+    350
+   ],
+   [
+    "M829A3",
+    "APFSDS",
+    633,
+    632,
+    624,
+    614,
+    605,
+    595
+   ],
+   [
+    "M908",
+    "HE-OR",
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ],
+   [
+    "M1147",
+    "HE-TF",
+    37,
+    37,
+    37,
+    37,
+    37,
+    37
+   ]
+  ],
+  "weapons": [
+   "120 mm M256 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m1a2_sep_abrams": {
+  "id": "us_m1a2_sep_abrams",
+  "title": "M1A2 SEP",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "133 / 60 / 32 mm"
+  ],
+  "turret": [
+   "139 / 120 / 13 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "68",
+   "76"
+  ],
+  "back": [
+   "38",
+   "42"
+  ],
+  "hp": [
+   "1,519",
+   "1,343",
+   "2,533",
+   "2,058"
+  ],
+  "weight": [
+   "65.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.0x–13.0x",
+   "3.0x–13.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Thermal imager"
+  ],
+  "gun": "Setup 1",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "42 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "6.5 → 5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "16.8",
+   "13.4",
+   "58.8",
+   "37.6"
+  ],
+  "shells": [
+   [
+    "M830",
+    "HEATFS",
+    480,
+    480,
+    480,
+    480,
+    480,
+    480
+   ],
+   [
+    "M829A2",
+    "APFSDS",
+    629,
+    628,
+    621,
+    613,
+    605,
+    597
+   ],
+   [
+    "M830A1",
+    "HEAT MP",
+    350,
+    350,
+    350,
+    350,
+    350,
+    350
+   ],
+   [
+    "M829A3",
+    "APFSDS",
+    633,
+    632,
+    624,
+    614,
+    605,
+    595
+   ],
+   [
+    "M908",
+    "HE-OR",
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ]
+  ],
+  "weapons": [
+   "120 mm M256 cannon",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun",
+   "120 mm M256 cannon",
+   "12.7 mm M2HB machine gun",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M240 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m2a2": {
+  "id": "us_m2a2",
+  "title": "M2A2",
+  "armorFeat": [],
+  "hull": [
+   "15 / 12 / 6 mm"
+  ],
+  "turret": [
+   "15 / 15 / 15 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [],
+  "fwd": [
+   "72",
+   "80"
+  ],
+  "back": [
+   "9",
+   "10"
+  ],
+  "hp": [
+   "262",
+   "232",
+   "379",
+   "308"
+  ],
+  "weight": [
+   "8.6"
+  ],
+  "lrf": false,
+  "zoom": [
+   "1.9x–3.5x",
+   "—",
+   "—"
+  ],
+  "optdev": null,
+  "gun": "12.7 mm M2HB machine gun",
+  "stab": "Shoulder stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "1,400 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "10.4 → 8 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "10.5",
+   "8.9",
+   "19.8",
+   "14.3"
+  ],
+  "elevV": [
+   "10.5",
+   "8.4",
+   "36.7",
+   "23.5"
+  ],
+  "shells": [],
+  "weapons": [
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M1919A4 machine gun"
+  ]
+ },
+ "us_m3a3_bradley": {
+  "id": "us_m3a3_bradley",
+  "title": "M3A3 Bradley",
+  "armorFeat": [],
+  "hull": [
+   "38 / 44 / 44 mm"
+  ],
+  "turret": [
+   "25 / 25 / 25 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "66",
+   "74"
+  ],
+  "back": [
+   "15",
+   "17"
+  ],
+  "hp": [
+   "600",
+   "531",
+   "1,145",
+   "930"
+  ],
+  "weight": [
+   "29.9"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "2.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Thermal imager"
+  ],
+  "gun": "BGM-71 TOW anti-tank guided missile",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "12 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "13 → 10 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-19 / 29°"
+  ],
+  "trav": [
+   "42",
+   "35.7",
+   "79.1",
+   "57.1"
+  ],
+  "elevV": [
+   "17.5",
+   "14",
+   "61.2",
+   "39.2"
+  ],
+  "shells": [
+   [
+    "TOW-2",
+    "ATGM",
+    800,
+    800,
+    800,
+    800,
+    800,
+    800
+   ],
+   [
+    "TOW-2A",
+    "ATGM (tandem)",
+    800,
+    800,
+    800,
+    800,
+    800,
+    800
+   ],
+   [
+    "TOW-2B",
+    "ATGM",
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ]
+  ],
+  "weapons": [
+   "BGM-71 TOW anti-tank guided missile",
+   "25 mm M242 cannon",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_m42_duster": {
+  "id": "us_m42_duster",
+  "title": "M42",
+  "armorFeat": [],
+  "hull": [
+   "12 / 12 / 12 mm"
+  ],
+  "turret": [
+   "12 / 8 / 8 mm"
+  ],
+  "crew": [
+   "6 persons"
+  ],
+  "support": [],
+  "fwd": [
+   "72",
+   "79"
+  ],
+  "back": [
+   "19",
+   "20"
+  ],
+  "hp": [
+   "500",
+   "442",
+   "874",
+   "710"
+  ],
+  "weight": [
+   "22.5"
+  ],
+  "lrf": false,
+  "zoom": [
+   "1.9x–3.5x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "—",
+   "—",
+   "Night vision device"
+  ],
+  "gun": "2 x",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "480 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "0.6 → 0.5 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-3 / 85°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "48.8",
+   "35.2"
+  ],
+  "elevV": [
+   "17.5",
+   "14",
+   "53.4",
+   "34.2"
+  ],
+  "shells": [],
+  "weapons": [
+   "40 mm Dual Automatic Gun M2",
+   "40 mm Mk.II",
+   "40 mm M81A1"
+  ]
+ },
+ "us_m551": {
+  "id": "us_m551",
+  "title": "M551",
+  "armorFeat": [],
+  "hull": [
+   "31 / 25 / 19 mm"
+  ],
+  "turret": [
+   "25 / 25 / 25 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "Dual control"
+  ],
+  "fwd": [
+   "69",
+   "77"
+  ],
+  "back": [
+   "15",
+   "16"
+  ],
+  "hp": [
+   "300",
+   "265",
+   "572",
+   "465"
+  ],
+  "weight": [
+   "15.2"
+  ],
+  "lrf": false,
+  "zoom": [
+   "8.0x–12.0x",
+   "—",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "152 mm gun/launcher M81",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "30 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "15.6 → 12 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-8 / 19°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "2.8",
+   "2.2",
+   "9.8",
+   "6.3"
+  ],
+  "shells": [
+   [
+    "M409A1",
+    "HEAT",
+    380,
+    380,
+    380,
+    380,
+    380,
+    380
+   ],
+   [
+    "M657A2",
+    "HE",
+    38,
+    38,
+    38,
+    38,
+    38,
+    38
+   ],
+   [
+    "MGM-51B Shillelagh",
+    "ATGM",
+    431,
+    431,
+    431,
+    431,
+    431,
+    431
+   ]
+  ],
+  "weapons": [
+   "152 mm gun/launcher M81",
+   "12.7 mm M2HB machine gun",
+   "7.62 mm M73 machine gun"
+  ]
+ },
+ "us_m60a3_tts": {
+  "id": "us_m60a3_tts",
+  "title": "M60A3 TTS",
+  "armorFeat": [
+   "ERA"
+  ],
+  "hull": [
+   "108 / 70 / 40 mm"
+  ],
+  "turret": [
+   "230 / 49 / 57 mm"
+  ],
+  "crew": [
+   "4 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "48",
+   "53"
+  ],
+  "back": [
+   "11",
+   "13"
+  ],
+  "hp": [
+   "750",
+   "663",
+   "1,431",
+   "1,162"
+  ],
+  "weight": [
+   "52.6"
+  ],
+  "lrf": true,
+  "zoom": [
+   "2.6x–8.0x",
+   "1.0x–7.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "105 mm M68 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "63 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "8.7 → 6.7 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-10 / 20°"
+  ],
+  "trav": [
+   "15.7",
+   "13.4",
+   "29.6",
+   "21.4"
+  ],
+  "elevV": [
+   "2.8",
+   "2.2",
+   "9.8",
+   "6.3"
+  ],
+  "shells": [
+   [
+    "M728",
+    "APDS",
+    265,
+    263,
+    252,
+    240,
+    228,
+    216
+   ],
+   [
+    "M393A2",
+    "HESH",
+    127,
+    127,
+    127,
+    127,
+    127,
+    127
+   ],
+   [
+    "M416",
+    "Smoke",
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   [
+    "M456",
+    "HEATFS",
+    400,
+    400,
+    400,
+    400,
+    400,
+    400
+   ],
+   [
+    "M735",
+    "APFSDS",
+    292,
+    291,
+    284,
+    275,
+    266,
+    257
+   ],
+   [
+    "M774",
+    "APFSDS",
+    372,
+    371,
+    366,
+    359,
+    352,
+    345
+   ]
+  ],
+  "weapons": [
+   "105 mm M68 cannon",
+   "12.7 mm M85 machine gun",
+   "7.62 mm M240 machine gun"
+  ]
+ },
+ "us_nasams_launcher": {
+  "id": "us_nasams_launcher",
+  "title": "NASAMS 3 (TEL)",
+  "armorFeat": [],
+  "hull": [
+   "0 / 0 / 0 mm"
+  ],
+  "turret": [
+   "0 / 0 / 0 mm"
+  ],
+  "crew": [
+   "2 persons"
+  ],
+  "support": [],
+  "fwd": [
+   "100",
+   "109"
+  ],
+  "back": [
+   "9",
+   "10"
+  ],
+  "hp": [
+   "380",
+   "336",
+   "665",
+   "540"
+  ],
+  "weight": [
+   "13.7"
+  ],
+  "lrf": false,
+  "zoom": [
+   "1.9x–3.5x",
+   "—",
+   "—"
+  ],
+  "optdev": null,
+  "gun": "NASAMS 3 SAM",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "6 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "0.3 → 0.3 s",
+   "Turret Rotation Speed"
+  ],
+  "vert": null,
+  "trav": [
+   "70",
+   "59.5",
+   "121.9",
+   "88.1"
+  ],
+  "shells": [],
+  "weapons": []
+ },
+ "ussr_bmp_1": {
+  "id": "ussr_bmp_1",
+  "title": "BMP-1",
+  "armorFeat": [],
+  "hull": [
+   "19 / 18 / 16 mm"
+  ],
+  "turret": [
+   "23 / 19 / 13 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS"
+  ],
+  "fwd": [
+   "65",
+   "72"
+  ],
+  "back": [
+   "11",
+   "12"
+  ],
+  "hp": [
+   "300",
+   "265",
+   "572",
+   "465"
+  ],
+  "weight": [
+   "13.4"
+  ],
+  "lrf": false,
+  "zoom": [
+   "5.6x–6.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "Setup 1",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "4 rounds"
+  ],
+  "reload": [
+   "6 s",
+   "Vertical guidance",
+   "-4 / 30°"
+  ],
+  "vert": [
+   "-4 / 30°"
+  ],
+  "trav": [
+   "14",
+   "11.9",
+   "26.4",
+   "19"
+  ],
+  "elevV": [
+   "4.2",
+   "3.4",
+   "14.7",
+   "9.4"
+  ],
+  "shells": [
+   [
+    "9M14",
+    "ATGM",
+    400,
+    400,
+    400,
+    400,
+    400,
+    400
+   ]
+  ],
+  "weapons": [
+   "9M14 anti-tank guided missile",
+   "73 mm 2A28 cannon",
+   "7.62 mm PKT machine gun",
+   "9M113 \"Konkurs\" anti-tank guided missile",
+   "73 mm 2A28 cannon",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_bmp_2": {
+  "id": "ussr_bmp_2",
+  "title": "BMP-2",
+  "armorFeat": [],
+  "hull": [
+   "15 / 15 / 13 mm"
+  ],
+  "turret": [
+   "20 / 16 / 10 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "65",
+   "72"
+  ],
+  "back": [
+   "11",
+   "12"
+  ],
+  "hp": [
+   "300",
+   "265",
+   "572",
+   "465"
+  ],
+  "weight": [
+   "14.8"
+  ],
+  "lrf": false,
+  "zoom": [
+   "5.6x–6.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "9M113 \"Konkurs\" anti-tank guided missile",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "4 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "13 → 10 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-5 / 15°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "10.5",
+   "8.4",
+   "36.7",
+   "23.5"
+  ],
+  "shells": [
+   [
+    "9M113",
+    "ATGM",
+    500,
+    500,
+    500,
+    500,
+    500,
+    500
+   ]
+  ],
+  "weapons": [
+   "9M113 \"Konkurs\" anti-tank guided missile",
+   "30 mm 2A42 automatic cannon",
+   "30 mm HEI",
+   "30 mm AP-T",
+   "30 mm APDS",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_bmp_2m": {
+  "id": "ussr_bmp_2m",
+  "title": "BMP-2M",
+  "armorFeat": [],
+  "hull": [
+   "15 / 15 / 13 mm"
+  ],
+  "turret": [
+   "20 / 16 / 10 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Dual control"
+  ],
+  "fwd": [
+   "65",
+   "72"
+  ],
+  "back": [
+   "11",
+   "12"
+  ],
+  "hp": [
+   "400",
+   "354",
+   "763",
+   "620"
+  ],
+  "weight": [
+   "14.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "2.5x–12.0x",
+   "4.0x–20.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "9M133 anti-tank guided missile",
+  "stab": null,
+  "autoloader": false,
+  "ammo": [
+   "8 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "26 → 20 s",
+   "Fire rate"
+  ],
+  "vert": [
+   "-5 / 10°"
+  ],
+  "trav": [
+   "42",
+   "35.7",
+   "79.1",
+   "57.1"
+  ],
+  "elevV": [
+   "10.5",
+   "8.4",
+   "36.7",
+   "23.5"
+  ],
+  "shells": [
+   [
+    "9M133",
+    "ATGM (tandem)",
+    1200,
+    1200,
+    1200,
+    1200,
+    1200,
+    1200
+   ],
+   [
+    "9M133FM-3",
+    "ATGM-VT",
+    61,
+    61,
+    61,
+    61,
+    61,
+    61
+   ]
+  ],
+  "weapons": [
+   "9M133 anti-tank guided missile",
+   "30 mm AG-30M automatic grenade launcher",
+   "30 mm 2A42 automatic cannon",
+   "30 mm HEI",
+   "30 mm AP-T",
+   "30 mm APDS",
+   "30 mm APDS-FS",
+   "7.62 mm PKTM machine gun"
+  ]
+ },
+ "ussr_bmpt": {
+  "id": "ussr_bmpt",
+  "title": "BMPT",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "60 / 43 / 43 mm"
+  ],
+  "turret": [
+   "0 / 0 / 0 mm"
+  ],
+  "crew": [
+   "5 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "60",
+   "65"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "1,000",
+   "884",
+   "1,749",
+   "1,420"
+  ],
+  "weight": [
+   "48.2"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "4.0x–12.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "9M120 anti-tank guided missile",
+  "stab": "Two-plane stabilizer",
+  "autoloader": false,
+  "ammo": [
+   "4 rounds"
+  ],
+  "reload": [
+   "basic crew → aces",
+   "0.6 → 0.5 s",
+   "Vertical guidance"
+  ],
+  "vert": [
+   "-5 / 25°"
+  ],
+  "trav": [
+   "21",
+   "17.9",
+   "36.6",
+   "26.4"
+  ],
+  "elevV": [
+   "7",
+   "5.6",
+   "21.3",
+   "13.7"
+  ],
+  "shells": [
+   [
+    "9M120-1",
+    "ATGM (tandem)",
+    800,
+    800,
+    800,
+    800,
+    800,
+    800
+   ],
+   [
+    "9M120-1F",
+    "ATGM-HE",
+    55,
+    55,
+    55,
+    55,
+    55,
+    55
+   ]
+  ],
+  "weapons": [
+   "9M120 anti-tank guided missile",
+   "2 x 30 mm AG-30M automatic grenade launcher",
+   "30 mm 2A42 automatic cannon",
+   "30 mm HEI",
+   "30 mm AP-T",
+   "30 mm APDS",
+   "30 mm HEI-PD",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_64_b_1984": {
+  "id": "ussr_t_64_b_1984",
+  "title": "T-64B",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "135 / 85 / 45 mm"
+  ],
+  "turret": [
+   "140 / 110 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment"
+  ],
+  "fwd": [
+   "60",
+   "67"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "700",
+   "619",
+   "1,336",
+   "1,085"
+  ],
+  "weight": [
+   "41.2"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.9x–9.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M-1 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "36 rounds"
+  ],
+  "reload": [
+   "6 s",
+   "Vertical guidance",
+   "-6 / 14°"
+  ],
+  "vert": [
+   "-6 / 14°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "2.5",
+   "2",
+   "8.7",
+   "5.6"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM42",
+    "APFSDS",
+    457,
+    454,
+    445,
+    431,
+    419,
+    406
+   ],
+   [
+    "3BM22",
+    "APFSDS",
+    425,
+    420,
+    415,
+    405,
+    393,
+    380
+   ],
+   [
+    "9M112",
+    "ATGM",
+    650,
+    650,
+    650,
+    650,
+    650,
+    650
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M-1 cannon",
+   "12.7 mm NSVT machine gun",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_64a_1971": {
+  "id": "ussr_t_64a_1971",
+  "title": "T-64A (1971)",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "80 / 85 / 45 mm"
+  ],
+  "turret": [
+   "180 / 150 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "ESS"
+  ],
+  "fwd": [
+   "61",
+   "67"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "700",
+   "619",
+   "1,336",
+   "1,085"
+  ],
+  "weight": [
+   "38"
+  ],
+  "lrf": false,
+  "zoom": [
+   "7.2x–8.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A26 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "37 rounds"
+  ],
+  "reload": [
+   "6 s",
+   "Vertical guidance",
+   "-6 / 14°"
+  ],
+  "vert": [
+   "-6 / 14°"
+  ],
+  "trav": [
+   "14",
+   "11.9",
+   "26.4",
+   "19"
+  ],
+  "elevV": [
+   "2.4",
+   "2",
+   "8.6",
+   "5.5"
+  ],
+  "shells": [
+   [
+    "3BK12M",
+    "HEATFS",
+    440,
+    440,
+    440,
+    440,
+    440,
+    440
+   ],
+   [
+    "3OF19",
+    "HE",
+    35,
+    35,
+    35,
+    35,
+    35,
+    35
+   ],
+   [
+    "3BM9",
+    "APFSDS",
+    320,
+    317,
+    303,
+    285,
+    266,
+    248
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM15",
+    "APFSDS",
+    440,
+    430,
+    420,
+    410,
+    405,
+    400
+   ],
+   [
+    "3BM22",
+    "APFSDS",
+    425,
+    420,
+    415,
+    405,
+    393,
+    380
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A26 cannon",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_72a": {
+  "id": "ussr_t_72a",
+  "title": "T-72A",
+  "armorFeat": [
+   "Composite armour"
+  ],
+  "hull": [
+   "110 / 80 / 40 mm"
+  ],
+  "turret": [
+   "125 / 102 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment"
+  ],
+  "fwd": [
+   "60",
+   "66"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "780",
+   "690",
+   "1,488",
+   "1,209"
+  ],
+  "weight": [
+   "41.8"
+  ],
+  "lrf": true,
+  "zoom": [
+   "7.2x–8.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "44 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-6 / 13°"
+  ],
+  "vert": [
+   "-6 / 13°"
+  ],
+  "trav": [
+   "14",
+   "11.9",
+   "26.4",
+   "19"
+  ],
+  "elevV": [
+   "2.4",
+   "2",
+   "8.6",
+   "5.5"
+  ],
+  "shells": [
+   [
+    "3BK12M",
+    "HEATFS",
+    440,
+    440,
+    440,
+    440,
+    440,
+    440
+   ],
+   [
+    "3BM9",
+    "APFSDS",
+    320,
+    317,
+    303,
+    285,
+    266,
+    248
+   ],
+   [
+    "3BM15",
+    "APFSDS",
+    440,
+    430,
+    420,
+    410,
+    405,
+    400
+   ],
+   [
+    "3BM22",
+    "APFSDS",
+    425,
+    420,
+    415,
+    405,
+    393,
+    380
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46 cannon",
+   "12.7 mm NSVT machine gun",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_72b": {
+  "id": "ussr_t_72b",
+  "title": "T-72B",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "135 / 85 / 45 mm"
+  ],
+  "turret": [
+   "140 / 110 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment"
+  ],
+  "fwd": [
+   "60",
+   "66"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "840",
+   "743",
+   "1,603",
+   "1,302"
+  ],
+  "weight": [
+   "44.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "7.2x–8.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Night vision device",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "45 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-5 / 13°"
+  ],
+  "vert": [
+   "-5 / 13°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "2.4",
+   "2",
+   "8.6",
+   "5.5"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM42",
+    "APFSDS",
+    457,
+    454,
+    445,
+    431,
+    419,
+    406
+   ],
+   [
+    "3BM22",
+    "APFSDS",
+    425,
+    420,
+    415,
+    405,
+    393,
+    380
+   ],
+   [
+    "9M119",
+    "ATGM",
+    700,
+    700,
+    700,
+    700,
+    700,
+    700
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M cannon",
+   "12.7 mm NSVT machine gun",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_72b3_2011": {
+  "id": "ussr_t_72b3_2011",
+  "title": "T-72B3",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "105 / 80 / 50 mm"
+  ],
+  "turret": [
+   "180 / 160 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "60",
+   "67"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "1,130",
+   "743",
+   "2,156",
+   "1,302"
+  ],
+  "weight": [
+   "47"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M-5 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "45 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-5 / 13°"
+  ],
+  "vert": [
+   "-5 / 13°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "28",
+   "22.4",
+   "98",
+   "62.7"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM60",
+    "APFSDS",
+    580,
+    578,
+    569,
+    557,
+    545,
+    533
+   ],
+   [
+    "3BM42",
+    "APFSDS",
+    457,
+    454,
+    445,
+    431,
+    419,
+    406
+   ],
+   [
+    "9M119M1",
+    "ATGM (tandem)",
+    850,
+    850,
+    850,
+    850,
+    850,
+    850
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M-5 cannon",
+   "12.7 mm 6P49 machine gun",
+   "7.62 mm PKTM machine gun"
+  ]
+ },
+ "ussr_t_80b": {
+  "id": "ussr_t_80b",
+  "title": "T-80B",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "105 / 80 / 50 mm"
+  ],
+  "turret": [
+   "180 / 160 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment"
+  ],
+  "fwd": [
+   "70",
+   "78"
+  ],
+  "back": [
+   "11",
+   "12"
+  ],
+  "hp": [
+   "1,100",
+   "973",
+   "2,099",
+   "1,705"
+  ],
+  "weight": [
+   "43"
+  ],
+  "lrf": true,
+  "zoom": [
+   "3.9x–9.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M-1 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "38 rounds"
+  ],
+  "reload": [
+   "6 s",
+   "Vertical guidance",
+   "-5 / 15°"
+  ],
+  "vert": [
+   "-5 / 15°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "2.3",
+   "1.9",
+   "8.2",
+   "5.3"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM42",
+    "APFSDS",
+    457,
+    454,
+    445,
+    431,
+    419,
+    406
+   ],
+   [
+    "3BM22",
+    "APFSDS",
+    425,
+    420,
+    415,
+    405,
+    393,
+    380
+   ],
+   [
+    "9M112",
+    "ATGM",
+    650,
+    650,
+    650,
+    650,
+    650,
+    650
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M-1 cannon",
+   "12.7 mm NSVT machine gun",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_80bvm": {
+  "id": "ussr_t_80bvm",
+  "title": "T-80BVM",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "105 / 80 / 50 mm"
+  ],
+  "turret": [
+   "180 / 160 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "70",
+   "78"
+  ],
+  "back": [
+   "11",
+   "12"
+  ],
+  "hp": [
+   "1,250",
+   "1,106",
+   "2,385",
+   "1,937"
+  ],
+  "weight": [
+   "47"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "5.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M-1 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "38 rounds"
+  ],
+  "reload": [
+   "6 s",
+   "Vertical guidance",
+   "-5 / 15°"
+  ],
+  "vert": [
+   "-5 / 15°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "28",
+   "22.4",
+   "98",
+   "62.7"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM60",
+    "APFSDS",
+    580,
+    578,
+    569,
+    557,
+    545,
+    533
+   ],
+   [
+    "3BM42-2",
+    "APFSDS",
+    544,
+    542,
+    532,
+    520,
+    508,
+    495
+   ],
+   [
+    "9M119M1",
+    "ATGM (tandem)",
+    850,
+    850,
+    850,
+    850,
+    850,
+    850
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M-1 cannon",
+   "12.7 mm NSVT machine gun",
+   "7.62 mm PKTM machine gun"
+  ]
+ },
+ "ussr_t_80u": {
+  "id": "ussr_t_80u",
+  "title": "T-80U",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "105 / 80 / 50 mm"
+  ],
+  "turret": [
+   "180 / 160 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "70",
+   "78"
+  ],
+  "back": [
+   "11",
+   "12"
+  ],
+  "hp": [
+   "1,250",
+   "1,106",
+   "2,385",
+   "1,937"
+  ],
+  "weight": [
+   "46"
+  ],
+  "lrf": true,
+  "zoom": [
+   "2.7x–12.0x",
+   "1.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M-1 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "45 rounds"
+  ],
+  "reload": [
+   "6 s",
+   "Vertical guidance",
+   "-5 / 15°"
+  ],
+  "vert": [
+   "-5 / 15°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "3.1",
+   "2.5",
+   "10.8",
+   "6.9"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3BM42",
+    "APFSDS",
+    457,
+    454,
+    445,
+    431,
+    419,
+    406
+   ],
+   [
+    "3BM46",
+    "APFSDS",
+    532,
+    531,
+    527,
+    521,
+    514,
+    508
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "9M119",
+    "ATGM",
+    700,
+    700,
+    700,
+    700,
+    700,
+    700
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M-1 cannon",
+   "12.7 mm NSVT machine gun",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_90a": {
+  "id": "ussr_t_90a",
+  "title": "T-90A",
+  "armorFeat": [
+   "Composite armour",
+   "ERA",
+   "Electro-optical APS"
+  ],
+  "hull": [
+   "105 / 80 / 50 mm"
+  ],
+  "turret": [
+   "180 / 160 / 65 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "60",
+   "67"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "1,000",
+   "884",
+   "1,908",
+   "1,550"
+  ],
+  "weight": [
+   "46.5"
+  ],
+  "lrf": true,
+  "zoom": [
+   "2.7x–12.0x",
+   "1.0x–8.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Night vision device",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M-5 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "43 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-4 / 14°"
+  ],
+  "vert": [
+   "-4 / 14°"
+  ],
+  "trav": [
+   "16.8",
+   "14.3",
+   "31.6",
+   "22.8"
+  ],
+  "elevV": [
+   "2.4",
+   "2",
+   "8.6",
+   "5.5"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3OF26 EDKV",
+    "HE-TF",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM60",
+    "APFSDS",
+    580,
+    578,
+    569,
+    557,
+    545,
+    533
+   ],
+   [
+    "3BM42",
+    "APFSDS",
+    457,
+    454,
+    445,
+    431,
+    419,
+    406
+   ],
+   [
+    "9M119M1",
+    "ATGM (tandem)",
+    850,
+    850,
+    850,
+    850,
+    850,
+    850
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M-5 cannon",
+   "12.7 mm 6P49 machine gun",
+   "7.62 mm PKT machine gun"
+  ]
+ },
+ "ussr_t_90m_2020": {
+  "id": "ussr_t_90m_2020",
+  "title": "T-90M",
+  "armorFeat": [
+   "Composite armour",
+   "ERA"
+  ],
+  "hull": [
+   "176 / 80 / 40 mm"
+  ],
+  "turret": [
+   "235 / 70 / 50 mm"
+  ],
+  "crew": [
+   "3 persons"
+  ],
+  "support": [
+   "LWS",
+   "Smoke grenades",
+   "ESS",
+   "Self-entrenching equipment",
+   "Dual control"
+  ],
+  "fwd": [
+   "60",
+   "67"
+  ],
+  "back": [
+   "4",
+   "5"
+  ],
+  "hp": [
+   "1,130",
+   "999",
+   "2,156",
+   "1,751"
+  ],
+  "weight": [
+   "51"
+  ],
+  "lrf": true,
+  "zoom": [
+   "4.0x–12.0x",
+   "4.0x–12.0x",
+   "—"
+  ],
+  "optdev": [
+   "Thermal imager",
+   "Thermal imager",
+   "Night vision device"
+  ],
+  "gun": "125 mm 2A46M-5 cannon",
+  "stab": "Two-plane stabilizer",
+  "autoloader": true,
+  "ammo": [
+   "40 rounds"
+  ],
+  "reload": [
+   "7 s",
+   "Vertical guidance",
+   "-6 / 13°"
+  ],
+  "vert": [
+   "-6 / 13°"
+  ],
+  "trav": [
+   "28",
+   "23.8",
+   "52.7",
+   "38.1"
+  ],
+  "elevV": [
+   "28",
+   "22.4",
+   "98",
+   "62.7"
+  ],
+  "shells": [
+   [
+    "3BK18M",
+    "HEATFS",
+    550,
+    550,
+    550,
+    550,
+    550,
+    550
+   ],
+   [
+    "3OF26",
+    "HE",
+    42,
+    42,
+    42,
+    42,
+    42,
+    42
+   ],
+   [
+    "3BM60",
+    "APFSDS",
+    580,
+    578,
+    569,
+    557,
+    545,
+    533
+   ],
+   [
+    "9M119M1",
+    "ATGM (tandem)",
+    850,
+    850,
+    850,
+    850,
+    850,
+    850
+   ],
+   [
+    "3BM42-2",
+    "APFSDS",
+    544,
+    542,
+    532,
+    520,
+    508,
+    495
+   ],
+   [
+    "3OF82",
+    "HE-TF",
+    39,
+    39,
+    39,
+    39,
+    39,
+    39
+   ]
+  ],
+  "weapons": [
+   "125 mm 2A46M-5 cannon",
+   "12.7 mm 6P49MT machine gun",
+   "7.62 mm PKT machine gun"
+  ]
+ }
+}

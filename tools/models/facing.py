@@ -9,6 +9,8 @@
 #      glbfix.py 给它补一份反面（不补的话 Roblox 从背面看只剩一条边，歼-16 的左垂尾从右边看像根杆子）
 #   面积不到整架万分之 0.2 的小碎块不打射线（太多、看不出来）
 # 用在 glbfix.py（GLB 写出后的修正，地面载具、飞机、舰艇都过一遍）
+import os
+
 import numpy as np
 
 
@@ -133,6 +135,9 @@ def orient(chunks, log=None):
                     em += int(cast.escapes(cen[s] - n * eps, -d, gi))
                     nr += 1
             if ep < em:
+                if os.environ.get('FACEDBG'):   # 查哪一块被整块翻了（模型坐标的包围盒）
+                    q = P[np.unique(T[sel])]
+                    print('    整块翻：%d 个三角形  正面打出去 %d / 反面 %d（共 %d 条）  %s … %s' % (len(sel), ep, em, nr, np.round(q.min(0), 2), np.round(q.max(0), 2)))
                 T[sel] = T[sel][:, [0, 2, 1]]
                 vs = np.unique(T[sel])
                 N[vs] *= -1
