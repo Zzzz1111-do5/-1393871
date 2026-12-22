@@ -1578,7 +1578,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **B 第一百零二包（12-21）**：全面大战场。用户「看最新提交 新版本然后完善」——codex 12-20 / 12-21 提交了两样（都在它自己的分支上、
   都基于 11-27 的老代码 `a88e2cb6`）：新地图 `maps/Mistfall/Mistfall_Rainforest.zip`（分支 `claude/keen-heisenberg-6zzaoc` 提交 `20a83b27`）、
   飞机动画 `releases/FleetMotion/`（分支 `codex/aircraft-motion` 提交 `c94dd9aa`）。两样都接进了现在的代码；用户还说了「你自己弄不要开 agent」，这一包没有开代理。
-  构建标记 `@@STAMP@@`。
+  构建标记 `12-21 23:04 d10e63e3`。
   - **新地图《雾冠河谷》（地图 id `mistfall`，第三张图，`Map.extra`，不进投票）**。做法同赤桥雪谷的 codex 版：**看得见的归 codex 的零件，
     打仗的归游戏**。地点文件 `TotalBattlefield_Mistfall.rbxl`（Workspace 属性 `MapName = "mistfall"`、`MfCodex = true`）。
     - **codex 的工程**（38.7 MB 的 .rbxlx）：`Workspace.Rainforest`（12 类 × 每格一个 Model，零件 30822 个，其中 23443 个是圆球网格；
@@ -1646,8 +1646,20 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
       它的测试 `airfleet / airrotors / airpreview` 是照它的代码写的，没搬；这边另写了 `airmotion.lua`。
   - **模拟器（`tools/mock/rbx.lua`）**：`R.castRay` 原来每条射线把整个 Workspace 的子孙收一遍、每个零件算一次逆矩阵。现在零件表按实例树的版本
     （`R.treeVer`，`setParent` / `Clone` 里加一）缓存，锚定的零件先用包围球筛。结果不变（新旧各跑一遍比过输出），雾冠河谷的电脑对局从十几分钟降到三分半。
-    另加了 `Model:ScaleTo / GetScale`（只记数）。**全量回归**：@@REGRESS@@
-  - **测试**：@@TESTS2@@
+    另加了 `Model:ScaleTo / GetScale`（只记数）。**全量回归**：快照 `1ec200a7`（之后的提交只动了 `MistfallView` 的接法、`RANGE_LAZY`、测试和文档，
+    另跑了受影响的那几项）上 316 个测试、4 路并行、每项最多 20 分钟，对照上一包的全量（`regress8` + `regress9`）：通过 226、没过 90。
+    没过的里 79 个和基线逐条一样；另外 11 个：`mslcam` / `pen10` / `rts_ai` 是随机的（`pen10` 随机方向每型 8 辆，哪一型超标每次不一样；
+    `rts_ai` 在上一包的源码 + 老模拟器上 8 遍里也有 3 遍不过；`mslcam` 同一棵树上时过时不过）；`heapdiff` / `leaks` / `spikes` 照旧 20 分钟跑不完；
+    `heli`（2 处）/ `radar`（8 处）/ `sightturn`（1 处）上一包是超时，这次跑完了，报的和更早的基线（`regress2`）一样；`range` 和基线一样（只是行号变了）；
+    `airmotion` 是新测试自己的毛病（导入模型的 `M.blades` 先后每次运行不一样，拿第一个当主桨——已改）。
+    基线超时 / 没过、这次过了的 10 个：`aa10 armory bigframe fpsight perf_hoggar scenescan seeker spawnburst vermilionai vermilionbridge`。
+    结果在草稿目录（没进仓库）；对照脚本的做法：先按名字合并基线，再把「不对」的行去掉数字后逐条比。
+  - **测试**：新写 `mistfallmap`（①地形函数对 492 个参考点一个数不差 ②地图模块 ③路：最深 4.0 格 < WADE、最陡 0.38
+    ④碰撞 / `bldAt` ⑤寻路格 172 × 120 里能走的 10371 格、两边到得了 A / B / C ⑥树 ⑦灌木）、`mistfallai [min=6]`（只跑服务器的电脑对局）、
+    `mistfallview`（客户端：小植物 / 水雾 / 雨燕 / 倒树 / 声音 / `bakeCheck` 的真假射线）、`mistfallboot [mode=ok|wrong|none]`、`mistfallwash`、
+    `airmotion`（①算法 ②`Motion.step` ③零件版模型 ④导入的模型 ⑤飞起来 ⑥别人的飞机的拖线 / 音爆），辅助 `mistfall_world.lua`（假的 codex 场景：
+    `T<编号>` 模型、`MistfallKit`、一处瀑布、`Baked` 标记、射线照这张图的高度函数）。都过。`mist_place.py check` 对出好的地点文件全过；
+    `verify` 全过。
   - **没验证**：真 Studio / 线上（地形读不读得进、帧率、观感）。本地话题合并这一包时 `MapUI` 要手工加那两小段（见导入说明）。
 
 - **B 第一百零一包（12-19 夜）**：全面大战场。用户「我又开了个话题你跟他联动一下」——新话题是用户电脑上的本地 Claude 话题
