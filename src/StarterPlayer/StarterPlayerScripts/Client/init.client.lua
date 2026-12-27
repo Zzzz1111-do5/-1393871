@@ -26,6 +26,13 @@ local LocalizationService = game:GetService("LocalizationService")
 local Lang = require(RS:WaitForChild("Lang"))
 local G = { Config = require(RS:WaitForChild("Config")), Lang = Lang, Map = require(RS:WaitForChild("Map")), R = {}, S = nil }
 G.Theme = require(RS:WaitForChild("Theme"))   -- 全游戏统一外观（颜色、字体、字号）：各界面从 G.Theme 取，规范在 docs/style.md
+G.Kit = require(RS:WaitForChild("UiKit"))   -- 界面公用部件（钢板、图标、按钮、窗口框，12-27）
+task.spawn(function()   -- 图标字体先确认一次能不能用（UiKit.lua K.start）
+  local pl = game:GetService("Players").LocalPlayer
+  local pg = pl and pl:WaitForChild("PlayerGui", 30)
+  if pg then pcall(G.Kit.start, pg) end
+end)
+G.Kit.still = function() return G.reducedMotion ~= nil and G.reducedMotion() == true end   -- 设置里开了「减少动效」：进场不滑
 do   -- 语言：按系统语言挑（Lang.pick：简中、繁中、英、日、韩、俄、德、法、西、葡；别的英文），设置里能换
   local ok, id = pcall(function() return LocalizationService.RobloxLocaleId end)
   G.lang = Lang.pick(ok and id or "en")

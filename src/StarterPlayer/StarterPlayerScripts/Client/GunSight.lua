@@ -134,54 +134,113 @@ function GunSight.new(G, sightFrame, gui)
   vroot.Parent = vgui
   sightFrame:GetPropertyChangedSignal("Visible"):Connect(function() vgui.Enabled = sightFrame.Visible end)
   o.vigGui = vgui
-  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框换一种画法。
-  --   上一版（第五十包）圆框用的是一圈套一圈的圆环描边（UIStroke）——这一套 12-02、12-03 用户两次说过「一道道台阶」「没有渐变」，
-  --   真机上渐变出不来；用户认可过的平滑渐变只有「一块黑底 + UIGradient 透明度渐变」（引擎逐像素插值）。
-  --   现在：十六块转了角度的长方形绕成一圈，每一块是一条从里往外由透明变黑的线性渐变（UIGradient），叠起来是一个圆——
-  --   渐变曲线配过（每块 smoothstep 的 1.8 次方、从 0.88～0.9 r0 到 1.04～1.06 r1）：十六个方向叠出来的不透明度和目标的 S 形曲线
-  --   差不到 0.025，看不出棱角。四条边那套、圆环那套都不用了
+  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框不再用一圈套一圈的描边（真机上一道道台阶），换成十六块转了角度的黑底 + UIGradient。
+  -- 12-27：再换成 Roblox 自带的一张图——VR 的边缘遮罩（512 × 512：纯黑，中间一个软边的圆洞），逐像素的渐变就在图里。
+  --   十六块的毛病：用户 12-19 的真机截图里镜子是个十六边形的硬边（一起显示的 UIGradient 超过一千来个，多出来的就按没有渐变画）；
+  --   而且每块都比半个屏幕大，叠起来等于把整屏画七八遍，开镜白白多吃显卡。现在三张图、四条黑边。
+  --   这张图的不透明度（离圆心多少像素）：80 → 0.01、108 → 0.21、126 → 0.5、150 → 0.85、180 → 0.99；叠 n 张 = 1 − (1 − a)ⁿ，越叠边越利落。
+  --   图加载不出来（没有这个文件的客户端）：退回十六块渐变那一套，不至于没有圆框
+  local EDGE = "rbxasset://textures/ui/VR/edgeBlur.png"
+  local EDGE_MID = { 126.4, 114, 108 }   -- 叠一张、两张、三张时，一半黑的那一圈在图上离圆心多少像素
   local NVIG_P = 16
+  local edgeBad = false
+  local function black(parent, name, z)
+    local f = Instance.new("Frame")
+    f.Name = name
+    f.BackgroundColor3 = Color3.new(0, 0, 0)
+    f.BorderSizePixel = 0
+    f.ZIndex = z
+    f.Visible = false
+    f.Parent = parent
+    return f
+  end
   local function vigParts(parent, z)
-    local t = {}
-    for i = 1, NVIG_P do
-      local f = Instance.new("Frame")
-      f.Name = "VigP"
-      f.BackgroundColor3 = Color3.new(0, 0, 0)
-      f.BorderSizePixel = 0
-      f.AnchorPoint = V2(0.5, 0.5)
-      f.ZIndex = z
-      f.Visible = false
-      f.Parent = parent
-      local g = Instance.new("UIGradient")
-      g.Parent = f
-      t[i] = { f = f, g = g }
+    local t = { img = {}, side = {}, parent = parent, z = z }
+    for i = 1, 3 do
+      local m = Instance.new("ImageLabel")
+      m.Name = "VigEdge"
+      m.BackgroundTransparency = 1
+      m.BorderSizePixel = 0
+      m.Image = EDGE
+      m.AnchorPoint = V2(0.5, 0.5)
+      m.ZIndex = z
+      m.Visible = false
+      m.Parent = parent
+      t.img[i] = m
     end
+    for i = 1, 4 do t.side[i] = black(parent, "VigSide", z) end   -- 图盖不到的四边（带鱼屏）：纯黑
     return t
   end
   -- 圆心在 (sx, cx)、(sy, cy)（比例 + 像素），r0 以内清楚、R 以外全黑，往外盖到 far
-  local function vigPlace(parts, sx, cx, sy, cy, r0, R, far)
-    local a, b = r0 * 0.89, R * 1.05   -- 每一块的渐变从 a 开始、到 b 全黑
-    local xEnd = math.max(far, b + 8)
-    local w, h = xEnd - a, far * 2.2
-    local tb = (b - a) / w
-    local kp = {}
-    for k = 0, 14 do
-      local u = k / 14
-      local sm = u * u * (3 - 2 * u)
-      kp[#kp + 1] = NumberSequenceKeypoint.new(tb * u, 1 - sm ^ 1.8)
+  local vigAll = {}
+  local function vigPlace(t, sx, cx, sy, cy, r0, R, far)
+    t.args = { sx, cx, sy, cy, r0, R, far }
+    vigAll[t] = true
+    if edgeBad then   -- 退路：十六块渐变
+      if not t.wedge then
+        t.wedge = {}
+        for i = 1, NVIG_P do
+          local f = black(t.parent, "VigP", t.z)
+          f.AnchorPoint = V2(0.5, 0.5)
+          local g = Instance.new("UIGradient")
+          g.Parent = f
+          t.wedge[i] = { f = f, g = g }
+        end
+      end
+      for _, m in ipairs(t.img) do m.Visible = false end
+      for _, f in ipairs(t.side) do f.Visible = false end
+      local a, b = r0 * 0.89, R * 1.05   -- 每一块的渐变从 a 开始、到 b 全黑
+      local xEnd = math.max(far, b + 8)
+      local w, h = xEnd - a, far * 2.2
+      local tb = (b - a) / w
+      local kp = {}
+      for k = 0, 14 do
+        local u = k / 14
+        local sm = u * u * (3 - 2 * u)
+        kp[#kp + 1] = NumberSequenceKeypoint.new(tb * u, 1 - sm ^ 1.8)
+      end
+      kp[#kp + 1] = NumberSequenceKeypoint.new(1, 0)
+      local seq = NumberSequence.new(kp)
+      for i, v in ipairs(t.wedge) do
+        local th = (i - 1) * 2 * math.pi / NVIG_P
+        local c = (a + xEnd) / 2
+        v.f.Size = UDim2.fromOffset(w, h)
+        v.f.Position = UDim2.new(sx, cx + math.cos(th) * c, sy, cy + math.sin(th) * c)
+        v.f.Rotation = math.deg(th)
+        v.g.Transparency = seq
+        v.f.Visible = true
+      end
+      return
     end
-    kp[#kp + 1] = NumberSequenceKeypoint.new(1, 0)
-    local seq = NumberSequence.new(kp)
-    for i, v in ipairs(parts) do
-      local th = (i - 1) * 2 * math.pi / NVIG_P
-      local c = (a + xEnd) / 2
-      v.f.Size = UDim2.fromOffset(w, h)
-      v.f.Position = UDim2.new(sx, cx + math.cos(th) * c, sy, cy + math.sin(th) * c)
-      v.f.Rotation = math.deg(th)
-      v.g.Transparency = seq
-      v.f.Visible = true
+    local n = (R / math.max(r0, 1) > 1.8) and 1 or 3   -- 要的渐变宽（防空镜）：一张；窄：叠三张
+    local k = (r0 + R) / 2 / EDGE_MID[n]   -- 图上一像素画成屏幕上几像素
+    local half = 256 * k
+    for i, m in ipairs(t.img) do
+      m.Visible = i <= n
+      m.Size = UDim2.fromOffset(half * 2, half * 2)
+      m.Position = UDim2.new(sx, cx - 0.4 * k, sy, cy)   -- 图里的圆心偏右 0.4 像素
+    end
+    -- 图外面的四条：各往里压两像素，不漏缝
+    local e, out = half - 2, math.max(far - half, 0) + 4
+    local on = far > half - 2
+    local L = { { -e - out, -far - 4, out, far * 2 + 8 }, { e, -far - 4, out, far * 2 + 8 }, { -e, -e - out, e * 2, out }, { -e, e, e * 2, out } }
+    for i, f in ipairs(t.side) do
+      local q = L[i]
+      f.Visible = on
+      f.Position = UDim2.new(sx, cx + q[1], sy, cy + q[2])
+      f.Size = UDim2.fromOffset(q[3], q[4])
     end
   end
+  task.spawn(function()
+    pcall(function()
+      game:GetService("ContentProvider"):PreloadAsync({ EDGE }, function(_, status)
+        if status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+          edgeBad = true
+          for t in pairs(vigAll) do vigPlace(t, table.unpack(t.args)) end
+        end
+      end)
+    end)
+  end)
   local VIGP = vigParts(vroot, 5)
   -- 进镜那一下从黑里淡出来（0.22 秒）：原来一按就整屏硬切到镜里（用户 12-06 夜「开镜…太生硬了」）；同对焦的模糊一起放
   local vfade = Instance.new("Frame")
@@ -885,7 +944,7 @@ function GunSight.new(G, sightFrame, gui)
   ---------------------------------------------------------------- 车长望远镜
   -- 用户 11-27：「再做一个望远镜」，又「望远镜没有渐变啊」「这个做的没有3a游戏的感觉啊」——
   --   镜筒：两个圆（左右各在半边屏幕的裁剪框里：半边里两圆的并集正好是那一边的圆），圆外纯黑；
-  --   圆里：边缘平滑地渐暗。12-27 换成炮长镜那种画法（十六块透明度渐变绕成一圈）——原来 24 圈细环描边在真机上是一道道台阶
+  --   圆里：边缘平滑地渐暗。12-27 换成炮长镜那种画法（一张自带的软边贴图）——原来 24 圈细环描边在真机上是一道道台阶
   --     （用户 12-02、12-03 说过炮长镜那一版「一道道台阶」「没有渐变」）；边上的色散细圈、斜着的白反光也去掉（战雷没有）；
   --   举起来：先黑、镜筒从小放到正常、画面从糊到清楚（0.35 秒）；转得快画面微糊、停下来清楚；镀膜偏暖、对比高一点；
   --   手的呼吸晃动在 Drive 的镜头上（只晃画面，不带炮塔）
@@ -945,7 +1004,7 @@ function GunSight.new(G, sightFrame, gui)
     local pos = UDim2.fromOffset(cx, cy)
     L.eye.f.Size, L.eye.f.Position = UDim2.fromOffset(D, D), pos
     local R = D / 2
-    vigPlace(L.parts, 0, cx, 0, cy, R * 0.8, R * 0.985, R * 1.25)
+    vigPlace(L.parts, 0, cx, 0, cy, R * 0.68, R * 0.97, R * 1.25)   -- 到镜筒边上九成多黑，接上外面的纯黑
   end
   o.binoLens = { LL, RR }   -- 测试看
   local BC = canvas(bino, "BinoRet", 9)

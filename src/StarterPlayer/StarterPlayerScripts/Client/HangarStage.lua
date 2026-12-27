@@ -275,6 +275,15 @@ end
 function Stage.home(t)
   Stage.focus({ yaw = math.pi - 0.62, pitch = 0.15, dist = view.base, t = t })
 end
+-- 刚进机库：从远一点、偏一点、低一点的地方推到全景（12-27 增强代入感）；设置里「减少动效」、整备里正看着别处时不动
+function Stage.intro()
+  if Stage.still and Stage.still() then return end
+  local v = view
+  if v.at then return end
+  local lim = LIM[mode] or LIM.ground
+  v.sy, v.sp, v.sd = v.yaw - 0.55, math.clamp(v.pitch - 0.07, lim.p0, lim.p1), v.base * 1.34
+  Stage.focus({ yaw = v.yaw, pitch = v.pitch, dist = v.base, t = 1.8 })
+end
 -- 现在的镜头（整备、测试用）：yaw / pitch / dist / at 是要去的，sy / sp / sd / sat 是现在的；flying 还在飞
 function Stage.viewState()
   local v = view

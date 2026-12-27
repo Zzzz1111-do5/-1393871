@@ -13,7 +13,7 @@ local day = LL.LOOK.hoggar.day
 local function near(a, b) return a and math.abs(a - b) < 0.002 end
 local function atm() return L:FindFirstChildOfClass("Atmosphere") end
 T.runUntil(function() return L:FindFirstChild("NightGrade") ~= nil end, 60)
-check(near(L.ClockTime, 11) and near(L.Brightness, day.bright) and near(L.ExposureCompensation, day.exp), "开服即上午 11 点的亮度与曝光")
+check(near(L.ClockTime, R.require(R.services.ReplicatedStorage:FindFirstChild("Config")).DayNight.lockDay) and near(L.Brightness, day.bright) and near(L.ExposureCompensation, day.exp), "开服即这张图的白天钟点（12-27：上午八点半前后，太阳三十四度高）的亮度与曝光")
 check(not atm() and L.FogStart == 8000 and L.FogEnd == 88000 and near(L.FogColor.B, day.fogc.B), "第一帧就用阿哈加尔距离雾")
 check(day.oamb.B > day.oamb.R and day.top.R > day.top.B and day.ccTint.B > 0.96 and day.spec <= 0.35, "冷色天光、暖色日照，保持哑光砂岩")
 local smooth, last = true, nil

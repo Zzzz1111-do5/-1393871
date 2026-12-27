@@ -86,7 +86,10 @@ Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraC
 --   训练场服务器整个钉住（DayClock）；别的服务器上试驾（雪山图上、老训练场区块）客户端 DayNight 也换成这个钟点
 --   用户 12-02「把昼夜更替关掉先」：lockDay = 钟点——所有地图一直停在这个白天钟点（上午 11 点，同训练场：太阳高、影子不长不短），
 --   昼夜那一套留着（lockDay = nil 就又走起来）；DayFix（PvE 夜战关卡、测试钉的钟点）照旧优先
-Config.DayNight = { lockNight = false, lockDay = 11, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 11 }
+--   12-27（用户「整个游戏各种细节跟观感全部拉满」）：11 点的太阳有 75° 高（太阳按 6 点升、18 点落走），几乎在头顶——沙丘迎光、背光两面
+--     只差一成多，整片沙子平平的一块亮黄，影子缩在脚底下。钟点换到上午八点半前后：太阳三十多度高，沙脊一面亮一面暗、石头和车拖出长影子。
+--     lockBy：各图自己的钟点（纬度不一样，同一个钟点太阳高度不同；都调到 34～38°）；训练场 rangeClock 太阳 43° 高
+Config.DayNight = { lockNight = false, lockDay = 8.6, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
 Config.RallyBack = 200   -- 守方集结点：据点后面多远（格，150～250），守方在这里出生（用户：出生点跟着战线走）
 Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方向多远（格，200～300），第一波以后攻方在这里出生（Round.lua）
 

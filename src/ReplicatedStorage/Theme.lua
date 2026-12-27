@@ -54,6 +54,7 @@ Theme.F = {
   title = Enum.Font.Roboto,
   mono = Enum.Font.RobotoMono,
   cond = Enum.Font.RobotoCondensed,
+  num = Enum.Font.RobotoCondensed,   -- 界面里的数字（12-27）：原来一律等宽 RobotoMono，看着像终端；等宽只留给仪表、瞄准镜（Roboto 的数字本来就等宽，跳数时不会抖）
 }
 
 -- 字号（11-25 整体大一档：12 / 13 / 15 / 17 / 21 / 29 / 42）

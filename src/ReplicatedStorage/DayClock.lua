@@ -70,7 +70,10 @@ function DC.clock()
   if DN.lockNight then return DN.clock or 2.3 end
   local fix = workspace:GetAttribute("DayFix")
   if type(fix) == "number" then return fix % 24 end
-  if type(DN.lockDay) == "number" then return DN.lockDay % 24 end   -- 昼夜更替关着（12-02「把昼夜更替关掉先」）：一直是这个白天钟点
+  if type(DN.lockDay) == "number" then   -- 昼夜更替关着（12-02「把昼夜更替关掉先」）：一直是这张图的白天钟点
+    local by = DN.lockBy and DN.lockBy[RS:GetAttribute("MapId") or ""]
+    return (type(by) == "number" and by or DN.lockDay) % 24
+  end
   local t0 = workspace:GetAttribute("DayT0")
   if type(t0) ~= "number" then return DN.start or 15.5 end   -- 服务器还没写（刚进服那一下）
   return DC.clockAt((DC.serverNow() - t0) / DC.PERIOD)

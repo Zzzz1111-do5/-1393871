@@ -92,7 +92,9 @@ SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192
 -- 暖色留给日照和沙地反光。背光面吃灰蓝色天光，白色物体不再被日光和全屏滤色反复染黄。
 -- 沙子用哑光，降低高光溢出；远山靠距离雾分层，保留地平线和近处纹理。
 local HOGGAR = {}
-HOGGAR.day = { bright = 3.15, amb = RGB(30, 32, 39), oamb = RGB(94, 103, 118), top = RGB(255, 242, 219), bot = RGB(103, 83, 64),
+-- 12-27：太阳从头顶挪到三十四度高、斜着扫过沙脊（Config.DayNight 的钟点 + 下面 LAT 的 hoggar）：平地受的光只剩原来的六成，亮度提到 4.1 补回来——
+--   迎光坡和原来的平地一样亮，平地暗两成，背光坡暗一半：沙丘有了起伏，整片也不再发白；背光面、影子里靠偏冷的天光托着
+HOGGAR.day = { bright = 4.1, amb = RGB(32, 35, 43), oamb = RGB(98, 108, 126), top = RGB(255, 236, 206), bot = RGB(108, 86, 64),
   diff = 0.52, spec = 0.32, exp = -0.16, shadow = 0.18, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
   glare = 0.4, haze = 0.8, bloomI = 0.18, bloomS = 16, bloomT = 1.65, rays = 0.035, raysSpread = 0.48,
   ccB = 0, ccC = 0.105, ccS = 0.035, ccTint = RGB(255, 253, 249) }
@@ -191,7 +193,7 @@ end
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 39, mistfall = 14.6, hangar = 0.5, apron = 0.5, menu = 23 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照 codex 的工程（39°）
+L.LAT = { snow = 58, range = 40, hoggar = -3, vermilion = 39, mistfall = 14.6, hangar = 0.5, apron = 0.5, menu = 23 }   -- 阿哈加尔：不是真纬度（23°）——沙脊斜着走，−3° 让上午的太阳从东偏北斜着照过去，明暗差最大（量过：同样高度，正东照 1.8 倍，斜着照 2.2 倍）；赤桥雪谷照 codex 的工程（39°）
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
 L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7), mistfall = Vector3.new(4, 0, 3),

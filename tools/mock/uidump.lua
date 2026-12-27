@@ -117,6 +117,7 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       rec.rich = c.RichText or nil
       rec.trunc = (c.TextTruncate == Enum.TextTruncate.AtEnd) or nil
       rec.ya = tostring(c.TextYAlignment)
+      if c.FontFace then rec.ff, rec.fw = c.FontFace.Family, c.FontFace.Weight.Name end   -- 用 FontFace 设的（图标字体）
     end
     if c._cls == "ImageLabel" or c._cls == "ImageButton" then
       rec.img = c.Image rec.ic = c3(c.ImageColor3) rec.iT = c.ImageTransparency
@@ -127,6 +128,17 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       rec.actpic = c:GetAttribute("ActionPic")   -- 立体图标（ActionPics 里的名字：动作栏的弹、功能格、改装树的图标；「#g」结尾的是去色的）
       rec.atop = c:GetAttribute("AirTop")   -- 飞机俯视图（AirTop 里的名字：<模型键>/<层>、<模型键>/self、cls/<兵种><16 | 32>；12-06）
       rec.fit = (c.ScaleType == Enum.ScaleType.Fit) or nil
+      if type(c.Image) == "string" and c.Image:match("^rbxasset://textures/") then   -- Roblox 自带的贴图：hud_render.py 按 RBXTEX 那个文件夹里的原图画
+        rec.tex, rec.sty = c.Image:sub(12), c.ScaleType.Name
+        if c.ScaleType == Enum.ScaleType.Tile then
+          local t = c.TileSize
+          rec.tile = { (t.XS * cuw + t.XO) * sc, (t.YS * cuh + t.YO) * sc }
+        elseif c.ScaleType == Enum.ScaleType.Slice and c.SliceCenter then
+          local q = c.SliceCenter
+          rec.slice = { q.Min.X, q.Min.Y, q.Max.X, q.Max.Y, (c.SliceScale or 1) * sc }
+        end
+        if c.ImageRectSize.X > 0 and c.ImageRectSize.Y > 0 then rec.irect = { c.ImageRectOffset.X, c.ImageRectOffset.Y, c.ImageRectSize.X, c.ImageRectSize.Y } end
+      end
     end
     rec.clip, rec.ga = clip, ga
     if c._cls == "ViewportFrame" then rec.vp = c._p.Name end
@@ -140,6 +152,8 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
           for _, k in ipairs(grad.Color.Keypoints) do ck[#ck + 1] = { k.Time, c3(k.Value) } end
         end
         rec.grad = { rot = grad.Rotation or 0, kp = kp, ck = (#ck > 0) and ck or nil, en = grad.Enabled ~= false }
+        local of = grad.Offset
+        if of and (of.X ~= 0 or of.Y ~= 0) then rec.grad.ox, rec.grad.oy = of.X, of.Y end
       end)
     end
     items[#items + 1] = rec

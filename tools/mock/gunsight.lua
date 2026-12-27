@@ -171,25 +171,25 @@ do
   local gs = sv and sv:FindFirstChild("Vig")   -- 12-04：暗角单独一层、垫在所有界面下面（战雷：镜里比分条、弹药栏、损伤图、小地图照样亮）
   check(sv ~= nil and sv.Enabled and sv.DisplayOrder < 0, "暗角垫在界面下面（DisplayOrder " .. tostring(sv and sv.DisplayOrder) .. "）")
   local vp = cam.ViewportSize
-  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框 = 十六块转了角度的长方形，每块一条从里往外由透明变黑的 UIGradient（引擎逐像素插值，
-  --   不是一圈圈描边）；四条边那套、圆环那套都没有了。老式光学镜子（这辆 59 式没有热像）：半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑
-  local parts, old = {}, 0
+  -- 12-27：圆框 = Roblox 自带的一张软边圆洞（rbxasset ui/VR/edgeBlur.png）叠一到三张 + 四条黑边；图上离圆心多少像素、多黑（逐像素量的）
+  local EA = { { 80, 0.014 }, { 90, 0.049 }, { 100, 0.118 }, { 110, 0.233 }, { 120, 0.39 }, { 130, 0.568 }, { 140, 0.729 }, { 150, 0.854 }, { 160, 0.934 }, { 170, 0.973 }, { 180, 0.992 }, { 190, 1 } }
+  local function edgeA(px)
+    if px <= 70 then return 0 end
+    if px <= 80 then return 0.014 * (px - 70) / 10 end
+    for q = 2, #EA do if px <= EA[q][1] then return EA[q - 1][2] + (EA[q][2] - EA[q - 1][2]) * (px - EA[q - 1][1]) / 10 end end
+    return 1
+  end
+  local function opAt(imgs, r)
+    local t = 1
+    for _, m in ipairs(imgs) do t = t * (1 - edgeA(r / (m.Size.X.Offset / 512))) end
+    return 1 - t
+  end
+  local imgs, old = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "VigP" and f.Visible then table.insert(parts, f) end
-    if (f.Name == "VigG" or f.Name == "VigR" or f.Name == "VigOut") and f.Visible then old = old + 1 end
+    if f.Name == "VigEdge" and f.Visible then table.insert(imgs, f) end
+    if (f.Name == "VigP" or f.Name == "VigG" or f.Name == "VigR" or f.Name == "VigOut") and f.Visible then old = old + 1 end
   end
-  check(#parts == 16 and old == 0, string.format("坦克镜：十六块渐变拼的圆框（%d 块），没有方框 / 圆环（%d）", #parts, old))
-  local okG, rots = #parts == 16, {}
-  for _, f in ipairs(parts) do
-    local g = f:FindFirstChildOfClass("UIGradient")
-    local ks = g and g.Transparency.Keypoints
-    if not ks or #ks < 8 or ks[1].Value < 0.99 or ks[#ks].Value > 0.01 or f.BackgroundTransparency > 0.01 then okG = false end
-    if ks then for q = 2, #ks do if ks[q].Value > ks[q - 1].Value + 1e-6 then okG = false end end end   -- 一路变黑、不回头
-    rots[math.floor(f.Rotation + 0.5) % 360] = true
-  end
-  local nRot = 0
-  for _ in pairs(rots) do nRot = nRot + 1 end
-  check(okG and nRot == 16, "每块从里往外由全透明平滑变成全黑，十六个方向各一块")
+  check(#imgs == 3 and old == 0 and imgs[1].Image == "rbxasset://textures/ui/VR/edgeBlur.png", string.format("坦克镜：软边圆洞的贴图叠三张（%d 张），没有渐变块、方框、圆环（%d）", #imgs, old))
   local SDx = R.require(R.services.ReplicatedStorage:FindFirstChild("SightDefs"))
   local vs = C.gunSightVig and C.gunSightVig() or nil
   local thermal = C.gunSightKit ~= nil and string.sub(C.gunSightKit.nv or "", 1, 2) == "th"
@@ -199,42 +199,19 @@ do
   print(string.format("  圆框：%.0f 像素以内清楚、%.0f 像素以外全黑（屏幕高 %.0f；该是 %.0f / %.0f）", rIn, rOut, vp.Y, unit * mk[1], unit * mk[2]))
   check(math.abs(rIn - unit * mk[1]) <= 2 and math.abs(rOut - unit * mk[2]) <= 2, "圆框的大小是官方截图量的那个")
   check(rOut < vp.X / 2 or thermal, "老式光学镜子：屏幕左右两边在圆框外面（全黑）")
-  -- 叠出来是不是圆的、是不是平滑：按每块的渐变算几个方向上的不透明度，和目标的 S 形曲线比
+  -- 里面清楚、外面全黑、中间一路变黑不回头
   do
-    local function opAt(px, py)
-      local t = 1
-      for _, f in ipairs(parts) do
-        local th = math.rad(f.Rotation)
-        local cxp, cyp = f.Position.X.Offset, f.Position.Y.Offset
-        local lx = (px - cxp) * math.cos(th) + (py - cyp) * math.sin(th)   -- 这块自己的横坐标（中心为 0）
-        local u = lx / f.Size.X.Offset + 0.5
-        if u > 0 then
-          u = math.min(u, 1)
-          local ks = f:FindFirstChildOfClass("UIGradient").Transparency.Keypoints
-          local tr = ks[#ks].Value
-          for q = 2, #ks do
-            if u <= ks[q].Time then
-              local a0, b0 = ks[q - 1], ks[q]
-              tr = a0.Value + (b0.Value - a0.Value) * ((u - a0.Time) / math.max(b0.Time - a0.Time, 1e-9))
-              break
-            end
-          end
-          t = t * tr
-        end
-      end
-      return 1 - t
+    local last, mono = -1, true
+    for q = 0, 60 do
+      local v = opAt(imgs, rIn * 0.6 + (rOut * 1.4 - rIn * 0.6) * q / 60)
+      if v < last - 1e-6 or v - math.max(last, 0) > 0.12 then mono = false end
+      last = v
     end
-    local worst = 0
-    for _, deg in ipairs({ 0, 11.25, 22.5, 45, 101.25, 200 }) do
-      for q = 0, 10 do
-        local rr = rIn * 0.9 + (rOut * 1.1 - rIn * 0.9) * q / 10
-        local uu = math.max(0, math.min(1, (rr - rIn) / (rOut - rIn)))
-        local want = uu * uu * (3 - 2 * uu)
-        local got = opAt(rr * math.cos(math.rad(deg)), rr * math.sin(math.rad(deg)))
-        worst = math.max(worst, math.abs(got - want))
-      end
-    end
-    check(worst < 0.05, string.format("各个方向叠出来都是同一条平滑的曲线（和目标最多差 %.3f）：是圆的、没有台阶", worst))
+    local a, b, c = opAt(imgs, rIn * 0.85), opAt(imgs, (rIn + rOut) / 2), opAt(imgs, rOut * 1.12)
+    check(mono and a < 0.05 and math.abs(b - 0.5) < 0.04 and c > 0.97, string.format("从里到外平滑变黑（里 %.2f、中 %.2f、外 %.2f）", a, b, c))
+    local half = imgs[1] and imgs[1].Size.X.Offset / 2 or 0
+    local far = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y)
+    check(half >= math.min(vp.X, vp.Y) / 2 and (half > far or (gs:FindFirstChild("VigSide") and gs.VigSide.Visible)), "圆框外面盖到屏幕四角，不露缝")
   end
   local vf = gs and gs:FindFirstChild("VigFade")
   check(vf ~= nil and vf.BackgroundTransparency > 0.99, "进镜的淡入放完了（黑幕全透明）")
@@ -376,27 +353,19 @@ settle(1.5)
 check(st.binoc == true and shown(find("Binoculars")), "C：打开车长望远镜")
 check(math.abs(cam.FieldOfView - 70 / SD.BINOC.mag) < 0.3, string.format("望远镜 %d 倍（视场 %.2f°）", SD.BINOC.mag, cam.FieldOfView))
 check(visibleKids(find("BinoRet"), "L") >= 20, "望远镜的密位刻度（" .. visibleKids(find("BinoRet"), "L") .. " 根线）")
--- 「望远镜没有渐变啊」：每只镜筒的边缘是十六块透明度渐变绕成的一圈（12-27：同炮长镜；原来 24 圈描边在真机上是一道道台阶）
+-- 「望远镜没有渐变啊」：每只镜筒的边缘是同炮长镜那张软边圆洞（12-27；原来 24 圈描边在真机上是一道道台阶）
 do
   local ok, n = true, 0
   for _, side in ipairs({ "ClipL", "ClipR" }) do
     local c = find(side)
-    local rots, m = {}, 0
+    local m = 0
     for _, f in ipairs(c and c:GetChildren() or {}) do
-      if f.Name == "VigP" and f.Visible then
-        m, n = m + 1, n + 1
-        local ks = f:FindFirstChildOfClass("UIGradient").Transparency.Keypoints
-        if #ks < 8 or ks[1].Value < 0.99 or ks[#ks].Value > 0.01 then ok = false end
-        for q = 2, #ks do if ks[q].Value > ks[q - 1].Value + 1e-6 then ok = false end end
-        rots[math.floor(f.Rotation + 0.5) % 360] = true
-      end
+      if f.Name == "VigEdge" and f.Visible then m, n = m + 1, n + 1 end
       if f.Name == "Soft" or f.Name == "FringeW" or f.Name == "Glare" then ok = false end
     end
-    local k = 0
-    for _ in pairs(rots) do k = k + 1 end
-    if m ~= 16 or k ~= 16 then ok = false end
+    if m ~= 3 then ok = false end
   end
-  check(ok, "两只镜筒的边缘各是一圈平滑的渐暗（" .. n .. " 块渐变），没有描边圈、彩边、白反光")
+  check(ok, "两只镜筒的边缘各是一圈平滑的渐暗（" .. n .. " 张软边图），没有描边圈、彩边、白反光")
   local sky = R.services.Lighting:FindFirstChildOfClass("Sky")
   check(sky == nil or sky.SunAngularSize < 2.2, "望远镜里太阳按视场缩小（" .. tostring(sky and sky.SunAngularSize) .. "°）")
 end
