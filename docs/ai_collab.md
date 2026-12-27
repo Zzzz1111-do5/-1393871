@@ -1575,6 +1575,17 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零四包（12-27）**：特效（三包里的第二包）。构建标记 `12-27 07:42 2a7218c5`。
+  - **`VehFx.lua`**：`VehFx.exhaustOf(def)`（模块级，`VehModels` 拼车时 require）= 排气口表 `EX`，按车型写 { x×车宽, y×车体高, z×车长, 朝向 }——
+    照公开资料写的大概位置，没有逐辆对着网格量过；没写的坦克用车尾两侧、履带步战 / 自行火炮用车头右侧。只有一个口的喷量 ×2（View）。
+    `G.dustOf(材质)` → { k 浓淡, col, soft 软地, clod 土块色, snow }：View 的车尾大尘也读它；非沙漠图跟 `Map.COLORS` 走。
+    尘帘、土块、蹚水水花的发射器挂在 `v.anchor`（View 每帧已经在摆）下面的附着点上，不另外花每帧的时间；一秒十次改喷量。
+    弹壳池 48 个，每秒最多抛 34 颗，机炮 100 格、机枪 60 格内才抛；并列机枪不抛。开着镜不冒自己的炮口余烟。
+    钩子：`G.onSmallMuzzle(kind, p, dir)`、`G.onBigGun(e, p, dir, 档)`、`G.vehBumpFx(k, p, n, inst, mat, code)`、`G.vehLandFx(v, k)`、`G.fxExtra.ext`。
+  - **`CmFx.lua`**：`G.cmFlares / cmEject / cmSmokeLaunch / cmCloud / cmVls`，Fx.lua 的 onFx 转过来；诱饵弹的飞行只是画面，骗导引头还是服务器算。
+    `G.smokeBlocksC`、热像里的遮挡球、`pipSmoke` 都没动。`MslSmoke` 的烟绳多了 `flare`、`can` 两档。
+  - **`EnvFx.lua`**：风沙只在 `Map.DESERT`、镜头离地 70 格以内、视场 ≥ 45 时画；`G.washFx`（Fly 每帧叫）、`G.touchdownFx`。
+  - `vfxreal` 有 9 条不对，103 包就有，不是这一包带来的。
 - **B 第一百零三包（12-27）**：全面大战场，用户「看最新提交 全面把这个游戏的特效和音效做到极致 以及部分交互逻辑」——分三包：103 音效、
   104 特效、105 交互。构建标记 `12-27 07:17 94e36990`。
   - **录音从哪来**：`SoundLib.lua` 两行标记「第一百零三包」之间 88 条，全是 Roblox 创作者商店里公开的 ProSoundEffects 录音（匿名能下载、说明里写着公开）。

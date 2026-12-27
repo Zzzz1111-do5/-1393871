@@ -5748,7 +5748,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-27 07:17 94e36990"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-27 07:42 2a7218c5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -75498,7 +75498,7 @@ function Air.init(G)
         if hrp then hrp.AssemblyLinearVelocity = (e.vel or V()) * 0.25 + V(0, (e.def.kind == "jet") and 20 or 0, 0) end
         P.chute = now()
         char:SetAttribute("Chute", true)
-        if e.def.kind == "jet" then G.fx({ k = "eject", p = (cf * CF(0, e.def.H * 0.4, e.def.canopy and e.def.canopy.z or 0)).Position, id = e.id }) end
+        if e.def.kind == "jet" then G.fx({ k = "eject", p = (cf * CF(0, e.def.H * 0.4, e.def.canopy and e.def.canopy.z or 0)).Position, id = e.id, v = e.vel }) end
       else
         local side = cf * CF(-(e.def.W * 0.5 + 5), 0, 0)
         local x, z = side.Position.X, side.Position.Z
@@ -103848,6 +103848,7 @@ function Wt.init(G)
       if e.model then e.model:SetAttribute("ExtN", e.extLeft) end
     end
     msgTo(e, { op = "wtFireOut", ext = true })
+    if G.fx then G.fx({ k = "ext", id = e.id }) end   -- 谁都看得见：动力舱、舱口喷出来的灭火剂（客户端 VehFx.lua）
     G.wtPush(e)
   end
 
@@ -105347,7 +105348,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -114451,6 +114452,376 @@ return Chute
         </Item>
         <Item class="ModuleScript" referent="251">
           <Properties>
+            <string name="Name">CmFx</string>
+            <ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- Roblox全面大战场（客户端）——诱饵弹、箔条、弹射座椅、烟幕弹、垂直发射（12-27 第一百零四包，用户「全面把这个游戏的特效和音效做到极致」）
+--   原来这几样在 Fx.lua 里，用实心的发光圆球、补间做的；现在全换成柔边贴图 + 真的弹道，Fx.lua 的 onFx 转过来：
+--   · 热诱弹：往两侧下方弹出去，带着飞机的速度，被空气一下子拖慢、坠着往下掉（二次方阻力 + 重力）；芯是一团白热的柔光、一闪一闪，
+--     往下滴火星；一路一条细白烟（MslSmoke 的烟绳，连着的，原来一颗颗烟团飞快了就断）；落到地上接着烧完。几公里外照样是一个亮点
+--   · 箔条：几十片闪着银光的碎屑散开、打着转飘，外面淡淡一团——原来是一个越吹越大的银色椭球
+--   · 弹射：座舱盖翻着飞走，座椅带着火和一道烟冲上去
+--   · 烟幕弹：罐子带着白烟划一道弧，到了炸开——一下白光、一把往下洒的燃烧碎屑、四射的烟道，再胀成一堵有明有暗、边上翻卷的烟墙
+--     （多大、挡多久照服务器给的，不改）
+--   · 垂直发射：井口往上冲的火和白烟
+--   闲着的诱饵弹留着重复用；每帧只算在飞的，一次 BulkMoveTo
+local CmFx = {}
+
+function CmFx.init(G)
+  local VL = G.vfx
+  if not VL then return end
+  local Map = G.Map
+  local MS = G.mslSmoke
+  local Debris = game:GetService("Debris")
+  local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
+  local TX, ns, cs, upCF, lookCF = VL.TX, VL.ns, VL.cs, VL.upCF, VL.lookCF
+  local NID = Enum.NormalId
+  local UP = V(0, 1, 0)
+  local GRAV = 27.5   -- 格 / 秒²
+  local HIDE = CF(0, -2000, 0)
+  local rnd = math.random
+  local FXF = VL.folder.Parent
+  CmFx.stat = { flare = 0, chaff = 0, eject = 0, can = 0, cloud = 0, made = 0 }   -- 测试看
+  G.cmFxStat = CmFx.stat
+  local stat = CmFx.stat
+
+  local function em(parent, o)
+    local pe = Instance.new("ParticleEmitter")
+    VL.apply(pe, o)
+    pe.Parent = parent
+    return pe
+  end
+  local function solid(size, cf, color, material)
+    local p = Instance.new("Part")
+    p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material or Enum.Material.Metal
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.Parent = FXF
+    return p
+  end
+
+  ---------------------------------------------------------------- 热诱弹
+  local FLARE_MAX = 72
+  local fly = {}       -- 在飞的
+  local spare = {}     -- 收回来等着用的
+  local made = 0
+  local DRAG = 0.0026  -- 二次方阻力：终端速度约一百格 / 秒（三十多米）
+  local function newFlare()
+    local h = VL.holder("Flare")
+    local core = em(h, { tex = TX.GLOW, rate = 30, life = { 0.07, 0.12 }, spd = { 0, 0 }, size = VL.nsE(0, 4.6, 1.4, 1, 3.4, 1.0), tr = ns(0, 0, 1, 0.35),
+      col = cs(RGB(255, 250, 236)), le = 1, li = 0, bright = 8, z = 0.6 })
+    local halo = em(h, { tex = TX.GLOW, rate = 26, life = { 0.08, 0.15 }, spd = { 0, 0 }, size = VL.nsE(0, 13, 4, 1, 9, 3), tr = ns(0, 0.45, 1, 0.8),
+      col = cs(RGB(255, 214, 150)), le = 1, li = 0, bright = 4, z = 0.3 })
+    pcall(function() core.LockedToPart, halo.LockedToPart = true, true end)
+    local drip = em(h, { tex = TX.GLOW, rate = 16, life = { 0.35, 0.8 }, spd = { 4, 15 }, spread = 180, acc = V(0, -26, 0), drag = 1, size = ns(0, 0.42, 1, 0.1),
+      tr = ns(0, 0, 0.7, 0.2, 1, 1), col = cs(RGB(255, 236, 190), RGB(255, 150, 70)), le = 1, li = 0, bright = 4, vp = true, sq = ns(0, 1.6, 1, 0.6) })
+    local pl = Instance.new("PointLight")
+    pl.Color, pl.Range, pl.Brightness, pl.Shadows, pl.Enabled = RGB(255, 222, 160), 46, 0, false, false
+    pl.Parent = h
+    local bb = Instance.new("BillboardGui")   -- 远处：几个像素的亮点（粒子一千格外就画不出来了）
+    bb.Size = UDim2.fromOffset(16, 16)
+    bb.LightInfluence = 0
+    bb.MaxDistance = 15000
+    pcall(function() bb.Brightness = 3 end)
+    local img = Instance.new("ImageLabel")
+    img.BackgroundTransparency = 1
+    img.Size = UDim2.fromScale(1, 1)
+    img.Image = TX.GLOW
+    img.ImageColor3 = RGB(255, 242, 214)
+    img.Parent = bb
+    bb.Adornee = h
+    bb.Parent = h
+    made += 1
+    stat.made = made
+    return { h = h, pes = { core, halo, drip }, r0 = { 30, 26, 16 }, pl = pl, bb = bb, rope = nil }
+  end
+  local function lit(f, on)
+    for i, pe in ipairs(f.pes) do pe.Rate = on and f.r0[i] or 0 end
+    f.bb.Enabled = on
+    if not on then f.pl.Enabled, f.pl.Brightness = false, 0 end
+  end
+  local function flares(e)   -- 一组几发（按住 X 连续放：服务器每 0.25 秒一组 2 发）
+    local v0 = (typeof(e.v) == "Vector3") and e.v or V()
+    local view = e.id and G.viewById and G.viewById(e.id)
+    local fwd = (v0.Magnitude > 1) and v0.Unit or V(0, 0, -1)
+    local rt = fwd:Cross(UP)
+    rt = (rt.Magnitude > 0.05) and rt.Unit or V(1, 0, 0)
+    local dn = -UP
+    if view and view.cf then rt, dn = view.cf.RightVector, -view.cf.UpVector end   -- 跟着机身的滚转：从机腹两侧弹出去
+    local t = os.clock()
+    for i = 1, (e.n or 4) do
+      local f = table.remove(spare)
+      if not f then
+        if made < FLARE_MAX then f = newFlare()
+        else   -- 满了：最早放的那颗先收
+          f = table.remove(fly, 1)
+          if f and f.rope and MS then MS.ropeEnd(f.rope) f.rope = nil end
+        end
+      end
+      if not f then break end
+      local side = (i % 2 == 0) and 1 or -1
+      local dir = (rt * side * (0.55 + rnd() * 0.5) + dn * (0.7 + rnd() * 0.35) - fwd * (rnd() * 0.4)).Unit
+      f.p, f.v = e.p, v0 + dir * (58 + rnd() * 24)
+      f.t0, f.burn, f.dead, f.gt = t, 3.4 + rnd() * 0.9, false, 0
+      f.ground, f.gy = nil, nil
+      f.h.CFrame = CF(e.p)
+      if MS and MS.rope then
+        f.rope = MS.rope("flare", 0.6, 1)
+        f.rope.h.CFrame = CF(e.p)
+        MS.ropeOn(f.rope, true)
+      end
+      lit(f, true)
+      f.light = i <= 2   -- 夜里热诱弹把飞机照亮
+      if f.light then f.pl.Enabled = true end
+      fly[#fly + 1] = f
+      stat.flare += 1
+    end
+  end
+
+  -- 箔条：一把闪银光的碎屑 + 淡淡一团
+  VL.def("chaffGlit", function()
+    return { tex = TX.GLOW, life = { 2.4, 4.6 }, spd = { 7, 36 }, spread = 180, drag = 2.4, acc = V(0, -3.5, 0), wind = true, rot = 200, site = false,
+      size = VL.nsE(0, 0.5, 0.2, 1, 0.36, 0.14),
+      tr = ns(0, 0.05, 0.1, 0.8, 0.18, 0.1, 0.3, 0.88, 0.38, 0.12, 0.5, 0.9, 0.6, 0.25, 0.72, 0.94, 0.82, 0.45, 1, 1),   -- 打着转：一闪一闪
+      col = cs(RGB(236, 242, 250)), le = 0.7, li = 0.4, bright = 2.4, prio = 2 }
+  end, true)
+  VL.def("chaffHaze", function()
+    return { tex = TX.SMOKE, life = { 2.2, 3.8 }, spd = { 3, 10 }, spread = 180, drag = 2, acc = V(0, -1.5, 0), wind = true, rot = 14, site = false,
+      size = VL.nsE(0, 4, 1, 0.35, 13, 3, 1, 22, 5), tr = ns(0, 0.72, 0.4, 0.86, 1, 1), col = cs(RGB(214, 220, 228)), li = 0.8, prio = 2 }
+  end, true)
+  local function chaff(e)
+    local v0 = (typeof(e.v) == "Vector3") and e.v or V()
+    local pk = VL.perfK()
+    for k = 1, 2 do
+      local q = e.p - v0 * (0.05 + 0.07 * k) + V((rnd() - 0.5) * 7, -2 - rnd() * 4, (rnd() - 0.5) * 7)
+      VL.emit("chaffGlit", 1, CF(q), 26 * pk)
+      VL.emit("chaffHaze", 1, CF(q), 2)
+      stat.chaff += 1
+    end
+  end
+  function G.cmFlares(e)
+    if typeof(e.p) ~= "Vector3" then return end
+    flares(e)
+    chaff(e)
+  end
+
+  ---------------------------------------------------------------- 弹射座椅
+  local seats = {}
+  function G.cmEject(e)
+    if typeof(e.p) ~= "Vector3" then return end
+    stat.eject += 1
+    local view = e.id and G.viewById and G.viewById(e.id)
+    local v0 = (typeof(e.v) == "Vector3") and e.v or V()
+    local cf = view and view.cf or CF(e.p)
+    local up, back = cf.UpVector, -cf.LookVector
+    -- 座舱盖：抛盖的火药把它顶起来，迎面的风一下子掀到后面去
+    local cap = solid(V(2.6, 0.5, 6), cf.Rotation + e.p, RGB(40, 56, 66), Enum.Material.Glass)
+    cap.Transparency = 0.35
+    seats[#seats + 1] = { h = cap, p = e.p, v = v0 + up * 38 + back * 16, drag = 0.006, t0 = os.clock(), life = 3.2, ax = V(1, 0.3, 0.2).Unit, w = 9, rot = cf.Rotation }
+    VL.emit("mzSmk", 2.2, upCF(e.p, up), 4)
+    VL.flash(e.p + up * 2, RGB(255, 206, 140), 26, 4, 0.12)
+    -- 座椅：四分之一秒后点火，火箭烧半秒
+    task.delay(0.22, function()
+      local p0 = e.p + v0 * 0.22
+      local seat = solid(V(1.3, 3.4, 1.5), cf.Rotation + p0, RGB(46, 48, 46))
+      local a = Instance.new("Attachment")
+      a.CFrame = CF(0, -1.9, 0)
+      a.Parent = seat
+      local fire = em(a, { tex = TX.FIRE, rate = 90, life = { 0.08, 0.16 }, spd = { 26, 44 }, dir = NID.Bottom, spread = 7, size = ns(0, 1.5, 0.4, 2.1, 1, 0.5),
+        tr = ns(0, 0.05, 0.6, 0.4, 1, 1), col = cs(RGB(255, 236, 190), RGB(255, 140, 50)), le = 1, li = 0, bright = 4 })
+      local glow = em(a, { tex = TX.GLOW, rate = 40, life = { 0.05, 0.09 }, spd = { 0, 0 }, size = ns(0, 6, 1, 4), tr = ns(0, 0.2, 1, 0.7), col = cs(RGB(255, 210, 140)),
+        le = 1, li = 0, bright = 5 })
+      local pl = Instance.new("PointLight")
+      pl.Color, pl.Range, pl.Brightness, pl.Shadows = RGB(255, 190, 110), 40, 6, false
+      pl.Parent = a
+      local rope = MS and MS.rope and MS.rope("rkt", 0.6, 1) or nil
+      if rope then
+        rope.h.CFrame = CF(p0)
+        MS.ropeOn(rope, true)
+      end
+      seats[#seats + 1] = { h = seat, p = p0, v = v0 * 0.96 + up * 30, up = up, thrust = 150, burn = 0.5, drag = 0.0018, t0 = os.clock(), life = 4.5, ax = V(0.4, 0.2, 1).Unit, w = 1.6,
+        rot = cf.Rotation, fire = fire, glow = glow, pl = pl, rope = rope }
+    end)
+  end
+
+  ---------------------------------------------------------------- 烟幕弹
+  local cans = {}
+  VL.def("smkMouth", function()   -- 发射筒口：一小团白烟
+    return { tex = TX.SMOKE, life = { 0.7, 1.5 }, spd = { 6, 16 }, dir = NID.Front, spread = 16, drag = 2.6, acc = V(0, 1.4, 0), wind = true, rot = 40,
+      size = ns(0, 0.6, 0.3, 2, 1, 4), tr = ns(0, 0.2, 0.4, 0.55, 1, 1), col = cs(RGB(236, 236, 232)), prio = 2 }
+  end, true)
+  VL.def("smkFrag", function()   -- 炸开时洒下来的燃烧碎屑（黄磷 / 赤磷那样一把一把往下掉，拖着细烟）
+    return { tex = TX.GLOW, life = { 0.7, 1.5 }, spd = { 20, 46 }, spread = 78, drag = 1.1, acc = V(0, -34, 0), size = ns(0, 0.62, 0.7, 0.4, 1, 0.12),
+      tr = ns(0, 0, 0.75, 0.15, 1, 1), col = cs(RGB(255, 250, 232), RGB(255, 196, 120)), le = 1, li = 0, bright = 5, vp = true, sq = ns(0, 2.2, 1, 1), prio = 3 }
+  end, true)
+  VL.def("smkJet", function(s)   -- 四射的烟道
+    return { tex = TX.SMOKE, life = { 1.0, 2.0 }, spd = { 15 * s, 34 * s }, spread = 82, drag = 2.6, acc = V(0, -3, 0), vp = true, sq = ns(0, 1.3, 1, 0.2),
+      size = ns(0, 1.6 * s, 0.3, 4.6 * s, 1, 9 * s), tr = ns(0, 0.08, 0.5, 0.35, 1, 1), col = cs(RGB(244, 245, 244)), prio = 2 }
+  end)
+  function G.cmSmokeLaunch(e)
+    local t = os.clock()
+    local T0 = 0.9   -- 服务器 0.9 秒后在落点放烟（Armor.lua）
+    for _, it in ipairs(e.list or {}) do
+      local a, b = it.a, it.b
+      if typeof(a) == "Vector3" and typeof(b) == "Vector3" then
+        local v = (b - a) / T0 + V(0, 0.5 * GRAV * T0, 0)
+        local h = solid(V(0.9, 0.42, 0.42), CF(a), RGB(74, 82, 66))
+        h.Shape = Enum.PartType.Cylinder
+        local rope = MS and MS.rope and MS.rope("can", 0.6, 1) or nil
+        if rope then
+          rope.h.CFrame = CF(a)
+          MS.ropeOn(rope, true)
+        end
+        cans[#cans + 1] = { h = h, p = a, v = v, t0 = t, T = T0, rope = rope }
+        VL.emit("smkMouth", 1, lookCF(a, v.Unit), 4)
+        VL.flash(a + v.Unit, RGB(255, 214, 150), 12, 3, 0.07)
+        stat.can += 1
+      end
+    end
+  end
+  -- 一团烟（r 半径、life 留多久照服务器给的；挡视线的判定在 Fx.lua / 服务器，不看这里画成什么样）
+  function G.cmCloud(e)
+    local r, life = e.r or 20, e.life or 30
+    stat.cloud += 1
+    local p = e.p
+    local tl = VL.lod(p)
+    if tl <= 2 then   -- 炸开那一下
+      VL.flash(p + V(0, 3, 0), RGB(255, 246, 224), 40, 5, 0.12)
+      VL.emit("smkFrag", 1, upCF(p + V(0, r * 0.3, 0), UP), (tl == 1) and 26 or 10)
+      VL.emit("smkJet", r / 20, upCF(p + V(0, r * 0.2, 0), UP), (tl == 1) and 16 or 7)
+    end
+    local h = VL.holder("SmokeCloud", V(r * 1.1, r * 0.5, r * 1.1))
+    h.CFrame = CF(p + V(0, r * 0.22, 0))
+    -- 亮的一层（顶上、被太阳照着的）、暗的一层（底下、背光的）：叠出一团团的明暗，不是一整块白
+    local A = em(h, { tex = TX.SMOKE, life = { 6, 9.5 }, spd = { 1, 3.6 }, spread = 180, drag = 1.1, acc = V(0, 0.5, 0), rot = 7, wup = true,
+      size = VL.nsE(0, r * 0.34, r * 0.08, 0.25, r * 0.66, r * 0.16, 1, r * 0.98, r * 0.22), tr = ns(0, 0.5, 0.05, 0.06, 0.65, 0.28, 1, 1), col = cs(RGB(236, 238, 236), RGB(222, 225, 224)), li = 0.85 })
+    local B = em(h, { tex = TX.SMOKE, life = { 6, 9 }, spd = { 0.8, 2.6 }, spread = 180, drag = 1.2, acc = V(0, -0.15, 0), rot = 7, wup = true,
+      size = VL.nsE(0, r * 0.4, r * 0.1, 0.25, r * 0.72, r * 0.16, 1, r * 1.05, r * 0.22), tr = ns(0, 0.5, 0.05, 0.1, 0.65, 0.32, 1, 1), col = cs(RGB(192, 197, 196), RGB(178, 183, 183)), li = 0.95, z = -1.5 })
+    A:Emit(24)
+    B:Emit(16)
+    A.Rate, B.Rate = 9, 5.5
+    task.delay(math.max(1, life - 8), function()
+      if A.Parent then A.Rate, B.Rate = 0, 0 end
+    end)
+    Debris:AddItem(h, life + 11)
+  end
+
+  ---------------------------------------------------------------- 垂直发射：井口的火和往上冲的烟
+  VL.def("vlsFire", function(s)
+    return { tex = TX.FIRE, life = { 0.18, 0.42 }, spd = { 18 * s, 46 * s }, spread = 13, drag = 1.6, acc = V(0, 8, 0), rot = 60,
+      size = ns(0, 3 * s, 0.35, 7 * s, 1, 3 * s), tr = ns(0, 0.05, 0.55, 0.3, 1, 1), col = cs(RGB(255, 244, 214), RGB(255, 150, 60)), le = 1, li = 0, bright = 4, prio = 1 }
+  end)
+  function G.cmVls(p, s)
+    local q = upCF(p + V(0, 0.5, 0), UP)
+    VL.emit("mFlash", s * 0.8, CF(p + V(0, 2 * s, 0)), 1)
+    VL.emit("vlsFire", s, q, 16)
+    VL.emit("smkJet", s * 0.9, q, 8)
+    VL.emit("vlsCloud", s, CF(p + V(0, 2 * s, 0)), 9)
+  end
+
+  VL.def("cmHeal", function()
+    return { tex = TX.GLOW, life = { 0.7, 1.3 }, spd = { 2, 7 }, spread = 50, drag = 1, acc = V(0, 3, 0), size = ns(0, 0.5, 1, 0.15), tr = ns(0, 0.2, 0.6, 0.45, 1, 1),
+      col = cs(RGB(150, 255, 170)), le = 0.8, li = 0, bright = 2 }
+  end, true)
+
+  ---------------------------------------------------------------- 每帧
+  local mvP, mvC = {}, {}
+  G.frameConn("cmfx", function(dt)
+    local nF, nS, nC = #fly, #seats, #cans
+    if nF + nS + nC == 0 then return end
+    local t = os.clock()
+    local n = 0
+    local function put(p, cf)
+      n += 1
+      mvP[n], mvC[n] = p, cf
+    end
+    for i = nF, 1, -1 do
+      local f = fly[i]
+      local a = t - f.t0
+      if a > f.burn + 0.6 then
+        f.h.CFrame = HIDE
+        table.remove(fly, i)
+        spare[#spare + 1] = f
+      else
+        if a >= f.burn and not f.dead then   -- 烧完：亮球灭，已经拖出去的烟留着慢慢散
+          f.dead = true
+          lit(f, false)
+          if f.rope and MS then MS.ropeEnd(f.rope) f.rope = nil end
+        end
+        if not f.dead then
+          if not f.ground then
+            local sp = f.v.Magnitude
+            f.v = f.v - f.v * math.min(0.8, DRAG * sp * dt) - V(0, GRAV * dt, 0)
+            f.p = f.p + f.v * dt
+            f.gt -= dt
+            if f.gt <= 0 then
+              f.gt = 0.1
+              f.gy = Map.height(f.p.X, f.p.Z)
+            end
+            if f.gy and f.p.Y < f.gy + 0.4 then
+              f.p = V(f.p.X, f.gy + 0.4, f.p.Z)
+              f.ground = true
+              if f.rope and MS then MS.ropeEnd(f.rope) f.rope = nil end
+            end
+          end
+          put(f.h, CF(f.p))
+          if f.rope then put(f.rope.h, CF(f.p)) end
+          if f.light then f.pl.Brightness = 6 * (1 - a / f.burn) * (0.8 + rnd() * 0.4) end
+        end
+      end
+    end
+    for i = nS, 1, -1 do
+      local s = seats[i]
+      local a = t - s.t0
+      if a > s.life then
+        s.h:Destroy()
+        table.remove(seats, i)
+        if s.rope and MS then MS.ropeEnd(s.rope) end
+      else
+        local sp = s.v.Magnitude
+        s.v = s.v - s.v * math.min(0.8, s.drag * sp * dt) - V(0, GRAV * dt, 0)
+        if s.burn then
+          if a < s.burn then s.v += s.up * (s.thrust * dt)
+          elseif s.fire then
+            s.fire.Rate, s.glow.Rate, s.pl.Enabled = 0, 0, false
+            s.fire = nil
+            if s.rope and MS then MS.ropeEnd(s.rope) s.rope = nil end
+            s.w = 5
+          end
+        end
+        s.p += s.v * dt
+        s.rot = CFrame.fromAxisAngle(s.ax, s.w * dt) * s.rot
+        put(s.h, s.rot + s.p)
+        if s.rope then put(s.rope.h, CF(s.p - s.rot.UpVector * 2)) end
+        if a > s.life - 0.8 then s.h.Transparency = math.max(s.h.Transparency, 1 - (s.life - a) / 0.8) end
+      end
+    end
+    for i = nC, 1, -1 do
+      local c = cans[i]
+      c.v -= V(0, GRAV * dt, 0)
+      c.p += c.v * dt
+      if t - c.t0 >= c.T then
+        c.h:Destroy()
+        if c.rope and MS then MS.ropeEnd(c.rope) end
+        table.remove(cans, i)
+      else
+        put(c.h, CFrame.lookAt(c.p, c.p + c.v) * CFrame.Angles(0, math.pi / 2, 0))
+        if c.rope then put(c.rope.h, CF(c.p)) end
+      end
+    end
+    for j = #mvP, n + 1, -1 do mvP[j], mvC[j] = nil, nil end
+    if n > 0 then
+      local ok = pcall(function() workspace:BulkMoveTo(mvP, mvC, Enum.BulkMoveMode.FireCFrameChanged) end)
+      if not ok then for j = 1, n do mvP[j].CFrame = mvC[j] end end
+    end
+  end)
+end
+
+return CmFx
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="252">
+          <Properties>
             <string name="Name">Coach</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- Roblox全面大战场（客户端）——新手指导（用户：照你给的建议优化上手；不加「简单 / 真实」切换）
@@ -115108,7 +115479,7 @@ return Coach
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">CoinShop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115322,7 +115693,7 @@ return CoinShop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">Coins</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115437,7 +115808,7 @@ return Coins
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">DayNight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -115852,7 +116223,7 @@ return DayNight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">DeathFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -116320,7 +116691,7 @@ return DeathFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">Drive</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117575,18 +117946,29 @@ function Drive.init(G)
     if v and v.M and v.M.dust then
       for _, pe in ipairs(v.M.dust) do pcall(function() pe:Emit(math.floor(5 + 16 * k)) end) end
     end
+    if v and G.vehLandFx then G.vehLandFx(v, k) end   -- 两侧翻出来的尘、溅起来的土块（VehFx.lua）
     if st.sus then st.sus.vp -= 0.5 * k end
     st.landK = k   -- 测试用
     st.landT = os.clock()
   end
   -- 撞上东西（房子、工事、陡坎）：按撞的速度和正不正——震屏、一声撞击（擦着墙走只响第一下）
-  local function bump(strength)
+  --   res：射线结果（接触点、撞的是什么）；撞车没有射线：给 { Position =, Normal =, code = "a" }；都没有：按车头 / 车尾算
+  local function bump(strength, res)
     local t = os.clock()
     if t - (st.bumpT or -9) < 0.45 or strength < 5 then return end
     st.bumpT = t
     local k = math.clamp(strength / 45, 0, 1)
     if G.shake then G.shake(0.1 + 0.5 * k) end
     if G.sfx then G.sfx("vehHit", nil, { vol = 0.4 + 0.9 * k }) end
+    if G.vehBumpFx then   -- 接触的地方迸火星、掉灰（VehFx.lua）
+      local p, n = res and res.Position, res and res.Normal
+      if not p then
+        local sg = ((st.speed or 0) >= 0) and 1 or -1
+        local fw = V(-math.sin(st.travel or st.yaw), 0, -math.cos(st.travel or st.yaw)) * sg
+        p, n = st.pos + V(0, Map.ground(st.pos.X, st.pos.Z) - st.pos.Y + st.d.hullH * 0.5, 0) + fw * (st.d.L * 0.5), -fw
+      end
+      G.vehBumpFx(k, p, n, res and res.Instance, res and res.Material, res and res.code)
+    end
   end
 
   ---------------------------------------------------------------- 撞车、翻车、摔落（用户「把123做掉」③：坦克互相穿过去、穿过残骸，没有撞击伤害、不会翻车、不会摔坏）
@@ -117672,6 +118054,13 @@ function Drive.init(G)
     st.vehHitT = t
     local tr = st.travel or st.yaw
     local vx, vz = -math.sin(tr) * st.speed, -math.cos(tr) * st.speed
+    local function hitAt(h)   -- 接触点（画火星用）：从自己车中心往它那边走到自己的车边
+      local n = V(h.nx, 0, h.nz)
+      local f, r = V(-math.sin(st.yaw), 0, -math.cos(st.yaw)), V(math.cos(st.yaw), 0, -math.sin(st.yaw))
+      local cf, cr = math.abs(n:Dot(f)), math.abs(n:Dot(r))
+      local reach = math.min(d.L * 0.5 / math.max(cf, 1e-3), d.W * 0.5 / math.max(cr, 1e-3))
+      return { Position = st.pos + V(0, Map.ground(st.pos.X, st.pos.Z) - st.pos.Y + d.hullH * 0.55, 0) - n * reach, Normal = n, code = "a" }
+    end
     for _, h in ipairs(hits) do
       local into = -(vx * h.nx + vz * h.nz)                           -- 我往它里面开的速度
       local close = -((vx - h.o.vx) * h.nx + (vz - h.o.vz) * h.nz)    -- 两车接近的速度
@@ -117700,10 +118089,10 @@ function Drive.init(G)
         -- 一开始就叠着（别的车开进来了：它那边的客户端晚一点才挡住）：按它开进来的速度震一下（同一辆半秒内只算一次）
         st.preSeen = st.preSeen or {}
         local id = h.o.id or h.o
-        if close > 0 and t - (st.preSeen[id] or -9) > 0.5 then bump(close) end
+        if close > 0 and t - (st.preSeen[id] or -9) > 0.5 then bump(close, hitAt(h)) end
         st.preSeen[id] = t
       elseif h.fresh and close > 0 then
-        bump(close)
+        bump(close, hitAt(h))
         -- 撞得够快：报给服务器（它按两边最近的位置、速度验过才算）；同一辆本地也隔 1.5 秒才报一次
         if close >= VC.RAM_MIN and h.o.id and not h.o.air then
           st.ramCd = st.ramCd or {}
@@ -117750,6 +118139,7 @@ function Drive.init(G)
         local v = G.views and G.views[st.em]
         if v and v.M and v.M.dust then
           for _, pe in ipairs(v.M.dust) do pcall(function() pe:Emit(18) end) end
+          if G.vehLandFx then G.vehLandFx(v, 1) end
         end
       end
     end
@@ -118091,7 +118481,7 @@ function Drive.init(G)
         end
       end
       if hit or edge or (hb < -(Map.WADE or 2.5) and not d.amphib) then   -- 水深限：别的图 2.5 格，雾冠河谷的河能蹚（Map.WADE）
-        if hit then bump(math.abs(st.slL)) end
+        if hit then bump(math.abs(st.slL), hit) end
         st.slL = 0
       else
         st.pos = np
@@ -118147,7 +118537,8 @@ function Drive.init(G)
               if not back then slide = { dir = tan, head = head } end
             end
           end
-          bump(math.abs(st.speed) * head)
+          bump(math.abs(st.speed) * head, res)
+          st.wallP, st.wallN, st.wallI, st.wallM = res.Position, res.Normal, res.Instance, res.Material   -- 贴着墙蹭（VehFx.lua 迸火星）
           if not slide then blocked = true end
         end
       end
@@ -118181,14 +118572,14 @@ function Drive.init(G)
       local gy = Map.ground(st.pos.X, st.pos.Z)
       local pushT = V()
       for _, sd in ipairs({ -1, 1 }) do
-        local best, bestPen = nil, 0
+        local best, bestPen, bestR = nil, 0, nil
         for _, u in ipairs({ -0.36, 0, 0.36 }) do
           local o = V(st.pos.X, gy + d.hullH * 0.55, st.pos.Z) + fB * (u * d.L)
           local res = workspace:Raycast(o, rB * sd * (d.W / 2 + 0.6), mapParams)
           if res then
             local n = V(res.Normal.X, 0, res.Normal.Z)
             local pen = d.W / 2 + 0.3 - (res.Position - o).Magnitude
-            if pen > bestPen and n.Magnitude > 0.2 then best, bestPen = n.Unit, pen end
+            if pen > bestPen and n.Magnitude > 0.2 then best, bestPen, bestR = n.Unit, pen, res end
           end
         end
         if best then
@@ -118198,7 +118589,8 @@ function Drive.init(G)
           local fT = V(-math.sin(st.travel), 0, -math.cos(st.travel)) * sg
           local into = -fT:Dot(best)
           if into > 0 then
-            bump(math.abs(st.speed) * math.max(into, 0.3))
+            bump(math.abs(st.speed) * math.max(into, 0.3), bestR)
+            st.wallP, st.wallN, st.wallI, st.wallM = bestR.Position, bestR.Normal, bestR.Instance, bestR.Material
             st.speed -= st.speed * math.min(1, (0.25 + 1.6 * into) * dt)
             local nd = fT - best * fT:Dot(best)
             if nd.Magnitude > 0.05 then
@@ -119770,7 +120162,7 @@ return Drive
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">DuneTiles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -120093,7 +120485,7 @@ return DuneTiles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">EngineSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120657,7 +121049,218 @@ return EngineSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
+          <Properties>
+            <string name="Name">EnvFx</string>
+            <ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- Roblox全面大战场（客户端）——风沙、直升机贴地的气浪、机轮接地（12-27 第一百零四包，用户「全面把这个游戏的特效和音效做到极致」）
+--   · 沙漠图（Map.DESERT）：贴着沙面一缕一缕跟着风跑的细沙，沙丘脊线上往背风面吹出去的沙幕；隔半分钟左右来一阵大的。
+--     淡，只在离镜头二三百格里；开着镜（视场小）不画——不在镜子前面糊一层；镜头离地七十格以上（在天上）不画
+--   · 旋翼气浪：桨盘正下方那一团照旧（Fly.lua），这里加贴着地往四周滚出去的一圈尘、被吹跑的碎土；颜色跟着脚下的地（雪地是白的），水面上是白水雾
+--   · 固定翼接地：主轮各自一口——跑道上是轮胎的青烟，土地上是尘（原来整架只在机身中间冒一团）
+local EnvFx = {}
+
+function EnvFx.init(G)
+  local VL = G.vfx
+  if not VL then return end
+  local Map = G.Map
+  local V, RGB = Vector3.new, Color3.fromRGB
+  local TX, ns, cs, upCF, lookCF = VL.TX, VL.ns, VL.cs, VL.upCF, VL.lookCF
+  local NID = Enum.NormalId
+  local rnd = math.random
+  EnvFx.stat = { drift = 0, crest = 0, ring = 0, tyre = 0 }   -- 测试看
+  G.envFxStat = EnvFx.stat
+  local stat = EnvFx.stat
+
+  local function matAt(x, z)
+    local h = Map.height(x, z)
+    local ok, m = pcall(function() return (Map.surface and Map.surface(x, z, h)) or Map.material(x, z, h, Map.slope(x, z)) end)
+    return ok and m or nil, h
+  end
+
+  ---------------------------------------------------------------- 风沙
+  local SAND = { RGB(232, 206, 158), RGB(224, 196, 146) }
+  VL.def("sandDrift", function()   -- 贴着沙面跑的一缕
+    return { tex = TX.SMOKE, life = { 1.8, 3.2 }, spd = { 16, 30 }, dir = NID.Front, spread = { 9, 2 }, vp = true, sq = ns(0, 1.1, 1, 1.5), site = false,
+      size = VL.nsE(0, 2.2, 0.6, 0.4, 4.6, 1.4, 1, 7, 2), tr = ns(0, 1, 0.22, 0.5, 0.65, 0.62, 1, 1), col = cs(SAND[1], SAND[2]), li = 1, prio = 3 }
+  end, true)
+  VL.def("sandCrest", function()   -- 沙丘脊线上吹出去的沙幕
+    return { tex = TX.SMOKE, life = { 2.2, 4 }, spd = { 15, 30 }, dir = NID.Front, spread = { 12, 6 }, drag = 0.15, acc = V(0, -1.6, 0), rot = 8, site = false,
+      size = VL.nsE(0, 3, 0.8, 0.35, 8, 2.4, 1, 17, 4), tr = ns(0, 1, 0.12, 0.55, 0.5, 0.72, 1, 1), col = cs(SAND[1], SAND[2]), li = 1, prio = 3 }
+  end, true)
+  local gustT, gustTill, nextT = os.clock() + 12, 0, 0
+  local crests = {}   -- 正在吹沙的脊线
+  local function stepSand(t)
+    if t < nextT then return end
+    nextT = t + 0.12
+    if not Map.DESERT then nextT = t + 2 return end
+    local cam = workspace.CurrentCamera
+    if not cam or cam.FieldOfView < 45 or (G.drive and G.drive.sight == true) then return end
+    local C = cam.CFrame.Position
+    if C.Y - Map.height(C.X, C.Z) > 70 then return end
+    if t > gustT then
+      gustTill = t + 5 + rnd() * 4
+      gustT = gustTill + 22 + rnd() * 26
+    end
+    local gust = t < gustTill
+    local w = VL.wind()
+    w = V(w.X, 0, w.Z)
+    w = (w.Magnitude > 0.5) and w.Unit or V(-0.87, 0, 0.48)
+    local pk = VL.perfK()
+    local L = cam.CFrame.LookVector
+    local yaw = math.atan2(-L.X, -L.Z)
+    local function spot(r0, r1)
+      local a = yaw + (rnd() - 0.5) * 2.3
+      local r = r0 + (r1 - r0) * math.sqrt(rnd())
+      return C.X - math.sin(a) * r, C.Z - math.cos(a) * r
+    end
+    if rnd() < (gust and 1 or 0.45) * pk then
+      for _ = 1, gust and 2 or 1 do
+        local x, z = spot(22, 230)
+        local h = Map.height(x, z)
+        local h2 = Map.height(x + w.X * 14, z + w.Z * 14)
+        VL.emit("sandDrift", 1, lookCF(V(x, h + 0.9, z), V(w.X * 14, h2 - h, w.Z * 14)), gust and 2 or 1)
+        stat.drift += 1
+      end
+    end
+    -- 沙丘的脊：先找几处（迎风面高上来、背风面掉下去，再顺着风挪到最高的那一点），每处连着吹几秒——一条往背风面飘的沙幕，不是东一团西一团
+    if #crests < (gust and 7 or 3) then
+      for _ = 1, 3 do
+        local x, z = spot(70, 600)
+        local h = Map.height(x, z)
+        if h - Map.height(x + w.X * 110, z + w.Z * 110) > 4 and h > Map.height(x - w.X * 80, z - w.Z * 80) then
+          local bx, bz, bh = x, z, h
+          for i = -3, 3 do
+            local qx, qz = x + w.X * i * 14, z + w.Z * i * 14
+            local qh = Map.height(qx, qz)
+            if qh > bh then bx, bz, bh = qx, qz, qh end
+          end
+          crests[#crests + 1] = { x = bx, z = bz, till = t + 4 + rnd() * 5 }
+          break
+        end
+      end
+    end
+    for i = #crests, 1, -1 do
+      local c = crests[i]
+      local dx, dz = c.x - C.X, c.z - C.Z
+      if t > c.till or dx * dx + dz * dz > 700 * 700 or dx * L.X + dz * L.Z < 0 then   -- 吹完了、远了、转到镜头后面去了
+        table.remove(crests, i)
+      elseif rnd() < (gust and 0.9 or 0.5) * pk then
+        local o = (rnd() - 0.5) * 22   -- 顺着脊线排开
+        local x, z = c.x - w.Z * o, c.z + w.X * o
+        VL.emit("sandCrest", 1, lookCF(V(x, Map.height(x, z) + 0.8, z), w + V(0, 0.16, 0)), gust and 2 or 1)
+        stat.crest += 1
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 旋翼气浪贴着地滚出去的一圈（Fly.lua 每帧叫：W 是那副旋翼的下洗，k 0～1 多强）
+  local function em(a, o)
+    local pe = Instance.new("ParticleEmitter")
+    VL.apply(pe, o)
+    pe.Rate = 0
+    pe.Parent = a
+    return pe
+  end
+  local function buildRing(W, r)
+    local R = { a = {}, dust = {}, grit = {} }
+    for i = 0, 5 do
+      local a = i / 6 * math.pi * 2
+      local o = V(math.cos(a), 0, math.sin(a))
+      local at = Instance.new("Attachment")
+      at.Name = "WashRing"
+      at.CFrame = CFrame.lookAt(o * r * 0.62, o * (r * 0.62 + 10) + V(0, 0.9, 0))
+      at.Parent = W.part
+      R.dust[i + 1] = em(at, { tex = TX.SMOKE, life = { 1.1, 2.3 }, spd = { 16, 34 }, dir = NID.Front, spread = { 34, 6 }, drag = 1.4, acc = V(0, 4, 0), wind = true, rot = 26,
+        size = VL.nsE(0, r * 0.12, r * 0.04, 0.4, r * 0.32, r * 0.1, 1, r * 0.6, r * 0.14), tr = ns(0, 1, 0.1, 0.5, 0.5, 0.72, 1, 1), col = cs(RGB(200, 184, 148)), li = 1 })
+      if i % 2 == 0 then
+        R.grit[#R.grit + 1] = em(at, { tex = TX.GRIT, life = { 0.45, 0.95 }, spd = { 26, 54 }, dir = NID.Front, spread = { 40, 10 }, drag = 1.1, acc = V(0, -14, 0), rot = 160,
+          size = ns(0, 0.7, 1, 1.5), tr = ns(0, 0.25, 0.7, 0.5, 1, 1), col = cs(RGB(130, 110, 82)), li = 1 })
+      end
+    end
+    stat.ring += 1
+    return R
+  end
+  local function rate(pe, x)
+    local c = pe.Rate
+    if x <= 0.05 then
+      if c ~= 0 then pe.Rate = 0 end
+    elseif c == 0 or math.abs(x - c) > c * 0.12 then pe.Rate = x end
+  end
+  function G.washFx(W, r, k, water, dist, x, z)
+    local R = W.ring
+    if k <= 0.03 or dist > 900 then
+      if R and R.on then
+        R.on = false
+        for _, pe in ipairs(R.dust) do rate(pe, 0) end
+        for _, pe in ipairs(R.grit) do rate(pe, 0) end
+      end
+      return
+    end
+    if not R then
+      R = buildRing(W, r)
+      W.ring = R
+    end
+    R.on = true
+    local t = os.clock()
+    if t > (R.mt or 0) then   -- 颜色、浓淡跟着脚下的地
+      R.mt = t + 0.4
+      local D = (not water and G.dustOf) and G.dustOf((matAt(x, z))) or nil
+      local key = water and "w" or (D and D.name or "")
+      if R.key ~= key then
+        R.key = key
+        R.k = water and 1 or math.clamp((D and D.k or 0.5) * 1.1, 0.25, 1)
+        R.soft = water and 0 or (D and D.soft or 0.4)
+        local c = cs(water and RGB(232, 240, 243) or (D and D.col or RGB(170, 150, 118)))
+        for _, pe in ipairs(R.dust) do
+          pe.Color = c
+          pe.Lifetime = water and NumberRange.new(0.5, 1.1) or NumberRange.new(1.1, 2.3)
+          pe.Acceleration = V(0, water and -14 or 4, 0)
+        end
+        if D and D.clod then
+          for _, pe in ipairs(R.grit) do pe.Color = cs(D.clod) end
+        end
+      end
+    end
+    local q = VL.perfK() * ((dist > 420) and 0.5 or 1)
+    for _, pe in ipairs(R.dust) do rate(pe, (2 + 9 * k) * R.k * q) end
+    for _, pe in ipairs(R.grit) do rate(pe, (dist < 260) and 14 * k * R.soft * q or 0) end
+  end
+
+  ---------------------------------------------------------------- 机轮接地（Fly.lua touchdown）
+  VL.def("tyrePuff", function(s, code)
+    local P = code and code ~= "c" and G.groundPal and G.groundPal(code) or nil
+    return { tex = TX.SMOKE, life = { 0.8, 1.9 }, spd = { 4 * s, 13 * s }, spread = 30, drag = 1.8, acc = V(0, 2.4, 0), wind = true, rot = 40,
+      size = VL.nsE(0, 1 * s, 0.3, 0.35, 3.4 * s, 1, 1, 7.5 * s, 2), tr = ns(0, 0.3, 0.35, 0.55, 1, 1), col = cs(P and P.dust or RGB(226, 227, 226)), prio = 2 }
+  end)
+  function G.touchdownFx(cf, d, k)
+    local g = d.gear and d.gear.main
+    local gx, gz = g and g.x or (d.W or 12) * 0.12, g and g.z or 3
+    local back = -cf.LookVector
+    for _, s in ipairs({ -1, 1 }) do
+      local w = cf * V(gx * s, 0, gz)
+      local m, h = matAt(w.X, w.Z)
+      local p = V(w.X, math.max(h, 0) + 0.5, w.Z)
+      local D = G.dustOf and G.dustOf(m) or nil
+      local code = "c"
+      if D and D.soft > 0 and G.groundUnder then
+        local ok, c = pcall(G.groundUnder, p, 6)
+        code = ok and c or "d"
+      end
+      VL.emit("tyrePuff", 1, upCF(p, (back + V(0, 0.8, 0)).Unit), 5 + 10 * k, code)
+      stat.tyre += 1
+    end
+  end
+
+  G.frameConn("envfx", function() stepSand(os.clock()) end)
+end
+
+return EnvFx
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">FarBoom</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120934,7 +121537,7 @@ return FarBoom
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -121127,7 +121730,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">FarSee</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -121446,7 +122049,7 @@ return FarSee
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -122047,9 +122650,11 @@ function Fly.init(G)
               local rate = (k > 0.025) and (6 + 85 * k) * math.clamp(G.perfK or 1, 0.4, 1) * (tandem and 0.66 or 1) or 0
               if math.abs(W.pe.Rate - rate) > 1 or (rate == 0) ~= (W.pe.Rate == 0) then W.pe.Rate = rate end
               if W.pe.Enabled ~= (rate > 0) then W.pe.Enabled = rate > 0 end
+              if G.washFx then G.washFx(W, rotor.r, k, water, dist, center.X, center.Z) end   -- 贴着地滚出去的一圈（EnvFx.lua）
             end
-          elseif W and W.pe.Enabled then
+          elseif W and (W.pe.Enabled or (W.ring and W.ring.on)) then
             W.pe.Enabled, W.pe.Rate = false, 0
+            if G.washFx then G.washFx(W, 1, 0, false, dist, 0, 0) end
           end
           if wi == 1 then v.washK = k else v.washRearK = k end   -- 测试用
         end
@@ -122812,33 +123417,13 @@ function Fly.init(G)
   end)
 
   -- 接地（用户 11-20：载具照 UE5 的水平升级）：按下沉率——镜头一震、固定翼主轮一声吱（轮胎冒一小团烟）、直升机滑橇一声闷响
-  local Debris = game:GetService("Debris")
   local function touchdown(sink, wheels)
     if not st or sink < 3 then return end
     local k = math.clamp((sink - 3) / 25, 0, 1)
     if G.shake then G.shake(0.05 + 0.35 * k) end
     if G.sfx then G.sfx(wheels and "touchdown" or "skidLand", nil, { vol = 0.5 + 0.7 * k }) end
     st.tdK, st.tdN = k, (st.tdN or 0) + 1   -- 测试用
-    if wheels then
-      local p = st.cf.Position
-      local part = Instance.new("Part")
-      part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency = true, false, false, false, 1
-      part.Size = Vector3.new(1, 1, 1)
-      part.CFrame = CF(p.X, ground(p.X, p.Z) + 0.4, p.Z)
-      part.Parent = workspace
-      local pe = Instance.new("ParticleEmitter")
-      pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
-      pe.Rate = 0
-      pe.Lifetime = NumberRange.new(0.8, 1.6)
-      pe.Speed = NumberRange.new(2, 6)
-      pe.SpreadAngle = Vector2.new(60, 60)
-      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 7) })
-      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-      pe.Color = ColorSequence.new(Color3.fromRGB(214, 214, 210))
-      pe.Parent = part
-      pcall(function() pe:Emit(math.floor(6 + 14 * k)) end)
-      Debris:AddItem(part, 3)
-    end
+    if wheels and G.touchdownFx then G.touchdownFx(st.cf, st.d, k) end   -- 主轮各自一口轮胎烟 / 尘（EnvFx.lua）
   end
 
   local function begin(vs)
@@ -127228,7 +127813,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127592,7 +128177,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">FuncIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127786,7 +128371,7 @@ return FuncIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -127852,7 +128437,7 @@ function Fx.init(G)
       if ok and type(r) == "table" and r.new then MS = r.new(G, FXF, VL) end
     end
   end
-  G.mslSmoke = MS   -- 测试用
+  G.mslSmoke = MS   -- CmFx.lua（热诱弹、烟幕弹、弹射座椅拖的烟）、测试
   G.vfx = VL
   -- 夜战：一闪的光（枪口焰、炮口、爆炸）——VfxLib 的 8 盏灯轮着用（挂在 Attachment 上，亮度按 Quad Out 降到 0），不每次新建零件、灯、补间；
   --   一卡一卡（用户 11-18）：同时最多 8 盏、投影子的只 1 盏（要了 o.shadow 才给），离镜头太远（光照范围外再 400 格）的不点；Range 最大 120
@@ -129722,13 +130307,7 @@ function Fx.init(G)
     return { tex = TX.SMOKE, life = life, spd = { 3, 9 }, spread = 70, drag = 0.9, acc = V(0, 0.5, 0), wind = true, rot = 5, wup = true,
       size = VL.nsE(0, 5 * S, 1 * S, 0.35, 11 * S, 2.2 * S, 1, 15 * S, 3 * S), tr = nseq(0, 1, 0.08, 0.55, 0.5, 0.65, 0.8, 0.85, 1, 1), col = cseq(c0, c1), prio = 2 }
   end)
-  -- 12-11 B 第七十八包（用户「画面等一系列的」）：还剩的两处实心白塑料球冒烟换成柔边烟团（同别处的烟：自带烟贴图、受光照、顺风飘）——
-  --   canTrail 烟幕弹罐子飞的时候后面那一溜（原来 0.05 秒一颗 0.6 → 2.2 格的白球：一串珠子）；
-  --   vlsCloud 舰艇垂发舱口往上翻的那一大团（原来六颗 5 → 22 格的白球，S 防空导弹 0.7）
-  VL.def("canTrail", function()
-    return { tex = TX.SMOKE, life = { 0.9, 1.5 }, spd = { 0.4, 1.6 }, spread = 180, drag = 2, acc = V(0, 0.8, 0), wind = true, rot = 10,
-      size = nseq(0, 0.7, 1, 2.6), tr = nseq(0, 0.3, 1, 1), col = cseq(RGB(232, 232, 228)), prio = 2 }
-  end, true)
+  -- 12-11 B 第七十八包（用户「画面等一系列的」）：vlsCloud 垂发舱口往上翻的那一大团（原来六颗 5 → 22 格的白球，S 防空导弹 0.7）
   VL.def("vlsCloud", function(S)
     return { tex = TX.SMOKE, life = { 3, 4.5 }, spd = { 3 * S, 8 * S }, spread = 35, drag = 1.2, acc = V(0, 4 * S, 0), wind = true, rot = 6, wup = true,
       size = VL.nsE(0, 5 * S, 1 * S, 0.3, 12 * S, 2.4 * S, 1, 22 * S, 4 * S), tr = nseq(0, 0.25, 0.5, 0.5, 1, 1), col = cseq(RGB(232, 232, 228), RGB(206, 206, 204)),
@@ -131412,17 +131991,6 @@ function Fx.init(G)
           if g then g.Enabled = false end
           if s.trail then s.trail.Enabled = false end   -- 钢针的尾迹也不再拖
         end
-      elseif s.kind == "smoke" then   -- 烟幕弹：小罐子，后面拖一点白烟（12-11：柔边烟团，每飞一格多撒一团；原来一串实心白球）
-        s.body.CFrame = CFrame.new(s.p)
-        s.trailT += dt
-        local lp = s.trailP0 or s.p
-        local dist = (s.p - lp).Magnitude
-        if dist > 1.2 or s.trailT > 0.08 then
-          s.trailT = 0
-          s.trailP0 = s.p
-          VL.emit("canTrail", 1, CFrame.new(lp:Lerp(s.p, 0.5)), math.clamp(math.floor(dist / 1.2 + 0.5), 1, 6))
-        end
-        if s.t > (s.life or 1) then endShot(id) end
       else
         local cf = CFrame.lookAt(s.p, s.p + s.v) * CFrame.Angles(0, math.pi / 2, 0)
         s.body.CFrame = cf
@@ -131539,92 +132107,7 @@ function Fx.init(G)
     -- 服务器按物理飞（11-29）：带来这一刻的加速度（横向过载 + 重力压下来的那份），下一次校正之前照它接着弯——比两次校正之间估的角速度准
     s.aT = (typeof(e.a) == "Vector3") and e.a or nil
   end
-  -- 热诱弹（12-02 晚用户「热诱弹特效不明显」；原来一颗 1.4 格的亮球、1.8 秒就没了，拖三小团烟）：照战雷——
-  --   每发一颗白热的亮球：芯 + 一圈一闪一闪的柔光（GLOW 贴图自己发光，白天也亮）+ 远处几个像素的亮点（BillboardGui，几公里外也看得见）；
-  --   先冲出去 0.45 秒，再坠着烧三四秒；一路拖一道粗白烟（粒子留在原地，挂四五秒才散），一串热诱弹就是天上几道白烟弧
-  local function flares(e)   -- 一组几发（按住 X 连续放：服务器每 0.25 秒一组 2 发）
-    local v0 = (typeof(e.v) == "Vector3") and e.v or V()
-    local back = (v0.Magnitude > 1) and -v0.Unit or V(0, 0, 1)
-    local pk = math.clamp(G.perfK or 1, 0.5, 1)
-    for i = 1, (e.n or 4) do
-      local dir = (back * 0.4 + V((math.random() - 0.5) * 1.6, -0.4 - math.random() * 0.4, (math.random() - 0.5) * 1.6)).Unit
-      local burn = 3.0 + math.random() * 0.9
-      local f = part(BALL, V(1.8, 1.8, 1.8), CFrame.new(e.p), RGB(255, 246, 222), Enum.Material.Neon, 0)
-      f.Name = "Flare"
-      local at = Instance.new("Attachment")
-      at.Parent = f
-      local halo = Instance.new("ParticleEmitter")   -- 亮球外面一圈柔光，一闪一闪
-      halo.Texture = TX.GLOW
-      halo.Rate = 36
-      halo.Lifetime = NumberRange.new(0.08, 0.14)
-      halo.Speed = NumberRange.new(0)
-      halo.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 9, 2.5), NumberSequenceKeypoint.new(1, 6, 1.5) })
-      halo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.6) })
-      halo.Color = ColorSequence.new(RGB(255, 238, 200))
-      halo.LightEmission, halo.LightInfluence, halo.Brightness = 1, 0, 5
-      halo.LockedToPart = true
-      halo.Parent = at
-      local sm = Instance.new("ParticleEmitter")     -- 一路拖的白烟
-      sm.Texture = TX.SMOKE
-      sm.Rate = 22 * pk
-      sm.Lifetime = NumberRange.new(3.6, 5.2)
-      sm.Speed = NumberRange.new(0, 1.5)
-      sm.SpreadAngle = Vector2.new(180, 180)
-      sm.Drag = 1
-      sm.Acceleration = V(0, 1.2, 0)
-      sm.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(0.3, 5.5), NumberSequenceKeypoint.new(1, 10) })
-      sm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) })
-      sm.Color = ColorSequence.new(RGB(242, 242, 238))
-      sm.LightEmission, sm.LightInfluence = 0, 1
-      sm.Rotation, sm.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-15, 15)
-      sm.Parent = at
-      local bb = Instance.new("BillboardGui")        -- 远处：几个像素的亮点（零件小到一个像素以下也看得见）
-      bb.Size = UDim2.fromOffset(16, 16)
-      bb.LightInfluence = 0
-      bb.MaxDistance = 15000
-      pcall(function() bb.Brightness = 3 end)
-      local img = Instance.new("ImageLabel")
-      img.BackgroundTransparency = 1
-      img.Size = UDim2.fromScale(1, 1)
-      img.Image = TX.GLOW
-      img.ImageColor3 = RGB(255, 242, 214)
-      img.Parent = bb
-      bb.Adornee = f
-      bb.Parent = f
-      local p1 = e.p + v0 * 0.3 + dir * (34 + i * 7)
-      local p2 = p1 + v0 * 0.06 + dir * 12 - V(0, 60 + math.random() * 25, 0)
-      tween(f, 0.45, { CFrame = CFrame.new(p1) })
-      task.delay(0.45, function()
-        if f.Parent then tween(f, burn - 0.45, { CFrame = CFrame.new(p2), Size = V(1.1, 1.1, 1.1) }, Enum.EasingStyle.Linear) end
-      end)
-      if i <= 2 then tween(glowOn(f, RGB(255, 222, 160), 40, 6), burn, { Brightness = 0 }) end   -- 夜里热诱弹把飞机照亮
-      task.delay(burn, function()   -- 烧完：亮球、柔光、亮点、拖烟一起停；已经拖出去的烟留着慢慢散
-        if not f.Parent then return end
-        halo.Enabled, sm.Enabled, bb.Enabled = false, false, false
-        f.Transparency = 1
-      end)
-      Debris:AddItem(f, burn + 5.4)
-    end
-    -- 箔条（战雷：每组诱饵弹里都有，骗开了导引头的雷达弹；服务器 Air.lua 的 flare）：机尾后面一团闪着银光的碎屑云，慢慢散开飘落
-    for k = 1, 2 do
-      local q = e.p - v0 * 0.12 + V((math.random() - 0.5) * 8, -2 - math.random() * 4, (math.random() - 0.5) * 8)
-      local ch = part(BALL, V(3, 3, 3), CFrame.new(q), RGB(214, 218, 224), Enum.Material.Foil, 0.45)
-      ch.Name = "Chaff"
-      tween(ch, 2.4, { CFrame = CFrame.new(q + v0 * 0.25 - V(0, 14, 0)), Size = V(16, 12, 16), Transparency = 1 })
-      Debris:AddItem(ch, 2.45)
-    end
-    if not (G.mixPlay and G.mixPlay("flare", e.p)) then G.playSound("quiet", e.p, 1.6) end
-  end
-  -- 弹射座椅：座舱盖飞走、座椅带着一道火冲上去
-  local function eject(e)
-    local cap = part(nil, V(3, 1.2, 6), CFrame.new(e.p), RGB(40, 56, 66), Enum.Material.Glass, 0.3)
-    tween(cap, 1.2, { CFrame = CFrame.new(e.p + V(math.random() * 20 - 10, 25, 30)) * CFrame.Angles(2, 1, 0.5), Transparency = 1 })
-    Debris:AddItem(cap, 1.25)
-    local fl = part(BALL, V(2, 2, 2), CFrame.new(e.p), RGB(255, 190, 90), Enum.Material.Neon, 0)
-    tween(fl, 0.5, { CFrame = CFrame.new(e.p + V(0, 30, 0)), Transparency = 1, Size = V(4, 4, 4) })
-    Debris:AddItem(fl, 0.55)
-    if not (G.mixPlay and G.mixPlay("eject", e.p)) then G.playSound("rocket", e.p, 1.2) end
-  end
+  -- 热诱弹、箔条、弹射座椅、烟幕弹、垂直发射怎么画：CmFx.lua（12-27 第一百零四包；下面 onFx 转过去）
 
   -- 一组新建的粒子（别的模块用：ShipView 垂发的箱口火、箱尾燃气）：o 的 tex、life、speed、spread、drag、acc、size {起, 止}、tr、color、glow、n、dir；
   --   11-27：烟、尘（glow ≤ 0.5）受光照（LightInfluence 1，原来没设、Instance.new 默认 0：夜里自己发亮成灰白一团），火、闪光自己发光；
@@ -131853,6 +132336,7 @@ function Fx.init(G)
   local function mgMuzzle(kind, p, dir, key, sight)
     local tl = VL.lod(p)
     if tl >= 3 then return end
+    if G.onSmallMuzzle then G.onSmallMuzzle(kind, p, dir) end   -- 弹壳、打热了的枪管冒烟（VehFx.lua）
     if typeof(dir) ~= "Vector3" or dir.Magnitude < 1e-3 then dir = V(0, 0, -1) else dir = dir.Unit end
     local k = (kind == "h") and 1.6 or 1
     local n = (mzN[key or "?"] or 0) + 1
@@ -131876,6 +132360,7 @@ function Fx.init(G)
     local k = math.clamp((tonumber(cal) or 0.2) / 0.2, 0.8, 1.4) * 2.4   -- 20 毫米 2.4、30 毫米 2.9、35 毫米 3.4
     VL.emit("mzA", 1, CFrame.new(p), 1)
     if tl >= 3 then return end
+    if G.onSmallMuzzle then G.onSmallMuzzle("a", p, dir) end
     local n = (mzN[key or "?"] or 0) + 1
     mzN[key or "?"] = n
     VL.emit("mzCore", k, CFrame.new(p), 1)
@@ -132189,6 +132674,7 @@ function Fx.init(G)
     end
     -- L11 声音（tankGunSnd）：炸裂 + 本体 + 低频冲击 + 回声，远了换成一记闷响；自己在车里 / 炮长镜里是车内的；车体后坐、离得近震屏
     tankGunSnd(M, dd, k, mine and (sight or (G.interiorOn ~= nil and G.interiorOn() == true)))
+    if G.onBigGun then G.onBigGun(e, M, dir, tl) end   -- 炮管余烟、药筒底（VehFx.lua）
     if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g, e.w) end
     if dd < 200 then G.shake(0.38 * (1 - dd / 200)) end
   end
@@ -132236,22 +132722,6 @@ function Fx.init(G)
     if s and typeof(e.v) == "Vector3" then s.p, s.v = e.p, e.v end
   end
 
-  -- 烟幕弹：从每根发射筒飞出去（小抛物线），0.9 秒后落地起一大团烟（持续 life 秒）
-  local smokeLaunch
-  do
-  local smokeN = 0
-  smokeLaunch = function(e)
-    for _, it in ipairs(e.list or {}) do
-      local a, b = it.a, it.b
-      local T0 = 0.9
-      local v = (b - a) / T0 - GRAV * 0.5 * T0
-      smokeN += 1
-      local body = part(CYL, V(0.7, 0.32, 0.32), CFrame.new(a), RGB(70, 80, 64), Enum.Material.Metal, 0)
-      flying["sm" .. smokeN] = { body = body, p = a, v = v, g = true, gs = 1, t = 0, kind = "smoke", trailT = 0, life = T0 }
-    end
-    if not (G.mixPlay and G.mixPlay("smokeShot", e.list and e.list[1] and e.list[1].a)) then G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4) end
-  end
-  end
   -- 烟幕挡热像（12-02 晚，测试员对照战雷、用户转来：「热像：烟幕挡不住」——热像里车是一层高亮，粒子挡不住它）：
   --   记下每团烟（位置、半径、什么时候散），开着热像时（镜头下面有热像的高亮）在烟团中间放一个不透明的灰球——高亮按深度被它挡住，
   --   跟服务器 G.smokeBlocks 同一个大小（长到 2.5 秒才满、最后 6 秒慢慢变小）；关了热像就收掉，平时看不见
@@ -132316,28 +132786,10 @@ function Fx.init(G)
       local t0 = os.clock()
       table.insert(smokeList, { p = e.p, r = e.r or 20, t0 = t0, t1 = t0 + (e.life or 30) })
     end
-    local holder = part(nil, V(0.2, 0.2, 0.2), CFrame.new(e.p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
     local life = e.life or 30
-    for i = 1, 2 do
-      local pe = Instance.new("ParticleEmitter")
-      pe.Texture = SMOKE_TEX
-      pe.Rate = (i == 1) and 8 or 4
-      pe.Lifetime = NumberRange.new(6, 10)
-      pe.Speed = NumberRange.new(1, 4)
-      pe.SpreadAngle = Vector2.new(180, 180)
-      pe.Acceleration = V(0, 0.6, 0)
-      pe.Drag = 1.2
-      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 8), NumberSequenceKeypoint.new(0.3, (e.r or 20) * 1.1), NumberSequenceKeypoint.new(1, (e.r or 20) * 1.5) })
-      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.35), NumberSequenceKeypoint.new(1, 1) })
-      pe.Color = ColorSequence.new((i == 1) and RGB(226, 228, 226) or RGB(190, 194, 192))
-      pe.LightInfluence = 0.8
-      pe.Parent = holder
-      pe:Emit(18)
-      task.delay(math.max(1, life - 8), function() pe.Rate = 0 end)
-    end
+    if G.cmCloud then G.cmCloud(e) end   -- 炸开那一下、一堵烟墙（CmFx.lua）
     if not (G.mixPlay and G.mixPlay("smokePop", e.p)) then G.playSound("splash", e.p, 1.6) end
     if G.pipSmoke then G.pipSmoke(e.p, e.r or 20, life + 6) end   -- 瞄准镜画中画里补几团灰球（不然开镜能看穿烟）
-    Debris:AddItem(holder, life + 12)
   end
 
   -- 垂发：舱口一团火光、往上翻的一大团白烟（防空导弹的小一点）
@@ -132346,11 +132798,8 @@ function Fx.init(G)
     -- 船上掀开那一格垂发的舱盖 / 发射箱箱口崩盖子、箱尾喷气（ShipView.lua）
     local v = e.id and G.viewById and G.viewById(e.id)
     if v and v.ext and v.ext.launch then G.try_(v.ext.launch, v, e) end
-    local fl = part(BALL, V(3, 3, 3) * s, CFrame.new(e.p), RGB(255, 214, 140), Enum.Material.Neon, 0)
-    tween(fl, 0.3, { Size = V(9, 9, 9) * s, Transparency = 1 })
-    Debris:AddItem(fl, 0.35)
     flash(e.p + V(0, 3, 0), RGB(255, 196, 120), 50 * s, 8, 0.5)
-    VL.emit("vlsCloud", s, CFrame.new(e.p + V(0, 2 * s, 0)), 9)   -- 往上翻的一大团白烟（12-11：柔边烟团，原来六颗实心白球）
+    if G.cmVls then G.cmVls(e.p, s) end   -- 井口往上冲的火、翻起来的白烟（CmFx.lua）
     if not (G.mixPlay and G.mixPlay("vls", e.p)) then G.playSound("rocket", e.p, 0.9) end
     local d = (e.p - cam.CFrame.Position).Magnitude
     if d < 200 then G.shake(0.25 * (1 - d / 200)) end
@@ -132642,28 +133091,30 @@ function Fx.init(G)
           RT.lsrWait[e.id] = { m = e.m, p = e.p, t = os.clock() }
         end
       elseif k == "flares" then
-        flares(e)
+        if G.cmFlares then G.cmFlares(e) end
+        if not (G.mixPlay and G.mixPlay("flare", e.p)) then G.playSound("quiet", e.p, 1.6) end
         if G.flyOnFlares then G.flyOnFlares(e) end   -- 我的红外导引头正咬着它：看会不会被诱弹拉走（Fly.lua）
-      elseif k == "eject" then eject(e)
+      elseif k == "eject" then
+        if G.cmEject then G.cmEject(e) end
+        if not (G.mixPlay and G.mixPlay("eject", e.p)) then G.playSound("rocket", e.p, 1.2) end
       elseif k == "shell" then shell(e)
       elseif k == "splash" then splash(e.p)
       elseif k == "mortarFire" then G.playSound("mortar", e.p)
       elseif k == "heal" then
-        local r = part(CYL, V(0.3, 4, 4), CFrame.new(e.p - V(0, 2.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), RGB(90, 255, 120), Enum.Material.Neon, 0.3)
-        tween(r, 0.8, { Size = V(0.3, 28, 28), Transparency = 1 })
-        Debris:AddItem(r, 0.85)
+        VL.emit("cmHeal", 1, CFrame.new(e.p - V(0, 1.5, 0)), 14)   -- 往上飘的几点柔光（CmFx.lua）
         G.playSound("heal", e.p)
       elseif k == "repair" then
-        local sp = part(BALL, V(0.6, 0.6, 0.6), CFrame.new(e.p + V(math.random() - 0.5, 2, math.random() - 0.5) * 3), RGB(255, 220, 120), Enum.Material.Neon, 0)
-        tween(sp, 0.3, { Size = V(0.1, 0.1, 0.1), Transparency = 1 })
-        Debris:AddItem(sp, 0.35)
+        VL.emit("Imp_spark2", 1, CFrame.new(e.p + V(math.random() - 0.5, 2, math.random() - 0.5) * 3), 5)   -- 焊点迸几颗火星
       elseif k == "capture" then G.playSound("capture")
       elseif k == "spots" then spots(e.list, e.ids)
       elseif k == "ramp" then G.playSound("splash")
       elseif k == "vfire" then vfire(e)
       elseif k == "ricochet" then shellRicochet(e)
       elseif k == "vls" then vls(e)
-      elseif k == "smokeLaunch" then smokeLaunch(e)
+      elseif k == "smokeLaunch" then
+        if G.cmSmokeLaunch then G.cmSmokeLaunch(e) end
+        local a1 = e.list and e.list[1] and e.list[1].a
+        if not (G.mixPlay and G.mixPlay("smokeShot", a1)) then G.playSound("rocket", a1, 2.4) end
       elseif k == "smokeCloud" then smokeCloud(e)
       elseif k == "tankDrop" then tankDrop(e)
       elseif G.fxExtra and G.fxExtra[k] then G.fxExtra[k](e)   -- 别的模块登记的（战术平板的空投、空袭：TacPad.lua）
@@ -132817,7 +133268,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -133967,7 +134418,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -134503,7 +134954,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -135442,7 +135893,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -136165,7 +136616,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">HoggarFar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -137926,7 +138377,7 @@ return HoggarFar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139078,7 +139529,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -139773,7 +140224,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -142711,7 +143162,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143426,7 +143877,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143971,7 +144422,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144124,7 +144575,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146271,7 +146722,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147347,7 +147798,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150153,7 +150604,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150426,7 +150877,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150759,7 +151210,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151827,7 +152278,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -152801,7 +153252,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -153078,7 +153529,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">Med</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153193,7 +153644,7 @@ end
 return Med
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="286">
+          <Item class="ModuleScript" referent="288">
             <Properties>
               <string name="Name">Anim</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153686,7 +154137,7 @@ return Anim
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="287">
+          <Item class="ModuleScript" referent="289">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153804,7 +154255,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="288">
+          <Item class="ModuleScript" referent="290">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154023,7 +154474,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="289">
+          <Item class="ModuleScript" referent="291">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154385,7 +154836,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="290">
+          <Item class="ModuleScript" referent="292">
             <Properties>
               <string name="Name">Troops</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154931,7 +155382,7 @@ return Troops
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="291">
+          <Item class="ModuleScript" referent="293">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -155346,7 +155797,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="292">
+          <Item class="ModuleScript" referent="294">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -155672,7 +156123,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="293">
+        <Item class="ModuleScript" referent="295">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -156005,7 +156456,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="294">
+        <Item class="ModuleScript" referent="296">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -156329,7 +156780,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="295">
+        <Item class="ModuleScript" referent="297">
           <Properties>
             <string name="Name">MistfallView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -156991,7 +157442,7 @@ return MistfallView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="296">
+        <Item class="ModuleScript" referent="298">
           <Properties>
             <string name="Name">ModTree</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157578,7 +158029,7 @@ return ModTree
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="297">
+        <Item class="ModuleScript" referent="299">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158035,7 +158486,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="298">
+        <Item class="ModuleScript" referent="300">
           <Properties>
             <string name="Name">MslMarks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -158276,7 +158727,7 @@ return MslMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="299">
+        <Item class="ModuleScript" referent="301">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -158534,6 +158985,11 @@ function MslSmoke.new(G, FXF, VL)
   }
   -- 火箭弹（12-05「准心和火箭弹」）：发动机烧的那一秒拖一条细白烟（半米到两米宽、四秒散），一巢打出去是一排细线——只有两层，不带毛边（一轮几十枚）
   ROPE.rkt = { k = 1, body = { life = 4, nest = { 1, 0.55 }, w = { 0, 1.4, 0.1, 2.6, 1, 6 }, a = { 0, 0.3, 0.3, 0.2, 1, 0 }, c0 = W0, c1 = W1 }, lumps = {} }
+  -- 热诱弹（12-27 第一百零四包，CmFx.lua）：一颗一条细白烟，落着烧着一路拖，五秒散；烟幕弹罐子：短短一截，一秒多就散
+  ROPE.flare = { k = 1, body = { life = 5, nest = { 1, 0.7, 0.42 }, w = { 0, 0.9, 0.06, 2.0, 0.3, 4.4, 1, 8.5 }, a = { 0, 0.24, 0.05, 0.32, 0.4, 0.18, 1, 0 }, c0 = W0, c1 = W1 },
+    lumps = { { life = 3.6, w = { 0, 1.2, 0.1, 2.8, 0.4, 5.6, 1, 9.5 }, tr = { 0, 0.3, 0.6, 0.45, 1, 1 }, tl = 8, c = G1 } } }
+  ROPE.can = { k = 1, body = { life = 1.7, nest = { 1, 0.6 }, w = { 0, 0.45, 0.15, 1.2, 1, 3.0 }, a = { 0, 0.26, 0.3, 0.2, 1, 0 }, c0 = W0, c1 = W1 },
+    lumps = { { life = 1.7, w = { 0, 0.7, 0.2, 1.9, 1, 4.2 }, tr = { 0, 0.25, 0.6, 0.5, 1, 1 }, tl = 4, c = W1 } } }
   do   -- 浓烟：同一套，宽 1.5 倍、烟身和老烟挂 20 秒（Trail 最多留 20 秒）、新烟 4.8 秒
     local H = { k = 1.5, body = table.clone(ROPE.med.body), lumps = {} }
     H.body.life = 20
@@ -158666,7 +159122,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="300">
+        <Item class="ModuleScript" referent="302">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -159295,7 +159751,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="301">
+        <Item class="ModuleScript" referent="303">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -159984,7 +160440,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="302">
+        <Item class="ModuleScript" referent="304">
           <Properties>
             <string name="Name">ObjectiveView</string>
             <ProtectedString name="Source"><![CDATA[-- 出击页、大地图共用服务器的据点状态。突破为单向进度，统治和征服为带方向的控制值。
@@ -160024,7 +160480,7 @@ return ObjectiveView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="303">
+        <Item class="ModuleScript" referent="305">
           <Properties>
             <string name="Name">OobWarn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160113,7 +160569,7 @@ return OobWarn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="304">
+        <Item class="ModuleScript" referent="306">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -160422,7 +160878,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="305">
+        <Item class="ModuleScript" referent="307">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -160761,7 +161217,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="306">
+        <Item class="ModuleScript" referent="308">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161200,7 +161656,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="307">
+        <Item class="ModuleScript" referent="309">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161904,7 +162360,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="308">
+        <Item class="ModuleScript" referent="310">
           <Properties>
             <string name="Name">PodPanel</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162152,7 +162608,7 @@ return PodPanel
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="309">
+        <Item class="ModuleScript" referent="311">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -163327,7 +163783,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="310">
+        <Item class="ModuleScript" referent="312">
           <Properties>
             <string name="Name">RockFaces</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -163509,7 +163965,7 @@ return RockFaces
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="311">
+        <Item class="ModuleScript" referent="313">
           <Properties>
             <string name="Name">Rts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -163677,7 +164133,7 @@ end
 return Rts
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="312">
+          <Item class="ModuleScript" referent="314">
             <Properties>
               <string name="Name">BldArt</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -165332,7 +165788,7 @@ return Art
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="313">
+          <Item class="ModuleScript" referent="315">
             <Properties>
               <string name="Name">Blds</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -165752,7 +166208,7 @@ return Blds
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="314">
+          <Item class="ModuleScript" referent="316">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -165918,7 +166374,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="315">
+          <Item class="ModuleScript" referent="317">
             <Properties>
               <string name="Name">Capital</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167351,7 +167807,7 @@ return Capital
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="316">
+          <Item class="ModuleScript" referent="318">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168011,7 +168467,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="317">
+          <Item class="ModuleScript" referent="319">
             <Properties>
               <string name="Name">Guide</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168291,7 +168747,7 @@ return Guide
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="318">
+          <Item class="ModuleScript" referent="320">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168886,7 +169342,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="319">
+          <Item class="ModuleScript" referent="321">
             <Properties>
               <string name="Name">Lobby</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169500,7 +169956,7 @@ return Lobby
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="320">
+          <Item class="ModuleScript" referent="322">
             <Properties>
               <string name="Name">Look</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169639,7 +170095,7 @@ return Look
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="321">
+          <Item class="ModuleScript" referent="323">
             <Properties>
               <string name="Name">Mini</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169928,7 +170384,7 @@ return Mini
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="322">
+          <Item class="ModuleScript" referent="324">
             <Properties>
               <string name="Name">Prefs</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170099,7 +170555,7 @@ return Prefs
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="323">
+          <Item class="ModuleScript" referent="325">
             <Properties>
               <string name="Name">Title</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170201,7 +170657,7 @@ return Title
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="324">
+          <Item class="ModuleScript" referent="326">
             <Properties>
               <string name="Name">Touch</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170474,7 +170930,7 @@ return Touch
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="325">
+          <Item class="ModuleScript" referent="327">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -171417,7 +171873,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="326">
+          <Item class="ModuleScript" referent="328">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172222,7 +172678,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="327">
+          <Item class="ModuleScript" referent="329">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172621,7 +173077,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="328">
+        <Item class="ModuleScript" referent="330">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -173974,7 +174430,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="329">
+        <Item class="ModuleScript" referent="331">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174857,7 +175313,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="330">
+        <Item class="ModuleScript" referent="332">
           <Properties>
             <string name="Name">SfxMix</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175098,7 +175554,7 @@ return SfxMix
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="331">
+        <Item class="ModuleScript" referent="333">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175701,7 +176157,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="332">
+        <Item class="ModuleScript" referent="334">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175790,7 +176246,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="333">
+        <Item class="ModuleScript" referent="335">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -175975,7 +176431,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="334">
+        <Item class="ModuleScript" referent="336">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176431,7 +176887,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="335">
+        <Item class="ModuleScript" referent="337">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -177072,7 +177528,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="336">
+        <Item class="ModuleScript" referent="338">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179932,7 +180388,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="337">
+        <Item class="ModuleScript" referent="339">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -180383,7 +180839,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="338">
+        <Item class="ModuleScript" referent="340">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -180503,7 +180959,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="339">
+        <Item class="ModuleScript" referent="341">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -180825,7 +181281,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="340">
+        <Item class="ModuleScript" referent="342">
           <Properties>
             <string name="Name">TrianglePair</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -180861,7 +181317,7 @@ return tri
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="341">
+        <Item class="ModuleScript" referent="343">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -182325,7 +182781,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="342">
+        <Item class="ModuleScript" referent="344">
           <Properties>
             <string name="Name">UiSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -182597,7 +183053,7 @@ return UiSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="343">
+        <Item class="ModuleScript" referent="345">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -182703,7 +183159,709 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="344">
+        <Item class="ModuleScript" referent="346">
+          <Properties>
+            <string name="Name">VehFx</string>
+            <ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- Roblox全面大战场（客户端）——地面载具自己身上的特效（12-27 第一百零四包，用户「全面把这个游戏的特效和音效做到极致」）
+--   原来只有车尾两团尘、两个一样位置的排气口。这里补上缺的，全用自带的柔边贴图（VfxLib.TX），离得近才画：
+--   · 扬尘分层：车尾那两团大尘照旧（VehModels / View），这里加履带两侧往外翻的矮尘帘、履带后面甩起来的土块雪粒、
+--     别人的车身后跟着风飘的一长条淡尘（远处靠它看出有车在跑）；原地转向也扬尘；按脚下的地面换颜色和浓淡（G.dustOf，View 的大尘也用它）；
+--     在水里蹚的时候车头两边和履带后面翻白水花
+--   · 排气口按真车的位置（EX 表）：T-72 / T-90 / 59 式在左翼子板，T-80 / M1 在车尾正中，豹 1 在两侧，BMP / 布雷德利 / 113 在车头右侧……
+--     原来所有车都是车尾左右各一个——前置发动机的步战车从屁股冒烟；刚打着火那一下喷一口浓烟
+--   · 炮管余烟：主炮打完，炮口往外淌几秒的烟，跟着炮管走；机炮、机枪打了一长串，停火以后枪口冒一缕
+--   · 抛壳：机炮、车顶机枪的弹壳往右抛出去，落地弹一下、叮一声；T-72 / T-90 / 96 / 99 一发打完，半可燃药筒的底从炮塔后面抛出来
+--   · 擦碰：撞上墙、石头、别的车，接触的地方迸火星、掉灰；贴着墙蹭着走一路迸
+--   · 灭火：按下灭火器，动力舱和舱口往外喷一大股白的灭火剂（服务器 Wt.lua 发 k = "ext"，大家都看得见）
+--   每帧只挪在飞的弹壳和在冒烟的炮口（各几个零件，一次 BulkMoveTo）；尘帘、土块、水花的发射器挂在 View 每帧摆的挂点（v.anchor）上，不用自己挪
+local VehFx = {}
+
+---------------------------------------------------------------- 排气口在哪（VehModels 拼车时问）
+--   { x（× 车宽）, y（× 车体高）, z（× 车长，正的是车尾）, 往哪喷 }：U 上、B 后、L 左、R 右
+local EXR = { { 0.46, 0.88, -0.16, "R" } }                               -- 动力舱在车头右边的步战车、自行火炮
+local REAR2 = { { -0.3, 0.74, 0.5, "B" }, { 0.3, 0.74, 0.5, "B" } }      -- 车尾板左右各一个（豹 2 那样）
+local LEFT = { { -0.47, 0.88, 0.24, "L" } }                              -- 左翼子板后段（T-72、T-90、T-54 / 59、96 式）
+local TRUCK = { { 0.42, 0.46, -0.2, "R" } }                              -- 卡车底盘：驾驶室后面右侧
+local EX = {
+  t72ural = LEFT, t72a = LEFT, t72b = LEFT, t72b3 = LEFT, t90a = LEFT, t90m = LEFT, bmpt = LEFT,
+  type59 = LEFT, type69 = LEFT, ztz96 = LEFT, ztz96a = LEFT, ztz96base = LEFT,
+  t80b = { { 0, 0.66, 0.5, "B" } }, t80u = { { 0, 0.66, 0.5, "B" } }, t80bvm = { { 0, 0.66, 0.5, "B" } },
+  t64a = { { 0, 0.92, 0.5, "B" } }, t64b = { { 0, 0.92, 0.5, "B" } },
+  ztz99a = { { -0.38, 0.9, 0.47, "B" }, { 0.38, 0.9, 0.47, "B" } }, ztz99base = { { -0.38, 0.9, 0.47, "B" }, { 0.38, 0.9, 0.47, "B" } },
+  leo1 = { { -0.47, 0.84, 0.36, "L" }, { 0.47, 0.84, 0.36, "R" } },
+  leclerc = { { 0.28, 0.8, 0.5, "B" } },
+  m60a1 = { { -0.16, 0.7, 0.5, "B" }, { 0.16, 0.7, 0.5, "B" } }, m60a3 = { { -0.16, 0.7, 0.5, "B" }, { 0.16, 0.7, 0.5, "B" } },
+  m1a1 = { { -0.12, 0.68, 0.5, "B" }, { 0.12, 0.68, 0.5, "B" } }, m1a2 = { { -0.12, 0.68, 0.5, "B" }, { 0.12, 0.68, 0.5, "B" } },
+  type74 = { { -0.3, 0.86, 0.5, "B" }, { 0.3, 0.86, 0.5, "B" } }, type74g = { { -0.3, 0.86, 0.5, "B" }, { 0.3, 0.86, 0.5, "B" } },
+  m551 = { { 0.22, 1.02, 0.42, "U" } },
+  m26 = { { -0.07, 0.86, 0.5, "B" }, { 0.07, 0.86, 0.5, "B" } },
+  sherman = { { -0.16, 0.42, 0.5, "B" }, { 0.16, 0.42, 0.5, "B" } },
+  t3485 = { { -0.16, 0.66, 0.5, "B" }, { 0.16, 0.66, 0.5, "B" } }, t34m42 = { { -0.16, 0.66, 0.5, "B" }, { 0.16, 0.66, 0.5, "B" } },
+  su100 = { { -0.16, 0.66, 0.5, "B" }, { 0.16, 0.66, 0.5, "B" } },
+  kv1 = { { -0.2, 1.04, 0.3, "U" }, { 0.2, 1.04, 0.3, "U" } },
+  t26 = { { 0, 0.86, 0.5, "B" } },
+  tiger1 = { { -0.16, 1.02, 0.51, "U" }, { 0.16, 1.02, 0.51, "U" } },
+  pz4h = { { 0, 0.5, 0.51, "B" } }, pz3j = { { -0.2, 0.42, 0.5, "B" }, { 0.2, 0.42, 0.5, "B" } },
+  chiha = { { -0.44, 0.78, 0.34, "B" }, { 0.44, 0.78, 0.34, "B" } }, chinu = { { -0.44, 0.78, 0.34, "B" }, { 0.44, 0.78, 0.34, "B" } },
+  m42 = { { -0.42, 0.94, 0.36, "B" }, { 0.42, 0.94, 0.36, "B" } },
+  gepard1a1 = { { -0.47, 0.84, 0.36, "L" }, { 0.47, 0.84, 0.36, "R" } }, gepard1a2 = { { -0.47, 0.84, 0.36, "L" }, { 0.47, 0.84, 0.36, "R" } },
+  bmp1 = { { 0.4, 1.02, -0.02, "U" } }, bmp2 = { { 0.4, 1.02, -0.02, "U" } }, bmp2m = { { 0.4, 1.02, -0.02, "U" } }, type86 = { { 0.4, 1.02, -0.02, "U" } },
+  m2a3 = { { 0.4, 1.0, -0.14, "U" } },
+  m163 = { { 0.2, 1.02, -0.26, "U" } }, adats = { { 0.2, 1.02, -0.26, "U" } },
+  m270 = { { -0.42, 0.9, -0.1, "L" } },
+  hq17 = { { 0.3, 0.94, 0.42, "U" } },
+  brdm2 = { { -0.44, 0.72, 0.42, "L" }, { 0.44, 0.72, 0.42, "R" } }, strela1 = { { -0.44, 0.72, 0.42, "L" }, { 0.44, 0.72, 0.42, "R" } },
+  type87rcv = { { 0.46, 0.84, 0.3, "R" } },
+  hmmwv = { { 0.34, 0.2, 0.5, "B" } }, jltv = { { -0.42, 0.24, 0.4, "L" } },
+  cram = TRUCK, fk2000 = TRUCK, ld2000 = TRUCK, nasams = TRUCK, pantsir = TRUCK, patriot = TRUCK, pgl625 = TRUCK,
+}
+local DIRN = { U = "Top", B = "Back", L = "Left", R = "Right" }
+-- 这辆车的排气口：{ { cf 车体坐标, dir 往哪喷 } … }
+function VehFx.exhaustOf(d)
+  local t = EX[d.id or ""] or EX[d.like or ""]
+  if not t then t = (d.cat == "tank") and REAR2 or ((d.arch == "wheeled" and d.cat == "aa") and TRUCK or EXR) end
+  local out = {}
+  local W, L, hh = d.W or 9, d.L or 18, d.hullH or 4.5
+  for i, e in ipairs(t) do
+    out[i] = { cf = CFrame.new(e[1] * W, e[2] * hh, e[3] * L), dir = Enum.NormalId[DIRN[e[4]]] }
+  end
+  return out
+end
+
+-- 半可燃药筒：打完一发把药筒底从炮塔后面抛出来的（T-64 / T-80 的药筒底留在转盘里，不抛）
+local STUB = { t72ural = true, t72a = true, t72b = true, t72b3 = true, t90a = true, t90m = true, ztz96 = true, ztz96a = true, ztz96base = true,
+  ztz99a = true, ztz99base = true }
+-- 弹壳收在车里、不往外抛的（六管炮的弹鼓把空壳收回去）
+local NOCASE = { cram = true, ld2000 = true }
+
+function VehFx.init(G)
+  local RS = game:GetService("ReplicatedStorage")
+  local HitSurf = require(RS:WaitForChild("HitSurf"))
+  local Map = G.Map
+  local VL = G.vfx
+  if not VL then return end
+  local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
+  local TX, ns, cs, upCF = VL.TX, VL.ns, VL.cs, VL.upCF
+  local NID = Enum.NormalId
+  local UP = V(0, 1, 0)
+  local GRAV = 27.5   -- 格 / 秒²（9.81 米，1 米 = 2.8 格）
+  local rnd = math.random
+  local FXF = VL.folder.Parent
+  VehFx.stat = { case = 0, stub = 0, barrel = 0, ext = 0, bump = 0, scrape = 0, start = 0, build = 0 }   -- 测试看
+  local stat = VehFx.stat
+  G.vehFxStat = stat
+
+  ---------------------------------------------------------------- 脚下的地面 → 尘的颜色、浓淡
+  --   k 浓淡（× 车尾大尘的喷量）、soft 软地（履带带得起土块：几成）、clod 土块颜色、snow 雪（土块换成白雪粒）
+  local BASE = {
+    Ground = { 1, RGB(168, 142, 104), 1, RGB(96, 78, 56) }, Sand = { 1, RGB(206, 190, 150), 1, RGB(176, 150, 108) },
+    Sandstone = { 0.5, RGB(196, 176, 138), 0.3, RGB(150, 124, 92) }, Salt = { 0.9, RGB(214, 204, 176), 0.8, RGB(180, 164, 130) },
+    Mud = { 0.32, RGB(128, 106, 82), 1.2, RGB(66, 50, 36) },
+    Grass = { 0.45, RGB(150, 140, 112), 0.6, RGB(82, 74, 46) }, LeafyGrass = { 0.42, RGB(146, 138, 112), 0.6, RGB(74, 70, 44) },
+    Rock = { 0.3, RGB(150, 146, 138), 0.15, RGB(104, 102, 98) }, Slate = { 0.3, RGB(150, 146, 138), 0.15, RGB(104, 102, 98) },
+    Basalt = { 0.3, RGB(138, 134, 128), 0.15, RGB(84, 82, 80) }, Limestone = { 0.42, RGB(186, 180, 164), 0.25, RGB(150, 144, 130) },
+    CrackedLava = { 0.4, RGB(150, 132, 108), 0.3, RGB(90, 74, 58) },
+    Concrete = { 0.22, RGB(164, 160, 152), 0, nil }, Asphalt = { 0.2, RGB(150, 146, 138), 0, nil }, Pavement = { 0.22, RGB(160, 156, 148), 0, nil },
+    Cobblestone = { 0.24, RGB(158, 150, 138), 0, nil }, Brick = { 0.24, RGB(168, 146, 128), 0, nil }, WoodPlanks = { 0.12, RGB(160, 148, 128), 0, nil },
+    Snow = { 0.95, RGB(238, 242, 248), 1, RGB(236, 240, 248), true }, Ice = { 0.2, RGB(232, 238, 246), 0.2, RGB(230, 238, 248), true },
+    Glacier = { 0.25, RGB(232, 238, 246), 0.25, RGB(230, 238, 248), true },
+  }
+  local DUST, DUST0 = {}, nil
+  local function buildDust()
+    DUST = {}
+    local wet = Map.id == "mistfall"   -- 雨林：地是湿的，尘少、泥多
+    for name, b in pairs(BASE) do
+      local ok, m = pcall(function() return Enum.Material[name] end)
+      if ok and m then
+        local col = b[2]
+        -- 沙漠图的沙尘照原来定的颜色；别的图跟着那张图的地面颜色走（提亮、去一点色：扬起来的干土比地面浅）
+        local gc = (not Map.DESERT and not b[5]) and Map.COLORS and Map.COLORS[name] or nil
+        if gc then col = gc:Lerp(RGB(226, 220, 204), 0.36) end
+        local k = b[1]
+        if wet and b[3] > 0 and name ~= "Sand" then k = k * 0.6 end
+        DUST[m] = { k = k, col = col, soft = b[3], clod = b[4], snow = b[5] == true, name = name }
+      end
+    end
+    DUST0 = { k = 0.45, col = RGB(150, 140, 112), soft = 0.4, clod = RGB(82, 74, 46), snow = false, name = "" }
+  end
+  buildDust()
+  if G.onMap then G.onMap(buildDust) end
+  function G.dustOf(m) return (m and DUST[m]) or DUST0 end
+
+  ---------------------------------------------------------------- 发射器的样子
+  local function lerpC(c, k) return c:Lerp(RGB(255, 255, 255), k) end
+  -- 履带两侧往外翻的矮尘帘
+  local function oCurt()
+    return { tex = TX.SMOKE, life = { 1.0, 2.1 }, spd = { 2.4, 6 }, dir = NID.Front, spread = { 30, 14 }, drag = 1.7, acc = V(0, 1.1, 0), wind = true, rot = 20,
+      size = VL.nsE(0, 1.2, 0.3, 0.3, 3.8, 0.8, 1, 8.4, 1.6), tr = ns(0, 0.72, 0.14, 0.6, 0.5, 0.78, 1, 1), col = cs(RGB(206, 190, 150)), li = 1 }
+  end
+  -- 履带后面甩起来的土块（一颗就是一把碎土）；雪地是白雪粒
+  local function oSpray(snow)
+    if snow then
+      return { tex = TX.GLOW, life = { 0.4, 0.85 }, spd = { 9, 22 }, dir = NID.Front, spread = { 18, 14 }, drag = 0.7, acc = V(0, -34, 0),
+        size = ns(0, 0.22, 1, 0.12), tr = ns(0, 0, 0.75, 0.2, 1, 1), col = cs(RGB(246, 249, 255)), li = 1 }
+    end
+    return { tex = TX.GRIT, life = { 0.4, 0.85 }, spd = { 10, 22 }, dir = NID.Front, spread = { 18, 14 }, drag = 0.6, acc = V(0, -42, 0), rot = 140,
+      size = ns(0, 0.9, 1, 1.7), tr = ns(0, 0.05, 0.7, 0.35, 1, 1), col = cs(RGB(120, 100, 74)), li = 1 }
+  end
+  -- 别人的车身后一长条跟着风飘的淡尘
+  local function oHaze()
+    return { tex = TX.SMOKE, life = { 6, 9 }, spd = { 0.6, 2.4 }, dir = NID.Top, spread = 60, drag = 0.35, acc = V(0, 0.35, 0), wind = true, rot = 5,
+      size = VL.nsE(0, 9, 2, 0.35, 24, 5, 1, 38, 8), tr = ns(0, 1, 0.08, 0.86, 0.45, 0.91, 1, 1), col = cs(RGB(214, 200, 166)), li = 1 }
+  end
+  -- 蹚水：往两边翻的白水花
+  local function oWade()
+    return { tex = TX.SMOKE, life = { 0.4, 0.95 }, spd = { 5, 12 }, dir = NID.Front, spread = { 34, 24 }, drag = 1.0, acc = V(0, -24, 0), rot = 60,
+      size = ns(0, 0.8, 0.4, 2.2, 1, 3.6), tr = ns(0, 0.35, 0.5, 0.55, 1, 1), col = cs(RGB(228, 236, 238)), li = 1 }
+  end
+
+  ---------------------------------------------------------------- 一辆车的扬尘、水花（近了、动了才建）
+  local fx = setmetatable({}, { __mode = "k" })   -- [视图] = { M, curt, spray, haze, wade, … }
+  local function em(a, o)
+    local pe = Instance.new("ParticleEmitter")
+    VL.apply(pe, o)
+    pe.Rate = 0
+    pe.Parent = a
+    return pe
+  end
+  local function build(v)
+    local d = v.def
+    local F = { M = v.M, curt = {}, spray = {}, wade = {}, wadeA = {} }
+    local down = -(d.H + 1)   -- 挂点在车顶上一格（View.lua）：换回车底坐标
+    local function att(name, cf)
+      local a = Instance.new("Attachment")
+      a.Name = name
+      a.CFrame = CF(0, down, 0) * cf
+      a.Parent = v.anchor
+      return a
+    end
+    local x = d.W * 0.45
+    for _, s in ipairs({ -1, 1 }) do
+      for _, z in ipairs({ -0.1, 0.3 }) do   -- 往外、稍往后翻
+        local a = att("DustCurtain", CFrame.lookAt(V(s * x, 0.5, z * d.L), V(s * (x + 10), 2.6, z * d.L + 4)))
+        F.curt[#F.curt + 1] = em(a, oCurt())
+      end
+      local b = att("TrackSpray", CFrame.lookAt(V(s * d.W * 0.38, 0.8, d.L * 0.47), V(s * d.W * 0.38, 0.8 + 7, d.L * 0.47 + 10)))
+      F.spray[#F.spray + 1] = { em(b, oSpray(false)), em(b, oSpray(true)) }
+      local w1 = att("WadeBow", CFrame.lookAt(V(s * d.W * 0.4, 0, -d.L * 0.46), V(s * (d.W * 0.4 + 10), 5, -d.L * 0.46 - 3)))
+      local w2 = att("WadeRear", CFrame.lookAt(V(s * d.W * 0.4, 0, d.L * 0.44), V(s * (d.W * 0.4 + 4), 6, d.L * 0.44 + 10)))
+      F.wade[#F.wade + 1] = em(w1, oWade())
+      F.wade[#F.wade + 1] = em(w2, oWade())
+      F.wadeA[#F.wadeA + 1] = w1
+      F.wadeA[#F.wadeA + 1] = w2
+    end
+    F.haze = em(att("DustHaze", CF(0, 2.2, d.L * 0.5)), oHaze())
+    stat.build += 1
+    return F
+  end
+  local function setRate(pe, r)
+    local cur = pe.Rate
+    if r <= 0.05 then
+      if cur ~= 0 then pe.Rate = 0 end
+    elseif cur == 0 or math.abs(r - cur) > cur * 0.12 then pe.Rate = r end
+  end
+  local function quiet(F)
+    if F.off then return end
+    F.off = true
+    for _, pe in ipairs(F.curt) do setRate(pe, 0) end
+    for _, p in ipairs(F.spray) do setRate(p[1], 0) setRate(p[2], 0) end
+    for _, pe in ipairs(F.wade) do setRate(pe, 0) end
+    setRate(F.haze, 0)
+  end
+  local function paint(F, D)   -- 换了地面：换颜色
+    if F.dust == D then return end
+    F.dust = D
+    local c = cs(D.col)
+    for _, pe in ipairs(F.curt) do pe.Color = c end
+    F.haze.Color = cs(lerpC(D.col, 0.18))
+    if D.clod and not D.snow then
+      for _, p in ipairs(F.spray) do p[1].Color = cs(D.clod) end
+    end
+  end
+
+  -- 刚打着火：排气口喷一口浓的（柴油机点火那一下黑烟，燃气轮机是淡的热气：颜色 VehModels 已经分了）
+  local function startPuff(v)
+    local M = v.M
+    if not (M and M.exhaust) then return end
+    stat.start += 1
+    for i = 0, 6 do
+      task.delay(i * 0.13, function()
+        if v.M ~= M or v.wrecked then return end
+        for _, pe in ipairs(M.exhaust) do pcall(function() pe:Emit((i < 3) and 4 or 2) end) end
+      end)
+    end
+  end
+
+  local function slow(v, dtS)   -- 每秒 10 次：喷多少
+    local d = v.def
+    local pos = v.hullF.Position
+    local tl, dd, de = VL.lod(pos)
+    -- 打着火（驾驶位有人了）
+    local lit = v.crewed == true
+    if v.vfLit == nil then v.vfLit = lit
+    elseif lit ~= v.vfLit then
+      v.vfLit = lit
+      if lit and tl <= 2 and not v.wrecked then startPuff(v) end
+    end
+    local F = fx[v]
+    local sp = math.abs(v.speed or 0)
+    local turn = (d.arch == "tracked") and math.abs(v.steer or 0) or 0
+    local moving = not v.wrecked and not v.farPut and tl <= 2 and (sp > 2.5 or turn > 0.15)
+    if not moving or not (v.anchor and v.anchor.Parent) then
+      if F then quiet(F) end
+      return
+    end
+    if not F or F.M ~= v.M then
+      F = build(v)
+      fx[v] = F
+    end
+    F.off = false
+    local pk = VL.perfK()
+    local own = (G.drive ~= nil and G.drive.id ~= nil and G.drive.id == v.id) and G.drive or nil
+    local h = Map.height(pos.X, pos.Z)
+    local inWater = h < -0.4 and pos.Y < 0.4
+    -- 蹚水：水面（y = 0）在车体坐标里多高，水花从那里翻出来
+    local wr = 0
+    if inWater and sp > 2 then
+      wr = math.clamp((sp - 2) * 1.5, 0, 24) * pk * ((tl == 2) and 0.5 or 1)
+      local ly = -pos.Y + 0.2
+      if math.abs(ly - (F.ly or -99)) > 0.2 then
+        F.ly = ly
+        local dy = -(d.H + 1) + ly
+        for _, a in ipairs(F.wadeA) do a.Position = V(a.Position.X, dy, a.Position.Z) end
+      end
+    end
+    for _, pe in ipairs(F.wade) do setRate(pe, wr) end
+    local D = v.dustD or DUST0
+    local flip = (own and own.flip ~= nil) or (v.em ~= nil and v.em:GetAttribute("Flip") ~= nil)
+    if inWater or flip then
+      for _, pe in ipairs(F.curt) do setRate(pe, 0) end
+      for _, p in ipairs(F.spray) do setRate(p[1], 0) setRate(p[2], 0) end
+      setRate(F.haze, 0)
+      return
+    end
+    paint(F, D)
+    -- 尘帘：开得快、原地转（履带横着刮地）、侧滑都有
+    local slip = (own and own.slipA) and math.clamp(math.abs(math.sin(own.slipA)) * 3, 0, 1.5) or 0
+    local cr = math.clamp((sp - 5) * 0.34, 0, 9) * (1 + slip)
+    if sp < 14 then cr = cr + 5 * turn * (1 - sp / 14) end
+    cr = cr * D.k * pk * ((tl == 2) and 0.55 or 1)
+    for _, pe in ipairs(F.curt) do setRate(pe, cr) end
+    -- 土块：近处才看得清
+    local sr = (de < 280 and D.soft > 0) and math.clamp((sp - 8) * 0.9, 0, 20) * D.soft * pk or 0
+    for _, p in ipairs(F.spray) do
+      setRate(p[1], D.snow and 0 or sr)
+      setRate(p[2], D.snow and sr * 1.8 or 0)
+    end
+    -- 身后一长条淡尘：只给隔着一段距离看的车（镜头就在车后面时那几团贴着镜头，糊一层还费显卡）
+    local hr = (not own and dd > 150 and D.k >= 0.7 and sp > 11) and 2.6 * D.k * math.min(1, sp / 30) * pk or 0
+    setRate(F.haze, hr)
+  end
+
+  -- 砸在地上（跳过坎、翻车砸下来，Drive.lua）：两侧各翻出一片尘
+  function G.vehLandFx(v, k)
+    if not v or not v.M or not v.hullF or not (v.anchor and v.anchor.Parent) then return end
+    local F = fx[v]
+    if not F or F.M ~= v.M then
+      F = build(v)
+      fx[v] = F
+    end
+    paint(F, v.dustD or DUST0)
+    local n = math.floor(3 + 9 * math.clamp(k or 0.5, 0, 1))
+    for _, pe in ipairs(F.curt) do pcall(function() pe:Emit(n) end) end
+    local D = F.dust
+    if D.soft > 0.3 then
+      for _, p in ipairs(F.spray) do pcall(function() p[D.snow and 2 or 1]:Emit(n) end) end
+    end
+  end
+
+  ---------------------------------------------------------------- 炮管余烟
+  local BK = {   -- 各一小池：主炮、机炮、机枪
+    tank = { n = 5, o = { tex = TX.SMOKE, life = { 1.4, 2.8 }, spd = { 0.6, 1.8 }, spread = 32, size = ns(0, 0.45, 0.3, 1.5, 1, 3.6), tr = ns(0, 0.56, 0.35, 0.74, 1, 1),
+      col = cs(RGB(214, 213, 208), RGB(186, 186, 182)), acc = V(0, 2.2, 0), drag = 0.8, wind = true, rot = 26, li = 1 } },
+    ac = { n = 5, o = { tex = TX.SMOKE, life = { 0.9, 1.9 }, spd = { 0.5, 1.4 }, spread = 26, size = ns(0, 0.24, 0.3, 0.9, 1, 2.4), tr = ns(0, 0.6, 0.35, 0.76, 1, 1),
+      col = cs(RGB(206, 206, 202), RGB(180, 180, 176)), acc = V(0, 2.6, 0), drag = 0.8, wind = true, rot = 30, li = 1 } },
+    mg = { n = 4, o = { tex = TX.SMOKE, life = { 0.7, 1.5 }, spd = { 0.4, 1.1 }, spread = 22, size = ns(0, 0.14, 0.3, 0.6, 1, 1.6), tr = ns(0, 0.62, 0.35, 0.78, 1, 1),
+      col = cs(RGB(206, 206, 202), RGB(182, 182, 178)), acc = V(0, 2.6, 0), drag = 0.8, wind = true, rot = 30, li = 1 } },
+  }
+  local HIDE = CF(0, -2000, 0)
+  local barrels = {}   -- 正在冒的
+  local function bFrame(b)
+    local v = b.v
+    if b.f == "r" then return v.rgF end
+    return v.gF
+  end
+  local function barrelSmoke(v, f, loc, kind, dur, r0, wait)
+    local P = BK[kind]
+    P.pool = P.pool or {}
+    -- 同一根炮管还在冒：接着冒
+    local s = nil
+    for _, b in ipairs(barrels) do
+      if b.v == v and b.f == f and b.kind == kind and (b.loc - loc).Magnitude < 0.8 then s = b break end
+    end
+    if not s then
+      for _, b in ipairs(P.pool) do if not b.on then s = b break end end
+      if not s and #P.pool < P.n then
+        local h = VL.holder("BarrelSmoke")
+        s = { h = h, pe = em(h, P.o), kind = kind }
+        P.pool[#P.pool + 1] = s
+      end
+      if not s then return end
+      barrels[#barrels + 1] = s
+    end
+    s.on, s.v, s.f, s.loc = true, v, f, loc
+    s.t0, s.dur, s.r0 = os.clock() + (wait or 0), dur, r0
+    stat.barrel += 1
+  end
+  -- 主炮、机枪、机炮打了一发（Fx.lua vfire）
+  local heat = {}   -- [视图] = { g = { n, t, loc, kind }, r = … }
+  local function pick(p, dir)   -- 这一发是哪辆车、哪根管子打的（炮口位置和方向对得上的）；返回 视图、"g" / "r"、炮口在那根管子坐标里的位置
+    local bv, bf, bl, bs = nil, nil, nil, 3.6
+    for _, v in pairs(G.views or {}) do
+      if v.kind == "veh" and v.def and v.gF and v.hullF and not v.wrecked and (v.hullF.Position - p).Magnitude < v.def.L + 8 then
+        for i = 1, 2 do
+          local F
+          if i == 1 then F = v.gF else F = v.rgF end
+          if F then
+            local l = F:PointToObjectSpace(p)
+            local s = math.abs(l.Y) + math.abs(l.X) * ((i == 1) and 0.35 or 1) + math.max(0, l.Z) + 8 * (1 - F.LookVector:Dot(dir))
+            if s < bs then bv, bf, bl, bs = v, (i == 1) and "g" or "r", l, s end
+          end
+        end
+      end
+    end
+    return bv, bf, bl
+  end
+
+  ---------------------------------------------------------------- 弹壳
+  --   一池 48 个小圆柱（钢 / 黄铜色），抛出去 → 落地弹一下 → 躺几秒 → 收回；离镜头近才抛（机炮 100 格、机枪 60 格、药筒底 160 格）
+  local CASE_N = 48
+  local CK = {
+    ac = { size = V(0.66, 0.18, 0.18), col = RGB(178, 146, 86), vol = 0.9 },
+    mg = { size = V(0.34, 0.09, 0.09), col = RGB(186, 152, 88), vol = 0.5 },
+    stub = { size = V(0.4, 0.36, 0.36), col = RGB(126, 112, 84), vol = 1.4 },
+  }
+  local cases, caseFree, caseMade = {}, {}, 0
+  local caseTok, caseTokT, tinkT = 24, 0, 0
+  local gp = RaycastParams.new()
+  gp.FilterType = Enum.RaycastFilterType.Exclude
+  local function groundY(p)
+    local ex = { FXF }
+    if G.viewFolder then ex[#ex + 1] = G.viewFolder end
+    local E = workspace:FindFirstChild("Ents")
+    if E then ex[#ex + 1] = E end
+    gp.FilterDescendantsInstances = ex
+    local r = workspace:Raycast(p + V(0, 1, 0), V(0, -26, 0), gp)
+    local y = r and r.Position.Y or Map.height(p.X, p.Z)
+    if r and G.skinLift and r.Instance:IsA("Terrain") then y = G.skinLift(r.Position).Y end
+    return y
+  end
+  local function spawnCase(kind, p, vel, face)
+    local t = os.clock()
+    caseTok = math.min(24, caseTok + (t - caseTokT) * 34)
+    caseTokT = t
+    if caseTok < 1 then return end
+    local C = CK[kind]
+    local q = table.remove(caseFree)
+    if not q then
+      if caseMade >= CASE_N then
+        q = table.remove(cases, 1)   -- 最早抛的那一颗
+      else
+        q = Instance.new("Part")
+        q.Name = "Case"
+        q.Shape = Enum.PartType.Cylinder
+        q.Material = Enum.Material.Metal
+        q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = true, false, false, false, false
+        q.Parent = VL.folder
+        caseMade += 1
+        q = { p = q }
+      end
+    end
+    if not q then return end
+    caseTok -= 1
+    if q.kind ~= kind then
+      q.kind = kind
+      q.p.Size, q.p.Color = C.size, C.col
+    end
+    q.pos, q.vel, q.t0, q.hop = p, vel, t, 0
+    q.rot = CFrame.lookAt(V(), face or vel) * CFrame.Angles(0, math.pi / 2, 0)
+    q.ax = V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).Unit
+    q.w = 9 + rnd() * 16
+    q.gy = groundY(p + V(vel.X, 0, vel.Z) * 0.55) + C.size.Y * 0.5
+    q.rest = nil
+    cases[#cases + 1] = q
+    if kind == "stub" then stat.stub += 1 else stat.case += 1 end
+  end
+  local mvP, mvC = {}, {}
+  local function stepCases(dt, t)
+    local n = 0
+    for i = #cases, 1, -1 do
+      local q = cases[i]
+      local age = t - q.t0
+      if age > 6 then
+        q.p.CFrame = HIDE
+        table.remove(cases, i)
+        caseFree[#caseFree + 1] = q
+      elseif not q.rest then
+        local vel = q.vel - V(0, GRAV * dt, 0)
+        local pos = q.pos + vel * dt
+        if pos.Y <= q.gy and vel.Y < 0 then
+          pos = V(pos.X, q.gy, pos.Z)
+          q.hop += 1
+          if q.hop == 1 and t - tinkT > 0.07 then   -- 第一下落地：叮
+            tinkT = t
+            local c = workspace.CurrentCamera
+            if c and (c.CFrame.Position - pos).Magnitude < 46 and G.sfx then G.sfx("brass", pos, { vol = CK[q.kind].vol, rmin = 6, rmax = 60 }) end
+          end
+          if q.hop >= 3 or vel.Y > -4 then
+            q.rest = true
+            q.rot = CFrame.Angles(0, rnd() * 6.28, 0)   -- 躺平
+          else
+            vel = V(vel.X * 0.5, -vel.Y * 0.34, vel.Z * 0.5)
+            q.w *= 0.6
+          end
+        end
+        q.pos, q.vel = pos, vel
+        if not q.rest then q.rot = CFrame.fromAxisAngle(q.ax, q.w * dt) * q.rot end
+        n += 1
+        mvP[n], mvC[n] = q.p, q.rot + pos
+      end
+    end
+    return n
+  end
+  -- 一发小口径的（Fx.lua mgMuzzle / acMuzzle，自己打的、别人打的都走那里）：记热度、抛壳
+  local lastCase = {}
+  function G.onSmallMuzzle(kind, p, dir)
+    local cam = workspace.CurrentCamera
+    if not cam or typeof(p) ~= "Vector3" or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.01 then return end
+    local dd = (cam.CFrame.Position - p).Magnitude
+    if dd > 420 then return end
+    dir = dir.Unit
+    local v, f, loc = pick(p, dir)
+    if not v then return end
+    local t = os.clock()
+    local H = heat[v]
+    if not H then
+      H = {}
+      heat[v] = H
+    end
+    local h = H[f]
+    if not h then
+      h = { n = 0, t = t }
+      H[f] = h
+    end
+    local ac = kind == "a"
+    h.n = h.n * math.exp(-(t - h.t) / 2.6) + (ac and 1 or 0.42)
+    h.t, h.loc, h.kind = t, loc, ac and "ac" or "mg"
+    -- 弹壳：并列机枪在炮塔里、弹壳也落在车里，不抛
+    if dd > (ac and 100 or 60) or (not ac and f == "g") or NOCASE[v.def.id or ""] or NOCASE[v.def.like or ""] then return end
+    if t - (lastCase[v] or 0) < 0.045 then return end
+    lastCase[v] = t
+    local F = (f == "r") and v.rgF or v.gF
+    local sd = (loc.X < -1) and -1 or 1   -- 双管分在炮塔两边的（猎豹）：往外那一侧抛
+    local at, vl
+    if ac then
+      at = F * V(loc.X + 0.55 * sd, loc.Y + 0.1, -0.7)
+      vl = F.RightVector * sd * (9 + rnd() * 4) + UP * (3 + rnd() * 2.5) + F.LookVector * (rnd() * 3)
+    else
+      at = F * V(0.28, 0.05, -0.2)
+      vl = F.RightVector * (10 + rnd() * 4) + F.UpVector * (4 + rnd() * 3) - F.LookVector * (rnd() * 2)
+    end
+    vl += v.hullF.LookVector * (v.speed or 0)
+    spawnCase(ac and "ac" or "mg", at, vl, dir)
+  end
+  -- 主炮（Fx.lua vfire，e.f = tank / arty）
+  function G.onBigGun(e, p, dir, tl)
+    if tl > 2 then return end
+    local v = e.id and G.viewById and G.viewById(e.id)
+    if not (v and v.def and v.gF) or v.wrecked then return end
+    local len = (v.def.gun and v.def.gun.len and v.def.gun.len > 0) and v.def.gun.len or 12
+    local l = v.gF:PointToObjectSpace(p)
+    local loc = (math.abs(l.X) < 2 and math.abs(l.Y) < 2 and l.Z < 0) and V(l.X, l.Y, l.Z) or V(0, 0, -len)
+    barrelSmoke(v, "g", loc, "tank", (e.f == "arty") and 7 or 5.6, 15, 0.22)
+    -- 炮口冲击波把车两侧的浮土震起来一圈
+    if tl == 1 then
+      local F = fx[v]
+      if F and F.M == v.M and v.anchor and v.anchor.Parent and (v.dustD or DUST0).k >= 0.4 then
+        paint(F, v.dustD or DUST0)
+        for _, pe in ipairs(F.curt) do pcall(function() pe:Emit(2) end) end
+      end
+    end
+    -- 半可燃药筒：一秒后把药筒底从炮塔后面抛出来
+    if e.f == "tank" and (STUB[v.def.id or ""] or STUB[v.def.like or ""]) then
+      local cam = workspace.CurrentCamera
+      if cam and (cam.CFrame.Position - p).Magnitude < 160 then
+        task.delay(1.05, function()
+          if v.wrecked or not v.tF or v.toss then return end
+          local ts = v.def.turret and v.def.turret.size
+          local top, rear = (ts and ts.Y or 2.2), (ts and ts.Z or 7) * 0.4
+          local T = v.tF
+          spawnCase("stub", T * V(0.7, top, rear), -T.LookVector * (8 + rnd() * 3) + UP * (8 + rnd() * 3) + T.RightVector * (1 + rnd() * 2)
+            + v.hullF.LookVector * (v.speed or 0), T.LookVector)
+        end)
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 擦碰
+  VL.def("vfBump", function(s, code)   -- 掉下来的灰、扬起来的土
+    local P = G.groundPal and G.groundPal(code) or nil
+    local c = P and P.dust or RGB(170, 164, 152)
+    return { tex = TX.SMOKE, life = { 0.8, 1.8 }, spd = { 3 * s, 9 * s }, spread = 55, drag = 2, acc = V(0, -1, 0), wind = true, rot = 24,
+      size = ns(0, 0.9 * s, 0.35, 2.6 * s, 1, 5 * s), tr = ns(0, 0.45, 0.4, 0.62, 1, 1), col = cs(c), prio = 2 }
+  end)
+  local SPARKY = { a = true, l = true, m = true, s = true, r = true, c = true }
+  -- k 0～1 撞得多重、p 接触点、n 外法线、inst / mat 撞的是什么（撞车没有射线结果：code 直接给 "a"）
+  function G.vehBumpFx(k, p, n, inst, mat, code)
+    if typeof(p) ~= "Vector3" then return end
+    local tl = VL.lod(p)
+    if tl > 2 then return end
+    stat.bump += 1
+    n = (typeof(n) == "Vector3" and n.Magnitude > 0.1) and n.Unit or UP
+    code = code or (inst and HitSurf.of(inst, mat)) or "c"
+    local s = 0.8 + 0.9 * k
+    if SPARKY[code] then
+      VL.emit("Imp_spark2", 1, upCF(p, (n + UP * 0.4).Unit), 5 + 20 * k)
+      VL.flash(p + n, RGB(255, 190, 110), 10 + 10 * k, 2 + 2 * k, 0.09)
+    end
+    if not HitSurf.METAL[code] then
+      VL.emit("vfBump", s, upCF(p, (n + UP * 0.5).Unit), 3 + 8 * k, code)
+    elseif k > 0.3 then
+      VL.emit("Imp_smoke", 1, upCF(p, n), 2)
+    end
+  end
+  -- 贴着墙蹭着走（Drive.lua 每帧给 st.wallT / wallP / wallN）
+  local scrT = 0
+  local function stepScrape(t)
+    local st = G.drive
+    if not st or not st.wallT or not st.wallP or t - st.wallT > 0.1 or math.abs(st.speed or 0) < 7 or t - scrT < 0.07 then return end
+    scrT = t
+    local code = st.wallI and HitSurf.of(st.wallI, st.wallM) or "c"
+    local n = st.wallN or UP
+    if SPARKY[code] then
+      stat.scrape += 1
+      local back = -(st.root and st.root.LookVector or V(0, 0, -1)) * ((st.speed or 0) >= 0 and 1 or -1)
+      VL.emit("Imp_spark", 1, upCF(st.wallP + V(0, rnd() * 1.6 - 0.8, 0), (back + n * 0.5 + UP * 0.25).Unit), 2 + rnd(0, 3))
+    end
+    if rnd() < 0.3 then VL.emit("vfBump", 0.8, upCF(st.wallP, (n + UP * 0.4).Unit), 1, code) end
+  end
+
+  ---------------------------------------------------------------- 灭火剂
+  VL.def("extJet", function(s)
+    return { tex = TX.SMOKE, life = { 0.7, 1.7 }, spd = { 9 * s, 20 * s }, spread = 24, drag = 2.4, acc = V(0, 1.6, 0), wind = true, rot = 40, site = false,
+      size = VL.nsE(0, 0.9 * s, 0.2, 0.3, 4 * s, 0.9, 1, 8.5 * s, 1.8), tr = ns(0, 0.12, 0.35, 0.42, 1, 1), col = cs(RGB(250, 252, 255), RGB(226, 230, 234)), prio = 2 }
+  end)
+  VL.def("extHang", function(s)
+    return { tex = TX.SMOKE, life = { 2.4, 4 }, spd = { 1 * s, 3.5 * s }, spread = 80, drag = 1.2, acc = V(0, 0.8, 0), wind = true, rot = 10, wup = true, site = false,
+      size = VL.nsE(0, 3 * s, 0.6, 0.35, 8 * s, 1.6, 1, 13 * s, 2.6), tr = ns(0, 0.4, 0.4, 0.62, 1, 1), col = cs(RGB(244, 246, 250), RGB(222, 226, 230)), prio = 2 }
+  end)
+  local EXT = {}
+  G.fxExtra = G.fxExtra or {}
+  G.fxExtra.ext = function(e)
+    local v = e.id and G.viewById and G.viewById(e.id)
+    if not (v and v.def and v.hullF) then return end
+    local S = G.vehSpots and G.vehSpots(v.def) or { eng = V(0, v.def.hullH + 0.2, v.def.L * 0.3), hatch = {} }
+    EXT[#EXT + 1] = { v = v, S = S, t0 = os.clock(), tJ = 0, tH = 0 }
+    stat.ext += 1
+    local own = G.drive ~= nil and G.drive.id ~= nil and G.drive.id == e.id
+    if not own and G.sfx then G.sfx("extinguish", v.hullF * S.eng, { vol = 0.9, rmin = 16, rmax = 320 }) end   -- 自己的车 SfxMix 已经放过了
+  end
+  local function stepExt(t)
+    for i = #EXT, 1, -1 do
+      local x = EXT[i]
+      local a = t - x.t0
+      local v = x.v
+      if a > 3 or not v.hullF or v.wrecked then
+        table.remove(EXT, i)
+      else
+        local eng = v.hullF * x.S.eng
+        local tl = VL.lod(eng)
+        if tl <= 2 then
+          if a < 1.5 and t - x.tJ > 0.06 then
+            x.tJ = t
+            local q = (tl == 1) and 3 or 1
+            VL.emit("extJet", 1, upCF(eng + V(rnd() * 2 - 1, 0, rnd() * 2 - 1), (v.hullF.UpVector + V(rnd() - 0.5, 0, rnd() - 0.5) * 1.1).Unit), q)
+            local h = x.S.hatch and x.S.hatch[1 + math.floor(t * 17) % math.max(1, #x.S.hatch)]
+            if h and v.tF and a > 0.15 then
+              VL.emit("extJet", 0.6, upCF(((v.def.turret and v.tF) or v.hullF) * h, (UP + V(rnd() - 0.5, 0, rnd() - 0.5) * 0.7).Unit), 1)
+            end
+          end
+          if a > 0.3 and t - x.tH > 0.2 then
+            x.tH = t
+            VL.emit("extHang", 1, CF(eng + V(rnd() * 5 - 2.5, 0.5, rnd() * 5 - 2.5)), 1)
+          end
+        end
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 每帧
+  local acc = 0
+  G.frameConn("vehfx", function(dt)
+    local t = os.clock()
+    acc += dt
+    if acc >= 0.1 then
+      local dtS = acc
+      acc = 0
+      for _, v in pairs(G.views or {}) do
+        if v.kind == "veh" and v.def and v.M and v.hullF then slow(v, dtS) end
+      end
+      -- 停火了的机炮、机枪：枪口冒一缕
+      for v, H in pairs(heat) do
+        if v.wrecked or not v.gF or (v.model and not v.model.Parent) then heat[v] = nil lastCase[v] = nil
+        else
+          for f, h in pairs(H) do
+            local since = t - h.t
+            if h.loc and since > 0.24 and h.n > 2.4 then
+              barrelSmoke(v, f, h.loc, h.kind, math.clamp(h.n * 0.4, 1.4, (h.kind == "ac") and 4.5 or 3.2), (h.kind == "ac") and 16 or 14, 0)
+              h.n = 0
+            elseif since > 12 then H[f] = nil end
+          end
+          if next(H) == nil then heat[v] = nil lastCase[v] = nil end
+        end
+      end
+      -- 炮口的烟：越冒越少
+      for i = #barrels, 1, -1 do
+        local b = barrels[i]
+        local u = (t - b.t0) / b.dur
+        local v = b.v
+        local own = G.drive ~= nil and G.drive.id ~= nil and G.drive.id == v.id
+        if u >= 1 or v.wrecked or not bFrame(b) then
+          setRate(b.pe, 0)
+          if u >= 1 and t - b.t0 > b.dur + 3 or v.wrecked or not bFrame(b) then
+            b.on = false
+            b.h.CFrame = HIDE
+            table.remove(barrels, i)
+          end
+        elseif u < 0 or (own and G.drive.sight == true) then setRate(b.pe, 0)   -- 开着镜：不在镜子前面冒
+        else setRate(b.pe, b.r0 * (1 - u) ^ 1.25 * VL.perfK() * (own and 0.6 or 1)) end   -- 自己的炮：淡一点，不挡瞄准
+      end
+    end
+    local n = stepCases(dt, t)
+    for _, b in ipairs(barrels) do
+      local F = bFrame(b)
+      if F then
+        n += 1
+        mvP[n], mvC[n] = b.h, CF(F * b.loc)
+      end
+    end
+    for j = #mvP, n + 1, -1 do mvP[j], mvC[j] = nil, nil end
+    if n > 0 then
+      local ok = pcall(function() workspace:BulkMoveTo(mvP, mvC, Enum.BulkMoveMode.FireCFrameChanged) end)
+      if not ok then for j = 1, n do mvP[j].CFrame = mvC[j] end end
+    end
+    stepScrape(t)
+    if #EXT > 0 then stepExt(t) end
+  end)
+end
+
+return VehFx
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="347">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -184006,7 +185164,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="345">
+        <Item class="ModuleScript" referent="348">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -184027,6 +185185,7 @@ local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈（ImportTurn.lua）：摆的时候转回来
 local TM = require(RS:WaitForChild("TankMods"))   -- 坦克改装：爆反块、主动防御、车顶加特林（用户 11-19）
 local VD = require(RS:WaitForChild("VehDefs"))   -- 支腿怎么折（VehDefs.legCF，12-11 第七十六包）
+local VehFx = require(script.Parent:WaitForChild("VehFx"))   -- 排气口在哪（VehFx.exhaustOf，12-27 第一百零四包）
 -- 按原模型拟合的车体外形（ArmorMeta：车体凸多面体）——车灯贴在真车头、车尾表面上用（12-12 用户「坦克灯光位置不对」）
 local ARMOR = nil
 local function armorMeta()
@@ -184771,10 +185930,12 @@ function VehModels.build(d, team, mods, paint)
   -- 排气（用户 11-20：载具照 UE5 的水平升级）：车尾两侧两个排气口——柴油机加油门、换挡那一下喷一股浓黑烟，怠速淡淡一缕；
   --   燃气轮机（M1 系列、T-80 系列：VehDefs 的 turbine）是淡灰的热气。浓淡在 View.lua 按油门 / 加速度调
   --   （原来写死 m1a1 / m1a2：拆出来的 M1、IPM1、M1A1 HC、M1A2 / SEP / SEPv3 照样是燃气轮机，同 Drive.lua 的发动机声）
+  --   12-27 第一百零四包：排气口按真车的位置（VehFx.lua 的 EX 表：T-72 左翼子板、T-80 / M1 车尾正中、BMP / 布雷德利车头右侧……），
+  --     原来每辆车都是车尾左右各一个
   local exhaust = {}
   local turbine = d.turbine == true
-  for _, s2 in ipairs({ -1, 1 }) do
-    local p = hull(V(0.2, 0.2, 0.2), CF(s2 * W * 0.3, hh * 0.92, L * 0.44), C.base)
+  for _, ex in ipairs(VehFx.exhaustOf(d)) do
+    local p = hull(V(0.2, 0.2, 0.2), ex.cf, C.base)
     p.Transparency = 1
     local pe = Instance.new("ParticleEmitter")
     pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -184790,7 +185951,8 @@ function VehModels.build(d, team, mods, paint)
     pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, turbine and 0.82 or 0.45), NumberSequenceKeypoint.new(0.5, turbine and 0.9 or 0.7),
       NumberSequenceKeypoint.new(1, 1) })
     pe.Color = ColorSequence.new(turbine and RGB(150, 150, 146) or RGB(34, 33, 31))
-    pe.EmissionDirection = Enum.NormalId.Top
+    pe.EmissionDirection = ex.dir
+    pcall(function() pe.WindAffectsDrag = true end)
     pe.LightInfluence = 1
     pe.Parent = p
     table.insert(exhaust, pe)
@@ -185339,7 +186501,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="346">
+        <Item class="ModuleScript" referent="349">
           <Properties>
             <string name="Name">VehSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -185646,7 +186808,7 @@ return VehSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="347">
+        <Item class="ModuleScript" referent="350">
           <Properties>
             <string name="Name">VermilionView</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -186910,7 +188072,7 @@ return VermilionView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="348">
+        <Item class="ModuleScript" referent="351">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -187942,7 +189104,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="349">
+        <Item class="ModuleScript" referent="352">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -188931,6 +190093,7 @@ function View.init(G)
     local em, d, M = v.em, v.def, v.M
     -- 车灯：有人开、没被打爆才亮
     local lit = (em:GetAttribute("Driver") or 0) ~= 0 and not v.wrecked
+    v.crewed = lit   -- 有人开（VehFx.lua：打着火那一口烟）
     if v.lit ~= lit and M.lamps then
       v.lit = lit
       for _, p in ipairs(M.lamps) do
@@ -189348,11 +190511,10 @@ function View.init(G)
         local gh = Map.height(pos.X, pos.Z)
         mat = (Map.surface and Map.surface(pos.X, pos.Z, gh)) or Map.material(pos.X, pos.Z, gh, Map.slope(pos.X, pos.Z))   -- 桥面（赤桥雪谷）先问 Map.surface
       end
-      local k, col = 0.5, nil
-      if mat == Enum.Material.Ground then k, col = 1, Color3.fromRGB(168, 142, 104)
-      elseif mat == Enum.Material.Sand then k, col = 1, Color3.fromRGB(206, 190, 150)
-      elseif mat == Enum.Material.Rock or mat == Enum.Material.Slate then k, col = 0.3, Color3.fromRGB(150, 146, 138)
-      else k, col = 0.45, Color3.fromRGB(150, 140, 112) end
+      -- 每种地面多浓、什么颜色在 VehFx.lua（G.dustOf）：雪是白的、泥地少尘、水泥路只有一点灰，跟着这张图的地面颜色走
+      local D = G.dustOf and G.dustOf(mat) or nil
+      local k, col = D and D.k or 0.45, D and D.col or Color3.fromRGB(150, 140, 112)
+      v.dustD = D
       v.dustK = k
       if col and v.dustCol ~= col then
         v.dustCol = col
@@ -189367,11 +190529,13 @@ function View.init(G)
     rate *= (de > 2500 and 0.35) or (de > 1100 and 0.6) or 1
     -- 侧滑、刚落地：扬尘更浓（自己开的车 Drive 给 slipA）
     if own and own.slipA then rate *= 1 + math.clamp(math.abs(math.sin(own.slipA)) * 4, 0, 2) end
+    -- 急刹：履带搓着地往前顶，尘一下子浓起来
+    if rate > 0 and (v.speed or 0) > 8 and (v.accel or 0) < -9 then rate *= 1 + math.clamp((-9 - v.accel) * 0.05, 0, 0.7) end
     for _, pe in ipairs(M.dust) do if math.abs(pe.Rate - rate) > 0.5 then pe.Rate = rate end end
     -- 排气（VehModels）：怠速淡淡一缕；往前加速（踩油门、换挡后那一下）喷浓的；远了不放
     if M.exhaust and #M.exhaust > 0 then
       local acc = math.max(0, (v.accel or 0) * ((v.speed or 0) >= 0 and 1 or -1))
-      local erate = far and 0 or (2 + math.clamp(acc * 0.9, 0, 26) + math.clamp(math.abs(v.speed or 0) * 0.05, 0, 3))
+      local erate = far and 0 or (2 + math.clamp(acc * 0.9, 0, 26) + math.clamp(math.abs(v.speed or 0) * 0.05, 0, 3)) * (2 / #M.exhaust)   -- 只有一个排气口的（T-72、BMP……）：烟全从那里出
       for _, pe in ipairs(M.exhaust) do if math.abs(pe.Rate - erate) > 0.4 then pe.Rate = erate end end
     end
     -- 别人的车的发动机、履带声（用户 11-24：坦克的发动机声音做成战雷那样）：3D 的，挂在车的根部件上；380 格以内、有人开、没被毁才响；
@@ -189903,7 +191067,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="350">
+        <Item class="ModuleScript" referent="353">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -190833,7 +191997,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="351">
+        <Item class="ModuleScript" referent="354">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -191474,7 +192638,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="352">
+        <Item class="ModuleScript" referent="355">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -192832,7 +193996,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="353">
+        <Item class="ModuleScript" referent="356">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -194798,7 +195962,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="354">
+        <Item class="ModuleScript" referent="357">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -195980,7 +197144,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="355">
+        <Item class="ModuleScript" referent="358">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -196647,7 +197811,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="356">
+        <Item class="ModuleScript" referent="359">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -196885,7 +198049,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="357">
+        <Item class="ModuleScript" referent="360">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -197520,7 +198684,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="358">
+        <Item class="ModuleScript" referent="361">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -197649,7 +198813,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="359">
+        <Item class="ModuleScript" referent="362">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -197946,7 +199110,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="360">
+        <Item class="ModuleScript" referent="363">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -199242,7 +200406,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="361">
+        <Item class="ModuleScript" referent="364">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -201150,7 +202314,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="362">
+        <Item class="ModuleScript" referent="365">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -201355,7 +202519,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="363">
+        <Item class="ModuleScript" referent="366">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -201654,7 +202818,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="364">
+        <Item class="ModuleScript" referent="367">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -201799,7 +202963,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="365">
+        <Item class="ModuleScript" referent="368">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -202400,7 +203564,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="366">
+        <Item class="ModuleScript" referent="369">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -203897,7 +205061,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="367">
+        <Item class="ModuleScript" referent="370">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -204023,6 +205187,7 @@ function WtVfx.init(G)
     return s
   end
 
+  G.vehSpots = spotsOf   -- VehFx.lua（灭火剂从哪喷）
   local fx = setmetatable({}, { __mode = "k" })   -- [视图] = 这辆车的特效
   local function build(v)
     local d = v.def
@@ -204273,7 +205438,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="368">
+        <Item class="ModuleScript" referent="371">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -204380,7 +205545,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="369">
+        <Item class="ModuleScript" referent="372">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -204625,7 +205790,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="370">
+        <Item class="ModuleScript" referent="373">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -206436,7 +207601,7 @@ return XrayOwn
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="371">
+  <Item class="Workspace" referent="374">
     <Properties>
       <string name="Name">Workspace</string>
       <token name="ModelStreamingBehavior">2</token>
@@ -206446,7 +207611,7 @@ return XrayOwn
       <int name="StreamingMinRadius">2048</int>
       <int name="StreamingTargetRadius">16384</int>
     </Properties>
-    <Item class="Terrain" referent="372">
+    <Item class="Terrain" referent="375">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>
@@ -206455,7 +207620,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="Lighting" referent="373">
+  <Item class="Lighting" referent="376">
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
@@ -206498,21 +207663,21 @@ return XrayOwn
       <string name="TimeOfDay">11:00:00</string>
     </Properties>
   </Item>
-  <Item class="MaterialService" referent="374">
+  <Item class="MaterialService" referent="377">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>
     </Properties>
   </Item>
-  <Item class="ServerStorage" referent="375">
+  <Item class="ServerStorage" referent="378">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="376">
+    <Item class="Folder" referent="379">
       <Properties>
         <string name="Name">ScriptsUpdate</string>
       </Properties>
-      <Item class="ModuleScript" referent="377">
+      <Item class="ModuleScript" referent="380">
         <Properties>
           <string name="Name">PluginTasks</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场 / 沙盘建国：更新包（ScriptsUpdate.rbxmx，两个游戏共用）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -206840,7 +208005,7 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="Script" referent="378">
+    <Item class="Script" referent="381">
       <Properties>
         <string name="Name">全面大战场插件_右键存成本地插件</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
