@@ -1585,6 +1585,8 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     自己接履带：`S.trkP`，属性 `WtTrk`、`WtTrkN`，修好发 `wtFixed` 带 `trk = true`。`WtFix` 在的时候客户端 physics 不给走。
   - 另外两张图的地点文件只换脚本：`codex_place.py unpack` → `lune run tools/reswap.luau <进> <出> [构建标记]` → `codex_place.py pack`，
     不用重取 codex 的工程、不用 Blender；地图、模型、地形核对过一个没动。
+  - 合了 `claude/keen-heisenberg-6zzaoc`（PR 的底，到 `20a83b27`）：`maps/`、`releases/` 照收（三百多兆）；`AirModels`、`Fly`、README、
+    `jeteng` 用这边的，它的 `Afterburner.lua` 和测试没收（没人用；三点在第一百零一包接过了）。`src/` 没变，游戏文件不用重出。
   - 新字在 `tools/i18n/tr/19.tsv` 末尾。`wttank`、`tankfcs` 按新换弹规矩改了；`fcsrange`、`tankkeys` 在现在这张图上摆不好车，上一版就跑不起来。
 - **B 第一百零四包（12-27）**：特效（三包里的第二包）。构建标记 `12-27 07:42 2a7218c5`。
   - **`VehFx.lua`**：`VehFx.exhaustOf(def)`（模块级，`VehModels` 拼车时 require）= 排气口表 `EX`，按车型写 { x×车宽, y×车体高, z×车长, 朝向 }——

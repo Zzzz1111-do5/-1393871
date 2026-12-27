@@ -1,6 +1,6 @@
 # 《赤桥雪谷》第一步（要 Blender 的 bpy 模块）：把 codex 的源文件取成中间文件，build.py 再从中间文件生成游戏里的数据和模型。
 #   python3 -I tools/vermilion/dump.py <bpy 所在的 site 目录> <VermilionPass_Studio.blend> <VermilionPass.rbxmx> <中间文件目录>
-#   源文件不在这个分支里（一百多兆）：在 claude/keen-heisenberg-6zzaoc 分支的 maps/VermilionPass/（codex 提交 2999f2c1），
+#   源文件在 maps/VermilionPass/（codex 提交 2999f2c1，12-27 从 claude/keen-heisenberg-6zzaoc 合进来的；老的检出里没有就这样取），
 #     git archive 2999f2c1 maps/VermilionPass | tar -x -C <目录>，再 python3 <目录>/maps/VermilionPass/get_map.py all --offline 拼回来。
 #   bpy：pip install --target <site 目录> bpy（Blender 的 Python 模块；文件是 Blender 4.3 存的，bpy 5.x 能开）。
 #   取出来的东西（都在美术场景「01 | Alpine art」里；「02 | Roblox layout」是 codex 的 Roblox 版读回来的，不用）：
