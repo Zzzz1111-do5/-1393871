@@ -425,7 +425,7 @@ function ModTree.init(G)
       img.Name = "Pic"
       img.BackgroundTransparency = 1
       img.ScaleType = Enum.ScaleType.Fit
-      img.Size = m.shell and UD2(0, math.floor(math.min(CW * 0.58, ph * 2.3)), 0, ph) or UD2(0, ph + 4, 0, ph + (two and 6 or 0))
+      img.Size = m.shell and UD2(0, math.floor(math.min(CW * 0.5, ph * 2.3)), 0, ph) or UD2(0, math.min(ph + 4, CW - 66), 0, ph + (two and 6 or 0))   -- 右下角留给价钱
       img.AnchorPoint, img.Position = V2(0, 1), UD2(0, 6, 1, -4)
       img.ZIndex = 4
       img.Parent = cardB

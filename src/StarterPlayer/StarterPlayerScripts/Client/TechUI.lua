@@ -1429,7 +1429,33 @@ function TechUI.init(G)
     av.wm = wm
     av.hl = nil
     av.d = d
-    av.dist = math.max(d.L or 20, d.W or 10) * 1.75
+    -- 取景：连炮管一起装下（不只按车体长宽）。先按现在这个角度投影量，再保证转到侧面也不出框
+    local x0, y0, z0, x1, y1, z1 = 1e9, 1e9, 1e9, -1e9, -1e9, -1e9
+    for _, q in ipairs(M.model:GetDescendants()) do
+      if q:IsA("BasePart") and q.Transparency < 0.95 then
+        local p, s = q.CFrame, q.Size / 2
+        for i = 0, 7 do
+          local c = p * Vector3.new((i % 2 == 0) and s.X or -s.X, (i % 4 < 2) and s.Y or -s.Y, (i < 4) and s.Z or -s.Z)
+          x0, y0, z0 = math.min(x0, c.X), math.min(y0, c.Y), math.min(z0, c.Z)
+          x1, y1, z1 = math.max(x1, c.X), math.max(y1, c.Y), math.max(z1, c.Z)
+        end
+      end
+    end
+    if x1 < x0 then x0, y0, z0, x1, y1, z1 = -5, 0, -10, 5, 6, 10 end
+    av.c = Vector3.new((x0 + x1) / 2, y0 + (y1 - y0) * 0.45, (z0 + z1) / 2)
+    local as = vp.AbsoluteSize
+    local tanV = math.tan(math.rad(vcam.FieldOfView / 2))
+    local tanH = tanV * ((as.Y > 1) and as.X / as.Y or 1.3)
+    local cp = math.cos(av.pitch)
+    local dir = Vector3.new(math.sin(av.yaw) * cp, math.sin(av.pitch), math.cos(av.yaw) * cp)
+    local rt = dir:Cross(Vector3.new(0, 1, 0)).Unit
+    local up = rt:Cross(dir).Unit
+    local need = math.max(x1 - x0, z1 - z0) / 2 / (tanH * 0.94)
+    for i = 0, 7 do
+      local q = Vector3.new((i % 2 == 0) and x0 or x1, (i % 4 < 2) and y0 or y1, (i < 4) and z0 or z1) - av.c
+      need = math.max(need, math.abs(q:Dot(rt)) / (tanH * 0.92) + q:Dot(dir), math.abs(q:Dot(up)) / (tanV * 0.86) + q:Dot(dir))
+    end
+    av.dist = need
   end
   -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 炮塔座圈……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
   --   从这个角度打过去的入射角、等效厚度——同实战判定（WtDamage.where / armor / effective：服务器 Wt.lua、准星穿深指示一样的算法）
@@ -1500,7 +1526,7 @@ function TechUI.init(G)
   local function placeCam()
     local d = av.d
     if not d then return end
-    local c = Vector3.new(0, (d.H or 6) * 0.45, 0)
+    local c = av.c or Vector3.new(0, (d.H or 6) * 0.45, 0)
     local cp = math.cos(av.pitch)
     local dir = Vector3.new(math.sin(av.yaw) * cp, math.sin(av.pitch), math.cos(av.yaw) * cp)
     vcam.CFrame = CFrame.lookAt(c + dir * av.dist, c)
@@ -1622,7 +1648,8 @@ function TechUI.init(G)
             local function km(g) return string.format("%.0f", g / AD.Radars.M / 1000) end
             local rn = zh and r.name or (r.en or r.name)
             add("kv", L("型号", "Type"), (rn:gsub("（[^）]*）", ""):gsub(" ?%([^%)]*%)", "")))
-            add("kv", L("天线", "Antenna"), T2("rd.arr." .. r.arr))
+            local arr = T2("rd.arr." .. r.arr)
+            if not string.find(rn, arr, 1, true) then add("kv", L("天线", "Antenna"), arr) end   -- 型号里已经写了就不再写一遍
             add("kv", L("搜索距离", "Search range"), km(r.range) .. " km")
             add("kv", L("锁定距离", "Lock range"), km(r.lock) .. " km")
             add("kv", L("扫描方位", "Azimuth"), "±" .. r.az .. "°")

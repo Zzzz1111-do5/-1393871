@@ -195,7 +195,7 @@ K.IC = {
   drive = "speedometer", range = "crosshairs", hide = "eye", show = "eye", map = "location-pin-map", time = "clock",
   close = "x", add = "plus-large", lock = "lock-closed", research = "lab-beaker", speed = "speedometer", armor = "shield-check",
   pen = "crosshairs", gun = "bullet-flying", point = "flag", kill = "crosshairs", win = "trophy", rank = "star", leave = "door-open-arrow-to-bottom-right",
-  sound = "speaker", mic = "microphone", chat = "speech-bubble-round", keys = "keyboard", screen = "computer-monitor", lang = "globe-simplified",
+  sound = "speaker", mouse = "mouse-button-left", mic = "microphone", chat = "speech-bubble-round", keys = "keyboard", screen = "computer-monitor", lang = "globe-simplified",
   next = "chevron-large-right", back = "chevron-large-left", up = "chevron-large-up", down = "chevron-large-down", ok = "check-large",
   warn = "triangle-exclamation", skin = "paint-brush", gfx = "image", code = "gift-box", search = "magnifying-glass", fire = "flame",
   repair = "hexagon-dot", swap = "two-arrows-spin-clockwise", trash = "trash-can", fav = "star", alt = "arrow-large-up", radar = "wifi-signal-good", tag = "tag", wallet = "wallet", coin = "circle-star", fuel = "lightning-bolt",
@@ -681,11 +681,13 @@ function K.slider(parent, size, pos, onChange, col, z)
     stop()
     if b:GetAttribute("Off") then return end
     onChange(at(io.Position.X), false)
+    -- 触屏认这一根手指（同一次触摸是同一个 InputObject）：别的手指滑动、抬起不影响
+    local mouse = t == Enum.UserInputType.MouseButton1
     c1 = UIS.InputChanged:Connect(function(i2)
-      if i2.UserInputType == Enum.UserInputType.MouseMovement or i2.UserInputType == Enum.UserInputType.Touch then onChange(at(i2.Position.X), false) end
+      if i2 == io or (mouse and i2.UserInputType == Enum.UserInputType.MouseMovement) then onChange(at(i2.Position.X), false) end
     end)
     c2 = UIS.InputEnded:Connect(function(i2)
-      if i2.UserInputType == t then
+      if i2 == io or (mouse and i2.UserInputType == t) then
         stop()
         onChange(at(i2.Position.X), true)
       end
@@ -695,7 +697,7 @@ function K.slider(parent, size, pos, onChange, col, z)
   b.MouseLeave:Connect(function() Theme.tween(knob, { BackgroundColor3 = RGB(150, 156, 160) }, "hover", "hover") end)
   b.Destroying:Connect(stop)
   b.Parent = parent
-  return b, set, knob
+  return b, set, knob, stop
 end
 -- 锁 + 一行字（这一级还差几辆 / 几项）：底下垫一小块深色，不被后面的连线穿过去
 function K.lockNote(parent, name, str, pos, z)

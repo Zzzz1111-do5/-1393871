@@ -373,6 +373,46 @@ def actpic_img(name):
     return Image.frombytes('RGBA', (w, h), bytes(px))
 
 
+_spics = None
+
+
+def spic_img(name):
+    """src/ReplicatedStorage/StorePics.lua 的写实挂弹图（编码同弹种图，宽高都是 size，裁成圆）"""
+    global _spics
+    import base64, re, os
+    if _spics is None:
+        _spics = {'_s': 64}
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'StorePics.lua')
+        if os.path.exists(p):
+            txt = open(p, encoding='utf-8').read()
+            m = re.search(r'size = (\d+)', txt)
+            _spics['_s'] = int(m.group(1)) if m else 64
+            for nm, f, pal, d in re.findall(r'(\w+) = \{ (?:f = "(\w+)", )?p = "([^"]*)", d = "([^"]*)" \}', txt):
+                _spics[nm] = (f, pal, d)
+    if name not in _spics:
+        return None
+    w = h = _spics['_s']
+    f, pal, d = _spics[name]
+    pal, raw = base64.b64decode(pal), base64.b64decode(d)
+    px = bytearray(w * h * 4)
+    o, i = 0, 0
+    while i < len(raw) and o < w * h:
+        b = raw[i]
+        if b == 0:
+            o += raw[i + 1]; i += 2
+        elif f == 'r' and b == 255:
+            last = px[(o - 1) * 4:o * 4]
+            for _ in range(raw[i + 1]):
+                px[o * 4:o * 4 + 4] = last
+                o += 1
+            i += 2
+        else:
+            q = (b - 1) * 4
+            px[o * 4:o * 4 + 4] = pal[q:q + 4]
+            o += 1; i += 1
+    return Image.frombytes('RGBA', (w, h), bytes(px))
+
+
 _atop = None
 
 
@@ -758,8 +798,8 @@ def main():
                 src.putalpha(ImageChops.multiply(src.getchannel('A'), mk))
             ov.alpha_composite(src, (int(round(x)), int(round(y))))
         pic_done = False
-        if (it.get('pic') or it.get('apic') or it.get('actpic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）/ 立体图标
-            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else (actpic_img(it['actpic']) if it.get('actpic') else pic_img(it['pic']))
+        if (it.get('pic') or it.get('apic') or it.get('actpic') or it.get('spic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）/ 立体图标
+            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else (actpic_img(it['actpic']) if it.get('actpic') else (spic_img(it['spic']) if it.get('spic') else pic_img(it['pic'])))
             if src is not None:
                 sw, sh = src.size
                 k = min(w / sw, h / sh) if it.get('fit') else None

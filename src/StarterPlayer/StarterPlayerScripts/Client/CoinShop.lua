@@ -126,7 +126,7 @@ function CoinShop.init(G)
       end
       part(Vector3.new(bw + 0.1, 0.22, 0.26), CFrame.new(0, bh - 0.3, bd / 2 + 0.1), G2)   -- 口沿的加强筋
       part(Vector3.new(0.7, 0.9, 0.16), CFrame.new(0, bh - 0.55, bd / 2 + 0.18), RGB(96, 100, 92))   -- 搭扣
-      part(Vector3.new(bw, 0.2, bd * 0.96), CFrame.new(0, bh + 1.5, -bd / 2 - 0.55) * CFrame.Angles(math.rad(72), 0, 0), G1)   -- 掀开的盖
+      part(Vector3.new(bw, 0.2, bd * 0.96), CFrame.new(0, bh + 0.95, -bd / 2 - 1.62) * CFrame.Angles(math.rad(30), 0, 0), G1)   -- 掀开的盖，往后倒着
       part(Vector3.new(bw - 0.3, 0.2, bd - 0.3), CFrame.new(0, bh - 0.62, 0), RGB(150, 110, 46))
       for i = 1, 46 do   -- 冒尖的一堆
         local a, r = rng:NextNumber(0, 6.28), math.sqrt(rng:NextNumber(0, 1))

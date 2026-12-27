@@ -68,7 +68,7 @@ function WtSkin.init(G)
     end
     local function send()
       saved[key] = { c = cur.c, n = cur.n, e = cur.e }
-      G.R.Act:FireServer("wtSkinSet", key, cur.c, cur.n, cur.e)
+      G.R.Act:FireServer("wtSkinSet", key, cur.c, cur.n or false, cur.e == true)   -- 没号码传 false（服务器 tonumber 认成没有）
       redraw()
     end
     local TW, TH2 = 114, 85

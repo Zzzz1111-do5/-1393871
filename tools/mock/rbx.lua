@@ -1403,7 +1403,7 @@ def("CanvasGroup", "GuiObject", { GroupTransparency = { T.number, 0 }, GroupColo
 -- 挂载编辑器：ViewportFrame 里放一个 WorldModel（BulkMoveTo 同 Workspace）
 def("ViewportFrame", "GuiObject", { Ambient = { T.Color3, newC3(0.78, 0.78, 0.78) }, LightColor = { T.Color3, newC3(0.55, 0.55, 0.55) },
   LightDirection = { T.Vector3, v3(-1, -1, -1) }, CurrentCamera = { T.Instance, nil }, ImageColor3 = { T.Color3, newC3(1, 1, 1) }, ImageTransparency = { T.number, 0 } })
-def("ScrollingFrame", "GuiObject", { CanvasSize = { T.UDim2, newUDim2(0, 0, 0, 0) }, ScrollBarThickness = { T.number, 12 }, CanvasPosition = { T.Vector2, newV2(0, 0) },
+def("ScrollingFrame", "GuiObject", { ClipsDescendants = { T.bool, true }, CanvasSize = { T.UDim2, newUDim2(0, 0, 0, 0) }, ScrollBarThickness = { T.number, 12 }, CanvasPosition = { T.Vector2, newV2(0, 0) },
   AutomaticCanvasSize = { E("AutomaticSize"), Enum.AutomaticSize.None }, ScrollingDirection = { E("ScrollingDirection"), Enum.ScrollingDirection.XY }, ScrollBarImageColor3 = { T.Color3, newC3(0, 0, 0) },
   ScrollBarImageTransparency = { T.number, 0 }, ScrollingEnabled = { T.bool, true }, ElasticBehavior = { E("ElasticBehavior"), Enum.ElasticBehavior.WhenScrollable }, VerticalScrollBarInset = { E("ScrollBarInset"), Enum.ScrollBarInset.None } })
 local textProps = {
