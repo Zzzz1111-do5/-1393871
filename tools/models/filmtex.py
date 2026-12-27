@@ -453,7 +453,7 @@ def bake(kind, key, size=2048, log=print, skin=None):
             def run(q, src, **kw):
                 j = k[q]; src = src[q]
                 if FT: l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); src = src * (np.clip(l_ / m.setdefault("lg", float(np.exp(np.log(l_ + 0.004).mean()))), 0.2, 5) ** 0.28)[:, None]      # 落沙、脏污会把迷彩的深浅往中间挤：先把反差拉开一点，出来正好和原来差不多
-                col[j], rg[j], mt[j], hh[j] = paint(src, O[j], nn[j, 1].astype(np.float32), h[j], bev[j], ao[j], low=gunq[j] if veh else None, soft=FT, **kw)
+                col[j], rg[j], mt[j], hh[j] = paint(src, O[j], nn[j, 1].astype(np.float32), h[j], bev[j], ao[j], low=gunq[j] if veh else None, soft=FT or heli, **kw)
             lum = m.setdefault("lum", float(src.mean())); air = dict(rough=0.55, dust=0.12, wear=0.25) if heli else dict(rough=0.74, dust=0.5 if FT else 0.62, wear=0.7)
             if kc == "light": air.update(rough=0.3, dust=0.3, wear=0)
             ow = own_mat(WHEEL, key, m["name"]); oc = own_mat(CAR, key, m["name"]); flat_ = lambda o: np.tile(np.array(o.pop("rgb"), np.float32), (len(src), 1)) if "rgb" in o else src
