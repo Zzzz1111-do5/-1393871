@@ -1575,6 +1575,15 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零五包（12-27）**：交互（三包里的第三包）。构建标记 `12-27 08:13 5ecb5cf0`。
+  - **换弹**（`Drive.lua` cycleAmmo / tryFire）：`st.fcs.am`（主炮）/ `st.amAlt[wid]` = 膛里或正在装的那种，`st.amNx[wid]` = 排在下一发的；
+    `chamber(wid, k)` 改膛里那种，`setNext(wid, t, dur)` 记装填时间和总时间（`st.relT`，`G.driveRelFull(wid)`，准星弧和进度条都按它算）。
+    `G.driveAmLeft(k)` 读 `AmL` 还剩几发，`G.driveNextAm(wid)` 给弹药栏。机关炮弹带、发射架上的导弹照旧。
+  - **定速**：`st.cruise`（1 / 2 / 3，-3 倒车），physics 里 `st.czK` 乘在 vmax 上；`G.driveCruise(dir)`。只在 `G.hangarActive()` 时 E 才是定速。
+  - **自由观察**：`st.free = { on, t, mv, y, p, len }`，y / p 是镜头比 camYaw / camPitch 多转的；瞄准点从不转头时镜头该在的地方打射线。防空车、没炮塔的车没有。
+  - **维修**（`Wt.lua`）：`S.fixT` 在修、`S.fixP` 修了几秒、`S.fixN` 要几秒，`stopped()` 停稳才加；属性 `WtFix`（0～1）、`WtFixN`。
+    自己接履带：`S.trkP`，属性 `WtTrk`、`WtTrkN`，修好发 `wtFixed` 带 `trk = true`。`WtFix` 在的时候客户端 physics 不给走。
+  - 新字在 `tools/i18n/tr/19.tsv` 末尾。`wttank`、`tankfcs` 按新换弹规矩改了；`fcsrange`、`tankkeys` 在现在这张图上摆不好车，上一版就跑不起来。
 - **B 第一百零四包（12-27）**：特效（三包里的第二包）。构建标记 `12-27 07:42 2a7218c5`。
   - **`VehFx.lua`**：`VehFx.exhaustOf(def)`（模块级，`VehModels` 拼车时 require）= 排气口表 `EX`，按车型写 { x×车宽, y×车体高, z×车长, 朝向 }——
     照公开资料写的大概位置，没有逐辆对着网格量过；没写的坦克用车尾两侧、履带步战 / 自行火炮用车头右侧。只有一个口的喷量 ×2（View）。

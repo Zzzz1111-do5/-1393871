@@ -5748,7 +5748,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-27 07:42 2a7218c5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-27 08:13 5ecb5cf0"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -16987,8 +16987,8 @@ add("ui.lcac", "气垫艇正把你的车送上滩……", "The hovercraft is bri
 add("ui.lcacOn", "{1}  ·  甲板上：{2}", "{1}  ·  carrying {2}")
 add("ui.lcacHelp", "W/S 油门 · A/D 转向（越快越灵，转弯会甩尾）· 鼠标 转炮塔 · 冲上沙滩自动放下车，接着开下去 · 空格 下车",
   "W/S throttle · A/D steer (sharper at speed, the stern slides out) · Mouse turret · Run up the beach to unload, then drive off · Space exit")
-add("ui.vehHelp", "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹种 / 武器 · Shift 瞄准镜 · V 光电模式（昼光 / 夜视 / 热成像）· M 烟幕弹 · X 透视自己的车 · B 大地图 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · 手控导弹（9M14、红箭-73）打出去以后 WASD 操纵 · 空格 下车",
-  "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Manually guided missiles (9M14, HJ-73): steer with WASD after launch · Space exit")
+add("ui.vehHelp", "WASD 驾驶 · E 定速 · 鼠标 瞄准 · 左键 开火 · 空格 机枪 · 1-9 选弹种 / 武器 · Q 换弹种 · Shift 瞄准镜 · C 望远镜 · V 光电模式 · Z 倍率 · M 烟幕弹 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · B 大地图 · X 透视自己的车 · 按住 C 自由观察 · 长按 H 返回机库 · 手控导弹发射后用 WASD 操纵",
+  "WASD drive · E cruise · Mouse aim · LMB fire · Space machine gun · 1-9 shell / weapon · Q next shell · Shift gunner sight · C binoculars · V optics · Z zoom · M smoke · Y repair / extinguish · G scout · K artillery · B map · X X-ray own vehicle · Hold C to look around · Hold H to return to the hangar · Steer manual missiles with WASD after launch")
 -- 坦克瞄准镜里的提示（Drive.lua）：用户——开镜上面写一下，按 V 切换光电模式、按 M 释放烟雾弹
 add("drv.hintOptic", "[V] 切换光电模式：{1}", "[V] Optics: {1}")
 add("drv.hintSmoke", "[M] 烟幕弹 ×{1}", "[M] Smoke ×{1}")
@@ -16997,6 +16997,12 @@ add("wtt.space", "空格", "SPC")   -- 弹药栏机枪那格的键位（11-27 �
 -- 弹药栏（WtTank.lua，用户 11-27「完全按照战雷的风格……更拟真」）：名牌右边的装填、打空了按键、主炮坏了、游戏里的金属射流弹
 add("wtt.load", "装填 {1} s", "Loading {1} s")
 add("wtt.noAmmo", "无弹", "No ammo")
+add("wtt.next", "下一发", "NEXT")   -- 弹药栏键位牌：排在下一发装的那种弹
+add("wtt.pCru", "定速", "CRUISE")
+add("wtt.cruR", "倒车", "REV")
+add("wtt.cruMax", "最大", "MAX")
+add("drv.safe", "武器处于保险状态", "Weapons are on SAFE")
+add("drv.empty", "弹药已用完", "Out of ammo")
 add("wtt.gunDmg", "主炮损坏", "Main gun damaged")   -- 只在名牌右边写一次（11-27 美术审查第二轮：原来 5 个弹种格各写一个「损坏」）
 add("wtt.jet", "{1} 金属射流弹", "{1} metal jet")   -- 游戏自己的弹（没有真型号可写）：名字照叫
 -- 类型短标签、名牌上的类型都用代号（11-27 美术审查：「射流」夹在 APFSDS / HEAT-MP / MPAT 中间，中英混排）——
@@ -17348,6 +17354,7 @@ add("coach.board", "上车 / 操作", "Enter / use")
 add("coach.allKeys", "全部按键", "All keys")
 add("coach.redeploy", "重新部署", "Redeploy")
 add("coach.brake", "刹车", "Brake")
+add("coach.mg", "机枪", "Machine gun")
 add("coach.hangar", "长按：返回机库", "Hold: return to hangar")
 add("ui.holdHangar", "按住 H 返回机库", "Hold H to return to hangar")
 -- 试驾出车前的加载画面（TestLoad.lua；用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」）
@@ -17436,7 +17443,7 @@ add("coach.gotIt", "知道了", "GOT IT")
 add("coach.moreKeys", "F1 全部按键", "F1 all keys")
 add("coach.card.veh.1", "W / S 前进后退，A / D 转向（履带车能原地打转）", "W / S to drive, A / D to steer (tracked vehicles can pivot in place)")
 add("coach.card.veh.2", "鼠标转炮塔瞄准，左键开火，数字键选弹种 / 武器（看底下的弹药栏）", "The mouse aims the turret, LMB fires, number keys pick the shell / weapon (see the ammo bar)")
-add("coach.card.veh.3", "Shift 进瞄准镜（V 切夜视 / 热成像），M 放烟幕，空格下车", "Shift for the gunner sight (V: night / thermal), M smoke, Space to get out")
+add("coach.card.veh.3", "Shift 进瞄准镜，M 放烟幕，空格打机枪，E 定速", "Shift for the gunner sight, M smoke, Space machine gun, E cruise")
 add("coach.card.lcac.1", "W / S 油门，A / D 转向：越快越灵，转弯会甩尾", "W / S throttle, A / D steer: sharper at speed, the stern slides out")
 add("coach.card.lcac.2", "开到海滩、冲上沙滩，车会自动放下来", "Run up onto a beach and the vehicle is set down automatically")
 add("coach.card.lcac.3", "接着开车从艇首开下去；空格下车", "Then drive off over the bow; Space to get out")
@@ -17789,6 +17796,11 @@ add("veh.samNeedLock", "需要雷达锁定", "Radar lock required")
 add("aa.munKill", "拦截成功", "Target intercepted")
 add("veh.atgmElev", "超出发射俯仰范围", "Outside launch elevation limits")
 add("veh.essOn", "发动机烟幕 开", "Engine smoke on")
+add("veh.essOff", "发动机烟幕未研究", "Engine smoke not researched")
+add("veh.essCd", "发动机烟幕 {1} 秒后可用", "Engine smoke ready in {1} s")
+add("veh.smokeOff", "烟幕弹未研究", "Smoke grenades not researched")
+add("veh.smokeNone", "烟幕弹已用完", "No smoke grenades left")
+add("veh.smokeCd", "烟幕弹装填 {1} 秒", "Smoke grenades reloading {1} s")
 add("veh.aglArc", "超出射界", "Outside firing arc")
 add("vw.ag30", "2 × 30 毫米 AG-30M 自动榴弹发射器", "2 × 30 mm AG-30M automatic grenade launchers")
 add("vw.pkt", "7.62 毫米 PKTM 同轴机枪", "7.62 mm PKTM coaxial MG")
@@ -18438,7 +18450,13 @@ add("wt.xr.he", "高爆弹   穿深 {1}   等效 {2} 毫米", "HE   pen {1}   ef
 add("wt.xr.hesh", "碎甲弹   当量 {1}   等效 {2} 毫米", "HESH   eq. {1}   eff. {2} mm")
 add("wt.xr.tandem", "串联破甲弹   穿深 {1}   等效 {2} 毫米", "Tandem HEAT   pen {1}   eff. {2} mm")
 add("wt.tipFire", "起火，按 Y 灭火", "ON FIRE. Press Y to extinguish")
-add("wt.tipFixing", "维修中 {1}%   [Y] 取消", "Repairing {1}%   [Y] Cancel")
+add("wt.tipFixing", "维修中 {1} 秒   [Y] 取消", "Repairing {1} s   [Y] Cancel")
+add("wt.tipFixStop", "停稳后开始维修   [Y] 取消", "Repairs start once stopped   [Y] Cancel")
+add("wt.fixHold", "正在维修，按 Y 取消", "Repairing. Press Y to cancel")
+add("wt.tipTrk", "正在接履带 {1} 秒", "Repairing track {1} s")
+add("wt.tipWhl", "正在换车轮 {1} 秒", "Replacing wheels {1} s")
+add("wt.trkFixed", "履带已接好", "Track repaired")
+add("wt.whlFixed", "车轮已换好", "Wheels replaced")
 add("wt.tipFix", "按 Y 维修", "Press Y to repair")
 add("wt.youPen", "被击穿", "Penetrated")
 add("wt.youFire", "火势蔓延", "Fire spreading")
@@ -19122,7 +19140,7 @@ return Lang
       <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">de</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1970 / 2903 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1988 / 2919 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19303,7 +19321,7 @@ return {
     ["coach.card.uav.3"] = "RMT / V Kamera, Z Zoom, F Rakete, Leertaste Tablet wegstecken",
     ["coach.card.veh.1"] = "W / S fahren, A / D lenken (Kettenfahrzeuge drehen auf der Stelle)",
     ["coach.card.veh.2"] = "Die Maus richtet den Turm, LMT feuert, Zifferntasten wählen Granate / Waffe (siehe Munitionsleiste)",
-    ["coach.card.veh.3"] = "Shift für das Richtschützenvisier (V: Nacht / Wärmebild), M Nebel, Leertaste aussteigen",
+    ["coach.card.veh.3"] = "Shift für das Richtschützenvisier, M Nebel, Leertaste MG, E Tempomat",
     ["coach.cardSub"] = "Drei Schritte · Enter zum Schließen",
     ["coach.cardTitle"] = "ZUM ERSTEN MAL: {1}",
     ["coach.commonTitle"] = "ALLGEMEIN",
@@ -19321,6 +19339,7 @@ return {
     ["coach.leave"] = "Verlassen",
     ["coach.leaveShip"] = "Von Bord gehen",
     ["coach.look"] = "Umsehen",
+    ["coach.mg"] = "Maschinengewehr",
     ["coach.missile"] = "Rakete",
     ["coach.mode.arty"] = "Artillerie",
     ["coach.mode.fort"] = "Geschützstellungen",
@@ -19395,11 +19414,13 @@ return {
     ["down.near"] = "Nächster Kamerad {1} m",
     ["down.none"] = "Keine Kameraden in der Nähe",
     ["down.title"] = "AM BODEN · WARTE AUF WIEDERBELEBUNG",
+    ["drv.empty"] = "Keine Munition",
     ["drv.hintLine"] = "Shift Visier verlassen · R Entfernung · PgUp / PgDn Visier-Entfernung · Q / 1-5 Granate · Z / Rad Zoom · C Fernglas · LMT feuern · Leertaste MG",
     ["drv.hintOptic"] = "[V] Optik: {1}",
     ["drv.noNvCmd"] = "Der Kommandant hat kein Nachtsichtgerät",
     ["drv.noNvDrv"] = "Der Fahrer hat kein Nachtsichtgerät",
     ["drv.optic"] = "OPT",
+    ["drv.safe"] = "Waffen sind gesichert",
     ["drv.smoke"] = "NEBEL",
     ["drv.xray"] = "RÖNTGEN",
     ["eco.attLock"] = "Lv. {1} oder {2} Münzen",
@@ -19694,7 +19715,7 @@ return {
     ["hud.stageN"] = "SEKTOR {1} VON {2}",
     ["hud.tickets"] = "TICKETS",
     ["hud.tip.close"] = "SCHLIESSEN",
-    ["hud.tip.next"] = "WEITER",
+    ["hud.tip.next"] = "NÄCHSTE",
     ["hud.tip.title"] = "ZIELE",
     ["juice.cap"] = "Ziel eingenommen",
     ["juice.fkill"] = "Stellung zerstört",
@@ -20308,6 +20329,7 @@ return {
     ["ui.uavLost"] = "UAV abgeschossen — Verbindung verloren",
     ["ui.vehCdMsg"] = "Verfügbar in {1} s",
     ["ui.vehFull"] = "Kein freier Platz für diesen Fahrzeugtyp",
+    ["ui.vehHelp"] = "WASD fahren · E Tempomat · Maus zielen · LMT feuern · Leertaste Maschinengewehr · 1-9 Granate / Waffe · Q nächste Granate · Shift Richtschützenvisier · C Fernglas · V Optik · Z Zoom · M Nebel · Y reparieren / löschen · G aufklären · K Artillerie · B Karte · X Röntgenblick aufs eigene Fahrzeug · C halten: umsehen · H halten: zurück in den Hangar · Handgelenkte Raketen nach dem Start mit WASD steuern",
     ["ui.vehKilled"] = "{1} zerstört",
     ["ui.vehLost"] = "Dein Fahrzeug wurde zerstört",
     ["ui.waitRespawn"] = "Neu einsetzen in {1} s",
@@ -20341,6 +20363,8 @@ return {
     ["veh.chinu"] = "Typ 3 Chi-Nu",
     ["veh.ddg125"] = "Zerstörer DDG-125",
     ["veh.erecting"] = "Werfer wird aufgerichtet",
+    ["veh.essCd"] = "Motornebel bereit in {1} s",
+    ["veh.essOff"] = "Motornebel nicht erforscht",
     ["veh.fk2000"] = "Flak-Raketen-System FK-2000",
     ["veh.gepard1a1"] = "Flakpanzer Gepard 1A1",
     ["veh.gepard1a2"] = "Flakpanzer Gepard 1A2",
@@ -20386,6 +20410,9 @@ return {
     ["veh.pz4h"] = "Panzerkampfwagen IV Ausf. H",
     ["veh.samNeedLock"] = "Vor dem Start mit dem Radar (Q) ein Flugzeug (oder eine anfliegende Rakete / Bombe) aufschalten",
     ["veh.sherman"] = "Mittlerer Panzer M4 Sherman",
+    ["veh.smokeCd"] = "Nebelgranaten laden {1} s",
+    ["veh.smokeNone"] = "Keine Nebelgranaten mehr",
+    ["veh.smokeOff"] = "Nebelgranaten nicht erforscht",
     ["veh.stowing"] = "Werfer wird eingefahren",
     ["veh.strela1"] = "Flugabwehrsystem 9K31 Strela-1",
     ["veh.su100"] = "Jagdpanzer SU-100",
@@ -20725,6 +20752,7 @@ return {
     ["wt.ffKill"] = "Du hast einen verbündeten {1} zerstört: -{2} SP",
     ["wt.ffKilledBy"] = "Du wurdest durch Eigenbeschuss von {1} zerstört",
     ["wt.fireOut"] = "Feuer gelöscht",
+    ["wt.fixHold"] = "Reparatur läuft. Y bricht ab",
     ["wt.fixed"] = "Reparatur abgeschlossen",
     ["wt.fixing"] = "Reparatur — Hauptgeschütz nicht verfügbar",
     ["wt.flare"] = "Täuschkörper",
@@ -20822,9 +20850,15 @@ return {
     ["wt.tas"] = "TAS",
     ["wt.thr"] = "Schub",
     ["wt.tipFire"] = "BRAND. Y zum Löschen",
+    ["wt.tipFixStop"] = "Reparatur beginnt im Stand   [Y] Abbrechen",
+    ["wt.tipFixing"] = "Reparatur {1} s   [Y] Abbrechen",
     ["wt.tipRearm"] = "Nachschub: in der Zone stehen bleiben",
+    ["wt.tipTrk"] = "Kettenreparatur {1} s",
+    ["wt.tipWhl"] = "Radwechsel {1} s",
     ["wt.torque"] = "Drehmoment",
     ["wt.track"] = "Verfolgung",
+    ["wt.trkFixed"] = "Kette repariert",
+    ["wt.whlFixed"] = "Räder gewechselt",
     ["wt.xrBurst"] = "Serien-Durchschläge ×{1}",
     ["wt.youFire"] = "Feuer breitet sich aus",
     ["wt.youHit"] = "Von der Druckwelle getroffen",
@@ -20915,11 +20949,15 @@ return {
     ["wtr.pinged"] = "{1} hat {2} markiert",
     ["wtr.retreat"] = "Rückzug!",
     ["wtt.crew"] = "Besatzung {1} / {2}",
+    ["wtt.cruMax"] = "MAX",
+    ["wtt.cruR"] = "RÜCKW.",
     ["wtt.est"] = "Entfernung wird geschätzt…",
     ["wtt.gunDmg"] = "Hauptgeschütz beschädigt",
     ["wtt.jet"] = "{1} Metallstrahl",
     ["wtt.load"] = "Laden {1} s",
+    ["wtt.next"] = "NÄCHSTE",
     ["wtt.noAmmo"] = "Keine Munition",
+    ["wtt.pCru"] = "TEMPO",
     ["wtt.pSpd"] = "GESCHW",
     ["wtt.rack"] = "Bereit {1}/{2}",
     ["wtt.rackOut"] = "Bereitschaftsmagazin leer",
@@ -21432,7 +21470,7 @@ return {
       <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">es</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1984 / 2903 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2002 / 2919 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -21612,7 +21650,7 @@ return {
     ["coach.card.uav.3"] = "Clic der. / V cámara, Z zoom, F misil, Espacio para guardar la tableta",
     ["coach.card.veh.1"] = "W / S para conducir, A / D para girar (los vehículos de cadenas giran en el sitio)",
     ["coach.card.veh.2"] = "El ratón apunta la torreta, clic izq. dispara, los números eligen proyectil / arma (mira la barra de munición)",
-    ["coach.card.veh.3"] = "Shift para la mira del artillero (V: noche / térmica), M humo, Espacio para bajar",
+    ["coach.card.veh.3"] = "Shift para la mira del artillero, M humo, Espacio ametralladora, E velocidad fija",
     ["coach.cardSub"] = "Tres pasos · Intro para cerrar",
     ["coach.cardTitle"] = "PRIMERA VEZ: {1}",
     ["coach.commonTitle"] = "GENERAL",
@@ -21630,6 +21668,7 @@ return {
     ["coach.leave"] = "Salir",
     ["coach.leaveShip"] = "Abandonar el buque",
     ["coach.look"] = "Mirar alrededor",
+    ["coach.mg"] = "Ametralladora",
     ["coach.missile"] = "Misil",
     ["coach.mode.arty"] = "Artillería",
     ["coach.mode.fort"] = "Posiciones de tiro",
@@ -21704,11 +21743,13 @@ return {
     ["down.near"] = "Aliado más cercano {1} m",
     ["down.none"] = "No hay aliados cerca",
     ["down.title"] = "CAÍDO · ESPERANDO REANIMACIÓN",
+    ["drv.empty"] = "Sin munición",
     ["drv.hintLine"] = "Shift salir de la mira · R distancia · RePág / AvPág alza · Q / 1-5 proyectil · Z / rueda zoom · C prismáticos · clic izq. disparar · Espacio ametralladora",
     ["drv.hintOptic"] = "[V] Óptica: {1}",
     ["drv.noNvCmd"] = "El comandante no tiene visión nocturna",
     ["drv.noNvDrv"] = "El conductor no tiene visión nocturna",
     ["drv.optic"] = "ÓPT",
+    ["drv.safe"] = "Armas en seguro",
     ["drv.smoke"] = "HUMO",
     ["drv.xray"] = "RAYOS X",
     ["eco.attLock"] = "Nv. {1} o {2} monedas",
@@ -22615,6 +22656,7 @@ return {
     ["ui.uavLost"] = "UAV derribado: enlace perdido",
     ["ui.vehCdMsg"] = "Disponible en {1} s",
     ["ui.vehFull"] = "No hay plazas libres para este tipo de vehículo",
+    ["ui.vehHelp"] = "WASD conducir · E velocidad fija · ratón apuntar · clic izq. disparar · Espacio ametralladora · 1-9 proyectil / arma · Q proyectil siguiente · Shift mira del artillero · C prismáticos · V óptica · Z aumento · M humo · Y reparar / extinguir · G explorar · K artillería · B mapa · X rayos X del vehículo · Mantener C: mirar alrededor · Mantener H: volver al hangar · Misiles de guiado manual: WASD tras el disparo",
     ["ui.vehKilled"] = "{1} destruido",
     ["ui.vehLost"] = "Tu vehículo fue destruido",
     ["ui.waitRespawn"] = "Redespliegue en {1} s",
@@ -22648,6 +22690,8 @@ return {
     ["veh.chinu"] = "Tipo 3 Chi-Nu",
     ["veh.ddg125"] = "Destructor DDG-125",
     ["veh.erecting"] = "Elevando el lanzador",
+    ["veh.essCd"] = "Humo de motor listo en {1} s",
+    ["veh.essOff"] = "Humo de motor sin investigar",
     ["veh.fk2000"] = "Antiaéreo cañón-misil FK-2000",
     ["veh.gepard1a1"] = "Antiaéreo autopropulsado Gepard 1A1",
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
@@ -22693,6 +22737,9 @@ return {
     ["veh.pz4h"] = "Pz.Kpfw. IV Ausf. H",
     ["veh.samNeedLock"] = "Fija una aeronave (o un misil / bomba entrante) con el radar (Q) antes de lanzar",
     ["veh.sherman"] = "Tanque medio M4 Sherman",
+    ["veh.smokeCd"] = "Granadas de humo: recarga {1} s",
+    ["veh.smokeNone"] = "Sin granadas de humo",
+    ["veh.smokeOff"] = "Granadas de humo sin investigar",
     ["veh.stowing"] = "Plegando el lanzador",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Cazacarros SU-100",
@@ -23058,6 +23105,7 @@ return {
     ["wt.ffKill"] = "Has destruido un {1} aliado: -{2} SP",
     ["wt.ffKilledBy"] = "Te ha destruido el fuego amigo de {1}",
     ["wt.fireOut"] = "Fuego extinguido",
+    ["wt.fixHold"] = "Reparando. Y para cancelar",
     ["wt.fixed"] = "Reparación completa",
     ["wt.fixing"] = "Reparando: cañón no disponible",
     ["wt.flare"] = "Bengalas",
@@ -23155,9 +23203,15 @@ return {
     ["wt.tas"] = "TAS",
     ["wt.thr"] = "Acelerador",
     ["wt.tipFire"] = "EN LLAMAS. Pulsa Y para apagar",
+    ["wt.tipFixStop"] = "La reparación empieza al detenerse   [Y] Cancelar",
+    ["wt.tipFixing"] = "Reparando {1} s   [Y] Cancelar",
     ["wt.tipRearm"] = "Reabasteciendo: quédate quieto en la zona",
+    ["wt.tipTrk"] = "Reparando oruga {1} s",
+    ["wt.tipWhl"] = "Cambiando ruedas {1} s",
     ["wt.torque"] = "Par",
     ["wt.track"] = "Seguimiento",
+    ["wt.trkFixed"] = "Oruga reparada",
+    ["wt.whlFixed"] = "Ruedas cambiadas",
     ["wt.xrBurst"] = "Penetraciones en ráfaga ×{1}",
     ["wt.youFire"] = "El fuego se extiende",
     ["wt.youHit"] = "Alcanzado por la onda expansiva",
@@ -23248,11 +23302,15 @@ return {
     ["wtr.pinged"] = "{1} marcó {2}",
     ["wtr.retreat"] = "¡Retirada!",
     ["wtt.crew"] = "Tripulación {1} / {2}",
+    ["wtt.cruMax"] = "MÁX",
+    ["wtt.cruR"] = "ATRÁS",
     ["wtt.est"] = "Estimando…",
     ["wtt.gunDmg"] = "Cañón dañado",
     ["wtt.jet"] = "{1} chorro metálico",
     ["wtt.load"] = "Cargando {1} s",
+    ["wtt.next"] = "SIGUIENTE",
     ["wtt.noAmmo"] = "Sin munición",
+    ["wtt.pCru"] = "CRUCERO",
     ["wtt.pSpd"] = "VEL",
     ["wtt.rack"] = "Listos {1}/{2}",
     ["wtt.rackOut"] = "Portaproyectiles listo vacío",
@@ -23764,7 +23822,7 @@ return {
       <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">fr</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1985 / 2903 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2003 / 2919 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -23942,7 +24000,7 @@ return {
     ["coach.card.uav.3"] = "Clic droit / V caméra, Z zoom, F missile, Espace pour ranger la tablette",
     ["coach.card.veh.1"] = "W / S pour avancer, A / D pour tourner (les chenillés pivotent sur place)",
     ["coach.card.veh.2"] = "La souris oriente la tourelle, clic gauche tire, les chiffres choisissent l'obus / l'arme (voir la barre de munitions)",
-    ["coach.card.veh.3"] = "Shift pour le viseur du tireur (V : nuit / thermique), M fumigène, Espace pour sortir",
+    ["coach.card.veh.3"] = "Shift pour le viseur du tireur, M fumigène, Espace mitrailleuse, E régulateur",
     ["coach.cardSub"] = "Trois étapes · Entrée pour fermer",
     ["coach.cardTitle"] = "PREMIÈRE FOIS : {1}",
     ["coach.commonTitle"] = "GÉNÉRAL",
@@ -23960,6 +24018,7 @@ return {
     ["coach.leave"] = "Quitter",
     ["coach.leaveShip"] = "Quitter le navire",
     ["coach.look"] = "Regarder autour",
+    ["coach.mg"] = "Mitrailleuse",
     ["coach.missile"] = "Missile",
     ["coach.mode.arty"] = "Artillerie",
     ["coach.mode.fort"] = "Postes de tir",
@@ -24034,11 +24093,13 @@ return {
     ["down.near"] = "Allié le plus proche {1} m",
     ["down.none"] = "Aucun allié à proximité",
     ["down.title"] = "À TERRE · EN ATTENTE DE RÉANIMATION",
+    ["drv.empty"] = "Plus de munitions",
     ["drv.hintLine"] = "Shift quitter le viseur · R distance · PgUp / PgDn hausse · Q / 1-5 obus · Z / molette zoom · C jumelles · clic gauche tirer · Espace mitrailleuse",
     ["drv.hintOptic"] = "[V] Optique : {1}",
     ["drv.noNvCmd"] = "Le chef n’a pas de vision nocturne",
     ["drv.noNvDrv"] = "Le pilote n’a pas de vision nocturne",
     ["drv.optic"] = "OPT",
+    ["drv.safe"] = "Armes en sûreté",
     ["drv.smoke"] = "FUM",
     ["drv.xray"] = "RAYONS X",
     ["eco.attLock"] = "Niv. {1} ou {2} pièces",
@@ -24945,6 +25006,7 @@ return {
     ["ui.uavLost"] = "Drone abattu — liaison perdue",
     ["ui.vehCdMsg"] = "Disponible dans {1} s",
     ["ui.vehFull"] = "Aucune place libre pour ce type de véhicule",
+    ["ui.vehHelp"] = "WASD conduire · E régulateur · souris viser · clic gauche tirer · Espace mitrailleuse · 1-9 obus / arme · Q obus suivant · Shift viseur du tireur · C jumelles · V optique · Z zoom · M fumigène · Y réparer / éteindre · G repérer · K artillerie · B carte · X radiographie de son véhicule · Maintenir C : regarder autour · Maintenir H : retour au hangar · Missiles à guidage manuel : WASD après le tir",
     ["ui.vehKilled"] = "{1} détruit",
     ["ui.vehLost"] = "Votre véhicule a été détruit",
     ["ui.waitRespawn"] = "Redéploiement dans {1} s",
@@ -24978,6 +25040,8 @@ return {
     ["veh.chinu"] = "Type 3 Chi-Nu",
     ["veh.ddg125"] = "Destroyer DDG-125",
     ["veh.erecting"] = "Relevage du lanceur",
+    ["veh.essCd"] = "Fumée moteur prête dans {1} s",
+    ["veh.essOff"] = "Fumée moteur non recherchée",
     ["veh.fk2000"] = "AA canon-missile FK-2000",
     ["veh.gepard1a1"] = "Gepard 1A1 AA automoteur",
     ["veh.gepard1a2"] = "Gepard 1A2 AA automoteur",
@@ -25023,6 +25087,9 @@ return {
     ["veh.pz4h"] = "Pz.Kpfw. IV Ausf. H",
     ["veh.samNeedLock"] = "Verrouillez un aéronef (ou un missile / une bombe en approche) au radar (Q) avant de tirer",
     ["veh.sherman"] = "Char moyen M4 Sherman",
+    ["veh.smokeCd"] = "Fumigènes : rechargement {1} s",
+    ["veh.smokeNone"] = "Plus de fumigènes",
+    ["veh.smokeOff"] = "Fumigènes non recherchés",
     ["veh.stowing"] = "Repli du lanceur",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Chasseur de chars SU-100",
@@ -25388,6 +25455,7 @@ return {
     ["wt.ffKill"] = "Vous avez détruit un {1} allié : -{2} SP",
     ["wt.ffKilledBy"] = "Vous avez été détruit par un tir ami de {1}",
     ["wt.fireOut"] = "Incendie éteint",
+    ["wt.fixHold"] = "Réparation en cours. Y pour annuler",
     ["wt.fixed"] = "Réparations terminées",
     ["wt.fixing"] = "Réparation — canon indisponible",
     ["wt.flare"] = "Leurres",
@@ -25485,9 +25553,15 @@ return {
     ["wt.tas"] = "VV",
     ["wt.thr"] = "Gaz",
     ["wt.tipFire"] = "EN FEU. Appuyez sur Y pour éteindre",
+    ["wt.tipFixStop"] = "Réparation à l’arrêt   [Y] Annuler",
+    ["wt.tipFixing"] = "Réparation {1} s   [Y] Annuler",
     ["wt.tipRearm"] = "Ravitaillement : restez immobile dans la zone",
+    ["wt.tipTrk"] = "Réparation de la chenille {1} s",
+    ["wt.tipWhl"] = "Remplacement des roues {1} s",
     ["wt.torque"] = "Couple",
     ["wt.track"] = "Poursuite",
+    ["wt.trkFixed"] = "Chenille réparée",
+    ["wt.whlFixed"] = "Roues remplacées",
     ["wt.xrBurst"] = "Pénétrations en rafale ×{1}",
     ["wt.youFire"] = "L'incendie se propage",
     ["wt.youHit"] = "Touché par le souffle",
@@ -25581,11 +25655,15 @@ return {
     ["wtr.pinged"] = "{1} a marqué {2}",
     ["wtr.retreat"] = "Repli !",
     ["wtt.crew"] = "Équipage {1} / {2}",
+    ["wtt.cruMax"] = "MAX",
+    ["wtt.cruR"] = "ARR.",
     ["wtt.est"] = "Estimation…",
     ["wtt.gunDmg"] = "Canon endommagé",
     ["wtt.jet"] = "{1} jet métallique",
     ["wtt.load"] = "Chargement {1} s",
+    ["wtt.next"] = "SUIVANT",
     ["wtt.noAmmo"] = "Pas de munitions",
+    ["wtt.pCru"] = "RÉGUL.",
     ["wtt.pSpd"] = "VIT",
     ["wtt.rack"] = "Prêts {1}/{2}",
     ["wtt.rackOut"] = "Râtelier prêt vide",
@@ -26097,7 +26175,7 @@ return {
       <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">ja</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2059 / 2903 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2077 / 2919 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -26278,7 +26356,7 @@ return {
     ["coach.card.uav.3"] = "右クリック / V カメラ、Z ズーム、F ミサイル、スペースでタブレットをしまう",
     ["coach.card.veh.1"] = "W / S で前進・後退、A / D で操舵（装軌車はその場で旋回できる）",
     ["coach.card.veh.2"] = "マウスで砲塔を照準、左クリックで射撃、数字キーで弾種 / 武器を選択（下の弾薬バーを参照）",
-    ["coach.card.veh.3"] = "Shift で砲手照準器（V：暗視 / 熱線）、M で発煙、スペースで降車",
+    ["coach.card.veh.3"] = "Shift で砲手照準器、M で発煙、スペースで機関銃、E で定速走行",
     ["coach.cardSub"] = "3 ステップで基本 · Enter で閉じる",
     ["coach.cardTitle"] = "初めての{1}",
     ["coach.commonTitle"] = "共通",
@@ -26296,6 +26374,7 @@ return {
     ["coach.leave"] = "離れる",
     ["coach.leaveShip"] = "下船",
     ["coach.look"] = "見回す",
+    ["coach.mg"] = "機関銃",
     ["coach.missile"] = "ミサイル",
     ["coach.mode.arty"] = "砲兵",
     ["coach.mode.fort"] = "砲座の操作",
@@ -26370,11 +26449,13 @@ return {
     ["down.near"] = "最寄りの味方 {1} m",
     ["down.none"] = "近くに味方がいない",
     ["down.title"] = "ダウン · 救助待ち",
+    ["drv.empty"] = "弾切れ",
     ["drv.hintLine"] = "Shift 照準器を出る · R 測距 · PgUp / PgDn 照尺 · Q / 1～5 弾種 · Z / ホイール 倍率 · C 双眼鏡 · 左クリック 射撃 · スペース 機関銃",
     ["drv.hintOptic"] = "[V] 光学：{1}",
     ["drv.noNvCmd"] = "車長には暗視装置がない",
     ["drv.noNvDrv"] = "操縦手には暗視装置がない",
     ["drv.optic"] = "光学",
+    ["drv.safe"] = "武器は安全位置です",
     ["drv.smoke"] = "発煙",
     ["drv.xray"] = "X 線",
     ["eco.attLock"] = "Lv.{1} または {2} コイン",
@@ -26684,7 +26765,7 @@ return {
     ["hud.stageN"] = "第 {1} / {2} 段階",
     ["hud.tickets"] = "兵力",
     ["hud.tip.close"] = "閉じる",
-    ["hud.tip.next"] = "次へ",
+    ["hud.tip.next"] = "次弾",
     ["hud.tip.title"] = "目標と拠点",
     ["juice.cap"] = "拠点占領",
     ["juice.fkill"] = "陣地破壊",
@@ -27300,6 +27381,7 @@ return {
     ["ui.uavLost"] = "UAV が撃墜された — データリンク切断",
     ["ui.vehCdMsg"] = "あと {1} 秒で使用可能",
     ["ui.vehFull"] = "この種類の車両は満員",
+    ["ui.vehHelp"] = "WASD 運転 · E 定速走行 · マウス 照準 · 左クリック 射撃 · スペース 機関銃 · 1-9 弾種 / 武器 · Q 弾種切替 · Shift 砲手照準器 · C 双眼鏡 · V 光学 · Z 倍率 · M 発煙弾 · Y 修理 / 消火 · G 偵察 · K 砲兵支援 · B マップ · X 自車 X 線 · C 長押しで周囲を見る · H 長押しで格納庫へ戻る · 手動誘導ミサイルは発射後 WASD で操縦",
     ["ui.vehKilled"] = "{1} を破壊",
     ["ui.vehLost"] = "車両が撃破された",
     ["ui.waitRespawn"] = "{1} 秒後に再配置可能",
@@ -27344,6 +27426,8 @@ return {
     ["veh.chinu"] = "三式中戦車 チヌ",
     ["veh.ddg125"] = "DDG-125 駆逐艦",
     ["veh.erecting"] = "発射機を起立中",
+    ["veh.essCd"] = "エンジン煙幕 あと {1} 秒",
+    ["veh.essOff"] = "エンジン煙幕は未研究です",
     ["veh.f14"] = "F-14A トムキャット",
     ["veh.f15"] = "F-15C イーグル",
     ["veh.f16"] = "F-16C ファイティング・ファルコン",
@@ -27418,6 +27502,9 @@ return {
     ["veh.rah66"] = "RAH-66 コマンチ",
     ["veh.samNeedLock"] = "発射前にレーダー（Q）で航空機（または飛来するミサイル・爆弾）をロック",
     ["veh.sherman"] = "M4 シャーマン中戦車",
+    ["veh.smokeCd"] = "発煙弾 再装填 {1} 秒",
+    ["veh.smokeNone"] = "発煙弾切れ",
+    ["veh.smokeOff"] = "発煙弾は未研究です",
     ["veh.stowing"] = "発射機を格納中",
     ["veh.strela1"] = "9K31 ストレラ-1 地対空ミサイル車",
     ["veh.stryker"] = "ストライカー",
@@ -27796,6 +27883,7 @@ return {
     ["wt.ffKill"] = "味方の {1} を撃破：-{2} SP",
     ["wt.ffKilledBy"] = "味方 {1} の誤射で撃破された",
     ["wt.fireOut"] = "消火成功",
+    ["wt.fixHold"] = "修理中。Y で中止",
     ["wt.fixed"] = "修理完了",
     ["wt.fixing"] = "修理中 — 主砲使用不可",
     ["wt.flare"] = "フレア",
@@ -27893,9 +27981,15 @@ return {
     ["wt.tas"] = "真対気速度",
     ["wt.thr"] = "スロットル",
     ["wt.tipFire"] = "火災発生。Y で消火",
+    ["wt.tipFixStop"] = "停車後に修理開始   [Y] 中止",
+    ["wt.tipFixing"] = "修理中 {1} 秒   [Y] 中止",
     ["wt.tipRearm"] = "補給中：拠点内で停止していてください",
+    ["wt.tipTrk"] = "履帯を修理中 {1} 秒",
+    ["wt.tipWhl"] = "車輪を交換中 {1} 秒",
     ["wt.torque"] = "トルク",
     ["wt.track"] = "追尾",
+    ["wt.trkFixed"] = "履帯の修理完了",
+    ["wt.whlFixed"] = "車輪の交換完了",
     ["wt.xrBurst"] = "連続貫通 ×{1}",
     ["wt.youFire"] = "延焼中",
     ["wt.youHit"] = "爆風を受けた",
@@ -27989,11 +28083,15 @@ return {
     ["wtr.pinged"] = "{1} が {2} をマーク",
     ["wtr.retreat"] = "後退！",
     ["wtt.crew"] = "乗員 {1} / {2}",
+    ["wtt.cruMax"] = "最大",
+    ["wtt.cruR"] = "後退",
     ["wtt.est"] = "測距中…",
     ["wtt.gunDmg"] = "主砲損傷",
     ["wtt.jet"] = "{1} 金属噴流",
     ["wtt.load"] = "装填 {1} s",
+    ["wtt.next"] = "次弾",
     ["wtt.noAmmo"] = "弾なし",
+    ["wtt.pCru"] = "定速",
     ["wtt.pSpd"] = "速度",
     ["wtt.rack"] = "即応 {1}/{2}",
     ["wtt.rackOut"] = "即応弾架が空",
@@ -28516,7 +28614,7 @@ return {
       <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">ko</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2059 / 2903 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2077 / 2919 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -28697,7 +28795,7 @@ return {
     ["coach.card.uav.3"] = "우클릭 / V 카메라, Z 줌, F 미사일, 스페이스 태블릿 넣기",
     ["coach.card.veh.1"] = "W / S 전진·후진, A / D 조향(궤도 차량은 제자리 회전 가능)",
     ["coach.card.veh.2"] = "마우스로 포탑 조준, 좌클릭 사격, 숫자 키로 탄종 / 무기 선택(아래 탄약 바 참고)",
-    ["coach.card.veh.3"] = "Shift 포수 조준경(V: 야간 / 열상), M 연막, 스페이스 하차",
+    ["coach.card.veh.3"] = "Shift 포수 조준경, M 연막, 스페이스 기관총, E 정속 주행",
     ["coach.cardSub"] = "3단계 · Enter로 닫기",
     ["coach.cardTitle"] = "처음: {1}",
     ["coach.commonTitle"] = "공통",
@@ -28715,6 +28813,7 @@ return {
     ["coach.leave"] = "떠나기",
     ["coach.leaveShip"] = "하선",
     ["coach.look"] = "둘러보기",
+    ["coach.mg"] = "기관총",
     ["coach.missile"] = "미사일",
     ["coach.mode.arty"] = "포병",
     ["coach.mode.fort"] = "포좌 조작",
@@ -28789,11 +28888,13 @@ return {
     ["down.near"] = "가장 가까운 아군 {1} m",
     ["down.none"] = "근처에 아군 없음",
     ["down.title"] = "쓰러짐 · 구조 대기",
+    ["drv.empty"] = "탄약 없음",
     ["drv.hintLine"] = "Shift 조준경 나가기 · R 측거 · PgUp / PgDn 표척 · Q / 1~5 탄종 · Z / 휠 배율 · C 쌍안경 · 좌클릭 사격 · 스페이스 기관총",
     ["drv.hintOptic"] = "[V] 광학: {1}",
     ["drv.noNvCmd"] = "전차장에게 야간투시 장비가 없습니다",
     ["drv.noNvDrv"] = "조종수에게 야간투시 장비가 없습니다",
     ["drv.optic"] = "광학",
+    ["drv.safe"] = "무기가 안전 상태입니다",
     ["drv.smoke"] = "연막",
     ["drv.xray"] = "투시",
     ["eco.attLock"] = "Lv.{1} 또는 {2} 코인",
@@ -29719,6 +29820,7 @@ return {
     ["ui.uavLost"] = "UAV 격추 — 데이터 링크 끊김",
     ["ui.vehCdMsg"] = "{1}초 후 사용 가능",
     ["ui.vehFull"] = "이 종류의 차량은 자리가 없습니다",
+    ["ui.vehHelp"] = "WASD 운전 · E 정속 주행 · 마우스 조준 · 좌클릭 사격 · 스페이스 기관총 · 1-9 탄종 / 무기 · Q 탄종 변경 · Shift 포수 조준경 · C 쌍안경 · V 광학 · Z 배율 · M 연막 · Y 수리 / 소화 · G 정찰 · K 포병 지원 · B 지도 · X 내 차량 투시 · C 길게 눌러 둘러보기 · H 길게 눌러 격납고로 · 수동 유도 미사일은 발사 후 WASD로 조종",
     ["ui.vehKilled"] = "{1} 파괴",
     ["ui.vehLost"] = "차량이 격파되었습니다",
     ["ui.waitRespawn"] = "{1}초 후 재배치 가능",
@@ -29763,6 +29865,8 @@ return {
     ["veh.chinu"] = "3식 중전차 치누",
     ["veh.ddg125"] = "DDG-125 구축함",
     ["veh.erecting"] = "발사대 기립 중",
+    ["veh.essCd"] = "엔진 연막 {1}초 후 사용 가능",
+    ["veh.essOff"] = "엔진 연막 미연구",
     ["veh.f14"] = "F-14A 톰캣",
     ["veh.f15"] = "F-15C 이글",
     ["veh.f16"] = "F-16C 파이팅 팰컨",
@@ -29837,6 +29941,9 @@ return {
     ["veh.rah66"] = "RAH-66 코만치",
     ["veh.samNeedLock"] = "발사 전에 레이더(Q)로 항공기(또는 날아오는 미사일·폭탄)를 락온",
     ["veh.sherman"] = "M4 셔먼 중형전차",
+    ["veh.smokeCd"] = "연막탄 재장전 {1}초",
+    ["veh.smokeNone"] = "연막탄 없음",
+    ["veh.smokeOff"] = "연막탄 미연구",
     ["veh.stowing"] = "발사대 수납 중",
     ["veh.strela1"] = "9K31 스트렐라-1 지대공 차량",
     ["veh.stryker"] = "스트라이커",
@@ -30215,6 +30322,7 @@ return {
     ["wt.ffKill"] = "아군 {1} 격파: -{2} SP",
     ["wt.ffKilledBy"] = "아군 {1}의 오사로 격파됨",
     ["wt.fireOut"] = "소화 성공",
+    ["wt.fixHold"] = "수리 중. Y로 취소",
     ["wt.fixed"] = "수리 완료",
     ["wt.fixing"] = "수리 중 — 주포 사용 불가",
     ["wt.flare"] = "플레어",
@@ -30312,9 +30420,15 @@ return {
     ["wt.tas"] = "진대기 속도",
     ["wt.thr"] = "스로틀",
     ["wt.tipFire"] = "화재 발생. Y로 소화",
+    ["wt.tipFixStop"] = "정차하면 수리 시작   [Y] 취소",
+    ["wt.tipFixing"] = "수리 중 {1}초   [Y] 취소",
     ["wt.tipRearm"] = "보급 중: 거점 안에서 정지해 있으세요",
+    ["wt.tipTrk"] = "궤도 수리 중 {1}초",
+    ["wt.tipWhl"] = "바퀴 교체 중 {1}초",
     ["wt.torque"] = "토크",
     ["wt.track"] = "추적",
+    ["wt.trkFixed"] = "궤도 수리 완료",
+    ["wt.whlFixed"] = "바퀴 교체 완료",
     ["wt.xrBurst"] = "연속 관통 ×{1}",
     ["wt.youFire"] = "불길 확산",
     ["wt.youHit"] = "폭발에 맞음",
@@ -30408,11 +30522,15 @@ return {
     ["wtr.pinged"] = "{1}이(가) {2} 표시",
     ["wtr.retreat"] = "후퇴!",
     ["wtt.crew"] = "승무원 {1} / {2}",
+    ["wtt.cruMax"] = "최대",
+    ["wtt.cruR"] = "후진",
     ["wtt.est"] = "측거 중…",
     ["wtt.gunDmg"] = "주포 손상",
     ["wtt.jet"] = "{1} 금속 제트",
     ["wtt.load"] = "장전 {1} s",
+    ["wtt.next"] = "다음",
     ["wtt.noAmmo"] = "탄 없음",
+    ["wtt.pCru"] = "정속",
     ["wtt.pSpd"] = "속도",
     ["wtt.rack"] = "즉용 {1}/{2}",
     ["wtt.rackOut"] = "즉용탄 소진",
@@ -30935,7 +31053,7 @@ return {
       <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">pt</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1985 / 2903 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2003 / 2919 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -31115,7 +31233,7 @@ return {
     ["coach.card.uav.3"] = "Botão dir. / V câmera, Z zoom, F míssil, Espaço para guardar o tablet",
     ["coach.card.veh.1"] = "W / S para dirigir, A / D para virar (veículos de lagarta giram no lugar)",
     ["coach.card.veh.2"] = "O mouse mira a torre, botão esq. atira, os números escolhem a munição / arma (veja a barra de munição)",
-    ["coach.card.veh.3"] = "Shift para a mira do atirador (V: noturna / térmica), M fumaça, Espaço para sair",
+    ["coach.card.veh.3"] = "Shift para a mira do atirador, M fumaça, Espaço metralhadora, E velocidade fixa",
     ["coach.cardSub"] = "Três passos · Enter para fechar",
     ["coach.cardTitle"] = "PRIMEIRA VEZ: {1}",
     ["coach.commonTitle"] = "GERAL",
@@ -31133,6 +31251,7 @@ return {
     ["coach.leave"] = "Sair",
     ["coach.leaveShip"] = "Deixar o navio",
     ["coach.look"] = "Olhar em volta",
+    ["coach.mg"] = "Metralhadora",
     ["coach.missile"] = "Míssil",
     ["coach.mode.arty"] = "Artilharia",
     ["coach.mode.fort"] = "Posições de tiro",
@@ -31207,11 +31326,13 @@ return {
     ["down.near"] = "Aliado mais próximo {1} m",
     ["down.none"] = "Nenhum aliado por perto",
     ["down.title"] = "CAÍDO · AGUARDANDO REANIMAÇÃO",
+    ["drv.empty"] = "Sem munição",
     ["drv.hintLine"] = "Shift sair da mira · R distância · PgUp / PgDn alça · Q / 1-5 munição · Z / roda zoom · C binóculos · botão esq. atirar · Espaço metralhadora",
     ["drv.hintOptic"] = "[V] Óptica: {1}",
     ["drv.noNvCmd"] = "O comandante não tem visão noturna",
     ["drv.noNvDrv"] = "O motorista não tem visão noturna",
     ["drv.optic"] = "ÓPT",
+    ["drv.safe"] = "Armas em segurança",
     ["drv.smoke"] = "FUM",
     ["drv.xray"] = "RAIO X",
     ["eco.attLock"] = "Nv. {1} ou {2} moedas",
@@ -31506,7 +31627,7 @@ return {
     ["hud.stageN"] = "SETOR {1} DE {2}",
     ["hud.tickets"] = "REFORÇOS",
     ["hud.tip.close"] = "FECHAR",
-    ["hud.tip.next"] = "PRÓXIMO",
+    ["hud.tip.next"] = "PRÓXIMA",
     ["hud.tip.title"] = "OBJETIVOS",
     ["juice.cap"] = "Objetivo capturado",
     ["juice.fkill"] = "Posição destruída",
@@ -32119,6 +32240,7 @@ return {
     ["ui.uavLost"] = "VANT abatido: link perdido",
     ["ui.vehCdMsg"] = "Disponível em {1} s",
     ["ui.vehFull"] = "Sem vaga para este tipo de veículo",
+    ["ui.vehHelp"] = "WASD dirigir · E velocidade fixa · mouse mirar · botão esq. atirar · Espaço metralhadora · 1-9 munição / arma · Q próxima munição · Shift mira do atirador · C binóculos · V óptica · Z zoom · M fumaça · Y reparar / extinguir · G reconhecer · K artilharia · B mapa · X raio X do veículo · Segurar C: olhar em volta · Segurar H: voltar ao hangar · Mísseis de guiagem manual: WASD após o disparo",
     ["ui.vehKilled"] = "{1} destruído",
     ["ui.vehLost"] = "Seu veículo foi destruído",
     ["ui.waitRespawn"] = "Reimplantação em {1} s",
@@ -32152,6 +32274,8 @@ return {
     ["veh.chinu"] = "Tipo 3 Chi-Nu",
     ["veh.ddg125"] = "Contratorpedeiro DDG-125",
     ["veh.erecting"] = "Erguendo o lançador",
+    ["veh.essCd"] = "Fumaça do motor pronta em {1} s",
+    ["veh.essOff"] = "Fumaça do motor não pesquisada",
     ["veh.fk2000"] = "Antiaéreo canhão-míssil FK-2000",
     ["veh.gepard1a1"] = "Antiaéreo autopropulsado Gepard 1A1",
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
@@ -32197,6 +32321,9 @@ return {
     ["veh.pz4h"] = "Pz.Kpfw. IV Ausf. H",
     ["veh.samNeedLock"] = "Trave uma aeronave (ou um míssil / bomba a caminho) com o radar (Q) antes de lançar",
     ["veh.sherman"] = "Tanque médio M4 Sherman",
+    ["veh.smokeCd"] = "Granadas de fumaça: recarga {1} s",
+    ["veh.smokeNone"] = "Sem granadas de fumaça",
+    ["veh.smokeOff"] = "Granadas de fumaça não pesquisadas",
     ["veh.stowing"] = "Recolhendo o lançador",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Caça-tanques SU-100",
@@ -32562,6 +32689,7 @@ return {
     ["wt.ffKill"] = "Você destruiu um {1} aliado: -{2} SP",
     ["wt.ffKilledBy"] = "Você foi destruído por fogo amigo de {1}",
     ["wt.fireOut"] = "Fogo extinto",
+    ["wt.fixHold"] = "Reparando. Y para cancelar",
     ["wt.fixed"] = "Reparo concluído",
     ["wt.fixing"] = "Reparando: canhão indisponível",
     ["wt.flare"] = "Flares",
@@ -32659,9 +32787,15 @@ return {
     ["wt.tas"] = "TAS",
     ["wt.thr"] = "Acelerador",
     ["wt.tipFire"] = "EM CHAMAS. Aperte Y para apagar",
+    ["wt.tipFixStop"] = "O reparo começa ao parar   [Y] Cancelar",
+    ["wt.tipFixing"] = "Reparando {1} s   [Y] Cancelar",
     ["wt.tipRearm"] = "Reabastecendo: fique parado na zona",
+    ["wt.tipTrk"] = "Reparando esteira {1} s",
+    ["wt.tipWhl"] = "Trocando rodas {1} s",
     ["wt.torque"] = "Torque",
     ["wt.track"] = "Rastreio",
+    ["wt.trkFixed"] = "Esteira reparada",
+    ["wt.whlFixed"] = "Rodas trocadas",
     ["wt.xrBurst"] = "Penetrações em rajada ×{1}",
     ["wt.youFire"] = "O fogo se espalha",
     ["wt.youHit"] = "Atingido pela explosão",
@@ -32752,11 +32886,15 @@ return {
     ["wtr.pinged"] = "{1} marcou {2}",
     ["wtr.retreat"] = "Recuar!",
     ["wtt.crew"] = "Tripulação {1} / {2}",
+    ["wtt.cruMax"] = "MÁX",
+    ["wtt.cruR"] = "RÉ",
     ["wtt.est"] = "Estimando…",
     ["wtt.gunDmg"] = "Canhão danificado",
     ["wtt.jet"] = "{1} jato metálico",
     ["wtt.load"] = "Carregando {1} s",
+    ["wtt.next"] = "PRÓXIMA",
     ["wtt.noAmmo"] = "Sem munição",
+    ["wtt.pCru"] = "CRUZ.",
     ["wtt.pSpd"] = "VEL",
     ["wtt.rack"] = "Prontos {1}/{2}",
     ["wtt.rackOut"] = "Rack pronto vazio",
@@ -33269,7 +33407,7 @@ return {
       <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">ru</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2057 / 2903 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2075 / 2919 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -33450,7 +33588,7 @@ return {
     ["coach.card.uav.3"] = "ПКМ / V — камера, Z — зум, F — ракета, Пробел — убрать планшет",
     ["coach.card.veh.1"] = "W / S — движение, A / D — поворот (гусеничные машины разворачиваются на месте)",
     ["coach.card.veh.2"] = "Мышь наводит башню, ЛКМ — огонь, цифры выбирают снаряд / оружие (смотрите панель боеприпасов)",
-    ["coach.card.veh.3"] = "Shift — прицел наводчика (V: ночь / тепловизор), M — дым, Пробел — выйти",
+    ["coach.card.veh.3"] = "Shift — прицел наводчика, M — дым, Пробел — пулемёт, E — круиз-контроль",
     ["coach.cardSub"] = "Три шага · Enter — закрыть",
     ["coach.cardTitle"] = "ВПЕРВЫЕ: {1}",
     ["coach.commonTitle"] = "ОБЩЕЕ",
@@ -33468,6 +33606,7 @@ return {
     ["coach.leave"] = "Покинуть",
     ["coach.leaveShip"] = "Покинуть корабль",
     ["coach.look"] = "Осмотреться",
+    ["coach.mg"] = "Пулемёт",
     ["coach.missile"] = "Ракета",
     ["coach.mode.arty"] = "Артиллерия",
     ["coach.mode.fort"] = "Огневые точки",
@@ -33542,11 +33681,13 @@ return {
     ["down.near"] = "Ближайший союзник {1} м",
     ["down.none"] = "Рядом нет союзников",
     ["down.title"] = "РАНЕН · ЖДИТЕ ПОМОЩИ",
+    ["drv.empty"] = "Нет боеприпасов",
     ["drv.hintLine"] = "Shift — выйти из прицела · R — дальность · PgUp / PgDn — прицел · Q / 1-5 — снаряд · Z / колесо — кратность · C — бинокль · ЛКМ — огонь · Пробел — пулемёт",
     ["drv.hintOptic"] = "[V] Оптика: {1}",
     ["drv.noNvCmd"] = "У командира нет прибора ночного видения",
     ["drv.noNvDrv"] = "У механика-водителя нет прибора ночного видения",
     ["drv.optic"] = "ОПТ",
+    ["drv.safe"] = "Оружие на предохранителе",
     ["drv.smoke"] = "ДЫМ",
     ["drv.xray"] = "РЕНТГЕН",
     ["eco.attLock"] = "Ур. {1} или {2} монет",
@@ -34468,6 +34609,7 @@ return {
     ["ui.uavLost"] = "БПЛА сбит — связь потеряна",
     ["ui.vehCdMsg"] = "Доступно через {1} с",
     ["ui.vehFull"] = "Нет свободных мест для этого типа техники",
+    ["ui.vehHelp"] = "WASD — вождение · E — круиз-контроль · мышь — прицел · ЛКМ — огонь · Пробел — пулемёт · 1-9 — снаряд / оружие · Q — сменить снаряд · Shift — прицел наводчика · C — бинокль · V — оптика · Z — кратность · M — дым · Y — ремонт / тушение · G — разведка · K — артиллерия · B — карта · X — рентген своей машины · Удерживать C — осмотреться · Удерживать H — в ангар · Ракеты с ручным наведением: WASD после пуска",
     ["ui.vehKilled"] = "Уничтожено: {1}",
     ["ui.vehLost"] = "Ваша машина уничтожена",
     ["ui.waitRespawn"] = "Возрождение через {1} с",
@@ -34512,6 +34654,8 @@ return {
     ["veh.chinu"] = "Тип 3 «Чи-Ну»",
     ["veh.ddg125"] = "Эсминец DDG-125",
     ["veh.erecting"] = "Подъём пусковой установки",
+    ["veh.essCd"] = "Термодымовая аппаратура: {1} с",
+    ["veh.essOff"] = "Термодымовая аппаратура не исследована",
     ["veh.f14"] = "F-14A «Томкэт»",
     ["veh.f15"] = "F-15C «Игл»",
     ["veh.f16"] = "F-16C «Файтинг Фалкон»",
@@ -34586,6 +34730,9 @@ return {
     ["veh.rah66"] = "RAH-66 «Команч»",
     ["veh.samNeedLock"] = "Перед пуском захватите радаром (Q) самолёт (или летящую ракету / бомбу)",
     ["veh.sherman"] = "Средний танк M4 «Шерман»",
+    ["veh.smokeCd"] = "Дымовые гранаты: перезарядка {1} с",
+    ["veh.smokeNone"] = "Дымовые гранаты закончились",
+    ["veh.smokeOff"] = "Дымовые гранаты не исследованы",
     ["veh.stowing"] = "Укладка пусковой установки",
     ["veh.strela1"] = "ЗРК 9К31 «Стрела-1»",
     ["veh.stryker"] = "«Страйкер»",
@@ -34964,6 +35111,7 @@ return {
     ["wt.ffKill"] = "Вы уничтожили союзный {1}: -{2} SP",
     ["wt.ffKilledBy"] = "Вас уничтожил огнём по своим {1}",
     ["wt.fireOut"] = "Пожар потушен",
+    ["wt.fixHold"] = "Идёт ремонт. Y — отмена",
     ["wt.fixed"] = "Ремонт завершён",
     ["wt.fixing"] = "Ремонт — орудие недоступно",
     ["wt.flare"] = "Ловушки",
@@ -35061,9 +35209,15 @@ return {
     ["wt.tas"] = "ИС",
     ["wt.thr"] = "Газ",
     ["wt.tipFire"] = "ПОЖАР. Нажмите Y, чтобы потушить",
+    ["wt.tipFixStop"] = "Ремонт начнётся после остановки   [Y] Отмена",
+    ["wt.tipFixing"] = "Ремонт {1} с   [Y] Отмена",
     ["wt.tipRearm"] = "Пополнение: стойте в зоне",
+    ["wt.tipTrk"] = "Ремонт гусеницы {1} с",
+    ["wt.tipWhl"] = "Замена колёс {1} с",
     ["wt.torque"] = "Крутящий момент",
     ["wt.track"] = "Сопровождение",
+    ["wt.trkFixed"] = "Гусеница починена",
+    ["wt.whlFixed"] = "Колёса заменены",
     ["wt.xrBurst"] = "Серия пробитий ×{1}",
     ["wt.youFire"] = "Пожар распространяется",
     ["wt.youHit"] = "Попадание взрывной волны",
@@ -35157,11 +35311,15 @@ return {
     ["wtr.pinged"] = "{1} отметил {2}",
     ["wtr.retreat"] = "Отходим!",
     ["wtt.crew"] = "Экипаж {1} / {2}",
+    ["wtt.cruMax"] = "МАКС",
+    ["wtt.cruR"] = "НАЗАД",
     ["wtt.est"] = "Определение дальности…",
     ["wtt.gunDmg"] = "Орудие повреждено",
     ["wtt.jet"] = "{1} — кумулятивная струя",
     ["wtt.load"] = "Заряжание {1} с",
+    ["wtt.next"] = "ДАЛЕЕ",
     ["wtt.noAmmo"] = "Нет снарядов",
+    ["wtt.pCru"] = "КРУИЗ",
     ["wtt.pSpd"] = "СКОР",
     ["wtt.rack"] = "Первая очередь {1}/{2}",
     ["wtt.rackOut"] = "Первая очередь пуста",
@@ -36172,7 +36330,7 @@ return {
     ["coach.card.uav.3"] = "右鍵 / V 切鏡頭、Z 變焦，F 發導彈，空格收起平板",
     ["coach.card.veh.1"] = "W / S 前進後退，A / D 轉向（履帶車能原地打轉）",
     ["coach.card.veh.2"] = "滑鼠轉炮塔瞄準，左鍵開火，數字鍵選彈種 / 武器（看底下的彈藥欄）",
-    ["coach.card.veh.3"] = "Shift 進瞄準鏡（V 切夜視 / 熱成像），M 放煙幕，空格下車",
+    ["coach.card.veh.3"] = "Shift 進瞄準鏡，M 放煙幕，空格打機槍，E 定速",
     ["coach.cardSub"] = "三步上手 · 回車關上",
     ["coach.cardTitle"] = "第一次{1}",
     ["coach.common"] = "Tab 戰況 · M 地圖 · H 重新部署 · N 夜視 · V 視角 · F1 按鍵",
@@ -36193,6 +36351,7 @@ return {
     ["coach.leaveShip"] = "下船",
     ["coach.lockY"] = "鎖定大圈裡的車",
     ["coach.look"] = "看四周",
+    ["coach.mg"] = "機槍",
     ["coach.missile"] = "導彈",
     ["coach.mode.arty"] = "操作火炮",
     ["coach.mode.fort"] = "操作炮位",
@@ -36278,6 +36437,7 @@ return {
     ["down.near"] = "最近的隊友 {1} 米",
     ["down.none"] = "附近沒有隊友",
     ["down.title"] = "倒地 · 等待救援",
+    ["drv.empty"] = "彈藥已用完",
     ["drv.hintLine"] = "Shift 退出瞄準鏡 · R 測距 · PgUp / PgDn 表尺 · Q / 1～5 換彈種 · Z / 滾輪 倍率 · C 望遠鏡 · 左鍵 開炮 · 空格 機槍",
     ["drv.hintOptic"] = "[V] 切換光電模式：{1}",
     ["drv.hintSmoke"] = "[M] 煙幕彈 ×{1}",
@@ -36287,6 +36447,7 @@ return {
     ["drv.nvCmd"] = "車長夜視：{1}",
     ["drv.nvDrv"] = "駕駛員夜視：{1}",
     ["drv.optic"] = "光電",
+    ["drv.safe"] = "武器處於保險狀態",
     ["drv.smoke"] = "煙幕",
     ["drv.trackOn"] = "自動跟蹤 開",
     ["drv.xray"] = "透視",
@@ -37379,7 +37540,7 @@ return {
     ["ui.uavLost"] = "無人機被擊落，資料鏈中斷",
     ["ui.vehCdMsg"] = "這一類還要等 {1} 秒",
     ["ui.vehFull"] = "這類載具已經滿了",
-    ["ui.vehHelp"] = "WASD 駕駛 · 滑鼠 瞄準 · 左鍵 開火 · 1～5 選彈種 / 武器 · Shift 瞄準鏡 · V 光電模式（晝光 / 夜視 / 熱成像）· M 煙幕彈 · X 透視自己的車 · B 大地圖 · Y 維修 / 滅火 · G 偵察 · K 火炮支援 · 手控導彈（9M14、紅箭-73）打出去以後 WASD 操縱 · 空格 下車",
+    ["ui.vehHelp"] = "WASD 駕駛 · E 定速 · 滑鼠 瞄準 · 左鍵 開火 · 空格 機槍 · 1-9 選彈種 / 武器 · Q 換彈種 · Shift 瞄準鏡 · C 望遠鏡 · V 光電模式 · Z 倍率 · M 煙幕彈 · Y 維修 / 滅火 · G 偵察 · K 火炮支援 · B 大地圖 · X 透視自己的車 · 按住 C 自由觀察 · 長按 H 返回機庫 · 手控導彈發射後用 WASD 操縱",
     ["ui.vehKilled"] = "擊毀 {1}",
     ["ui.vehLost"] = "你的載具被擊毀了",
     ["ui.waitRespawn"] = "{1} 秒後可以重新部署",
@@ -37429,6 +37590,8 @@ return {
     ["veh.cram"] = "C-RAM 陸基密集陣",
     ["veh.ddg125"] = "DDG-125 驅逐艦",
     ["veh.erecting"] = "發射架起豎",
+    ["veh.essCd"] = "發動機煙幕 {1} 秒後可用",
+    ["veh.essOff"] = "發動機煙幕未研究",
     ["veh.essOn"] = "發動機煙幕 開",
     ["veh.f117"] = "F-117A 夜鷹",
     ["veh.f14"] = "F-14A 雄貓",
@@ -37529,6 +37692,9 @@ return {
     ["veh.rah66"] = "RAH-66 科曼奇",
     ["veh.samNeedLock"] = "需要雷達鎖定",
     ["veh.sherman"] = "M4 謝爾曼中型坦克",
+    ["veh.smokeCd"] = "煙幕彈裝填 {1} 秒",
+    ["veh.smokeNone"] = "煙幕彈已用完",
+    ["veh.smokeOff"] = "煙幕彈未研究",
     ["veh.stowing"] = "收發射架",
     ["veh.strela1"] = "9K31「箭-1」防空車",
     ["veh.stryker"] = "斯特賴克",
@@ -37929,6 +38095,7 @@ return {
     ["wt.ffKill"] = "擊毀友軍 {1}：−{2} SP",
     ["wt.ffKilledBy"] = "被友軍 {1} 擊毀",
     ["wt.fireOut"] = "火已撲滅",
+    ["wt.fixHold"] = "正在維修，按 Y 取消",
     ["wt.fixed"] = "維修完成",
     ["wt.fixing"] = "正在維修，暫時不能開炮",
     ["wt.flare"] = "熱焰彈",
@@ -38065,10 +38232,15 @@ return {
     ["wt.tipAmmoFire"] = "彈藥架起火   [Y] 滅火 {1}",
     ["wt.tipFire"] = "起火，按 Y 滅火",
     ["wt.tipFix"] = "按 Y 維修",
-    ["wt.tipFixing"] = "維修中 {1}%   [Y] 取消",
+    ["wt.tipFixStop"] = "停穩後開始維修   [Y] 取消",
+    ["wt.tipFixing"] = "維修中 {1} 秒   [Y] 取消",
     ["wt.tipRearm"] = "補給中",
+    ["wt.tipTrk"] = "正在接履帶 {1} 秒",
+    ["wt.tipWhl"] = "正在換車輪 {1} 秒",
     ["wt.torque"] = "扭　矩",
     ["wt.track"] = "追　蹤",
+    ["wt.trkFixed"] = "履帶已接好",
+    ["wt.whlFixed"] = "車輪已換好",
     ["wt.xr.ac"] = "機炮穿甲彈   穿深 {1}   等效 {2} 毫米",
     ["wt.xr.ap"] = "全口徑穿甲彈   穿深 {1}   等效 {2} 毫米",
     ["wt.xr.aphe"] = "穿甲爆破彈   穿深 {1}   等效 {2} 毫米",
@@ -38196,14 +38368,18 @@ return {
     ["wtr.pinged"] = "{1} 標記了 {2}",
     ["wtr.retreat"] = "撤退！",
     ["wtt.crew"] = "車組 {1} / {2}",
+    ["wtt.cruMax"] = "最大",
+    ["wtt.cruR"] = "倒車",
     ["wtt.est"] = "車長估距…",
     ["wtt.gunDmg"] = "主炮損壞",
     ["wtt.jet"] = "{1} 金屬射流彈",
     ["wtt.jetType"] = "串聯尾翼穩定破甲彈",
     ["wtt.load"] = "裝填 {1} s",
+    ["wtt.next"] = "下一發",
     ["wtt.noAmmo"] = "無彈",
     ["wtt.off"] = "關",
     ["wtt.on"] = "開",
+    ["wtt.pCru"] = "定速",
     ["wtt.pGear"] = "檔位",
     ["wtt.pRpm"] = "轉速",
     ["wtt.pSpd"] = "速度",
@@ -78818,7 +78994,14 @@ function Armor.init(G)
     end
     if d.op == "state" then sync(P, e, d)
     elseif d.op == "fire" then fire(P, e, d.w, d.dir, d.aim, d)
-    elseif d.op == "smoke" then smoke(P, e)
+    elseif d.op == "smoke" then
+      -- 按了放不出来的说一声为什么（没装 / 打光了 / 还在装）；激光告警自动打的（G.vehSmoke）不说
+      if e.locked then return end
+      local left = math.ceil((e.smokeNext or 0) - now())
+      if e.model and e.model:GetAttribute("ModSmoke") == 0 then G.msg(P.pl, "bad", "veh.smokeOff")
+      elseif e.smokeLeft <= 0 then G.msg(P.pl, "bad", "veh.smokeNone")
+      elseif left > 0 then G.msg(P.pl, "info", "veh.smokeCd", left)
+      else smoke(P, e) end
     elseif d.op == "lrf" then   -- 激光测距打了一下（客户端 Drive.lua laseNow）：瞄准线上带激光告警的敌车报警（没有激光测距机的车不算；一秒最多两次）
       local t = now()
       if e.def.lrf ~= false and typeof(d.dir) == "Vector3" and d.dir.Magnitude > 0.5 and t >= (e.lrfT or 0) then
@@ -78829,7 +79012,13 @@ function Armor.init(G)
           G.lrfPings = (G.lrfPings or 0) + G.laserLine(mz.Position, ld, BAL.MAXR * BAL.S, e.team)   -- 测试用
         end
       end
-    elseif d.op == "ess" then ess(P, e)
+    elseif d.op == "ess" then
+      if e.locked or not e.def.ess then return end
+      local left = math.ceil((e.essCd or 0) - now())
+      if e.essOff then G.msg(P.pl, "bad", "veh.essOff")
+      elseif now() < (e.essUntil or 0) then return   -- 正喷着
+      elseif left > 0 then G.msg(P.pl, "info", "veh.essCd", left)
+      else ess(P, e) end
     elseif d.op == "plow" then if G.kitPlow then G.kitPlow(P, e, d.down == true) end   -- 扫雷犁放下 / 升起（Kit.lua）
     elseif d.op == "exit" then unseat(P, e, true) end
   end
@@ -102908,9 +103097,27 @@ function Wt.init(G)
   local CREW_DMG = { core = 160, spall = 58, blast = 90, overpress = 24 }
   local MOD_DMG = { core = 130, spall = 34, blast = 70 }
   local REPLACE_T = 6     -- 关键位空了多少秒后别人顶上
-  local FIX_T = 12        -- 维修要几秒
-  -- 科技树改装（WtMods，Tech.lua 出车时写的 e.wtFx）：工具箱修得快；没研究零件 / 灭火器修不了 / 灭不了
-  local function fixTime(e) return FIX_T * ((e.wtFx and e.wtFx.repK) or 1) end
+  -- 维修要几秒（12-27 照战雷：看坏了哪几件、坏成什么样；原来不管坏多少都是 12 秒）：4 秒起，坏了的一件件加；
+  --   科技树改装（WtMods，Tech.lua 出车时写的 e.wtFx）有零备件、乘员会修的快；少一个乘员慢 15%
+  local FIX_W = { trackL = 3, trackR = 3, engine = 6, trans = 5, barrel = 6, breech = 6, tdrive = 4, edrive = 4, optics = 3 }
+  local function repK(e) return (e.wtFx and e.wtFx.repK) or 1 end
+  local function fixTime(e)
+    local sum, dead = 4, 0
+    for _, c in ipairs(e.wt.mods) do
+      if c.hp < c.max * 0.6 then sum += (FIX_W[c.it.k] or 2.5) * (1 - math.max(c.hp, 0) / c.max) end
+    end
+    for _, c in ipairs(e.wt.crew) do if c.hp <= 0 then dead += 1 end end
+    return math.clamp(sum, 5, 22) * repK(e) * (1 + 0.15 * dead)
+  end
+  -- 停稳了没有（Armor.lua G.vehNote：一秒里最快的那一下，格 / 秒）：战雷也是停着才修得动
+  local function stopped(e, t) return t - (e.vPkT or -9) > 1.5 or (e.vPk or 0) < 1.2 end
+  -- 车组自己接断了的履带走到哪了（只有车里的人看得见，左上提示、修理声）：p 0～1，nil 没在接
+  local function setTrk(e, p, n)
+    if not e.model or (p == nil and not e.trkOn) then return end
+    e.trkOn = p ~= nil
+    e.model:SetAttribute("WtTrk", p)
+    e.model:SetAttribute("WtTrkN", p and n or nil)
+  end
   local EXT_CD = 20       -- 灭火器冷却
   local AMMO_FIRE = 8     -- 弹药架起火：几秒内不灭就殉爆（用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
 
@@ -103007,7 +103214,8 @@ function Wt.init(G)
     m:SetAttribute("WtGun", S.gun)
     m:SetAttribute("WtTrav", S.trav)
     m:SetAttribute("WtElev", S.elev ~= false)   -- 高低机好着（false：炮管俯仰定住）
-    m:SetAttribute("WtFix", S.fixT and math.clamp((now() - S.fixT) / fixTime(e), 0, 1) or nil)
+    m:SetAttribute("WtFix", S.fixT and math.clamp((S.fixP or 0) / (S.fixN or 12), 0, 1) or nil)
+    m:SetAttribute("WtFixN", S.fixT and S.fixN or nil)   -- 一共要几秒（客户端写还剩几秒）
     -- 原来的血量（界面上的血条、名牌）：按活着的乘员算个比例
     if e.alive and e.wtMaxHp then
       e.hp = math.max(1, e.wtMaxHp * alive(S) / math.max(1, S.total))
@@ -103789,13 +103997,34 @@ function Wt.init(G)
           changed = true
           if e.alive and (alive(S) * 2 < S.total or alive(S) == 0) then destroy(e, e.lastHitBy, "fire") end
         end
-        if S.fixT and t - S.fixT >= fixTime(e) then   -- 修好：坏了、毁了的模块都修到能用（六成），乘员救不回来
-          S.fixT = nil
-          for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
-          msgTo(e, { op = "wtFixed" })
+        local still = stopped(e, t)
+        S.still = still and (S.still or 0) + step or 0
+        if S.fixT then
+          if still then S.fixP = (S.fixP or 0) + step end   -- 车停稳了才往前走
+          if (S.fixP or 0) >= (S.fixN or 12) then   -- 修好：坏了、毁了的模块都修到能用（六成），乘员救不回来
+            S.fixT = nil
+            for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
+            msgTo(e, { op = "wtFixed" })
+          end
           changed = true
-        elseif S.fixT then
-          changed = true
+        elseif S.byK.trackL or S.byK.trackR then
+          -- 履带断了：停稳三秒，车组自己下去接（12-27 照战雷：官方更新说明「Track repairs begin automatically … if the vehicle remains
+          --   stationary for a few seconds」）；比按 Y 修慢四成，炮照打；着火先不接。电脑开的车同样（原来断了就一直停在那）
+          local l, r = S.byK.trackL, S.byK.trackR
+          local n = ((l and l.hp <= 0) and 1 or 0) + ((r and r.hp <= 0) and 1 or 0)
+          if n == 0 then
+            if S.trkP then S.trkP = nil setTrk(e, nil) end
+          elseif not S.fireT and S.still >= 3 then
+            local need = (4 + 3 * n) * 1.4 * repK(e)
+            S.trkP = (S.trkP or 0) + step
+            if S.trkP >= need then
+              S.trkP = nil
+              for _, c in ipairs({ l, r }) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
+              setTrk(e, nil)
+              msgTo(e, { op = "wtFixed", trk = true })
+              changed = true
+            elseif e.driver and e.driver.pl then setTrk(e, S.trkP / need, need) end
+          elseif e.trkOn then setTrk(e, nil) end
         end
         if S.swap and t >= S.swap.t then   -- 别的乘员顶上关键位
           local sw = S.swap
@@ -103815,7 +104044,7 @@ function Wt.init(G)
     end
   end)
 
-  -- 车里的人：维修（R 一下，十几秒，期间不能开炮）、灭火（有冷却）
+  -- 车里的人：维修（Y 一下，停稳了修，期间不能开炮）、灭火（有冷却）
   local function myVeh(P)
     local e = P and P.vehicle
     if e and e.wt and e.alive and (e.driver == P or table.find(e.pass or {}, P)) then return e end
@@ -103830,6 +104059,10 @@ function Wt.init(G)
     for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then any = true end end
     if not any then G.msg(P.pl, "info", "wt.noFix") return end
     S.fixT = now()
+    S.fixN = fixTime(e)
+    S.fixP = math.min(S.trkP or 0, 3)   -- 履带已经接了一半的接着算
+    S.trkP = nil
+    setTrk(e, nil)
     G.wtPush(e)
   end
   function G.ACT.wtExt(P)
@@ -114947,7 +115180,9 @@ function Coach.init(G)
     local out = {}
     local list = (G.hangarActive and G.hangarActive() and WT_HINTS[sub]) or HINTS[sub] or {}
     for _, h in ipairs(list) do
-      local txt = (h[2] == "coach.rotate") and T(h[2], vRotKmh(G.fly)) or T(h[2])
+      local tk = h[2]
+      if sub == "veh" and h[1] == "Space" and tk == "coach.brake" and G.driveMgList and #G.driveMgList() > 0 then tk = "coach.mg" end   -- 有机枪的车：空格是机枪
+      local txt = (tk == "coach.rotate") and T(tk, vRotKmh(G.fly)) or T(tk)
       table.insert(out, { keyText(h[1]), txt })
     end
     return out
@@ -118172,6 +118407,16 @@ function Drive.init(G)
       if G.touchDrive.thr ~= 0 then thr = G.touchDrive.thr end
       if G.touchDrive.str ~= 0 then str = G.touchDrive.str end
     end
+    -- 正在维修（服务器 Wt.lua：停稳了才开始算时间）：车停着不走；按了 W / S / A / D 告诉他怎么取消
+    local fixing = st.em ~= nil and st.em:GetAttribute("WtFix") ~= nil
+    if fixing then
+      if (thr ~= 0 or str ~= 0) and os.clock() > (st.fixMsg or 0) and G.toast then
+        st.fixMsg = os.clock() + 3
+        G.toast(T("wt.fixHold"), "info")
+      end
+      thr, str, st.cruise = 0, 0, nil
+    end
+    local halt = G.interiorEngineOff or (G.wtHold and G.wtHold()) or false
     if G.interiorEngineOff then thr = 0 end   -- 驾驶员显示器上按了熄火（Interior.lua）：再按起动才走得了
     if G.wtHold and G.wtHold() then thr, str = 0, 0 end   -- 准备阶段在出发点等开战（用户 11-28 晚，WtBattle.lua 倒计时）：开不了
     -- 手控导弹在飞（12-04 照战雷：9M14、红箭-73 是手控的；服务器 Armor.lua G.atgmStep 每 0.3 秒把车上的 Mclos 序号加一）：
@@ -118188,6 +118433,16 @@ function Drive.init(G)
         thr, str = 0, 0
       else
         st.mc = nil
+      end
+    end
+    -- 定速（12-27 照战雷：E 一档一档往上加；G.driveCruise）：松着 W / S 时油门自己踩着，到这一档的车速就收油（下面 vmax）；
+    --   按着同一个方向的 W / S 时全油门、松开回到定速；按反方向（刹车）取消
+    st.czK = nil
+    if st.cruise then
+      if thr * st.cruise < 0 or (st.em and st.em:GetAttribute("WtMob") == false) then st.cruise = nil
+      elseif thr == 0 and not halt and not st.mc then
+        thr = (st.cruise > 0) and 1 or -1
+        st.czK = ({ 1 / 3, 2 / 3, 1 })[math.abs(st.cruise)] or 1
       end
     end
     -- 起竖式发射架（爱国者，VehDefs turret.erect；12-09 第七十四包「导弹发射车啥的也搞起来」）：
@@ -118225,7 +118480,7 @@ function Drive.init(G)
       str = math.clamp(st.arcPull / 6, -1, 1)
       st.arcSteerT = os.clock()   -- 这一下车体是自己转的：没有稳定器时瞄准线也不跟着车体转（下面镜头那里），不然越转瞄得越偏、转个不停
     end
-    if st.em and st.em:GetAttribute("WtMob") == false then thr, str = 0, 0 end   -- 战雷式伤害（服务器 Wt.lua）：驾驶员没了、发动机 / 传动 / 履带坏了
+    if fixing or (st.em and st.em:GetAttribute("WtMob") == false) then thr, str = 0, 0 end   -- 战雷式伤害（服务器 Wt.lua）：驾驶员没了、发动机 / 传动 / 履带坏了；正在维修
     local inWater = Map.height(st.pos.X, st.pos.Z) < -1.5
     local carried = st.em ~= nil and st.em:GetAttribute("Lcac") == true   -- 站在气垫艇上（登陆平台出发、不会游的车）：开的是艇
     if carried then
@@ -118324,7 +118579,8 @@ function Drive.init(G)
     if st.airS then   -- 在天上：没有抓地，只有一点空气阻力
       a = -v * 0.05
     elseif thr ~= 0 and (math.abs(v) < 1 or (thr > 0) == (v > 0)) then
-      local vmax = (thr > 0) and maxF or maxR
+      local vmax = ((thr > 0) and maxF or maxR) * (st.czK or 1)
+      st.czLoad = st.czK and ((math.abs(v) < vmax * 0.95) and 1 or 0.45) or nil   -- 发动机声：还在加速是满油门，到了定速收小
       local av = math.abs(v)
       st.brkK = 0
       if GB.cut > 0 then
@@ -118357,6 +118613,7 @@ function Drive.init(G)
       local cosT = cosS
       -- 平地上松油门的收法照旧（履带车 1.7 倍加速度、轮子 0.7 倍）；坡上至少能顶住坡的下滑力（摩擦上限以内）
       local cap = math.max(accel * (tracked and 1.7 or 0.7), math.min(18 * math.abs(slope) + 2, fric))
+      if fixing then cap = math.max(cap, math.min(15.1, fric)) end   -- 按了维修：踩刹车停下来
       if sf.mu then cap = math.min(cap, 18 * sf.mu * 1.1 * cosT) end   -- 雪、冰、雪路：刹得住多少看那里的摩擦
       a = -math.sign(v) * math.min(math.abs(v) / math.max(dt, 1e-3), cap)
     end
@@ -118812,8 +119069,9 @@ function Drive.init(G)
     return ex
   end
   -- 准星打到哪：从镜头往前打一条射线（不算自己的车）
-  local function aimPoint()
-    local o, dir = cam.CFrame.Position, cam.CFrame.LookVector
+  --   给了 o、dir：从那一点顺着那个方向（自由观察时镜头在看别处，炮还瞄着原来的方向）
+  local function aimPoint(o, dir)
+    o, dir = o or cam.CFrame.Position, dir or cam.CFrame.LookVector
     local ex = rayEx()
     aimParams.FilterDescendantsInstances = ex
     local res = G.rayFar(o, dir * 4000, aimParams)   -- 开了 streaming：远处没加载的地形按地形高度算（Stream.lua）
@@ -119231,27 +119489,69 @@ function Drive.init(G)
     if m then f.R, f.noRet, f.laseT, f.man = math.clamp(math.floor(m / 5 + 0.5) * 5, 50, BAL.MAXR), false, nil, true
     else f.R, f.noRet, f.laseT, f.man = nil, false, nil, nil end
   end
-  local function cycleAmmo(key)
-    local wid = weaponId()
-    local list = wid and ammoList(wid)
-    if not list then return end
-    local k = key
-    local cur = curAm(wid)
-    if not (k and table.find(list, k)) then
-      local i = table.find(list, cur or list[1]) or 1
-      k = list[i % #list + 1]
-    end
-    if k == cur then return end
+  -- 这种弹还剩几发（服务器 Wt.lua 写的 AmL = "弹:数,弹:数"）；不分弹种记数的车返回 nil
+  function G.driveAmLeft(k)
+    local L = st and st.em and st.em:GetAttribute("AmL")
+    if type(L) ~= "string" or not k then return nil end
+    return tonumber(string.match("," .. L, "," .. k .. ":(%d+)"))
+  end
+  local function chamber(wid, k)   -- 膛里（或者正在装的）是哪种；「下一发」作废
     if wid == mainBal() then st.fcs.am = k else
       st.amAlt = st.amAlt or {}
       st.amAlt[wid] = k
     end
+    st.amNx = st.amNx or {}
+    st.amNx[wid] = nil
+  end
+  -- 要多久才能再打：同时记下总共多久（装填弧、进度条按它算走到哪：乘员技能、待发弹架空了的时候总时间不是武器表上那个数）
+  local function setNext(wid, t, dur)
+    st.next[wid] = t + dur
+    st.relT = st.relT or {}
+    st.relT[wid] = dur
+  end
+  G.driveRelFull = function(wid) return st and st.relT and st.relT[wid] end
+  -- 换弹种（12-27 照战雷：膛里那发退不出来——官方论坛「Ammo switching: the basics」）：
+  --   装好了：只记下「下一发」装哪种（st.amNx），打完这发才装它，炮一直能打；再按膛里那种 = 不换了；
+  --   正在装：换成这种，从头装一遍；开战倒计时里还没装弹：随便换。原来不管装没装好，一换就从头装填
+  --   机关炮换弹带（重新挂弹带）、发射架上的导弹照旧
+  local function cycleAmmo(key)
+    local wid = weaponId()
+    local list = wid and ammoList(wid)
+    if not list then return end
+    fcsAmmo()   -- 还没挑过的：先定下膛里是哪种
+    local cur = curAm(wid)
+    local sel = (st.amNx and st.amNx[wid]) or cur
+    local k = key
+    if not (k and table.find(list, k)) then   -- Q：往后轮一种，打光了的跳过
+      local i = table.find(list, sel or list[1]) or 1
+      k = nil
+      for n = 1, #list do
+        local q = list[(i + n - 1) % #list + 1]
+        if G.driveAmLeft(q) ~= 0 then k = q break end
+      end
+    end
+    if not k or k == sel then return end
     local w = VD.W[wid]
-    -- 换弹种：膛里那发退不出来，装填手重新装一发；机关炮换弹带（BMPT 的 2A42）要重新挂弹带（reload）
-    local sw = (w and (w.rate or 1) < 0.5 and w.kind == "shell") and (w.reload or 6) or (w and w.rate or 6)
-    st.next[wid] = math.max(st.next[wid] or 0, os.clock() + sw)
+    local t = os.clock()
+    if G.wtHold and G.wtHold() then
+      chamber(wid, k)
+    elseif w and w.kind == "shell" and (w.rate or 1) >= 0.5 then
+      if t >= (st.next[wid] or 0) then
+        st.amNx = st.amNx or {}
+        st.amNx[wid] = (k ~= cur) and k or nil
+      else
+        chamber(wid, k)
+        local em = st.em
+        setNext(wid, t, w.rate * ((em and em:GetAttribute("CrewRel")) or 1) * ((em and em:GetAttribute("RdyK")) or 1))
+      end
+    else
+      chamber(wid, k)
+      local sw = (w and (w.rate or 1) < 0.5 and w.kind == "shell") and (w.reload or 6) or (w and w.rate or 6)
+      setNext(wid, t, math.max(sw, (st.next[wid] or 0) - t))
+    end
     if G.sfx then pcall(G.sfx, "uiClick") end
   end
+  G.driveNextAm = function(wid) return st and st.amNx and st.amNx[wid] end   -- 弹药栏：排在下一发的那格
   G.driveAmmo = function(key) if st then cycleAmmo(key) end end   -- 车里炮长控制面板的弹种键（Interior.lua）也走这里
   -- 现在这门炮能打的弹（研究过的前 ModAmmo 种、带了的）：车里面板的弹种键在这里面挑同一类的（Ballistics.panelAmmo），没有就不换
   G.driveAmmoList = function()
@@ -119358,11 +119658,25 @@ function Drive.init(G)
   end
   local function mgWeapon() return mgWeapons()[1] end
   G.driveMgList = function() return st and mgWeapons() or {} end   -- 测试、动作栏用
+  -- 按了没打出去：扳机空响一下，同一句话 1.5 秒说一次（key 不给就只响）
+  local function refuse(key)
+    local t0 = os.clock()
+    if t0 > (st.dryT or 0) and G.sfx then
+      st.dryT = t0 + 0.4
+      pcall(G.sfx, "dry", nil, { vol = 0.35 })
+    end
+    if key and t0 > (st.refT or 0) and G.toast then
+      st.refT = t0 + 1.5
+      G.toast(T(key), "bad")
+    end
+  end
   -- widOverride：打指定的那件（空格打机枪，不用先换武器、主炮选着的弹种不动）
-  local function tryFire(widOverride)
+  --   press：刚按下的那一下（按住连发时每帧也会来问，那些不用告诉他为什么打不出去）
+  local function tryFire(widOverride, press)
     local wid = widOverride or weaponId()
     local w = wid and VD.wOf(st.d, wid)   -- 机枪照战雷那一辆车（射速、弹带、换弹，VehDefs.wOf；12-06 夜）
     if not w or st.locked then return end
+    if G.wtHold and G.wtHold() then return end   -- 开战倒计时：服务器不认（原来本机照样后坐、扣一发、开始装填，过半秒又退回来）
     if st.flip then   -- 车翻了：打不了（服务器也不认，Armor.lua fire）
       local t0 = os.clock()
       if t0 > (st.flipMsg or 0) and G.toast then
@@ -119371,7 +119685,10 @@ function Drive.init(G)
       end
       return
     end
-    if st.safe then return end   -- 武器总开关拨在保险（布雷德利炮长面板上的 ARM / SAFE，Interior.lua）
+    if st.safe then   -- 武器总开关拨在保险（布雷德利炮长面板上的 ARM / SAFE，Interior.lua）
+      if press then refuse("drv.safe") end
+      return
+    end
     if (w.kind == "shell" or w.kind == "arty" or w.kind == "sam" or w.kind == "atgm") and st.em and st.em:GetAttribute("WtGun") == false then   -- 战雷式伤害：炮长没了、炮闩 / 炮管坏了、正在修
       local t0 = os.clock()
       if t0 > (st.wtGunMsg or 0) and G.toast then
@@ -119381,14 +119698,29 @@ function Drive.init(G)
       return
     end
     local t = os.clock()
-    if t < (st.next[wid] or 0) then return end
+    local big = w.kind == "shell" and (w.rate or 1) >= 0.5   -- 一发一发打的炮
+    if t < (st.next[wid] or 0) then
+      if press and big then
+        local left = st.next[wid] - t
+        if left <= 0.3 then st.fireBuf = { wid = wid, till = t + left + 0.15 }   -- 只差一点点就装好：记着，装好那一刻打出去
+        else
+          refuse()
+          st.nudgeT = t   -- 准星上的装填弧亮一下（WtTank）
+        end
+      end
+      return
+    end
     local ammo = G.S and G.S.veh and G.S.veh.ammo and G.S.veh.ammo[wid]
-    if ammo and ammo[1] <= 0 and ammo[2] <= 0 then return end
+    if ammo and ammo[1] <= 0 and ammo[2] <= 0 then
+      if press then refuse(not (G.wtNoAmmo and G.wtNoAmmo(st, wid)) and "drv.empty" or nil) end   -- 有弹药栏的：那一格红闪、名牌写「无弹」
+      return
+    end
+    if big and BAL.GUN[wid] then fcsAmmo() end
     -- 射速选择（布雷德利 M242：HI 高速 / LO 低速一半 / SS 单发：扳一下打一发）：只管机关炮（射速快于半秒一发的炮）
     local rofK = (w.kind == "shell" and w.rate < 0.5 and st.rof == "LO") and 2 or 1
     local crewK = (w.kind == "shell" and st.em and st.em:GetAttribute("CrewRel")) or 1   -- 乘员技能「装填」（服务器同样乘）
     local rackK = (w.kind == "shell" and BAL.GUN[wid] and st.em and st.em:GetAttribute("RdyK")) or 1   -- ④ 待发弹架空了装得慢（服务器 Wt.lua 同样乘）
-    st.next[wid] = t + w.rate * rofK * crewK * rackK
+    setNext(wid, t, w.rate * rofK * crewK * rackK)
     if BAL.GUN[wid] and (w.rate or 1) >= 0.5 then st.fcs.droop = math.min(0.9, st.fcs.droop + 0.07) end   -- 每打一发炮管热一点、往下弯一点（毫弧度；坦克炮）
     local base = st.root * CF(0, -st.d.H / 2, 0)
     -- 火控的残余散布（WtMods.FCS 的 sig 密位：弹道表、横风、炮耳倾斜没修正的那点）：这一发炮管差一点点
@@ -119574,8 +119906,19 @@ function Drive.init(G)
       if ammo[1] <= 0 and ammo[2] > 0 then
         local n = math.min(w.mag, ammo[2])
         ammo[1], ammo[2] = n, ammo[2] - n
-        st.next[wid] = t + math.max(w.rate, w.reload or 0)
+        setNext(wid, t, math.max(w.rate, w.reload or 0))
       end
+    end
+    -- 打完这一发，装填手装下一发：选好了「下一发」就装它；没选、这种又打光了：装弹药表里头一种还有的
+    if big and BAL.GUN[wid] then
+      local nx, was = st.amNx and st.amNx[wid], curAm(wid)
+      if nx and G.driveAmLeft(nx) == 0 then nx = nil end
+      if not nx and was and (G.driveAmLeft(was) or 9) <= 1 then
+        for _, q in ipairs(ammoList(wid) or {}) do
+          if q ~= was and (G.driveAmLeft(q) or 0) > 0 then nx = q break end
+        end
+      end
+      if nx then chamber(wid, nx) end
     end
   end
 
@@ -119611,7 +119954,7 @@ function Drive.init(G)
     fb.Parent = rb
     fb.Size = UDim2.fromOffset(90, 90)
     fb.Position = UDim2.fromOffset(140, 120)
-    fb.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch and st then st.firing = true tryFire() end end)
+    fb.InputBegan:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch and st then st.firing = true tryFire(nil, true) end end)
     fb.InputEnded:Connect(function(io) if io.UserInputType == Enum.UserInputType.Touch and st then st.firing = false end end)
     tap("◎", UDim2.fromOffset(60, 140), toggleSight)
     tap(T("drv.optic"), UDim2.fromOffset(60, 66), nextMode)
@@ -119632,6 +119975,22 @@ function Drive.init(G)
 
   ---------------------------------------------------------------- 输入
 
+  -- 定速：dir 1 往上一档（1/3、2/3、全速、关），-1 倒车定速开 / 关；油门在 physics 里踩
+  function G.driveCruise(dir)
+    if not st or st.flip then return end
+    local c = st.cruise or 0
+    if dir < 0 then c = (c < 0) and 0 or -3 else c = (c < 0 and 1) or (c >= 3 and 0) or c + 1 end
+    st.cruise = (c ~= 0) and c or nil
+    if G.sfx then pcall(G.sfx, "uiClick") end
+  end
+  -- 切出游戏窗口：松开的键收不到「松开」——机枪、机炮不能一直打，自由观察收回
+  pcall(function()
+    UIS.WindowFocusReleased:Connect(function()
+      if not st then return end
+      st.firing, st.mgFiring, st.fireBuf = false, false, nil
+      if st.free then st.free.on = false end
+    end)
+  end)
   local NUMK = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
     [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8, [Enum.KeyCode.Nine] = 9 }
     -- 战雷那样主炮几种弹一种一个数，M1A2 四种弹 + 机枪要到 5；BMPT 五种弹带 + 两种导弹 + 榴弹发射器 + 机枪要到 9（11-29）
@@ -119641,7 +120000,7 @@ function Drive.init(G)
     if io.UserInputType == Enum.UserInputType.MouseButton1 then
       if G.interiorHover and G.interiorHover() then return end   -- 车里对着屏幕边的按键：左键是按键，不开炮（Interior.lua）
       st.firing = true
-      tryFire()
+      tryFire(nil, true)
     elseif io.UserInputType == Enum.UserInputType.MouseButton2 then
       toggleSight()
     elseif (k == Enum.KeyCode.V and not (G.interiorWantsV and G.interiorWantsV())) or (k == Enum.KeyCode.N and st.sight) then   -- 光电模式：昼光 → 夜视 → 热成像白热 → 黑热（没开镜时 N 是夜视仪，Night.lua）
@@ -119656,7 +120015,14 @@ function Drive.init(G)
     elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
       sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
     elseif k == Enum.KeyCode.C and not (G.interiorOn and G.interiorOn()) then   -- 车长望远镜（用户 11-27）
-      G.driveBinoc()
+      -- 12-27 照战雷：第三人称按住 C 是自由观察——镜头随便转，炮还瞄着原来的方向，松开镜头转回来；点一下（0.22 秒以内松开）照旧是望远镜
+      if st.sight or st.binoc or st.arty or st.d.cat == "aa" or not st.d.turret then G.driveBinoc()
+      else
+        local f, cs = st.free, G.vehCamState and G.vehCamState("drive")
+        st.free = { on = true, t = os.clock(), mv = 0, y = f and f.y or 0, p = f and f.p or 0, len = (f and f.len) or (cs and cs.len) }
+      end
+    elseif k == Enum.KeyCode.E and G.hangarActive and G.hangarActive() then   -- 定速（照战雷）：一档、两档、全速、关；按着 S 时是倒车定速
+      G.driveCruise(UIS:IsKeyDown(Enum.KeyCode.S) and -1 or 1)
     elseif k == Enum.KeyCode.Q and G.aaFcsActive and G.aaFcsActive() then   -- 防空火控开着：Q 是雷达锁定 / 解锁（AaFcs.lua），不换弹种
     elseif k == Enum.KeyCode.Q then   -- 换弹种（穿甲 / 破甲 / 多用途……）
       cycleAmmo()
@@ -119684,7 +120050,7 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Space and (mgWeapon() ~= nil or not (G.hangarActive and G.hangarActive())) then   -- 用户 11-27「坦克的机枪就用空格键触发吧」：按住空格机枪连发
       --   （战雷模式也是：原来只开车的对局里空格只是刹车，机枪按不出来；没有机枪的车空格照旧是刹车，见上面 physics）
       st.mgFiring = true
-      for _, mw in ipairs(mgWeapons()) do tryFire(mw) end
+      for _, mw in ipairs(mgWeapons()) do tryFire(mw, true) end
     elseif (k == Enum.KeyCode.F or k == Enum.KeyCode.E) and not (G.hangarActive and G.hangarActive()) then   -- 用户：F / E 脱离载具（11-27 起空格是机枪）
       -- 战雷式（不当步兵）：没有「下车」——原来按空格下车 = 这辆车判毁、人阵亡（用户 11-25「在车上按空格也不要自动阵亡了」）；
       --   空格改成刹车（physics），回机库是长按 H（Hud.lua）
@@ -119694,6 +120060,13 @@ function Drive.init(G)
   UIS.InputEnded:Connect(function(io)
     if st and io.UserInputType == Enum.UserInputType.MouseButton1 then st.firing = false end
     if st and io.KeyCode == Enum.KeyCode.Space then st.mgFiring = false end
+    if st and io.KeyCode == Enum.KeyCode.C and st.free and st.free.on then   -- 松开 C：镜头转回炮瞄着的方向；只点了一下的是望远镜
+      st.free.on = false
+      if os.clock() - st.free.t < 0.22 and st.free.mv < 40 then
+        st.free = nil
+        G.driveBinoc()
+      end
+    end
     if io.KeyCode == Enum.KeyCode.X and G.ownXrayHold then xrayUp() end   -- 松开 X：透视收起，原来在瞄准镜 / 望远镜里的回去
   end)
   -- 滚轮（用户 11-25「画面缩放升高的时候 先往后 再往上……参考坦克世界的画面缩放逻辑」）：
@@ -119785,10 +120158,22 @@ function Drive.init(G)
     if xrPtr then md = Vector2.new(0, 0) end   -- 真机上鼠标没锁时 GetMouseDelta 本来就是 0：照样清零（别的输入不转镜头）
     if G.mslFollowing and G.mslFollowing() then md = Vector2.zero end   -- 导弹视角：鼠标转镜头看弹，炮塔守着原来的方向
     local sens = SENS * (st.sight and (ZOOMS[st.zoom] / 70) or (st.binoc and (GS.binoFov / 70)) or 1)
+    -- 自由观察（按住 C）：fr.y、fr.p 是镜头比炮瞄的方向多转了多少；松开以后收回到 0
+    local fr = st.free
+    if fr and (st.sight or st.binoc or st.arty or inside or st.flip) then st.free, fr = nil, nil end
     if st.arty and G.artyMouse then G.artyMouse(md, dt)   -- 炮兵视角：鼠标挪地上的瞄准点
+    elseif fr and fr.on then
+      fr.mv += md.Magnitude
+      fr.y -= md.X * sens
+      fr.p = math.clamp(st.camPitch + fr.p - md.Y * sens, -1.1, 1.25) - st.camPitch
     elseif not inside then
       st.camYaw -= md.X * sens
       st.camPitch = math.clamp(st.camPitch - md.Y * sens, -0.75, camPitchHi(st))
+    end
+    if fr and not fr.on then
+      local k = math.exp(-dt * 12)
+      fr.y, fr.p = ((fr.y + math.pi) % (2 * math.pi) - math.pi) * k, fr.p * k
+      if math.abs(fr.y) + math.abs(fr.p) < 0.004 then st.free, fr = nil, nil end
     end
     -- 自动目标跟踪（猎歼式火控，测距锁住的车）：瞄准线自己跟着它（按炮塔最快转速）；动鼠标、按方向键、退镜、目标没了就解除
     --   11-29 用户「开镜又开始自动旋转了」：原来鼠标一帧挪 8 以上才解除——微调瞄准时一帧才挪一两格，一直解不掉，
@@ -119829,7 +120214,8 @@ function Drive.init(G)
       physics(dt)
     end
     -- 镜头
-    local dirCam = CFrame.Angles(0, st.camYaw, 0) * CFrame.Angles(st.camPitch, 0, 0)
+    local dirAim = CFrame.Angles(0, st.camYaw, 0) * CFrame.Angles(st.camPitch, 0, 0)
+    local dirCam = fr and (CFrame.Angles(0, st.camYaw + fr.y, 0) * CFrame.Angles(st.camPitch + fr.p, 0, 0)) or dirAim
     local artyCF, artyAim = nil, nil
     if st.arty and G.artyStep then
       artyCF, artyAim = G.artyStep(st, dt)
@@ -119947,6 +120333,10 @@ function Drive.init(G)
       st.camShake = camShake
       local im = inside and G.interiorState and G.interiorState().mode
       if inside and im ~= "free" and keyAim(dt) then   -- 车里：方向键转炮（导演镜头里方向键挪镜头，炮塔守着原来的准星）
+      elseif fr then   -- 自由观察：从不转头时镜头该在的地方（VehCam 那条弹簧臂）顺着原来的方向打射线
+        local cs = G.vehCamState and G.vehCamState("drive")
+        local arm = dirAim:VectorToWorldSpace(V(0, 0, dist)) + V(0, up, 0)
+        st.aimPt = aimPoint((cs and (cs.p + cs.push) or center) + arm * math.min(1, (fr.len or dist) / dist), dirAim.LookVector)
       elseif not inside or not st.aimPt then st.aimPt = aimPoint() end
     end
     -- 防空车（Cat = aa、用炮打的）：防空火控显示（AaFcs.lua，用户 11-22：「高射炮加一个电子屏标记点位然后打」）——
@@ -120023,11 +120413,23 @@ function Drive.init(G)
     end
     do   -- 发动机声
       local thrK = (UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.S)) and 1 or ((G.touchDrive and G.touchDrive.thr ~= 0) and 1 or 0)
+      if thrK == 0 and st.czK then thrK = st.czLoad or 1 end
       engineStep(dt, thrK, math.abs(st.speed) / math.max(d.speed, 1))
     end
     -- 连发
     local w = VD.wOf(d, weaponId() or "")
     -- 火箭炮（M270，12-11 第七十五包）：按住开火就一发接一发齐射（3 秒一发，同真车的连射），松开停
+    if (st.firing or st.mgFiring or st.fireBuf) and G.menuOpen and G.menuOpen() then   -- 开着菜单 / 大地图：松扳机
+      st.firing, st.mgFiring, st.fireBuf = false, false, nil
+    end
+    if st.fireBuf then   -- 差一点点装好时按的那一下
+      local b, t0 = st.fireBuf, os.clock()
+      if b.wid ~= weaponId() or t0 > b.till then st.fireBuf = nil
+      elseif t0 >= (st.next[b.wid] or 0) then
+        st.fireBuf = nil
+        tryFire()
+      end
+    end
     if st.firing and w and (w.rate < 0.5 or w.rkt) and not (st.rof == "SS" and w.kind == "shell") then tryFire() end   -- 单发：按住不连发
     if st.mgFiring then   -- 按住空格：所有机枪连发
       for _, mw in ipairs(mgWeapons()) do tryFire(mw) end
@@ -120083,7 +120485,7 @@ function Drive.init(G)
     local rel = 1
     if wid and w then
       local left = (st.next[wid] or 0) - os.clock()
-      local full = (ammo and ammo[1] == w.mag and left > w.rate) and (w.reload or w.rate) or w.rate
+      local full = G.driveRelFull(wid) or ((ammo and ammo[1] == w.mag and left > w.rate) and (w.reload or w.rate) or w.rate)
       rel = 1 - math.clamp(left / math.max(full, 0.01), 0, 1)
     end
     relBar.Size = UDim2.fromScale(rel, 1)
@@ -125695,6 +126097,8 @@ function Fly.init(G)
         st.flareNext = os.clock() + 0.3
         G.R.Drive:FireServer({ op = "flare" })
         if G.airAudioEvent then G.airAudioEvent("flare") end
+      elseif (st.flares or 0) <= 0 and G.sfx then   -- 打光了：空响一下
+        pcall(G.sfx, "dry", nil, { vol = 0.5 })
       end
     elseif k == Enum.KeyCode.T and st.d.kind == "jet" then   -- 解除 / 恢复迎角限制
       toggleOvr()
@@ -125776,6 +126180,14 @@ function Fly.init(G)
     if st and io.KeyCode == Enum.KeyCode.F then st.missile = false end
     if st and io.KeyCode == Enum.KeyCode.X then st.flareHold = false end
     if st and ((io.UserInputType == Enum.UserInputType.MouseButton2 and st.fl and st.fl.by == "rmb") or (io.KeyCode == Enum.KeyCode.C and st.fl and st.fl.by == "c")) then flStop() end
+  end)
+  -- 切出游戏窗口：松开的键收不到「松开」——机炮、热诱弹不能一直放，按住右键 / C 的自由视角收回
+  pcall(function()
+    UIS.WindowFocusReleased:Connect(function()
+      if not st then return end
+      st.firing, st.flareHold, st.rmbLook = false, false, nil
+      if st.fl then flStop() end
+    end)
   end)
   UIS.InputChanged:Connect(function(io, gp)
     if gp or not st or io.UserInputType ~= Enum.UserInputType.MouseWheel then return end
@@ -184757,7 +185169,7 @@ function VehHud.init(G)
         if i == st.wi and w then
           selAmmo = ammo and tostring(ammo[1] + ammo[2]) or "∞"
           local l = (st.next[wid] or 0) - os.clock()
-          local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+          local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
           relK = 1 - math.clamp(l / math.max(full, 0.01), 0, 1)
           ready, left = l <= 0, math.max(0, l)
           if lastNext[wid] and (st.next[wid] or 0) > lastNext[wid] + 0.05 and (w.dmg or 0) > 150 then kickT = os.clock() end
@@ -185059,7 +185471,7 @@ function VehHud.init(G)
     local relK, ready, left = 1, true, 0
     if w then
       local l = (st.next[wid] or 0) - os.clock()
-      local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+      local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
     -- 炮口烟：开炮后 0.06 秒涌上来，一秒多散掉
@@ -185113,7 +185525,7 @@ function VehHud.init(G)
     local relK, ready, left = 1, true, 0
     if w then
       local l = (st.next[wid] or 0) - os.clock()
-      local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+      local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
     G.wtTankStep(st, { relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })
@@ -186620,7 +187032,7 @@ function VehSnd.init(G)
     -- 自己的车着火：车里噼啪响
     hold("burn", "fireCrk", (st.em:GetAttribute("WtF") == true) and lv(-25) or 0, 0.96, nil, dt, 2.5, 1.5)
     -- 修车
-    if st.em:GetAttribute("WtFix") ~= nil and v < 1.5 then
+    if (st.em:GetAttribute("WtFix") ~= nil or st.em:GetAttribute("WtTrk") ~= nil) and v < 1.5 then
       if now > (D.fxT or 0) then
         local r = math.random()
         local key = (r < 0.42 and "fixRatchet") or (r < 0.68 and "fixImpact") or "fixHammer"
@@ -198996,13 +199408,14 @@ function WtComms.init(G)
   -- 准星对着哪（开车：瞄准点；开飞机：镜头前方打到的地面；步行：鼠标指的地方）
   local function aimPoint()
     local st = G.drive
-    if st and st.aimPt then return st.aimPt end
+    if st and st.aimPt and not st.free then return st.aimPt end   -- 按住 C 自由观察（st.free）：标镜头正看着的地方，不是炮指着的
     local cam = workspace.CurrentCamera
     local o, d = cam.CFrame.Position, cam.CFrame.LookVector
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Exclude
     local ex = { fold }
     if me.Character then table.insert(ex, me.Character) end
+    if st and st.em then table.insert(ex, st.em) end
     rp.FilterDescendantsInstances = ex
     local res = workspace:Raycast(o, d * 30000, rp)
     return res and res.Position or (o + d * 3000)
@@ -199062,6 +199475,12 @@ function WtComms.init(G)
     end
   end)
 
+  -- 队友标点、呼叫：电台接通那一声；录音还没载上用原来的按键声
+  local function radioSnd()
+    if not G.sfx then return end
+    pcall(G.sfx, (G.mixHas and G.mixHas("radio") and G.realSound and G.realSound("radioIn")) and "radio" or "uiClick")
+  end
+
   ---------------------------------------------------------------- 服务器转发来的
   G.R.Drive.OnClientEvent:Connect(function(m)
     if type(m) ~= "table" then return end
@@ -199069,11 +199488,11 @@ function WtComms.init(G)
       local grid = gridRef(m.p.X, m.p.Z)
       addPing(m.p, m.from, grid)
       addLine(T("wtr.pinged", m.from or "?", grid))
-      if G.sfx then pcall(G.sfx, "uiClick") end
+      radioSnd()
     elseif m.op == "wtRadio" and type(m.k) == "string" then
       addLine(T("wtr.line", m.from or "?", T("wtr." .. m.k, m.arg or "")))
       if typeof(m.p) == "Vector3" then addPing(m.p, m.from, gridRef(m.p.X, m.p.Z)) end
-      if G.sfx then pcall(G.sfx, "uiClick") end
+      radioSnd()
     end
   end)
 
@@ -202148,7 +202567,8 @@ function WtHud.init(G)
     local afLeft = em:GetAttribute("WtAFLeft")   -- 弹药架起火：几秒内不灭就殉爆（服务器 Wt.lua，用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
     if fire and type(afLeft) == "number" then panelTip.Text, panelTip.TextColor3 = T("wt.tipAmmoFire", afLeft), ((t * 5) % 1 < 0.6) and DEAD or Color3.new(1, 1, 1)
     elseif fire then panelTip.Text, panelTip.TextColor3 = T("wt.tipFire"), ((t * 3) % 1 < 0.6) and DEAD or HURT
-    elseif fix then panelTip.Text, panelTip.TextColor3 = T("wt.tipFixing", math.floor(fix * 100)), HURT
+    elseif fix then panelTip.Text, panelTip.TextColor3 = T("wt.tipFixing", math.ceil((1 - fix) * (em:GetAttribute("WtFixN") or 12))), HURT
+    elseif em:GetAttribute("WtTrk") then panelTip.Text, panelTip.TextColor3 = T((G.drive and G.drive.d and G.drive.d.arch == "wheeled") and "wt.tipWhl" or "wt.tipTrk", math.ceil((1 - em:GetAttribute("WtTrk")) * (em:GetAttribute("WtTrkN") or 12))), HURT
     elseif anyBad then panelTip.Text, panelTip.TextColor3 = T("wt.tipFix"), Color3.new(1, 1, 1)
     else panelTip.Text = "" end
   end
@@ -202257,7 +202677,7 @@ function WtHud.init(G)
       say(table.concat(bits, sep()), OK, 2)
     elseif op == "wtFixed" then
       if G.wtVoice then G.wtVoice("fixed") end
-      say(T("wt.fixed"), OK, 2)
+      say(T(m.trk and ((G.drive and G.drive.d and G.drive.d.arch == "wheeled") and "wt.whlFixed" or "wt.trkFixed") or "wt.fixed"), OK, 2)
     elseif op == "wtKilled" then   -- 自己的车被打掉：「被 XX 的 YY 击毁」+ 那一发的 X 光（战雷的击毁回放）
       G.wtKiller = m.kid and { id = m.kid, t = os.clock() } or nil   -- 击杀镜头（⑮）：阵亡效果（DeathFx.lua）的镜头转去看打你的那辆
       local kv = m.kveh and (string.match(T("veh." .. m.kveh), "^(%S+)") or T("veh." .. m.kveh)) or nil
@@ -204222,7 +204642,8 @@ function WtTank.init(G)
         s.c = {}                   -- put 的缓存清掉：这一格下一帧全部重写
         s.lastN = nil
         -- 机枪那格写「空格」（11-27 起按住空格打机枪；数字键照样能把它选成左键的武器）
-        s.key.Text = (sd.k == "w" and sd.icon == "mg") and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
+        s.keyTxt = (sd.k == "w" and sd.icon == "mg") and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
+        s.key.Text = s.keyTxt
         s.tag.Text = sd.tag or ""
         local sw = wide and AW or TW
         s.f.Size = UD2(0, sw, 0, AH)
@@ -204281,9 +204702,22 @@ function WtTank.init(G)
     if countOf(sd, st) == 0 and slots[si] then   -- 打空了的：描边红闪两下、名牌写「无弹」
       slots[si].emptyT = os.clock()
       noAmmoT = os.clock()
+      if sd.k == "am" then return true end   -- 这种弹没有了：不换（原来照样换过去、白装填一遍，打出去的是服务器挑的别的弹）
     end
     st.wi = sd.wi
-    if sd.k == "am" and G.driveAmmo then G.driveAmmo(sd.am) end   -- 换弹种：Drive 的 cycleAmmo（换了要重新装一发）
+    if sd.k == "am" and G.driveAmmo then G.driveAmmo(sd.am) end   -- 换弹种：Drive 的 cycleAmmo（装好了的排在下一发，正在装的换成这种）
+    return true
+  end
+  -- 扣了扳机、这件武器一发都没有了（Drive tryFire）：正用着的那格红闪两下、名牌写「无弹」；弹药栏没画着（手机布局）返回 false
+  function G.wtNoAmmo(st, wid)
+    if not (gui.Enabled and st == usedSt) then return false end
+    local pick = nil
+    for j, x in ipairs(slotDef) do
+      if x.wid == wid and slots[j] and (not pick or x.am == (G.driveCurAm and G.driveCurAm())) then pick = j end
+    end
+    if not pick then return false end
+    slots[pick].emptyT = os.clock()
+    noAmmoT = os.clock()
     return true
   end
 
@@ -204409,7 +204843,7 @@ function WtTank.init(G)
     local f = st.fcs
     local em = st.em
     local fire = em and em:GetAttribute("WtF") == true
-    local fix = em and em:GetAttribute("WtFix")
+    local fix = em and (em:GetAttribute("WtFix") or em:GetAttribute("WtTrk"))   -- 整车维修 / 自己接履带
     local gunOk = not (em and em:GetAttribute("WtGun") == false)
     local t = os.clock()
     local dt = lastBarT and math.clamp(t - lastBarT, 0, 0.1) or 0
@@ -204430,6 +204864,7 @@ function WtTank.init(G)
       local s = slots[i]
       local c = s.c
       local sel, empty, cnt = false, false, ""
+      local nxt = false   -- 排在下一发（膛里还是别的弹，打出去以后装它）
       local ic = sd.icon
       local fillK, timeTxt = nil, ""
       local reloading, cool, dmg = false, false, false
@@ -204438,8 +204873,10 @@ function WtTank.init(G)
         cnt = tot and tostring(tot) or "∞"
         empty = tot == 0
         if sd.k == "am" then
-          local c0 = (f and f.am) or (BAL.GUN[sd.wid] and BAL.default(sd.wid, st and st.d and st.d.id, st and st.em and st.em:GetAttribute("ModShells")))
+          local c0 = (I and I.wid == sd.wid and I.am) or (f and f.am)
+            or (BAL.GUN[sd.wid] and BAL.default(sd.wid, st and st.d and st.d.id, st and st.em and st.em:GetAttribute("ModShells")))
           sel = st.wi == sd.wi and c0 == sd.am
+          nxt = not sel and st.wi == sd.wi and st.amNx ~= nil and st.amNx[sd.wid] == sd.am
           dmg = not gunOk
           gunDmg = gunDmg or dmg
           if sel then
@@ -204550,12 +204987,13 @@ function WtTank.init(G)
       end
       -- 状态 → 样子（描边颜色 100 毫秒线性过渡；装填时图压暗到八成，装好 120 毫秒内回来）
       s.selK = math.clamp(s.selK + (sel and 1 or -1) * dt / 0.1, 0, 1)
-      local briT = reloading and 0.8 or (sel and 1 or 0.9)
+      local briT = reloading and 0.8 or ((sel or nxt) and 1 or 0.9)
       if s.bri < briT then s.bri = math.min(briT, s.bri + dt / 0.12) else s.bri = math.max(briT, s.bri - dt / 0.1) end
       local unavailable = cool or (dmg and sd.k == "am")
       local imgTr = empty and 0.65 or (unavailable and 0.75 or 0)
       local stCol = WHITE:Lerp(AMBER, s.selK)
       local stTr = 0.85 + (0 - 0.85) * s.selK
+      if nxt then stCol, stTr = AMBER, 0.4 end
       local et = t - s.emptyT   -- 按了打空的那格：红闪两下（各 100 毫秒）
       if et < 0.4 and (et < 0.1 or (et >= 0.2 and et < 0.3)) then stCol, stTr = PEN_NO, 0 end
       if sd.k == "fix" and fire then stCol, stTr = PEN_NO, 0 end   -- 起火：灭火那格红描边（不闪）
@@ -204598,7 +205036,8 @@ function WtTank.init(G)
       put(c, "nBg", s.nBg, "BackgroundTransparency", nf and A(0.55) or 1)
       -- 格子上面的键位牌（主炮坏了变暗）；装好了格子左上角一个白点（选中、装好、有弹、炮能打）
       local keyDim = dmg and sd.k == "am"
-      local keyCol = keyDim and FAINT or (sel and TH.C.TEXT or MUTE)
+      local keyCol = keyDim and FAINT or (nxt and AMBER or (sel and TH.C.TEXT or MUTE))
+      put(c, "kTx", s.key, "Text", nxt and (s.keyTxt .. "   " .. T("wtt.next")) or s.keyTxt)
       put(c, "kCol", s.key, "TextColor3", keyCol)
       put(c, "kT", s.key, "TextTransparency", A(keyDim and 0.4 or 0))
       put(c, "kS", s.key, "TextStrokeTransparency", A(0.45))
@@ -204733,6 +205172,14 @@ function WtTank.init(G)
     n.Name, v.Name = "N_" .. k, "V_" .. k
     n.TextStrokeTransparency, v.TextStrokeTransparency = 0.55, 0.55
     PRR[k] = { n = n, v = v }
+  end
+  do   -- 定速（按 E）：开着才有这一行，接在最后一行下面
+    local n = label(PR, "", UD2(0, 60, 0, 16), UD2(0, 0, 0, 64), 13, WHITE, MED, nil, LEFT)
+    local v = label(PR, "", UD2(0, 56, 0, 16), UD2(0, 60, 0, 64), 13, WHITE, MED, nil, Enum.TextXAlignment.Right)
+    n.Name, v.Name = "N_cru", "V_cru"
+    n.TextStrokeTransparency, v.TextStrokeTransparency = 0.55, 0.55
+    n.Visible, v.Visible = false, false
+    PRR.cru = { n = n, v = v }
   end
   do
     local u = label(PR, "km/h", UD2(0, 40, 0, 16), UD2(0, 121, 0, 2 * 16 + 1), 10, WHITE, MED, nil, LEFT)
@@ -204915,7 +205362,21 @@ function WtTank.init(G)
       PRR.stab.n.Visible, PRR.stab.v.Visible = hasStab, hasStab
       PRR.stab.v.Text = (stabKey == "off") and T("wtt.off") or T("wtt.on")
     end
+    -- 定速：1 / 2 / 最大 / 倒车
+    local cruKey = st.cruise and (tostring(st.cruise) .. (hasStab and "s" or "") .. tostring(G.lang)) or ""
+    if DC.cruKey ~= cruKey then
+      DC.cruKey = cruKey
+      local on, R = st.cruise ~= nil, PRR.cru
+      R.n.Visible, R.v.Visible = on, on
+      if on then
+        local y = hasStab and 64 or 48
+        R.n.Position, R.v.Position = UD2(0, 0, 0, y), UD2(0, 60, 0, y)
+        R.n.Text = T("wtt.pCru")
+        R.v.Text = (st.cruise < 0) and T("wtt.cruR") or ((st.cruise >= 3) and T("wtt.cruMax") or tostring(st.cruise))
+      end
+    end
     local fix = em and em:GetAttribute("WtFix")
+    local trk = not fix and em and em:GetAttribute("WtTrk") or nil   -- 停稳了车组自己接断了的履带（炮照打）
     local anyBad = false
     for _, m in ipairs(SC.mods) do if m.last < 2 then anyBad = true break end end
     if em and em:GetAttribute("WtMob") == false then anyBad = true end
@@ -204923,7 +205384,9 @@ function WtTank.init(G)
     local tipK, tipA, tipC
     if fire and type(afLeft) == "number" then tipK, tipA, tipC = "wt.tipAmmoFire", afLeft, ((t * 5) % 1 < 0.6) and PEN_NO or WHITE
     elseif fire then tipK, tipC = "wt.tipFire", ((t * 3) % 1 < 0.6) and PEN_NO or AMBER
-    elseif fix then tipK, tipA, tipC = "wt.tipFixing", math.floor(fix * 100), AMBER
+    elseif fix and fix <= 0 and math.abs(st.speed or 0) > 1.2 then tipK, tipC = "wt.tipFixStop", AMBER
+    elseif fix then tipK, tipA, tipC = "wt.tipFixing", math.ceil((1 - fix) * (em:GetAttribute("WtFixN") or 12)), AMBER
+    elseif trk then tipK, tipA, tipC = (st.d.arch == "wheeled") and "wt.tipWhl" or "wt.tipTrk", math.ceil((1 - trk) * (em:GetAttribute("WtTrkN") or 12)), AMBER
     elseif em and em:GetAttribute("WtRearm") == 1 then tipK, tipC = "wt.tipRearm", WHITE   -- 停在自己的据点里补给（服务器 Wt.lua supplyStep）
     elseif anyBad then tipK, tipC = "wt.tipFix", WHITE end
     local tipKey = tipK and (tipK .. "|" .. tostring(tipA)) or ""
@@ -204932,8 +205395,8 @@ function WtTank.init(G)
       put(diTip, tipK and (tipA ~= nil and T(tipK, tipA) or T(tipK)) or "")
     end
     if tipC and diTip.TextColor3 ~= tipC then diTip.TextColor3 = tipC end
-    fixBg.Visible = fix ~= nil
-    fixFill.Size = UD2(math.clamp(fix or 0, 0, 1), 0, 1, 0)
+    fixBg.Visible = (fix or trk) ~= nil
+    fixFill.Size = UD2(math.clamp(fix or trk or 0, 0, 1), 0, 1, 0)
     -- ④ 待发弹架：还剩几发（空了写红字「车体取弹」——装得慢）：车组那一行一次拼好、变了才写（原来先写车组、再读回来拼上弹架写第二次）
     local rdy, rcap = em and em:GetAttribute("Rdy"), em and em:GetAttribute("RdyCap")
     local crewKey = tostring(alive) .. "/" .. tostring(tot) .. "|" .. tostring(rdy) .. "/" .. tostring(rcap)
@@ -204989,8 +205452,15 @@ function WtTank.init(G)
       -- 大圈：鼠标 / 镜头瞄的那点（第三人称鼠标锁在屏幕正中，镜头的瞄准射线就从这里出去）
       local vp = cam.ViewportSize
       local ks = math.clamp(vp.Y / 1080, 0.75, 1.5)
-      AIM.root.Visible = true
-      AIM.root.Position = UD2(0, vp.X / 2, 0, vp.Y / 2)
+      -- 按住 C 自由观察：镜头在看别处，大圈画在炮还瞄着的那一点上（转到背后就看不见）
+      local ax, ay, onA = vp.X / 2, vp.Y / 2, true
+      if st.free and st.aimPt then
+        local ap
+        ap, onA = cam:WorldToViewportPoint(st.aimPt)
+        ax, ay = ap.X, ap.Y
+      end
+      AIM.root.Visible = onA
+      AIM.root.Position = UD2(0, ax, 0, ay)
       -- 不透明小圈：炮这一刻开火真打到的地方
       local sp, on = cam:WorldToViewportPoint(I.p)
       AIM.gun.Visible = on
@@ -205025,7 +205495,9 @@ function WtTank.init(G)
       AIM.relT.TextColor3 = relColor(I.relK)
       AIM.relT.Text = ready and "" or string.format("%.1f", I.left or 0)
       local pop = math.clamp(1 - (t - readyT) / 0.25, 0, 1)
-      AIM.scale.Scale = ks * (1 + 0.18 * pop)
+      local nud = ready and 0 or math.clamp(1 - (t - (st.nudgeT or -9)) / 0.22, 0, 1)   -- 还没装好就按了开火（Drive tryFire）：圈一缩、秒数亮白一下
+      AIM.scale.Scale = ks * (1 + 0.18 * pop - 0.1 * nud)
+      if nud > 0 then AIM.relT.TextColor3 = relColor(I.relK):Lerp(WHITE, nud) end
       -- 测距（用户 11-25「全部都做」⑤）：按 R 才有（只有历史模式）——有激光测距的马上准，
       --   没有的（豹 1、M60A1、BMP-1）车长估两秒、报个整 50 米的数（≈）；10 秒后作废
       do   -- 只有历史（11-27）：按 R 才测距
