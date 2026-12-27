@@ -48,6 +48,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
     接着上一包。没有新模型要导。
     〔这一包的文件〕构建标记 12-27 08:13 5ecb5cf0
       · RobloxTotalBattlefield.rbxlx（主地点）、ScriptsUpdate.rbxmx（只换脚本）
+      · TotalBattlefield_Mistfall.rbxl（雾冠河谷）、TotalBattlefield_VermilionPass.rbxl（赤桥雪谷）：脚本换成这一版，地图没动
     一、换弹（照战雷：膛里那发退不出来）
       炮装好了：选别的弹只排在下一发，那一格写着「下一发」，炮照样能打，打完才装它；再按膛里那种就是不换
       正在装填：换成选的那种，从头装一遍

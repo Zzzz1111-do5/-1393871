@@ -18,6 +18,8 @@
 #           tools/build.luau 并地图时照着改 VP_Source，并把零件版里各根杆的零件挪进那一格的林子模型里
 #     python3 -I tools/vermilion/codex_place.py <pylib> pack <in.rbxl> <out.rbxl>
 #         把 Lune 写出来的地点文件里大的块改成 zstd 压（Studio 认；文件小三四成）
+#     python3 -I tools/vermilion/codex_place.py <pylib> unpack <in.rbxl> <out.rbxl>
+#         反过来：zstd 的块改成 LZ4，给 tools/reswap.luau 用（只换脚本、不重并地图）
 #     python3 -I tools/vermilion/codex_place.py <pylib> simdata <目录>
 #         出 <目录>/sim.bin：内嵌模型解压后的内容，给 tools/vermilion/sim_detail.luau 离线把 codex 那段脚本跑一遍用
 #   <pylib>：装着 zstandard、lz4 的目录（pip install --target <pylib> zstandard lz4）。
@@ -535,6 +537,18 @@ def pack(src, dst):
     open(dst, 'wb').write(out)
     print('%s：%d → %d 字节（%d 块）' % (os.path.basename(dst), len(data), len(out), n))
 
+def unpack(src, dst):
+    """反过来：zstd 的块改成 LZ4（Lune 的 rbx-dom 不认 zstd），给 tools/reswap.luau 换脚本用"""
+    data = open(src, 'rb').read()
+    out = bytearray(data[:32]); n = 0
+    for name, body in chunks(data):
+        comp = lz4.block.compress(body, store_size=False) if len(body) > 64 else body
+        if len(comp) >= len(body): out += name + struct.pack('<III', 0, len(body), 0) + body
+        else: out += name + struct.pack('<III', len(comp), len(body), 0) + comp
+        n += 1
+    open(dst, 'wb').write(out)
+    print('%s：%d → %d 字节（%d 块）' % (os.path.basename(dst), len(data), len(out), n))
+
 if __name__ == '__main__':
     sys.path.insert(0, sys.argv[1]); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import zstandard, lz4.block
@@ -543,5 +557,6 @@ if __name__ == '__main__':
     if cmd == 'fetch': fetch(sys.argv[3], sys.argv[4])
     elif cmd == 'prepare': prepare(sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
     elif cmd == 'pack': pack(sys.argv[3], sys.argv[4])
+    elif cmd == 'unpack': unpack(sys.argv[3], sys.argv[4])
     elif cmd == 'simdata': simdata(sys.argv[3])
-    else: raise SystemExit('fetch / prepare / pack / simdata')
+    else: raise SystemExit('fetch / prepare / pack / unpack / simdata')
