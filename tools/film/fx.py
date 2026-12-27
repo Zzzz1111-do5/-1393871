@@ -174,13 +174,17 @@ def fx_s02a(c, geo):
         for i in range(26):
             t0 = 0.22+0.045*i
             if t0 > c.t: break
-            chunks(c, t0, hpt(M, 1.37+R.uniform(-0.28, 0.28), 3.55+R.uniform(-0.1, 0.12), R.uniform(0.25, 0.95)), 16, 0.1, 0.9, 0.7, seed=i, col=(0.40, 0.30, 0.19), w=0.006, up=-0.3, floor=M[2, 3]-0.02)
+            p0 = hpt(M, 1.37+R.uniform(-0.28, 0.28), 3.55+R.uniform(-0.1, 0.12), R.uniform(0.25, 0.95)); chunks(c, t0, p0, 16, 0.1, 0.9, 0.7, seed=i, col=(0.15, 0.108, 0.066), w=0.0035, up=-0.3, floor=M[2, 3]-0.02); n = 7; a = c.t-t0-np.arange(n)*0.018; q = np.maximum(a, 0)      # 沙是一缕一缕流下来的：细粒子很淡，外面裹一层软的
+            puffs(c, p0+np.stack([R.randn(n)*0.035+0.10*q, R.randn(n)*0.03, -0.35*q-3.1*q*q], 1), np.where(a > 0, a, -1), 0.018, 0.10, (0.30, 0.215, 0.125), 0.34, 0.62, seed=i*3)
     if u > 0.02: p = np.array([hpt(M, 1.37+R.uniform(-0.4, 0.4), 3.2+R.uniform(-1.2, 0.6), 0.12) for _ in range(26)]); t0 = 0.25+R.rand(26)*1.2; q = np.maximum(c.t-t0, 0); puffs(c, p+np.array([0.35, 0.1, 0.22])*q[:, None], np.where(c.t > t0, q, -1), 0.10, 0.55, SAND, 0.20, 1.6, seed=3)
     c.after.append(lambda: blow(c, a0=0.35, H=0.10, near=0.6, far=60, sc=1.4))
 def fx_s02b(c, geo): motes(c, 150, 2.4, seed=2, size=0.002); c.after.append(lambda: blow(c, a0=0.4, H=0.3, near=6, far=200))
 def fx_s02c(c, geo):
     M = np.array(c.m["rig0"]["hull"]); f = -M[:3, 1]; c.vol(sim("exhaust").at(max(0, c.t*24)), hpt(M, -1.25, -3.62, -0.33), dirR([f[0], f[1], 0]), 3.4, (0.15, 0.14, 0.135), shadow=0.6, light=1.0); u = c.m["rig0"]["u"]-58.0; motes(c, 80, 2.6, seed=3)
     if u > 0.05: trail(c, geo, 0, dens=0.55*float(ss(u, 0.05, 1.4)), phase=40, clip_u=-3.9-u*1.2-1.5, fr=40+c.t*24)
+    if c.t > 0.3:      # 左边履带和排气口往外翻的尘：盖过车尾那条棱，不然尘土像被车角一刀切开
+        R = np.random.RandomState(6); n = 60; t0 = 0.32+np.arange(n)/n*1.2; a = c.t-t0; q = np.maximum(a, 0); k = np.arange(n) % 2 == 0; p = np.where(k[:, None], hpt(M, -1.72, -3.25, 0.22), hpt(M, -1.45, -3.75, 0.95)); back = np.array([f[0], f[1], 0]); left = -M[:3, 0]; v = back*R.uniform(0.3, 1.5, n)[:, None]+left*R.uniform(0.15, 1.5, n)[:, None]+np.array([0, 0, 1.0])*R.uniform(0.15, 0.75, n)[:, None]
+        puffs(c, p+R.randn(n, 3)*0.14+v*(1-np.exp(-1.6*q))[:, None]/1.6, np.where(a > 0, a, -1), 0.16, 1.05, SAND, 0.20, 1.7, seed=40)
     c.after.append(lambda: blow(c, a0=0.4, H=0.14, near=1.0, far=120, sc=1.2))
 def post_s02c(c, C):
     M = np.array(c.m["rig0"]["hull"]); p, d = c.px([hpt(M, -0.9, -2.6, 2.3)]); X = (c.X*0.5+0.5)*c.W; Y = (0.5-c.Y*0.5)*c.H; r = 1.5/d[0]/c.tx*0.5*c.W; return shimmer(c, C, (np.exp(-((X-p[0, 0])/r)**2-(np.maximum(Y-p[0, 1], -(Y-p[0, 1])*0.45)/r)**2)).astype(np.float32), 3.0, 1.0, 1.3)
@@ -333,7 +337,7 @@ def fx_s08b(c, geo):
     c.after.append(lambda: (blow(c, a0=0.5, near=3, far=300), spindrift(c, 0.4, 1.0, 6, seed=8, line=crestline(c, win=0.12))))
 def post_s08b(c, C): return post_heat(c, C, 90, 220, 0.9)
 def fx_s09(c, geo):
-    J = np.array(c.m["jet"]); TP = 2.28; on = float(ss(c.t, TP-0.6, TP+0.1)); burner(c, J, on); P = J[:3, 3]; D = np.linalg.norm(P-c.ro); M2 = np.array(c.m["rig1"]["hull"]); lingering(c, hpt(M2, -1.6, 3.9, 0.3), 5.0, 7.0, 0.22); motes(c, 70, 2.4, 0.0013, 0.35, seed=9)
+    J = np.array(c.m["jet"]); TP = 2.28; on = float(ss(c.t, TP-0.6, TP+0.1)); c.flying(hpt(J, 0, -1.0, 1.5), 13.5); burner(c, J, on); P = J[:3, 3]; D = np.linalg.norm(P-c.ro); M2 = np.array(c.m["rig1"]["hull"]); lingering(c, hpt(M2, -1.6, 3.9, 0.3), 5.0, 7.0, 0.22); motes(c, 70, 2.4, 0.0013, 0.35, seed=9)
     # 翼尖涡 + 机翼上的凝结云
     v = J[:3, 1]
     for sx in (-6.35, 6.35): n = 40; s = np.linspace(0, 1, n); a = np.array([hpt(J, sx*(1-0.02*q*10), -6.8-q*46, 2.35) for q in s]); c.after.append(lambda a=a, s=s: ribbon(c, a, 0.07+0.42*s, 0.50*np.minimum(s*14, 1)*(1-s)**1.6*on, np.array([1, 1, 1.02])*float(c.sun_rgb.mean()*0.9+c.sky_rgb.mean()), 1.2))
@@ -362,11 +366,14 @@ def post_s10a(c, C):
         for i in range(9):
             if np.isfinite(p[i, 0]): r = (0.62+0.10*i)/d[i]/c.tx*0.5*c.W; m = np.maximum(m, (np.exp(-((X-p[i, 0])**2+(Y-p[i, 1])**2)/(r*r))*(1-i/10)).astype(np.float32))
     return shimmer(c, C, m, 5.0, 1.6, 3.0)
+def faded(q, k=0.22):
+    """模拟范围的四边渐隐（每边 k 成宽）：不然扬沙到了范围边上会齐刷刷断成一道竖线"""
+    d = q["d"]; w = lambda n: ss(np.minimum(np.arange(n)+0.5, n-np.arange(n)-0.5)/n, 0.0, k).astype(np.float32); return dict(q, d=d*w(d.shape[2])[None, None]*w(d.shape[1])[None, :, None])
 def fx_s10b(c, geo):
     H = [np.array(c.m["h0"]), np.array(c.m["h1"])]; R = np.random.RandomState(4); hz = c.m["gz"]
     # 旋翼下洗：从沙脊后面翻上来的尘
     if os.path.exists(F+"/sim/downwash/info.npz"):
-        for i, M in enumerate(H): P = M[:3, 3]; c.vol(sim("downwash").at(20+c.t*24), (P[0], P[1]+4.0, hz[i]), np.eye(3), (0.040 if i == 0 else 0.055)*float(1-0.4*ss(c.t, 1.0, 2.5)), SAND, None, shadow=0.3)
+        for i, M in enumerate(H): P = M[:3, 3]; c.vol(faded(sim("downwash").at(20+c.t*24)), (P[0], P[1]+4.0, hz[i]), np.eye(3), (0.040 if i == 0 else 0.055)*float(1-0.4*ss(c.t, 1.0, 2.5)), SAND, None, shadow=0.3)
     for i, M in enumerate(H):       # 火箭弹：左右吊舱轮流打
         for j, t0 in enumerate(np.arange(1.5+0.06*i, 2.6, 0.12)):
             dt = c.t-t0

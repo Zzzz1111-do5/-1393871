@@ -35,7 +35,7 @@ def load(p, far=900.0):
     if len(q): M = np.where(np.isin(lab, q), c, M).astype(np.float32)
     n = cv2.erode(M, K); S = np.clip((M-n)/np.maximum(1-n, 0.02), 0, 1)*(cv2.dilate(M, K) > 0.97)
     if far: w = cv2.erode(M, np.ones((61, 61), np.uint8)); S = np.where(M*4000 > far, np.clip((M-w)/np.maximum(1-w, 0.02), 0, 1), S)
-    global EDGE; f_ = cv2.dilate(M, K); cv = np.where(f_ > n*1.25+0.0005, (M-n)/np.maximum(f_-n, 1e-6), 0).astype(np.float32); cv = np.clip(cv2.GaussianBlur(cv, (0, 0), 0.6), 0, 1); cv = np.where(cv > 0.03, cv, 0); EDGE = (np.where(leaf, QL, cv).astype(np.float32) if leaf is not None else cv.astype(np.float32), cv2.GaussianBlur((np.where(leaf, BL, f_) if leaf is not None else f_)*4000.0, (0, 0), 0.5).astype(np.float32))      # 轮廓上的像素：有几成是后面的东西、后面有多远（烟火按这个比例混，不出锯齿）
+    global EDGE, RAW; RAW = M; f_ = cv2.dilate(M, K); cv = np.where(f_ > n*1.25+0.0005, (M-n)/np.maximum(f_-n, 1e-6), 0).astype(np.float32); cv = np.clip(cv2.GaussianBlur(cv, (0, 0), 0.6), 0, 1); cv = np.where(cv > 0.03, cv, 0); EDGE = (np.where(leaf, QL, cv).astype(np.float32) if leaf is not None else cv.astype(np.float32), cv2.GaussianBlur((np.where(leaf, BL, f_) if leaf is not None else f_)*4000.0, (0, 0), 0.5).astype(np.float32))      # 轮廓上的像素：有几成是后面的东西、后面有多远（烟火按这个比例混，不出锯齿）
     if leaf is not None: S = np.where(leaf, SL, S)
     S = np.where(M > 0.985, 1.0, S).astype(np.float32); M = np.where((EDGE[0] > 0.03) & (EDGE[0] < 0.97) & (~leaf if leaf is not None else True), n, M).astype(np.float32)      # 轮廓上混出来的「中间距离」：算前面那样东西的，后面那份按比例另外混
     if leaf is not None: M = np.where(leaf & (QL <= 0.45), FL, M).astype(np.float32)      # 叶子稀的地方（还有被运动模糊抹开的）：雾和扬沙按后面的地面算，只有密实的那一团才算灌木
@@ -47,7 +47,7 @@ def agx(x, sat=1.25, power=1.18, off=0.0):
     x = np.maximum(x@_M.T.astype(np.float32), 1e-10); x = np.clip((np.log2(x)+12.47393)/(4.026069+12.47393), 0, 1); x2 = x*x; x4 = x2*x2; x = 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+0.4298*x2+0.1191*x-0.00232
     x = np.maximum(x+off, 0)**power; l = (x@np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]; x = l+sat*(x-l); return np.clip(x@_I.T.astype(np.float32), 0, 1)
 
-EDGE = None
+EDGE = RAW = None
 @nb.njit(cache=True, fastmath=True, inline="always")
 def _pick(lo, dl, fx, fy, x0, y0, d, R):
     """半分辨率烟雾里取一个点：附近的样本按距离远近、深度像不像加权"""
@@ -141,7 +141,7 @@ def _ribbon(A, dist, P, D, w, a, H, W):
                 if k > A[y, x]: A[y, x] = k
 def ribbon(c, P, width, alpha, rgb, blur=0.0):
     """一条柔和的带子（翼尖涡、凝结尾迹）：宽度（米）和浓度沿线变化"""
-    P = np.asarray(P, float); p, d = c.px(P); k = max(c.k, 0.5); w = np.broadcast_to(np.asarray(width, float), (len(P),))/d/c.tx*0.5*c.W; w2 = np.maximum(w, 0.75*k); a = np.broadcast_to(np.asarray(alpha, float), (len(P),))*w/w2; A = np.zeros((c.H, c.W), np.float32); _ribbon(A, c.dist, p, d-0.3, w2, a, c.H, c.W)
+    P = np.asarray(P, float); p, d = c.px(P); k = max(c.k, 0.5); w = np.broadcast_to(np.asarray(width, float), (len(P),))/d/c.tx*0.5*c.W; w2 = np.maximum(w, 0.75*k); a = np.broadcast_to(np.asarray(alpha, float), (len(P),))*w/w2; A = np.zeros((c.H, c.W), np.float32); _ribbon(A, c.distV, p, d-0.3, w2, a, c.H, c.W)
     if blur*k > 0.4: A = cv2.GaussianBlur(A, (0, 0), blur*k)
     c.C = c.C*(1-A[..., None])+A[..., None]*np.array(rgb, np.float32)
 
@@ -170,7 +170,19 @@ class Ctx:
         M = np.array(m["cam"]); s.C = C; s.dist = dist; s.m = m; s.t = t; s.W, s.H = W, H; s.ro = M[:3, 3].copy(); s.right = M[:3, 0].copy(); s.up = M[:3, 1].copy(); s.fwd = -M[:3, 2].copy(); s.tx = m["tanx"]; s.ty = m["tany"]; s.sun = np.array(m["sun"], float); K = SKY[sky]; s.K = K
         s.cam = dict(ro=s.ro, right=s.right, up=s.up, fwd=s.fwd, tanx=s.tx, tany=s.ty); s.sun_rgb = np.array(sun_c)*sun_e*0.30; s.sky_rgb = np.array(K["avg"])*np.array([0.82, 0.78, 0.70])+np.array([0.05, 0.034, 0.018])*sun_e*0.42; s.th0 = K["th"]-math.atan2(s.sun[1], s.sun[0]); s.q = []; s.post = []; s.k = W/1920.0
         el = rad(K["el"]); az = math.atan2(s.sun[1], s.sun[0]); s.sunv = np.array([math.cos(el)*math.cos(az), math.cos(el)*math.sin(az), math.sin(el)])     # 画面里看得见的太阳（天空图里的高度）
-        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 else 1; s.S = (dist > 3900).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None; s.edge = EDGE if EDGE is not None and EDGE[0].shape == dist.shape else (np.zeros((H, W), np.float32), dist.astype(np.float32))
+        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 else 1; s.S = (dist > 3900).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None; s.raw = RAW if RAW is not None and RAW.shape == dist.shape else dist/4000; s.edge = EDGE if EDGE is not None and EDGE[0].shape == dist.shape else (np.zeros((H, W), np.float32), dist.astype(np.float32))
+    def flying(s, pos, R):
+        """天上被运动模糊抹开的飞机：这一圈里每个像素都是「几成飞机、几成天」（距离那一层是八次采样的平均，正好能反推出来）。pos 世界坐标，R 米"""
+        p, d = s.px([pos])
+        if not np.isfinite(p[0, 0]): return
+        q = R/d[0]/s.tx*0.5*s.W; r = np.sqrt(((s.X*0.5+0.5)*s.W-p[0, 0])**2+((0.5-s.Y*0.5)*s.H-p[0, 1])**2); k = r < q
+        if k.sum() < 20 or (s.raw[k] > 0.97).mean() < 0.35: return      # 还在沙脊后面、贴着地的不算
+        n = d[0]/4000; k &= (s.raw > n*0.75) & (s.raw < 0.985); c = np.clip((cv2.GaussianBlur(s.raw, (0, 0), 0.8)-n)/(1-n), 0, 1); s.edge = (np.where(k, c, s.edge[0]).astype(np.float32), np.where(k, 4000.0, s.edge[1]).astype(np.float32)); s.dist = np.where(k, d[0], s.dist).astype(np.float32); s.S = np.where(k, c, s.S).astype(np.float32); s.dl = cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else s.dist
+    def see(s, f, z=Ellipsis):
+        """按距离判断看不看得见（f 给一张距离图、返回 0～1）；轮廓上、被运动模糊抹开的地方，「前面」「后面」按比例混"""
+        q = s.edge[0][z]; a = f(s.dist[z]); return a if not q.any() else (1-q)*a+q*f(s.edge[1][z])
+    @property
+    def distV(s): return np.where(s.edge[0] > 0.5, s.edge[1], s.dist).astype(np.float32)
     def coc(s, D):
         """弥散圆直径（像素）"""
         N = s.m.get("fstop"); f = s.m["lens"]/1000
@@ -214,7 +226,7 @@ class Ctx:
         P0 = np.atleast_2d(P0); P1 = np.atleast_2d(P1); a, da = s.px(P0); b, db = s.px(P1); ok = np.isfinite(a[:, 0]) & np.isfinite(b[:, 0]); n = len(P0)
         if not ok.any(): return
         w = np.broadcast_to(np.asarray(width, float), (n,))/np.minimum(da, db)/s.tx*0.5*s.W; bl = 0.30*np.nan_to_num(np.asarray(s.coc(np.minimum(da, db)), float))+np.zeros(n); w0 = np.maximum(w, 1e-3); w = np.sqrt(w*w+bl*bl); I = np.broadcast_to(np.asarray(inten, float), (n,))*(w0/w)**(1.0 if mode else 1.5)*np.minimum(1, w/(minw*max(s.k, 0.5))); w = np.maximum(w, minw*max(s.k, 0.5)); C = np.broadcast_to(np.asarray(rgb, float), (n, 3)); A = np.broadcast_to(np.asarray(fade, float), (n, 2))
-        _lines(s.C, s.dist, np.concatenate([a, b], 1)[ok], A[ok].astype(np.float64), C[ok].astype(np.float64), w[ok], I[ok].astype(np.float64), (np.minimum(da, db)-0.15+bias)[ok], s.H, s.W, mode)
+        _lines(s.C, s.distV, np.concatenate([a, b], 1)[ok], A[ok].astype(np.float64), C[ok].astype(np.float64), w[ok], I[ok].astype(np.float64), (np.minimum(da, db)-0.15+bias)[ok], s.H, s.W, mode)
 
 def sparks(c, t0, pos, n, vmin, vmax, life=0.7, dirv=None, spread=1.0, seed=0, col=(9, 4.2, 1.3), w=0.012, grav=9.8, drag=1.2, inten=1.0, shut=0.5/FPS, floor=None):
     """弹道火花：初速随机，空气阻力 + 重力，按快门拉线"""
@@ -251,13 +263,13 @@ def puffs(c, pts, age, r0, grow, col, a0, life, seed=0, soft=0.6):
         if q < 0.7: continue
         x0, x1, y0, y1 = int(max(0, p[i, 0]-q*1.3)), int(min(W, p[i, 0]+q*1.3+1)), int(max(0, p[i, 1]-q*1.3)), int(min(H, p[i, 1]+q*1.3+1))
         if x1 <= x0 or y1 <= y0: continue
-        X, Y = np.meshgrid((np.arange(x0, x1)+0.5-p[i, 0])/q, (p[i, 1]-np.arange(y0, y1)-0.5)/q); X = X.astype(np.float32); Y = Y.astype(np.float32); s_ = seed+i*7.3; n = 0.6*noise2(X*7+s_*3.1, Y*7+s_*5.7+age[i]*3)+0.4*noise2(X*17+s_*9.1, Y*17-age[i]*5+s_); r2 = np.sqrt(X*X+Y*Y); a = ss(1.05-r2+(n-0.5)*0.95, 0.0, 0.75)*a0*(1-age[i]/life)**0.8*np.clip((c.dist[y0:y1, x0:x1]-d[i])/(R*soft)+0.5, 0, 1)
+        X, Y = np.meshgrid((np.arange(x0, x1)+0.5-p[i, 0])/q, (p[i, 1]-np.arange(y0, y1)-0.5)/q); X = X.astype(np.float32); Y = Y.astype(np.float32); s_ = seed+i*7.3; n = 0.6*noise2(X*7+s_*3.1, Y*7+s_*5.7+age[i]*3)+0.4*noise2(X*17+s_*9.1, Y*17-age[i]*5+s_); r2 = np.sqrt(X*X+Y*Y); a = ss(1.05-r2+(n-0.5)*0.95, 0.0, 0.75)*a0*(1-age[i]/life)**0.8*c.see(lambda D: np.clip((D-d[i])/(R*soft)+0.5, 0, 1), (slice(y0, y1), slice(x0, x1)))
         lit = np.clip(0.55+0.45*(X*sl[0]+Y*sl[1])+(n-0.5)*0.6, 0.12, 1.2)[..., None]; T, I = c.haze_at(d[i], p[i, 0], p[i, 1]); rgb = np.array(col)*(c.sun_rgb*1.25*lit+c.sky_rgb)*T+I; C = c.C[y0:y1, x0:x1]; C *= 1-a[..., None]; C += (rgb*a[..., None]).astype(np.float32)
 def glowball(c, pos, R, col, inten):
     """瞬间强光（炮口、起爆）：圆形辉光，交给光晕去扩散"""
     p, d = c.px([pos])
     if not np.isfinite(p[0, 0]): return
-    q = R/d[0]/c.tx*0.5*c.W; r2 = ((c.X*0.5+0.5)*c.W-p[0, 0])**2+((0.5-c.Y*0.5)*c.H-p[0, 1])**2; c.C += (np.exp(-r2/(q*q))*(c.dist > d[0]-R)*inten)[..., None]*np.array(col, np.float32)
+    q = R/d[0]/c.tx*0.5*c.W; r2 = ((c.X*0.5+0.5)*c.W-p[0, 0])**2+((0.5-c.Y*0.5)*c.H-p[0, 1])**2; c.C += (np.exp(-r2/(q*q))*c.see(lambda D: (D > d[0]-R).astype(np.float32))*inten)[..., None]*np.array(col, np.float32)
 
 def sundisc(c, inten=260.0, size=0.30, col=(1, 0.86, 0.62), aur=0.0, th=3.0, acol=(1, 0.62, 0.28)):
     """太阳圆盘；aur 是圆盘四周的日晕（近处亮、几度之内衰减）"""
