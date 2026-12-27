@@ -213,6 +213,7 @@ function World.lighting()
     local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
     sky.StarCount = 6000
     sky.MoonAngularSize = 13
+    sky.SunAngularSize = 11   -- 默认 21：太大、像卡通；开镜时客户端再缩（DayNight.lua）
     sky.CelestialBodiesShown = true
     sky.Parent = Lighting
   end)

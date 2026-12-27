@@ -96,7 +96,7 @@ if side == "def" then
   local lighting = R.services.Lighting
   local nvg = me:FindFirstChild("PlayerGui") and me.PlayerGui:FindFirstChild("NVG")
   -- 夜里出生（测试把钟点钉在半夜）：出生自动开夜视（全屏调色、没有镜筒框），开着就不提示「按 N」；按 N 关掉、再按又开
-  check(C.isNight and C.isNight() and (lighting.ClockTime < 5 or lighting.ClockTime > 20), string.format("夜里（钟点 %.1f）", lighting.ClockTime or -1))
+  check(C.isNight and C.isNight() and (C.clockNow() < 5 or C.clockNow() > 20), string.format("夜里（战场的钟点 %.1f）", C.clockNow() or -1))
   check(C.nvgOn and C.nvgOn() and lighting:FindFirstChild("NVGrade") ~= nil and not (nvg and nvg.Enabled) and not (hint and hint.Visible), "出生自动开夜视：全屏调色、没有镜筒框、不提示「按 N」")
   T.tap(Enum.KeyCode.N)
   R.run(1)
@@ -108,7 +108,7 @@ if side == "def" then
   R.run(0.5)
   local lit0 = C.glowLit or 0   -- 拨到白天前（夜里）镜头附近亮着几个：附近本来没有灯，天黑回来也不会亮
   setClock(12.5)
-  check(C.isNight and not C.isNight() and lighting.ClockTime > 10 and lighting.ClockTime < 16, string.format("拨到白天（钟点 %.1f）", lighting.ClockTime or -1))
+  check(C.isNight and not C.isNight() and C.clockNow() > 10 and C.clockNow() < 16, string.format("拨到白天（战场的钟点 %.1f）", C.clockNow() or -1))
   check(C.nvgOn and not C.nvgOn() and lighting:FindFirstChild("NVGrade") == nil, "天亮了：夜视自己收起")
   R.run(1)
   check((C.glowLit or 0) == 0, "白天地图上的光晕都关着（亮着 " .. tostring(C.glowLit) .. " 个）")

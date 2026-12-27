@@ -206,6 +206,10 @@ function DayNight.init(G)
   local wasTd = false   -- 上一次是不是按试驾的白天画的
   local cur = {}   -- 混合好的这一套（复用的表）
   local acc = 1
+  -- 镜子里的太阳（用户 12-19 截图：朝着太阳开镜，整个镜子一片淡黄，沙丘和车都看不见）：天上那张太阳贴图默认有 21° 宽（真太阳半度），
+  --   开镜把视场收到十来度，太阳那片光就糊满了镜子。平时改成 11°；眼睛贴在镜子上时按视场再缩，光束关掉、泛光和太阳周围的光压到三成
+  local SUN_DEG = 11
+  local optic = false
   local function step(dt)
     acc += dt
     if acc < 0.1 then return end   -- 一秒十次就够顺
@@ -330,7 +334,7 @@ function DayNight.init(G)
       put(atm, "Offset", v.off)
       put(atm, "Color", v.acol)
       put(atm, "Decay", v.adec)
-      put(atm, "Glare", ir and 0 or v.glare)
+      put(atm, "Glare", ir and 0 or v.glare * (optic and 0.3 or 1))
       put(atm, "Haze", (v.haze * (1 - 0.5 * hk) + 1.2 * wk) * (ir and 0.3 or 1))
       if not atm.Parent then atm.Parent = Lighting end
     end)
@@ -339,8 +343,8 @@ function DayNight.init(G)
       if bloom then
         local on = not reducePostEffects()
         if bloom.Enabled ~= on then bloom.Enabled = on end
-        put(bloom, "Intensity", v.bloomI)
-        put(bloom, "Threshold", v.bloomT)
+        put(bloom, "Intensity", v.bloomI * (optic and 0.3 or 1))
+        put(bloom, "Threshold", v.bloomT + (optic and 0.3 or 0))
         put(bloom, "Size", v.bloomS)
       end
       local cc = Lighting:FindFirstChild("NightGrade")
@@ -355,7 +359,7 @@ function DayNight.init(G)
       local rays = Lighting:FindFirstChild("SunShafts")
       if rays then
         local ri = v.rays * (nv and 0.3 or 1) * (ir and 0 or 1)
-        local on = ri > 0.004 and not reducePostEffects() and not G.mobile
+        local on = ri > 0.004 and not optic and not reducePostEffects() and not G.mobile
         if rays.Enabled ~= on then rays.Enabled = on end
         if on then
           put(rays, "Intensity", ri)
@@ -406,9 +410,24 @@ function DayNight.init(G)
   far.Enabled = false
   far.Parent = Lighting
   G.farBlur = far   -- 测试用
+  local skyObj = nil
   G.frameConn("FarBlur", function()
     local dr, fl = G.drive, G.fly
-    local sharp = G.scopeOn == true or G.fpsAiming == true or (dr ~= nil and (dr.sight or dr.eo)) or G.interiorOptic ~= nil
+    -- 眼睛在不在镜子上（步兵开镜、炮长镜、车长望远镜、车里的观瞄设备）：太阳跟着缩
+    local op = G.scopeOn == true or G.interiorOptic ~= nil or (dr ~= nil and (dr.sight == true or dr.binoc == true))
+    if op ~= optic then
+      optic = op
+      acc = 1
+      step(0)
+    end
+    if not (skyObj and skyObj.Parent) then skyObj = Lighting:FindFirstChildOfClass("Sky") end
+    if skyObj then
+      local c0 = op and workspace.CurrentCamera or nil
+      local want = c0 and math.clamp(c0.FieldOfView * 0.16, 0.7, SUN_DEG) or SUN_DEG
+      local now = skyObj.SunAngularSize
+      if now > want * 1.3 or now < want / 1.3 or (not op and now ~= want) then skyObj.SunAngularSize = want end   -- 换一档才写：天空的属性一写就重算一遍反光
+    end
+    local sharp = op or G.fpsAiming == true or (dr ~= nil and (dr.eo or dr.arty))
       or (fl ~= nil and fl.eo == true) or (G.killcamOn ~= nil and G.killcamOn()) or (G.perfK or 1) < 0.7
     -- 阿哈加尔的山脊已经有距离雾分层，减轻正常视角的模糊，低档和手机自动档省掉整屏景深。
     local want = not sharp and not reducePostEffects()
