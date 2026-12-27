@@ -197,6 +197,7 @@ CAR = dict(ztz99a2=[(r"sdsd", dict(rough=0.78, dust=0.62, wear=0.75)), (r"Type-9
            b2_v4=[(r"material_2|White", dict(rgb=(0.085, 0.088, 0.086), front=-12.0))])      # 原模型这两种材质是纯白的：机头那几块是风挡，其余是后缘舵面
 SAME = dict(gj11=("x47b_v4", (118, 124, 130)), gj2=("mq9_v5", (178, 182, 184)), z20=("uh60", (100, 110, 104)))      # 借外形换涂装的：只出贴图，网格用原来那份
 WHEEL = dict(ztz99a2=[(r"Color_007", dict(rgb=(0.022, 0.021, 0.02), dust=0.95, flat=0.42, wear=0)), (r".", dict(rgb=(0.085, 0.10, 0.055), rough=0.78, dust=0.95, flat=0.50, wear=0.8, grime=1.0))])
+GUNQ = dict(ztz99a2=0.62, t90m=0.62, m26=0.14)      # 炮管、炮盾落沙：片子里的两种车最重，其余一律 0.36；M26 车身是深橄榄色，重了会像换了根炮管
 TYRE = {"brdm2", "fk2000", "hmmwv", "jltv", "nasams", "pantsir", "patriot", "stryker", "zbl08g", "type87rcv2", "cram"}      # 轮式车：轮胎上的沙薄一点，看得出是黑胶皮
 def own_mat(tab, key, name):
     for r, d in tab.get(key, []):
@@ -282,6 +283,15 @@ def clipimg(im, u, v):
     h, w = im.shape[:2]; r = remap(im, u * w - 0.5, (1 - v) * h - 0.5, borderMode=cv2.BORDER_CONSTANT, borderValue=0); r[(u < 0) | (u > 1) | (v < 0) | (v > 1)] = 0; return r
 
 # ---------------------------------------------------------------- 一辆
+def other_side(P, n, fl, i, gap=0.04):
+    """这几张面的位置上（1.4 厘米内）有没有别的面已经朝着背后那边。按朝向分六堆各查各的：自己不在那一堆里，完全贴在一起的也不会漏"""
+    nn = np.where(fl[:, None], -n, n); ax = np.concatenate([np.eye(3), -np.eye(3)]); C = nn @ ax.T; k = np.argmin(C[i], 1); W = np.array([[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]], float); W /= W.sum(1, keepdims=True); hit = np.zeros((len(i), 4), bool)
+    for c in range(6):
+        z = np.where(k == c)[0]
+        if len(z):
+            R = Rays(P[C[:, c] > 0.5])
+            for q in range(4): p = (P[i[z]] * W[q][None, :, None]).sum(1); hit[z, q] = ~R.free(p - n[i[z]] * gap, n[i[z]], 2 * gap)
+    return hit.sum(1) >= 2
 def bake(kind, key, size=2048, log=print, skin=None):
     """skin：整机换成这个颜色（sRGB，桨叶除外）——攻击-11、攻击-2、直-20 借的外形"""
     t0 = time.time(); rng = np.random.default_rng(5); veh = kind == "veh"; info, B, mats, pre = gather(kind, key, log); T = [b for b in B if b["tex"]]; heli = not veh and any(b["g"].startswith("Rotor") for b in B)
@@ -334,8 +344,8 @@ def bake(kind, key, size=2048, log=print, skin=None):
             if len(i_): bare[i_] = Rays(P[(vis > 0.02) & ~cand & (kd != "era") & z_]).free(cen[i_] - n[i_] * 0.04, n[i_], 0.055) > 0
         npt, pt = patches(P); sf, sb = np.bincount(pt, A * vis, npt), np.bincount(pt, A * vb * bare, npt); fl = (sb > sf * 3)[pt] & (kd != "inside"); fl |= bare & (vis <= 0)
     i = np.where((vis > 0.05) & (vb > 0.05) & (kd != "era"))[0]
-    if len(i):
-        o_ = np.ones(NT, bool); o_[i] = False; z_ = Rays(P[o_]).free(cen[i] - n[i] * 0.04, n[i], 0.08) > 0 if o_.any() else np.ones(len(i), bool); hq = np.sort(np.round(P / 0.004).astype(np.int64) @ np.array([73856093, 19349663, 83492791]), 1) @ np.array([31, 17, 1]); u_, c_ = np.unique(hq, return_counts=True); dup[i] = z_ & (c_[np.searchsorted(u_, hq[i])] == 1)
+    if len(i):      # 单层薄片两面都看得见：背后没有别的面顶着的才补；补重了会和人家的正面叠在一起闪
+        i = i[~other_side(P, n, fl, i)]; hq = np.sort(np.round(P[i] / 0.004).astype(np.int64) @ np.array([73856093, 19349663, 83492791]), 1) @ np.array([31, 17, 1]); dup[i[np.unique(hq, return_index=True)[1]]] = True      # 一模一样叠两张的只补一次
     if os.environ.get("FTDUMP"): np.savez(os.environ["FTDUMP"], P=P, n=n, vis=vis, vb=vb, cand=cand, bare=bare, fl=fl, dup=dup, kd=kd.astype(str), bi=bi, own=own, pt=pt, nm=np.array([b["name"] for b in B if b["tex"]])); raise SystemExit
     fl, dup = fl[own], dup[own]; P[fl] = P[fl][:, ::-1]; UV[fl] = UV[fl][:, ::-1]; n[fl] *= -1; vis[fl] = np.maximum(vis[fl], vb[fl]); cor[fl] = 2 - cor[fl][:, ::-1]
     log(f"翻过来 {fl.sum()} 面，补背面 {dup.sum()} 面")
@@ -407,7 +417,7 @@ def bake(kind, key, size=2048, log=print, skin=None):
     col = np.zeros((len(t), 3), np.float32); rg = np.zeros(len(t), np.float32); mt = rg.copy(); hh = rg.copy(); mi = M[t]; wheel = np.array([bool(re.match(r"^W\d", x)) for x in gu])[gid[t]]; ink = kd[t] == "inside"; gunq = np.zeros(NT, np.float32)
     for q_ in [i for i, x in enumerate(gu) if veh and re.match(r"^Gun", x)]:      # 细长的炮管落一层沙：微电影里那两辆厚，别的薄一点（看得见迷彩）；导弹筒、并排的高炮不算
         z_ = gid == q_; f_ = z_ & (cen[:, 2] < np.percentile(cen[z_, 2], 1) * 0.5 + np.percentile(cen[z_, 2], 99) * 0.5); w_ = np.ptp(P[f_].reshape(-1, 3), 0) if f_.any() else np.ones(3) * 9
-        if max(w_[0], w_[1]) < 2.4 and w_[2] > 4.5: gunq[z_] = 0.62 if key in ("ztz99a2", "t90m") else 0.36
+        if max(w_[0], w_[1]) < 2.4 and w_[2] > 4.5: gunq[z_] = GUNQ.get(key, 0.36)
     gunq = gunq[t]
     def jobs():
         for i in np.unique(mi):
