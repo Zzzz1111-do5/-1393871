@@ -195,6 +195,9 @@ def air_paint(col, O, bev, ao, rough=0.42, metal=0.15, line=0.6, px=0.01):
 RX = dict(glass=re.compile(r"glass|glsaa|lens|optic|window|mirror|visor|canopy|Color_J13|Corrogated_Shiny", re.I), light=re.compile(r"light(?!_?gr[ae]y)|lamp", re.I), rubber=re.compile(r"rubber|tire|tyre", re.I), track=re.compile(r"track|chain|gusen", re.I), metal=re.compile(r"chrome|steel|barrel|noz|exhaust", re.I))
 CAR = dict(ztz99a2=[(r"sdsd", dict(rough=0.78, dust=0.62, wear=0.75)), (r"Type-99tank", dict(rgb=(0.075, 0.085, 0.045), rough=0.78, dust=0.6)), (r"133009", dict(rgb=(0.05, 0.055, 0.035), rough=0.6, dust=0.65)), (r"A07", dict(rgb=(0.35, 0.012, 0.01), rough=0.25, dust=0.35, wear=0)), (r"D0", dict(rgb=(0.45, 0.40, 0.22), rough=0.25, dust=0.35, wear=0))],
            t90m=[(r".", dict(rough=0.68, dust=0.70, wear=0.6))],
+           # 座舱盖：这些原模型是实心的浅色塑料，换成深色玻璃（座舱盖那几块里只有这种材质是玻璃，别的是边框）
+           f15=[(r"PaletteMaterial003", dict(glass="Body"))], a10_v4=[(r"AlternateRWing", dict(glass="Body"))], f16_v3=[(r"Material\.001$", dict(glass="Body", box=(1.15, 6.3, -12.1, -9.3), dark=0.151))],      # F-16 的风挡和机身同一张贴图：按位置（|x|、最低 y、z 前后）加深浅认 f35_v4=[(r"Whitish_grey", dict(glass="Canopy"))], j10m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], j11m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], su35m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], j16m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))],
+           j6m_v2=[(r"PaletteMaterial003", dict(glass="Canopy"))], j8m_v2=[(r"PaletteMaterial003", dict(glass="Canopy"))], mig29m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], su57m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))],
            b2_v4=[(r"material_2|White", dict(rgb=(0.085, 0.088, 0.086), front=-12.0))])      # 原模型这两种材质是纯白的：机头那几块是风挡，其余是后缘舵面
 SAME = dict(gj11=("x47b_v4", (118, 124, 130)), gj2=("mq9_v5", (178, 182, 184)), z20=("uh60", (100, 110, 104)))      # 借外形换涂装的：只出贴图，网格用原来那份
 WHEEL = dict(ztz99a2=[(r"Color_007", dict(rgb=(0.022, 0.021, 0.02), dust=0.95, flat=0.42, wear=0)), (r".", dict(rgb=(0.085, 0.10, 0.055), rough=0.78, dust=0.95, flat=0.50, wear=0.8, grime=1.0))])
@@ -293,11 +296,30 @@ def other_side(P, n, fl, i, gap=0.04):
             R = Rays(P[C[:, c] > 0.5])
             for q in range(4): p = (P[i[z]] * W[q][None, :, None]).sum(1); hit[z, q] = ~R.free(p - n[i[z]] * gap, n[i[z]], 2 * gap)
     return hit.sum(1) >= 2
+def lid(P, n, far=0.12):
+    """两层蒙皮只隔几厘米的飞机：每张面头顶上 4 厘米内有没有一层同朝向的盖着，隔多远（0 = 没有）"""
+    import trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector as RI
+    R = RI(trimesh.Trimesh(P.reshape(-1, 3), np.arange(len(P) * 3).reshape(-1, 3), process=False)); W = np.array([[1, 1, 1], [6, 1, 1], [1, 6, 1], [1, 1, 6], [3, 3, 1], [1, 3, 3], [3, 1, 3]], float); W /= W.sum(1, keepdims=True); o = np.zeros(len(P))
+    for w in W:
+        p = (P * w[None, :, None]).sum(1); loc, ri, ti = R.intersects_location(p + n * 0.004, n, multiple_hits=False); d = np.linalg.norm(loc - p[ri], axis=1); k = (d < far) & ((n[ti] * n[ri]).sum(1) > 0.85); np.maximum.at(o, ri[k], d[k])
+    return o
+def inner_flip(P, n, inn):
+    """内壁（inn）和外皮完全贴在一起、又都朝外的：内壁翻过去朝里（不翻的话两张面打架，外皮上一片黑）"""
+    fl = np.zeros(len(P), bool); ax = np.concatenate([np.eye(3), -np.eye(3)]); C = n @ ax.T; i = np.where(inn)[0]; k = np.argmax(C[i], 1); W = np.array([[1, 1, 1], [5, 1, 1], [1, 5, 1], [1, 1, 5]], float); W /= W.sum(1, keepdims=True); hit = np.zeros((len(i), 4), bool)
+    for c in range(6):
+        z = np.where(k == c)[0]
+        if len(z):
+            R = Rays(P[(C[:, c] > 0.5) & ~inn])
+            for q in range(4): p = (P[i[z]] * W[q][None, :, None]).sum(1); hit[z, q] = ~R.free(p - n[i[z]] * 0.02, n[i[z]], 0.04)
+    fl[i] = hit.sum(1) >= 2; return fl
+INNER = dict(mi24=r"kabina")      # 座舱内壁的材质
 def bake(kind, key, size=2048, log=print, skin=None):
     """skin：整机换成这个颜色（sRGB，桨叶除外）——攻击-11、攻击-2、直-20 借的外形"""
     t0 = time.time(); rng = np.random.default_rng(5); veh = kind == "veh"; info, B, mats, pre = gather(kind, key, log); T = [b for b in B if b["tex"]]; heli = not veh and any(b["g"].startswith("Rotor") for b in B)
     P = np.concatenate([b["P"] for b in T]); UV = np.concatenate([b["UV"] for b in T]); bi = np.repeat(np.arange(len(T)), [len(b["P"]) for b in T]); M = np.array([b["mat"] for b in T])[bi]; g = np.array([b["g"] for b in T], object)[bi]; kd = np.array([b["k"] or "" for b in T], object)[bi]
     n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); A = np.linalg.norm(n, axis=1); ok = A > 1e-8; P, UV, bi, M, g, kd, n, A = P[ok], UV[ok], bi[ok], M[ok], g[ok], kd[ok], n[ok] / A[ok][:, None], A[ok] / 2; NT = len(P); own = np.arange(NT); gu = sorted(set(g)); gid = np.searchsorted(np.array(gu, object), g)
+    if key in INNER:
+        f_ = inner_flip(P, n, np.array([bool(re.search(INNER[key], m["name"])) for m in mats])[M]); P[f_] = P[f_][:, ::-1]; UV[f_] = UV[f_][:, ::-1]; n[f_] *= -1; log(f"贴着外皮的内壁翻回里面 {f_.sum()} 面")
     # 履带、看得见的程度
     trk = np.zeros(NT, bool)
     if veh:
@@ -363,6 +385,7 @@ def bake(kind, key, size=2048, log=print, skin=None):
             fa_, fb_ = hf[a], hf[a + 1]; dd = (fn[fa_] * fn[fb_]).sum(1); opp = W[F[fb_, (hc[a + 1] + 2) % 3]]; con = ((opp - W[F[fa_, hc[a]]]) * fn[fa_]).sum(1) < -1e-4; m = (dd < 0.86) & (dd > -0.35) & con      # 向外凸、折角 31°～110° 的棱
             for f0, c0, f1 in ((fa_[m], hc[a][m], fb_[m]), (fb_[m], hc[a + 1][m], fa_[m])): sharp.append(np.stack([ix[f0], c0, ix[f1]], 1))
     sharp = np.concatenate(sharp) if sharp else np.zeros((0, 3), int); sharp = sharp[real[sharp[:, 0]]]
+    cov = np.zeros(NT) if veh else lid(P, n)      # 被另一层蒙皮盖着的：后画，明暗按外面那层算
     # 拆片、排版
     cf = np.zeros((0, 2), np.int64); kept = {}; hs_ = size // 2
     for tr in range(7):      # 一片里里外两层投影叠在一起的（垂尾外皮和里层的背面）：找出来、拆开、重排
@@ -378,7 +401,7 @@ def bake(kind, key, size=2048, log=print, skin=None):
         P2 = np.stack([(P[r3] * uu[cr][:, None]).sum(-1), (P[r3] * vv[cr][:, None]).sum(-1)], -1) * S; an = np.radians(np.arange(0, 90, 5)); Rr = np.stack([np.cos(an), np.sin(an)], 1); ai, lo, wh = _rects(P2, cr, nc, Rr); v90 = np.zeros(nc); np.maximum.at(v90, cr, vis[r3]); hid = v90 <= 0; HB = 10
         w = np.select([v90 < 0.03, v90 < 0.1], [0.55, 0.8], 1.0); q = np.zeros(nc, int); q[cr] = r3; w = w * np.where(kd[q] == "inside", 0.5, 1) * np.array([0.85 if re.match(r"^W\d", x) else 1 for x in gu])[gid[q]]; pad = 2 if size <= 2048 else 3; sh_ = np.where(~hid)[0]; s, pos_, box_ = pack(np.concatenate([wh[sh_], [[1e-6, 1e-6]]]), np.concatenate([w[sh_], [1.0]]), size, pad, HB); pos = np.zeros((nc, 2), int); box = np.full((nc, 2), HB); pos[:] = pos_[-1]; pos[sh_] = pos_[:-1]; box[sh_] = box_[:-1]
         X = P2[..., 0] * Rr[ai[cr], 0][:, None] + P2[..., 1] * Rr[ai[cr], 1][:, None]; Y = -P2[..., 0] * Rr[ai[cr], 1][:, None] + P2[..., 1] * Rr[ai[cr], 0][:, None]; eff = w * s; lim = ((box - 1 - 2 * pad) / np.maximum(wh * eff[:, None], 1e-9)).min(1); eff = eff * np.minimum(lim, 1)      # 太长的片单独缩一点；看不见的缩进小格子
-        x = (X - lo[cr, 0][:, None]) * eff[cr][:, None] + pos[cr, 0][:, None] + pad + 0.5; y = size - ((Y - lo[cr, 1][:, None]) * eff[cr][:, None] + pos[cr, 1][:, None] + pad + 0.5); T2 = np.zeros((NT, 3, 2)); T2[r3] = np.stack([x, y], -1); T2 = np.take_along_axis(T2[own], cor[..., None], 1); rv = r3[~hid[cr]]; rv = rv[np.argsort(-vis[rv], kind="stable")];
+        x = (X - lo[cr, 0][:, None]) * eff[cr][:, None] + pos[cr, 0][:, None] + pad + 0.5; y = size - ((Y - lo[cr, 1][:, None]) * eff[cr][:, None] + pos[cr, 1][:, None] + pad + 0.5); T2 = np.zeros((NT, 3, 2)); T2[r3] = np.stack([x, y], -1); T2 = np.take_along_axis(T2[own], cor[..., None], 1); rv = r3[~hid[cr]]; rv = rv[np.lexsort((-vis[rv], cov[rv] > 0))];
         a_, x_ = _raster(T2[rv] / 2, hs_, hs_, rv.astype(np.int32)); b_, y_ = _raster(T2[rv][::-1] / 2, hs_, hs_, rv[::-1].astype(np.int32)); at = lambda i, w: (P[i] * np.stack([1 - w[:, 0] - w[:, 1], w[:, 0], w[:, 1]], 1)[..., None]).sum(1); k = (a_ >= 0) & (b_ >= 0) & (a_ != b_); d_ = np.linalg.norm(at(a_[k], x_[k]) - at(b_[k], y_[k]), axis=1) > np.maximum(0.05, 3.0 / (eff[ch[a_[k]]] * S)); e_ = np.stack([a_[k][d_], b_[k][d_]], 1); lap = 100 * len(e_) / max((a_ >= 0).sum(), 1)
         if tr == 0: lap0 = lap
         if not len(e_) or tr == 6: break
@@ -397,7 +420,7 @@ def bake(kind, key, size=2048, log=print, skin=None):
     K = max(2, size // 1024); hs = np.zeros((size, size), bool); hs[::K, ::K] = True; hm = hs[mask]; seed = np.where(hm)[0]; ao = np.ones(len(t), np.float32); far = 7.0 if veh else 5.0; Rall = Rays(allP); hull = veh & tur.any() & ~tur[t]; Rh = Rays(P[occ & ~tur]) if veh and tur.any() else None
     def occl(R, k, m=40):
         o = np.empty(len(k), np.float32)
-        for j in range(0, len(k), 40000): kk = k[j:j + 40000]; d = cosdirs(nn[kk], m, rng); o[j:j + 40000] = R.free(np.repeat(p[kk] + nn[kk] * 0.03, m, 0), d.reshape(-1, 3), far).reshape(-1, m).mean(1)
+        for j in range(0, len(k), 40000): kk = k[j:j + 40000]; d = cosdirs(nn[kk], m, rng); o[j:j + 40000] = R.free(np.repeat(p[kk] + nn[kk] * (0.03 + cov[t[kk]])[:, None], m, 0), d.reshape(-1, 3), far).reshape(-1, m).mean(1)
         return o
     a = occl(Rall, seed)
     if (kd == "erag").any():      # 爆反底下的车体：有的型号不挂爆反，按没挂的算七成
@@ -431,7 +454,7 @@ def bake(kind, key, size=2048, log=print, skin=None):
             for j in range(0, len(k), 600000): yield i, k[j:j + 600000], m, tx, (a[j:j + 600000] if a is not None and a.ndim == 1 else a)
     FT = veh and key not in ("ztz99a2", "t90m")      # 这两种照片子来；别的要认得出原来的涂装
     for i, k, m, tx, a in jobs():
-        nm = m["name"].replace(pre[:-2], ""); kc = cls(nm)
+        nm = m["name"].replace(pre[:-2], ""); kc = cls(nm); gm = own_mat(CAR, key, m["name"]); gz = gm.get("glass")
         if tx is not None:
             if a.ndim == 1:
                 src = np.empty((len(k), 3), np.float32)
@@ -439,9 +462,16 @@ def bake(kind, key, size=2048, log=print, skin=None):
             else: src = sample(a, u0[k])
             src = src * m["rgb"]
         else: src = np.tile(m["rgb"], (len(k), 1)).astype(np.float32)
+        if not veh and tx is None and float(m["rgb"].mean()) > 0.10:      # 整架一个颜色的模型（AH-1S）：桨叶换成深灰
+            z_ = np.array([bool(re.match(r"^T?Rotor", x)) for x in gu])[gid[t[k]]]; src[z_] = (0.034, 0.035, 0.037)
         if skin is not None:
             pr = np.array([bool(re.match(r"^(Prop|Rotor|TRotor)", x)) for x in gu])[gid[t[k]]]; l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); dk = np.clip(l_ / 0.03, 0, 1) if tx is None else np.ones(len(k), np.float32); ge = np.array([x.startswith("Gear") for x in gu])[gid[t[k]]]; src = np.where(ge[:, None], src, np.where(pr[:, None], srgb2lin(np.array([58, 60, 62]) / 255.), srgb2lin(np.array(skin) / 255.) * (0.35 + 0.65 * dk)[:, None])).astype(np.float32)
         tk = trk[t[k]]; wk = wheel[k]
+        if gz:
+            z_ = np.array([x.startswith(gz) for x in gu])[gid[t[k]]]
+            if "box" in gm: bx = gm["box"]; z_ = z_ & (np.abs(p[k, 0]) < bx[0]) & (p[k, 1] > bx[1]) & (p[k, 2] > bx[2]) & (p[k, 2] < bx[3]) & (src.mean(1) < gm["dark"])
+            g_ = k[z_]; col[g_] = (0.014, 0.019, 0.022); rg[g_] = 0.07; mt[g_] = 0.0; k, src, tk, wk = k[~z_], src[~z_], tk[~z_], wk[~z_]
+            if not len(k): continue
         if kc == "glass" and not tk.any():
             l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); c_ = src.mean(0)
             if veh and tx is not None and c_[0] > c_[2] * 1.5 and l_.mean() > 0.15: q = l_ < 0.06; g_ = k[q]; col[g_] = (0.012, 0.018, 0.024); rg[g_] = 0.08; mt[g_] = 0.0; k, src, tk, wk = k[~q], src[~q], tk[~q], wk[~q]; kc = "paint"
