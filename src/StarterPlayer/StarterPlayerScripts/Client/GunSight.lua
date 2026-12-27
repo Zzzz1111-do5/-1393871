@@ -295,10 +295,27 @@ function GunSight.new(G, sightFrame, gui)
   -- 12-04：方位带放在 Drive 的界面层上（不在瞄准镜的框里）——战雷车外也一直有这条带子（o.tape3），镜里照旧（o.step）；
   --   哪边都没调（望远镜、下车）0.25 秒后自己收起
   tapeClip.Parent = gui
+  -- 12-27：车外那条垫一层淡淡的暗底（两头淡出），亮天、亮沙地上也看得清；镜里不垫（分划自己有颜色）
+  local tapeBack = Instance.new("Frame")
+  tapeBack.Name = "TapeBack"
+  tapeBack.BackgroundColor3, tapeBack.BackgroundTransparency, tapeBack.BorderSizePixel = RGB(10, 12, 13), 0.52, 0
+  tapeBack.Size = UDim2.fromScale(1, 1)
+  tapeBack.ZIndex = 6
+  do
+    local g = Instance.new("UIGradient")
+    g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) })
+    g.Parent = tapeBack
+  end
+  tapeBack.Parent = tapeClip
   local HC = canvas(tapeClip, "Tape", 7)     -- 带子（名字、子零件跟原来一样：L 线、T 字）
   HC.root.AnchorPoint = V2(0.5, 0.5)
-  local MC = canvas(gui, "TapeMark", 7)     -- 中间那个 ^（不跟着挪）
+  local MC = canvas(gui, "TapeMark", 7)     -- 中间那个小三角（不跟着挪；图标字体的字形，边是光滑的——原来两根转过的 1 像素细条）
   MC.root.Visible = false
+  local tapePin = G.Kit and G.Kit.icon(MC.root, "triangle", 10, RGB(240, 242, 244), true, 7) or nil
+  if tapePin then
+    tapePin.Name = "Pin"
+    tapePin.AnchorPoint = V2(0.5, 0)
+  end
   local tapeOn, tapeT = false, 0
   local function tapeShow(on)
     if on then tapeT = os.clock() end
@@ -668,8 +685,8 @@ function GunSight.new(G, sightFrame, gui)
   local CARD = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
   local tape = { vx = nil, vy = nil, px = nil, col = nil, tr = nil, base = 0, xo = nil }
   local function drawTape(P, hdg, wt, tp)   -- tp：车外（第三人称）那条——位置高一点、白字带描边
-    local s = math.clamp(P.vp.Y / 720, 0.8, 1.6)
-    local y = -P.hh + (tp and 112 or 128) * s   -- 顶上是比分条（Hud，到 82）：刻度放在它下面（车外再往上一点，让开下面的嘉奖条）
+    local s = math.clamp(P.vp.Y / 720, 0.85, 1.7)   -- 同比分条（Hud）的缩放
+    local y = -P.hh + (tp and 114 or 128) * s   -- 顶上是比分条（Hud，据点那排到 68、占领进度到 94）：刻度放在它下面（车外再往上一点，让开下面的嘉奖条）
     local half = P.hw * 0.34
     if wt then half = P.vp.Y * SD.WT.tape.fade end   -- 战雷：窄窄一段，离中心越远越淡（下面每帧算）
     local pxDeg = P.F * math.rad(1)
@@ -685,6 +702,8 @@ function GunSight.new(G, sightFrame, gui)
       tapeClip.Size = UDim2.fromOffset(math.floor(2 * half + 0.5), H)
       tapeClip.Position = UD2(0.5, 0, 0.5, math.floor(yc + 0.5))
       HC.root.Size = UDim2.fromOffset(math.floor(2 * span + 0.5), H)
+      HC.font = tp and G.Theme.F.num or nil   -- 车外：同比分条的窄体数字
+      tapeBack.Visible = tp == true
       HC.begin()
       local minor, major = SD.tapeSteps(pxDeg, wt and P.vp.Y or nil)
       local a = math.floor((hdg - span / pxDeg) / minor) * minor
@@ -698,18 +717,24 @@ function GunSight.new(G, sightFrame, gui)
           local tx = nil
           if big then
             local ai = math.floor(aa + 0.5) % 360
-            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
+            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), tp and math.floor((CARD[ai] and 15 or 13) * s + 0.5) or 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
           end
-          if tx then tx.TextStrokeTransparency = tp and 0.5 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
+          if tx then tx.TextStrokeTransparency = tp and 0.7 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
           if wt then table.insert(tape.items, { x = x, l = ln, t = tx }) end
         end
         a += minor
       end
       HC.finish()
-      MC.begin()
-      MC.line(-6 * s, y + 16 * s, 0, y + 10 * s, 1)
-      MC.line(6 * s, y + 16 * s, 0, y + 10 * s, 1)
-      MC.finish()
+      if tapePin then
+        tapePin.TextSize = math.floor(10 * s + 0.5)
+        tapePin.Position = UD2(0.5, 0, 0.5, math.floor(y + 9 * s + 0.5))
+        tapePin.TextColor3, tapePin.TextTransparency = MC.col, MC.tr
+      else
+        MC.begin()
+        MC.line(-6 * s, y + 16 * s, 0, y + 10 * s, 1)
+        MC.line(6 * s, y + 16 * s, 0, y + 10 * s, 1)
+        MC.finish()
+      end
     end
     local xo = math.floor(-d * pxDeg + 0.5)
     if xo ~= tape.xo then
@@ -727,7 +752,7 @@ function GunSight.new(G, sightFrame, gui)
               it.l.BackgroundTransparency = tr
               if it.t then
                 it.t.TextTransparency = tr
-                if tp then it.t.TextStrokeTransparency = 0.5 + 0.5 * tr end
+                if tp then it.t.TextStrokeTransparency = 0.7 + 0.3 * tr end
               end
             end
           end

@@ -1133,7 +1133,8 @@ function VehHud.init(G)
     local mob = G.mobile == true or UIS.TouchEnabled
     if lastVp == vp and lastMob == mob then return end
     lastVp, lastMob = vp, mob
-    compact = mob or vp.X < 760 or vp.Y < 480
+    -- 触屏的紧凑布局：电脑上只有窗口小得放不下弹药栏才用（12-27：Studio 的播放窗口常常只有四百多高，原来也掉进这套手机布局）
+    compact = mob or vp.X < 760 or vp.Y < 340
     -- 计分栏左边：左上角是 Roblox 自己的菜单、聊天按钮（约 125 px 宽），罗盘从它们右边起，到计分栏左边留 12 px（1280 宽也放得下：约 160 px）
     local SIDE_X = 132
     local sideWidth = vp.X / 2 - 330 - SIDE_X - 12

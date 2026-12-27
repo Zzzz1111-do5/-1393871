@@ -30,6 +30,7 @@ K.PL = {
   tab = { col = RGB(70, 75, 78), m = { 1, 0.9, 0.78 }, t = 1, grain = 1, hi = 1 },                -- 页签、导航（平时只有字，放上去才显出底）
   card = { col = RGB(48, 52, 54), m = { 1, 0.66, 0.46 }, t = 0.04, grain = 0.972, hi = 0.68 },    -- 车卡、物品格
   well = { col = RGB(17, 19, 20), m = { 0.62, 1, 1 }, t = 0.1, grain = 1, hi = 1 },               -- 凹下去的槽（数值条、输入框、空位）
+  hud = { col = RGB(36, 40, 42), m = { 1, 0.74, 0.5 }, t = 0.2, grain = 1, hi = 0.8 },              -- 战斗画面上的底牌：熏黑的玻璃，压得住沙地和天空
   go = { col = RGB(222, 116, 34), m = { 1, 0.8, 0.56 }, t = 0, grain = 1, hi = 0.35 },         -- 全屏唯一的主按钮：橙色烤漆钢板
   bad = { col = RGB(150, 52, 40), m = { 1, 0.8, 0.62 }, t = 0.02, grain = 1, hi = 0.55 },      -- 危险操作
   main = { col = RGB(128, 100, 50), m = { 1, 0.84, 0.62 }, t = 0, grain = 1, hi = 0.5 },       -- 窗口里这一步该点的那个（研究、购买、放进阵容）：黄铜色；全屏的主按钮另有 go
@@ -187,6 +188,7 @@ local ALT = {
   ["circle-question"] = "?", ["circle-i"] = "i", check = "✓", ["check-large"] = "✓", ["circle-check"] = "✓",
   ["chevron-large-right"] = "›", ["chevron-large-left"] = "‹", ["chevron-large-up"] = "▴", ["chevron-large-down"] = "▾",
   ["double-chevron-large-up"] = "︽", ["double-chevron-large-down"] = "︾", star = "★", ["triangle-exclamation"] = "!",
+  ["diamond-simplified"] = "◇", ["diamond-simplified/b"] = "◆", triangle = "△", ["triangle/b"] = "▲",
 }
 -- 用途 → 图标名（一处定，各页面一致）
 K.IC = {
@@ -208,7 +210,7 @@ local function paintIcon(l, st)
     l.Text = st.name
   elseif state == false then
     l.Font = F.body
-    l.Text = ALT[st.name] or ""
+    l.Text = (st.bold and ALT[st.name .. "/b"]) or ALT[st.name] or ""
   else
     l.Text = ""
   end
@@ -314,6 +316,141 @@ function K.text(parent, str, ts, col, size, pos, align, kind)
   t.Text = str or ""
   t.Parent = parent
   return t
+end
+
+---------------------------------------------------------------- 据点的牌子
+-- 比分条、世界里的标记、战况表共用一个样子：近黑的菱形底、归谁就是谁的颜色、占领进度从下往上涨、细边、中间一个字母。
+--   菱形是图标字体里的字形（Roblox 里转了 45° 的方框边上有锯齿）。px = 菱形对角线有多宽
+--   返回 o：o.f 框（名字 Point_<id>）、o.set(归属色 | nil, 进度 0–1, 进度的颜色, 边的颜色, 暗着)
+function K.point(parent, id, px, z)
+  local f = mk("Frame", parent, "Point_" .. id, z)
+  f.BackgroundTransparency = 1
+  f.AnchorPoint = Vector2.new(0.5, 0.5)
+  f.Size = UDim2.fromOffset(px, px)
+  local function glyph(name, bold, k, zz)
+    local em = math.floor(px * 1.28 * k + 0.5)   -- 字形里菱形占一个字号的 78%
+    local l = K.icon(f, "diamond-simplified", em, Color3.new(1, 1, 1), bold, zz)
+    l.Name = name
+    l.AnchorPoint = Vector2.new(0.5, 0.5)
+    l.Position = UDim2.fromScale(0.5, 0.5)
+    return l
+  end
+  local back = glyph("Back", true, 1.08, 1)
+  back.TextColor3, back.TextTransparency = RGB(12, 14, 15), 0.34
+  local own = glyph("Own", true, 0.92, 2)
+  local cap = glyph("Cap", true, 0.92, 3)
+  local g = Instance.new("UIGradient")
+  g.Rotation = 90
+  g.Parent = cap
+  local edge = glyph("Edge", false, 1, 4)
+  local l = K.text(f, id, math.floor(px * 0.54 + 0.5), Color3.new(1, 1, 1), UDim2.fromScale(1, 1), UDim2.new(), Enum.TextXAlignment.Center, "body")
+  l.Name, l.ZIndex = "Id", 5
+  l.TextTruncate = Enum.TextTruncate.None
+  l.TextStrokeColor3, l.TextStrokeTransparency = Color3.new(0, 0, 0), 0.6
+  own.Visible, cap.Visible = false, false
+  local o, key = { f = f, letter = l, edge = edge, own = own, cap = cap }, nil
+  function o.set(ownCol, k, capCol, edgeCol, dim)
+    k = math.floor(math.clamp(k or 0, 0, 1) * 50 + 0.5) / 50
+    local now = tostring(ownCol) .. k .. tostring(capCol) .. tostring(edgeCol) .. tostring(dim)
+    if now == key then return end
+    key = now
+    own.Visible = ownCol ~= nil
+    if ownCol then own.TextColor3, own.TextTransparency = ownCol:Lerp(Color3.new(0, 0, 0), 0.36), dim and 0.74 or 0.1 end
+    cap.Visible = k > 0
+    if k > 0 then
+      cap.TextColor3, cap.TextTransparency = (capCol or Color3.new(1, 1, 1)):Lerp(Color3.new(0, 0, 0), 0.36), dim and 0.74 or 0.1
+      if k >= 1 then
+        g.Transparency = NumberSequence.new(0)
+      else
+        local y = 0.87 - 0.74 * k   -- 菱形的上尖、下尖在框里的 0.13、0.87
+        g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(y - 0.01, 1),
+          NumberSequenceKeypoint.new(y + 0.01, 0), NumberSequenceKeypoint.new(1, 0) })
+      end
+    end
+    edge.TextColor3, edge.TextTransparency = edgeCol or Color3.new(1, 1, 1), dim and 0.6 or 0.12
+    l.TextTransparency = dim and 0.5 or 0
+    l.TextStrokeTransparency = dim and 0.85 or 0.6
+    back.TextTransparency = dim and 0.55 or 0.34
+  end
+  return o
+end
+
+-- 地图上自己那个箭头：白三角（底边缺一块、外面一圈黑）+ 前面一片淡淡的视野。parent 是放在自己位置上的小框（中心锚点），转它就行；
+--   返回 { cone, arrow }
+function K.mapArrow(parent, px, z)
+  z = z or 1
+  local function glyph(name, em, y, col, t, zz)
+    local l = K.icon(parent, "triangle", em, col, true, zz)
+    l.Name = name
+    l.AnchorPoint = Vector2.new(0.5, 0.5)
+    l.Position = UDim2.new(0.5, 0, 0.5, y)
+    l.TextTransparency = t
+    return l
+  end
+  local cw = math.floor(px * 3.2)
+  local cone = glyph("Cone", cw, -math.floor(cw * 0.4), Color3.new(1, 1, 1), 0, z)
+  cone.Rotation = 180   -- 尖朝自己、往前张开
+  local g = Instance.new("UIGradient")
+  g.Rotation = 90
+  g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 1), NumberSequenceKeypoint.new(0.9, 0.5), NumberSequenceKeypoint.new(1, 0.5) })
+  g.Parent = cone
+  local ink = RGB(12, 14, 15)
+  glyph("Rim", math.floor(px * 1.34 + 0.5), 0, ink, 0.15, z + 1)
+  local arrow = glyph("Arrow", px, 0, Color3.new(1, 1, 1), 0, z + 2)
+  glyph("Notch", math.floor(px * 0.44 + 0.5), math.floor(px * 0.3 + 0.5), ink, 0.1, z + 3)
+  return { cone = cone, arrow = arrow }
+end
+
+-- 这个标签里的字有多宽（像素）：引擎量得出来就用它的，量不出来（还没挂上、字体没到）按字数估
+function K.textW(l)
+  local w = 0
+  pcall(function() w = l.TextBounds.X end)
+  if w < 1 then
+    local n = 0
+    for _, cp in utf8.codes(l.Text) do n += (cp < 0x2E80) and 0.55 or 1 end
+    w = n * l.TextSize
+  end
+  return math.ceil(w)
+end
+-- 战斗画面上的小提示牌：图标 + 一句话，宽度跟着字走；底边可以带一道进度。
+--   返回 { f, ic, t, set(图标, 字, 颜色), prog(0～1 或 nil), on(开关), w() }
+function K.hudTag(parent, name, h, ts)
+  h, ts = h or 24, ts or S.small
+  local o = { f = mk("Frame", parent, name or "Tag", 1) }
+  o.f.Size = UDim2.fromOffset(80, h)
+  K.skin(o.f, "hud", { t = 0.16 })
+  o.ic = K.icon(o.f, "circle-i", h - 10, C.TEXT, true, 2)
+  o.ic.AnchorPoint, o.ic.Position = Vector2.new(0, 0.5), UDim2.new(0, 7, 0.5, 0)
+  o.t = K.text(o.f, "", ts, C.TEXT, UDim2.new(1, -h - 4, 1, 0), UDim2.fromOffset(h + 3, 0))
+  o.t.Name, o.t.ZIndex, o.t.TextTruncate = "T", 2, Enum.TextTruncate.None
+  local bar = mk("Frame", o.f, "Prog", 2)
+  bar.AnchorPoint, bar.Size, bar.Position = Vector2.new(0, 1), UDim2.new(1, 0, 0, 2), UDim2.fromScale(0, 1)
+  bar.BackgroundColor3, bar.BackgroundTransparency, bar.Visible = Color3.new(0, 0, 0), 0.4, false
+  local fl = mk("Frame", bar, "Fill", 3)
+  fl.Size, fl.BackgroundColor3 = UDim2.fromScale(0, 1), C.WARN
+  local lastT, lastI, lastC, lastP = nil, nil, nil, nil
+  function o.w() return o.f.Size.X.Offset end
+  function o.on(v) if o.f.Visible ~= v then o.f.Visible = v end end
+  function o.set(icon, str, col)
+    if icon and lastI ~= icon then lastI = icon K.setIcon(o.ic, icon) end
+    if lastT ~= str then
+      lastT = str
+      o.t.Text = str
+      o.f.Size = UDim2.fromOffset(h + 3 + K.textW(o.t) + 11, h)
+    end
+    if col and lastC ~= col then
+      lastC = col
+      o.t.TextColor3, o.ic.TextColor3 = col, col
+    end
+  end
+  function o.prog(k)
+    local v = k and math.floor(math.clamp(k, 0, 1) * 200 + 0.5) / 200 or nil
+    if lastP == v then return end
+    lastP = v
+    bar.Visible = v ~= nil
+    if v then fl.Size = UDim2.fromScale(v, 1) end
+  end
+  return o
 end
 
 ---------------------------------------------------------------- 按钮

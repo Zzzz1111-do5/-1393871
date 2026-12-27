@@ -894,6 +894,16 @@ def main():
                         ImageDraw.Draw(gi).text((ts / 2, ts / 2), t, font=f, fill=rgb(it.get('tc')) + (a,), features=['liga'])
                         gi = gi.rotate(-rot, resample=Image.BICUBIC)
                         ov.alpha_composite(gi, (max(0, int(ix - ts / 2)), max(0, int(iy - ts / 2))))
+                    elif it.get('grad') and it['grad'].get('en', True):   # 字上的 UIGradient（据点菱形的占领进度）：渐变铺满标签的框
+                        gi = Image.new('L', (max(1, int(math.ceil(w))), max(1, int(math.ceil(h)))), 0)
+                        ImageDraw.Draw(gi).text((ix - x, iy - y), t, font=f, fill=a, features=['liga'])
+                        gi = ImageChops.multiply(gi, grad_mask(gi.size[0], gi.size[1], it['grad']))
+                        gl = Image.new('RGBA', gi.size, rgb(it.get('tc')) + (0,))
+                        if it['grad'].get('ck'):
+                            gl = grad_fill(gi.size, rgb(it.get('tc')), it['grad']).convert('RGBA')
+                        gl.putalpha(gi)
+                        if x >= 0 and y >= 0 and x < W and y < H:
+                            ov.alpha_composite(gl, (int(round(x)), int(round(y))))
                     else:
                         d.text((ix, iy), t, font=f, fill=rgb(it.get('tc')) + (a,), features=['liga'])
                 else:
