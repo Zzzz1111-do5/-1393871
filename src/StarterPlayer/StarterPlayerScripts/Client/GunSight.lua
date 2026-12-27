@@ -330,27 +330,10 @@ function GunSight.new(G, sightFrame, gui)
   -- 12-04：方位带放在 Drive 的界面层上（不在瞄准镜的框里）——战雷车外也一直有这条带子（o.tape3），镜里照旧（o.step）；
   --   哪边都没调（望远镜、下车）0.25 秒后自己收起
   tapeClip.Parent = gui
-  -- 12-27：车外那条垫一层淡淡的暗底（两头淡出），亮天、亮沙地上也看得清；镜里不垫（分划自己有颜色）
-  local tapeBack = Instance.new("Frame")
-  tapeBack.Name = "TapeBack"
-  tapeBack.BackgroundColor3, tapeBack.BackgroundTransparency, tapeBack.BorderSizePixel = RGB(10, 12, 13), 0.52, 0
-  tapeBack.Size = UDim2.fromScale(1, 1)
-  tapeBack.ZIndex = 6
-  do
-    local g = Instance.new("UIGradient")
-    g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) })
-    g.Parent = tapeBack
-  end
-  tapeBack.Parent = tapeClip
   local HC = canvas(tapeClip, "Tape", 7)     -- 带子（名字、子零件跟原来一样：L 线、T 字）
   HC.root.AnchorPoint = V2(0.5, 0.5)
   local MC = canvas(gui, "TapeMark", 7)     -- 中间那个小三角（不跟着挪；图标字体的字形，边是光滑的——原来两根转过的 1 像素细条）
   MC.root.Visible = false
-  local tapePin = G.Kit and G.Kit.icon(MC.root, "triangle", 10, RGB(240, 242, 244), true, 7) or nil
-  if tapePin then
-    tapePin.Name = "Pin"
-    tapePin.AnchorPoint = V2(0.5, 0)
-  end
   local tapeOn, tapeT = false, 0
   local function tapeShow(on)
     if on then tapeT = os.clock() end
@@ -727,10 +710,10 @@ function GunSight.new(G, sightFrame, gui)
   local CARD = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
   local tape = { vx = nil, vy = nil, px = nil, col = nil, tr = nil, base = 0, xo = nil }
   local function drawTape(P, hdg, wt, tp)   -- tp：车外（第三人称）那条——位置高一点、白字带描边
-    local s = math.clamp(P.vp.Y / 720, 0.85, 1.7)   -- 同比分条（Hud）的缩放
-    local y = -P.hh + (tp and 114 or 128) * s   -- 顶上是比分条（Hud，据点那排到 68、占领进度到 94）：刻度放在它下面（车外再往上一点，让开下面的嘉奖条）
+    local s = math.clamp(P.vp.Y / 720, 0.9, 1.7)   -- 同顶上那一行（TopLine）的缩放
+    local y = -P.hh + (tp and 88 or 128) * s   -- 顶上是比分、时间、占领进度（TopLine，到 66）：刻度放在它下面
     local half = P.hw * 0.34
-    if wt then half = P.vp.Y * SD.WT.tape.fade end   -- 战雷：窄窄一段，离中心越远越淡（下面每帧算）
+    if wt then half = P.vp.Y * (tp and 0.17 or SD.WT.tape.fade) end   -- 窄窄一段，离中心越远越淡（下面每帧算）；车外再窄一点
     local pxDeg = P.F * math.rad(1)
     local d = ((hdg - tape.base + 540) % 360) - 180   -- 镜头离带子中间多少度
     if tape.vx ~= P.vp.X or tape.vy ~= P.vp.Y or math.abs((tape.px or 0) - pxDeg) > 1e-3 or tape.col ~= HC.col or tape.tr ~= HC.tr
@@ -744,8 +727,7 @@ function GunSight.new(G, sightFrame, gui)
       tapeClip.Size = UDim2.fromOffset(math.floor(2 * half + 0.5), H)
       tapeClip.Position = UD2(0.5, 0, 0.5, math.floor(yc + 0.5))
       HC.root.Size = UDim2.fromOffset(math.floor(2 * span + 0.5), H)
-      HC.font = tp and G.Theme.F.num or nil   -- 车外：同比分条的窄体数字
-      tapeBack.Visible = tp == true
+      HC.font = tp and G.Theme.F.num or nil   -- 车外：同顶上那一行的窄体数字
       HC.begin()
       local minor, major = SD.tapeSteps(pxDeg, wt and P.vp.Y or nil)
       local a = math.floor((hdg - span / pxDeg) / minor) * minor
@@ -759,7 +741,7 @@ function GunSight.new(G, sightFrame, gui)
           local tx = nil
           if big then
             local ai = math.floor(aa + 0.5) % 360
-            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), tp and math.floor((CARD[ai] and 15 or 13) * s + 0.5) or 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
+            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), tp and math.floor((CARD[ai] and 14 or 12) * s + 0.5) or 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
           end
           if tx then tx.TextStrokeTransparency = tp and 0.7 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
           if wt then table.insert(tape.items, { x = x, l = ln, t = tx }) end
@@ -767,23 +749,24 @@ function GunSight.new(G, sightFrame, gui)
         a += minor
       end
       HC.finish()
-      if tapePin then
-        tapePin.TextSize = math.floor(10 * s + 0.5)
-        tapePin.Position = UD2(0.5, 0, 0.5, math.floor(y + 9 * s + 0.5))
-        tapePin.TextColor3, tapePin.TextTransparency = MC.col, MC.tr
+      MC.begin()
+      if tp then
+        tape.pin = MC.line(0, y + 11 * s, 0, y + 17 * s, math.max(1, math.floor(1.6 * s + 0.5)))   -- 正中一小竖
       else
-        MC.begin()
+        tape.pin = nil
         MC.line(-6 * s, y + 16 * s, 0, y + 10 * s, 1)
         MC.line(6 * s, y + 16 * s, 0, y + 10 * s, 1)
-        MC.finish()
       end
+      MC.finish()
     end
+    local lit = tp and tape.lit or 1   -- 车外那条平时不出现，转着找目标时才浮出来（o.tape3 算）
     local xo = math.floor(-d * pxDeg + 0.5)
-    if xo ~= tape.xo then
-      tape.xo = xo
+    if xo ~= tape.xo or lit ~= tape.was then
+      tape.xo, tape.was = xo, lit
+      if tape.pin then tape.pin.BackgroundTransparency = 1 - 0.8 * lit end
       HC.root.Position = UD2(0.5, xo, 0.5, 0)
       if tape.items then   -- 战雷的方位带：正中间最清楚，往两边淡下去（只有带子挪了才算）
-        local base = HC.tr
+        local base = 1 - (1 - HC.tr) * lit
         for _, it in ipairs(tape.items) do
           local u = math.abs(it.x + xo) / half
           if u < 1.15 then
@@ -1008,13 +991,29 @@ function GunSight.new(G, sightFrame, gui)
   end
 
   -- 车外（第三人称）的方位带（12-04 照战雷：顶上比分条下面一直有一条，镜头朝哪边哪边在中间）；Drive 每帧调，yaw 镜头偏航
-  local TP_COL = RGB(240, 242, 244)
+  --   12-27 用户「不要抢戏 游戏的重点在对局上」：没有底带，平时也不在——转着视角找目标（半秒里转过 12° 以上）才浮出来，停下一秒多自己淡掉
+  local TP_COL = RGB(226, 226, 214)
+  local scan = { yaw = nil, sum = 0, hot = 0, k = 0, t = 0 }
   function o.tape3(yaw)
-    local P = geom(cam.FieldOfView, 6000)
-    HC.col, HC.tr, MC.col, MC.tr = TP_COL, 0.08, TP_COL, 0.08
+    yaw = yaw or 0
+    local now = os.clock()
+    local dt = math.clamp(now - scan.t, 0, 0.2)
+    scan.t = now
+    if scan.yaw then
+      local dy = math.abs((yaw - scan.yaw + math.pi) % (2 * math.pi) - math.pi)
+      scan.sum = scan.sum * math.exp(-dt / 0.5) + math.deg(dy)
+    end
+    scan.yaw = yaw
+    if scan.sum > 12 then scan.hot = now + 1.3 end
+    local want = (now < scan.hot) and 1 or 0
+    scan.k = (want > scan.k) and math.min(1, scan.k + dt / 0.18) or math.max(want, scan.k - dt / 0.7)
+    if scan.k <= 0 then return end   -- 不调 tapeShow：四分之一秒后自己收起
+    tape.lit = math.floor(scan.k * 10 + 0.5) / 10
+    HC.col, HC.tr, MC.col, MC.tr = TP_COL, 0.2, TP_COL, 0.2
     tapeShow(true)
-    drawTape(P, SD.heading(yaw or 0), true, true)
+    drawTape(geom(cam.FieldOfView, 6000), SD.heading(yaw), true, true)
   end
+  o.tapeScan = scan   -- 测试用
 
   function o.reset(on)   -- 进镜 / 出镜（Drive setSight）：下次进镜从头画；进镜对焦、出镜撤掉模糊
     cur.sig, cur.lastR, cur.setMsg, cur.artT = nil, nil, nil, nil

@@ -281,7 +281,7 @@ function MapUI.init(G)
   table.clear(pointMarks)
   for _, p in ipairs(Map.POINTS) do
     local u, v = toUV(p.x, p.z)
-    local o = K.point(marks, p.id, 17, 5)
+    local o = K.point(marks, p.id, 15, 5)
     o.f.Position = UDim2.fromScale(u, v)
     o.sc = Instance.new("UIScale")
     o.sc.Parent = o.f
@@ -561,8 +561,8 @@ function MapUI.init(G)
   --   12-06（用户「交战区有点小 衔接有点不自然」）：边上没有墙，界只画在地图上。12-27：原来一圈大红斜纹 + 两像素红线比据点还抢眼——
   --   界外压暗、偏红，斜纹收淡，界线一像素。坦克看坦克的界（Map.ZONE）；开飞机看飞机的作战区（Map.PLAY），坦克那一块描一圈细框
   local bounds = layer("Bounds", 2)
-  local OOB_FILL, OOB_LINE = RGB(34, 12, 9), RGB(214, 74, 56)
-  local HATCH = 0.03   -- 斜线间隔（地图宽的几分之一）
+  local OOB_FILL, OOB_LINE = RGB(26, 16, 12), RGB(168, 96, 76)
+  local HATCH = 0.045   -- 斜线间隔（地图宽的几分之一）
   local function boxUV(A)
     local u0, v0 = toUV(-A, -A)
     local u1, v1 = toUV(A, A)
@@ -590,7 +590,7 @@ function MapUI.init(G)
       l.Name = "Hatch"
       l.BorderSizePixel = 0
       l.BackgroundColor3 = OOB_LINE
-      l.BackgroundTransparency = 0.8
+      l.BackgroundTransparency = 0.9
       l.AnchorPoint = Vector2.new(0.5, 0.5)
       l.Position = UDim2.fromScale(cx / bw, cy / bh)
       l.Size = UDim2.new(0, 1, len / bh, 0)

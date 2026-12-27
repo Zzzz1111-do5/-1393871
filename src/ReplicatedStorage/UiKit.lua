@@ -492,47 +492,48 @@ function K.text(parent, str, ts, col, size, pos, align, kind)
   return t
 end
 
----------------------------------------------------------------- 据点的牌子
--- 比分条、世界里的标记、战况表、地图共用一个样子：军用地图上的方框标号——黑底、一像素的边和字母是归属的颜色，占领进度从下往上涨（压暗的同色）。
---   px = 方框多大；返回 o：o.f 框（名字 Point_<id>）、o.set(归属色 | nil, 进度 0–1, 进度的颜色, 边的颜色, 暗着)
+---------------------------------------------------------------- 据点
+-- 顶上那一行、世界里的标记、战况表、地图共用一个样子：只有一个字母，是谁的就是谁的颜色；正在被占的下面一道细线是进度，两边都在圈里时线是琥珀色
+--   （12-27 用户「不要抢戏」：原来是带框的方块、里面的颜色从下往上涨）
+--   px = 字多大；返回 o：o.f 框（名字 Point_<id>）、o.set(归属色 | nil, 进度 0–1, 进度的颜色, 争夺中给 C.WARN, 暗着)、o.fade(整体多透明)
 function K.point(parent, id, px, z)
   local f = mk("Frame", parent, "Point_" .. id, z)
-  f.AnchorPoint = Vector2.new(0.5, 0.5)
-  f.Size = UDim2.fromOffset(px, px)
-  f.BackgroundColor3, f.BackgroundTransparency = RGB(13, 14, 12), 0.22
-  local own = mk("Frame", f, "Own", 1)
-  own.Size = UDim2.fromScale(1, 1)
-  local cap = mk("Frame", f, "Cap", 2)
-  cap.AnchorPoint, cap.Position = Vector2.new(0, 1), UDim2.fromScale(0, 1)
-  local edge = Instance.new("UIStroke")
-  edge.Name = "Edge"
-  edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-  edge.Thickness = math.max(1, math.floor(px / 16 + 0.5))
-  edge.Parent = f
-  local l = K.text(f, id, math.floor(px * 0.72 + 0.5), Color3.new(1, 1, 1), UDim2.fromScale(1, 1), UDim2.new(), Enum.TextXAlignment.Center, "num")
-  l.Name, l.ZIndex = "Id", 5
-  l.TextTruncate = Enum.TextTruncate.None
-  own.Visible, cap.Visible = false, false
-  local o, key = { f = f, letter = l, edge = edge, own = own, cap = cap }, nil
-  local INK = Color3.new(0, 0, 0)
-  function o.set(ownCol, k, capCol, edgeCol, dim)
+  f.AnchorPoint, f.BackgroundTransparency = Vector2.new(0.5, 0.5), 1
+  f.Size = UDim2.fromOffset(px + 4, px + 2)
+  local l = K.text(f, id, px, C.TEXT, UDim2.fromScale(1, 1), UDim2.new(), Enum.TextXAlignment.Center, "num")
+  l.Name, l.ZIndex, l.TextTruncate, l.TextStrokeColor3 = "Id", 3, Enum.TextTruncate.None, Color3.new(0, 0, 0)
+  local rail = mk("Frame", f, "Rail", 1)
+  rail.AnchorPoint, rail.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 1, 0)
+  rail.Size = UDim2.fromOffset(px, math.max(1, math.floor(px / 9 + 0.5)))
+  rail.BackgroundColor3, rail.Visible = Color3.new(0, 0, 0), false
+  local cap = mk("Frame", rail, "Cap", 2)
+  local o, key = { f = f, letter = l, rail = rail, cap = cap }, nil
+  local dim, tr = false, 0
+  local function paint()
+    local t = 1 - (1 - tr) * (dim and 0.5 or 1)
+    l.TextTransparency, l.TextStrokeTransparency = t, 1 - (1 - t) * 0.55
+    rail.BackgroundTransparency, cap.BackgroundTransparency = 1 - (1 - t) * 0.5, t
+  end
+  function o.fade(t)
+    if t == tr then return end
+    tr = t
+    paint()
+  end
+  function o.set(ownCol, k, capCol, edgeCol, off)
     k = math.floor(math.clamp(k or 0, 0, 1) * 50 + 0.5) / 50
-    local now = tostring(ownCol) .. k .. tostring(capCol) .. tostring(edgeCol) .. tostring(dim)
+    local now = tostring(ownCol) .. k .. tostring(capCol) .. tostring(edgeCol) .. tostring(off)
     if now == key then return end
     key = now
-    own.Visible = ownCol ~= nil
-    if ownCol then own.BackgroundColor3, own.BackgroundTransparency = ownCol:Lerp(INK, 0.5), dim and 0.8 or 0.35 end
-    cap.Visible = k > 0
-    if k > 0 then
-      cap.BackgroundColor3, cap.BackgroundTransparency = (capCol or C.TEXT):Lerp(INK, 0.42), dim and 0.8 or 0.2
-      cap.Size = UDim2.fromScale(1, k)
-    end
-    local e = edgeCol or C.TEXT
-    edge.Color, edge.Transparency = e, dim and 0.62 or 0.08
-    l.TextColor3 = e:Lerp(Color3.new(1, 1, 1), 0.5)
-    l.TextTransparency = dim and 0.5 or 0
-    f.BackgroundTransparency = dim and 0.5 or 0.22
+    local all = k >= 1 and capCol ~= nil
+    local col = (all and capCol) or ownCol or C.NEUTRAL
+    l.TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.22)
+    rail.Visible = k > 0 and not all
+    cap.Size = UDim2.fromScale(k, 1)
+    cap.BackgroundColor3 = (edgeCol == C.WARN) and C.WARN or (capCol or C.TEXT)
+    dim = off == true
+    paint()
   end
+  paint()
   return o
 end
 
@@ -548,8 +549,8 @@ function K.mapArrow(parent, px, z)
     l.TextTransparency = t
     return l
   end
-  local cw = math.floor(px * 3.2)
-  local cone = glyph("Cone", cw, -math.floor(cw * 0.4), Color3.new(1, 1, 1), 0, z)
+  local cw = math.floor(px * 2.6)
+  local cone = glyph("Cone", cw, -math.floor(cw * 0.4), Color3.new(1, 1, 1), 0.66, z)
   cone.Rotation = 180   -- 尖朝自己、往前张开
   local g = Instance.new("UIGradient")
   g.Rotation = 90
@@ -575,19 +576,16 @@ function K.textW(l)
 end
 -- 战斗画面上的小提示牌：一盏灯 + 一句话，宽度跟着字走；底边可以带一道进度。
 --   返回 { f, lamp, t, set(图标名（不画，留着给测试认）, 字, 灯的颜色), prog(0～1 或 nil), on(开关), w() }
-function K.hudTag(parent, name, h, ts)
-  h, ts = h or 24, ts or S.small
+function K.hudTag(parent, name, h, ts)   -- 12-27 晚「不要抢戏」：没有底牌、没有灯，一行带描边的字，颜色说轻重
+  h, ts = h or 20, ts or S.small
   local o = { f = mk("Frame", parent, name or "Tag", 1) }
-  o.f.Size = UDim2.fromOffset(80, h)
-  K.skin(o.f, "hud", { t = 0.16 })
-  o.lamp = K.lamp(o.f, 6, 6, 2)
-  o.lamp.f.AnchorPoint, o.lamp.f.Position = Vector2.new(0, 0.5), UDim2.new(0, 9, 0.5, 0)
-  o.lamp.set(C.WARN)
-  o.t = K.text(o.f, "", ts, C.TEXT, UDim2.new(1, -26, 1, 0), UDim2.fromOffset(22, 0))
+  o.f.Size, o.f.BackgroundTransparency = UDim2.fromOffset(80, h), 1
+  o.t = K.text(o.f, "", ts, C.TEXT, UDim2.fromScale(1, 1), UDim2.fromOffset(4, 0))
   o.t.Name, o.t.ZIndex, o.t.TextTruncate = "T", 2, Enum.TextTruncate.None
+  o.t.TextStrokeColor3, o.t.TextStrokeTransparency = Color3.new(0, 0, 0), 0.5
   local bar = mk("Frame", o.f, "Prog", 2)
-  bar.AnchorPoint, bar.Size, bar.Position = Vector2.new(0, 1), UDim2.new(1, 0, 0, 2), UDim2.fromScale(0, 1)
-  bar.BackgroundColor3, bar.BackgroundTransparency, bar.Visible = Color3.new(0, 0, 0), 0.4, false
+  bar.AnchorPoint, bar.Size, bar.Position = Vector2.new(0, 1), UDim2.new(1, -4, 0, 2), UDim2.new(0, 4, 1, 0)
+  bar.BackgroundColor3, bar.BackgroundTransparency, bar.Visible = Color3.new(0, 0, 0), 0.55, false
   local fl = mk("Frame", bar, "Fill", 3)
   fl.Size, fl.BackgroundColor3 = UDim2.fromScale(0, 1), C.WARN
   local lastT, lastI, lastC, lastP = nil, nil, nil, nil
@@ -601,11 +599,11 @@ function K.hudTag(parent, name, h, ts)
     if lastT ~= str then
       lastT = str
       o.t.Text = str
-      o.f.Size = UDim2.fromOffset(22 + K.textW(o.t) + 10, h)
+      o.f.Size = UDim2.fromOffset(4 + K.textW(o.t) + 6, h)
     end
     if col and lastC ~= col then
       lastC = col
-      o.lamp.set(col)
+      o.t.TextColor3 = col
     end
   end
   function o.prog(k)

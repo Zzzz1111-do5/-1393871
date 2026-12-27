@@ -407,7 +407,7 @@ if TEST_ARGS:find("pts=1", 1, true) then
       { id = "D", owner = foe, cap = -0.7 * sg, prog = 0.7, motion = sg, act = true, atk = 0, def = 0 },
       { id = "E", owner = foe, cap = -sg, prog = 1, motion = 0, act = false, atk = 0, def = 0 },
     }
-    snap.captureZone = "B"
+    snap.captureZone = not TEST_ARGS:find("calm=1", 1, true) and "B" or nil   -- calm=1：人不在圈里（平时的样子）
     C.S = snap
     C.stepHud(0.03)
   end)

@@ -164,6 +164,8 @@ V3.__unm = function(a) return v3(-a._x, -a._y, -a._z) end
 V3.__eq = function(a, b) return a._x == b._x and a._y == b._y and a._z == b._z end
 V3.__tostring = function(v) return string.format("%.3f, %.3f, %.3f", v._x, v._y, v._z) end
 function V3m.Lerp(a, b, t) return a + (b - a) * t end
+function V3m.Min(a, b) return v3(math.min(a.X, b.X), math.min(a.Y, b.Y), math.min(a.Z, b.Z)) end
+function V3m.Max(a, b) return v3(math.max(a.X, b.X), math.max(a.Y, b.Y), math.max(a.Z, b.Z)) end
 function V3m.Dot(a, b) return a._x * b._x + a._y * b._y + a._z * b._z end
 function V3m.Cross(a, b) return v3(a._y * b._z - a._z * b._y, a._z * b._x - a._x * b._z, a._x * b._y - a._y * b._x) end
 local Vector3 = { new = function(x, y, z)

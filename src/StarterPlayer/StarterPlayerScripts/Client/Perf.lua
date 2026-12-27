@@ -42,7 +42,6 @@ function Perf.init(G)
     local RunS = game:GetService("RunService")
     local studio = false
     pcall(function() studio = RunS:IsStudio() end)
-    local ng, nl = nil, nil
     local function noteText(pct)
       local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
       -- 12-02：Roblox 写地形慢得离谱（服务器读到 Terrain.SmoothVoxelsUpgraded 开着，或者开服前写起伏块平均一块超过 1.5 秒）——先说这个，
@@ -64,51 +63,12 @@ function Perf.init(G)
       end
       return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
     end
-    -- 12-04 用户「文字太尴尬了」：屏幕上只留一行短的「战场地形生成中 25%」；Studio 里那两大段怎么根治的说明只进输出窗口（一次）
-    local warned = false
-    local function shortText(pct)   -- 12-06「ai感强」：再短一点，像游戏里的加载提示
-      local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
-      return L("地形载入", "Loading terrain") .. p
-    end
+    -- 12-27 用户「不要抢戏」：战斗里不再写「地形载入 6%」（机库的地图名下面照旧有）；怎么根治只在 Studio 的输出窗口说一次
     task.spawn(function()
-      while true do
-        local busy = workspace:GetAttribute("TerrainBusy") == true
-        if busy and not ng then
-          ng = Instance.new("ScreenGui")
-          ng.Name = "TerrainNote"
-          ng.ResetOnSpawn = false
-          ng.IgnoreGuiInset = true
-          ng.DisplayOrder = 3
-          nl = Instance.new("TextLabel")
-          -- 左上角菜单键右边一小行（原来在屏幕上方正中，压着顶栏下面的东西；右下角是小地图）
-          nl.AnchorPoint = Vector2.new(1, 0)
-          nl.Position = UDim2.new(1, -262, 0, 6)   -- 屏幕顶上靠右、让开右上角的小地图：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
-          nl.Size = UDim2.fromOffset(200, 18)
-          nl.BackgroundTransparency = 1   -- 12-04：只是一行灰白小字（原来深色底 + 琥珀字的一块牌子）
-          nl.TextColor3 = Color3.fromRGB(190, 196, 198)
-          nl.TextStrokeTransparency = 0.5
-          nl.TextXAlignment = Enum.TextXAlignment.Right
-          nl.Font = Enum.Font.Roboto
-          nl.TextSize = 12
-          nl.TextWrapped = true
-          nl.Parent = ng
-          ng.Parent = me:WaitForChild("PlayerGui")
-        end
-        if busy and nl then
-          if studio and not warned then
-            warned = true
-            warn("[全面大战场] " .. noteText(nil))
-          end
-          -- 机库在地图名下面显示。窄屏顶上已经有比分条，全屏页面也不叠加这行字。
-          local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
-          ng.Enabled = vp ~= nil and vp.X >= 1180 and not G.mobile and G.S ~= nil and G.S.alive == true
-            and G.S.phase ~= "end" and not G.preload and not (G.menuOpen and G.menuOpen())
-            and not G.uiHidden   -- U 藏了界面（拍片）：这行字每秒自己重开一次，原来藏不住（12-19 测 F-117A 座舱时碰上）
-          local t = shortText(workspace:GetAttribute("TerrainPct"))
-          if nl.Text ~= t then nl.Text = t end
-        elseif not busy and ng then
-          ng:Destroy()
-          ng, nl = nil, nil
+      while studio do
+        if workspace:GetAttribute("TerrainBusy") == true then
+          warn("[全面大战场] " .. noteText(nil))
+          return
         end
         task.wait(1)
       end
