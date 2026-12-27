@@ -46,7 +46,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
 
   12-27 B 第一百零三包（全面大战场：音效整套重做）：
     你说「全面把这个游戏的特效和音效做到极致 以及部分交互逻辑」。这一包是声音，特效和交互在后面两包。没有新模型要导。
-    〔这一包的文件〕@@FILES@@
+    〔这一包的文件〕构建标记 12-27 07:17 94e36990
       · RobloxTotalBattlefield.rbxlx（主地点）、ScriptsUpdate.rbxmx（只换脚本）
     一、发动机
       坦克：高低转速是两套真录音，按转速换着来，换挡时音调掉一下再爬上去；M1A2 是燃气轮机的啸声，二战汽油车是汽油机的声音；

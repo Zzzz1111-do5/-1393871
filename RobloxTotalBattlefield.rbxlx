@@ -5748,7 +5748,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-21 23:04 d10e63e3"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-27 07:17 94e36990"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -19122,7 +19122,7 @@ return Lang
       <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">de</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1968 / 2882 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1970 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19849,7 +19849,6 @@ return {
     ["place.city"] = "Stahlstadt",
     ["place.fail"] = "Teleport fehlgeschlagen – du bleibst auf diesem Server",
     ["place.going"] = "Wechsel zum Server {1} …",
-    ["place.here.range"] = "Übungsplatz-Server · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "Übungsplatz",
     ["place.rangeHere"] = "Probefahrt auf dem Übungsplatz dieses Servers",
@@ -20001,9 +20000,11 @@ return {
     ["sight.nv"] = "NACHT",
     ["sight.whot"] = "WÄRMEBILD · WEISS",
     ["spawn.af2"] = "Inselfliegerhorst",
+    ["spawn.af2@mistfall"] = "Luftstart West",
     ["spawn.af2@snow"] = "Flugplatz der Hauptbasis (Jets)",
     ["spawn.af2@vermilion"] = "Luftstart West",
     ["spawn.af3"] = "Flugplatz der Hauptbasis (Jets)",
+    ["spawn.af3@mistfall"] = "Luftstart Ost",
     ["spawn.af3@vermilion"] = "Luftstart Ost",
     ["spawn.afield"] = "Fliegerhorst (Jets)",
     ["spawn.barge"] = "Landeplattform",
@@ -20075,6 +20076,8 @@ return {
     ["stage.sawmill.def@snow"] = "Haltet Sägewerk A, lasst sie nicht ins Tal",
     ["stage.sawmill.short@snow"] = "SÄGEWERK",
     ["stage.sawmill@snow"] = "DAS SÄGEWERK NEHMEN",
+    ["stage.valley.atk@mistfall"] = "Erobere A, B und C",
+    ["stage.valley.def@mistfall"] = "Erobere A, B und C",
     ["stage.village.atk@snow"] = "Überquert die Steinbrücke und nehmt das Dorf C (Vorsicht vor Hinterhalten in den Ruinen)",
     ["stage.village.def@snow"] = "Haltet das Dorf C in den Ruinen",
     ["stage.village.short@snow"] = "DORF",
@@ -21016,6 +21019,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Mausempfindlichkeit (Flugzeug)",
     ["Aircraft: no armor zones, shape only"] = "Flugzeug: keine Panzerzonen, nur Form",
     ["Airframe HP +5%"] = "Zellen-HP +5 %",
+    ["Ambience volume"] = "Umgebungslautstärke",
     ["Ammo"] = "Munition",
     ["Ammo detonation"] = "Munitionsexplosion",
     ["Ammo loadout"] = "Munitionsbeladung",
@@ -21097,6 +21101,7 @@ return {
     ["Enemy tickets"] = "Feind-Tickets",
     ["Enemy zones"] = "Feindzonen",
     ["Engine"] = "Motor",
+    ["Engine volume"] = "Motorlautstärke",
     ["Enter a code first"] = "Gib zuerst einen Code ein",
     ["Enter code"] = "Code eingeben",
     ["Explosions, gunfire, rough ground"] = "Explosionen, Schüsse, unebener Boden",
@@ -21162,6 +21167,7 @@ return {
     ["Installed"] = "Eingebaut",
     ["Installed "] = "Eingebaut ",
     ["Interface scale"] = "Oberflächenskalierung",
+    ["Interface volume"] = "Oberflächenlautstärke",
     ["Internal fuel "] = "Interner Kraftstoff ",
     ["Invalid code"] = "Ungültiger Code",
     ["Invert mouse Y"] = "Maus-Y invertieren",
@@ -21426,7 +21432,7 @@ return {
       <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">es</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1982 / 2882 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1984 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -22151,7 +22157,6 @@ return {
     ["place.city"] = "Ciudad de Acero",
     ["place.fail"] = "Teletransporte fallido: te quedas en este servidor",
     ["place.going"] = "Yendo al servidor {1}…",
-    ["place.here.range"] = "Servidor del campo de tiro · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "campo de tiro",
     ["place.rangeHere"] = "Prueba en el campo de tiro de este servidor",
@@ -22303,9 +22308,11 @@ return {
     ["sight.nv"] = "NV",
     ["sight.whot"] = "TÉRMICA · BLANCO",
     ["spawn.af2"] = "Base aérea de la isla",
+    ["spawn.af2@mistfall"] = "Aparición aérea oeste",
     ["spawn.af2@snow"] = "Aeródromo de la base principal (cazas)",
     ["spawn.af2@vermilion"] = "Aparición aérea oeste",
     ["spawn.af3"] = "Aeródromo de la base principal (cazas)",
+    ["spawn.af3@mistfall"] = "Aparición aérea este",
     ["spawn.af3@vermilion"] = "Aparición aérea este",
     ["spawn.afield"] = "Base aérea (cazas)",
     ["spawn.barge"] = "Plataforma de desembarco",
@@ -22377,6 +22384,8 @@ return {
     ["stage.sawmill.def@snow"] = "Defiende el aserradero A y no los dejes entrar en el valle",
     ["stage.sawmill.short@snow"] = "ASERRADERO",
     ["stage.sawmill@snow"] = "TOMAR EL ASERRADERO",
+    ["stage.valley.atk@mistfall"] = "Captura A, B y C",
+    ["stage.valley.def@mistfall"] = "Captura A, B y C",
     ["stage.village.atk@snow"] = "Cruza el puente de piedra y toma el pueblo C (cuidado con las emboscadas en las ruinas)",
     ["stage.village.def@snow"] = "Defiende el pueblo C entre las ruinas",
     ["stage.village.short@snow"] = "PUEBLO",
@@ -23342,6 +23351,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Sensibilidad del ratón (avión)",
     ["Aircraft: no armor zones, shape only"] = "Aeronave: sin zonas de blindaje, solo forma",
     ["Airframe HP +5%"] = "Salud del fuselaje +5%",
+    ["Ambience volume"] = "Volumen ambiental",
     ["Ammo"] = "Munición",
     ["Ammo detonation"] = "Detonación de munición",
     ["Ammo loadout"] = "Carga de munición",
@@ -23423,6 +23433,7 @@ return {
     ["Enemy tickets"] = "Ref. enemigos",
     ["Enemy zones"] = "Zonas rivales",
     ["Engine"] = "Motor",
+    ["Engine volume"] = "Volumen de los motores",
     ["Enter a code first"] = "Introduce antes un código",
     ["Enter code"] = "Introducir código",
     ["Explosions, gunfire, rough ground"] = "Explosiones, disparos, terreno irregular",
@@ -23488,6 +23499,7 @@ return {
     ["Installed"] = "Instalado",
     ["Installed "] = "Instalado ",
     ["Interface scale"] = "Escala de la interfaz",
+    ["Interface volume"] = "Volumen de la interfaz",
     ["Internal fuel "] = "Combustible interno ",
     ["Invalid code"] = "Código no válido",
     ["Invert mouse Y"] = "Invertir eje Y del ratón",
@@ -23752,7 +23764,7 @@ return {
       <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">fr</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1983 / 2882 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1985 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -24475,7 +24487,6 @@ return {
     ["place.city"] = "Cité d'acier",
     ["place.fail"] = "Échec de la téléportation — vous restez sur ce serveur",
     ["place.going"] = "Direction le serveur {1}…",
-    ["place.here.range"] = "Serveur du champ de tir · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "champ de tir",
     ["place.rangeHere"] = "Essai sur le champ de tir de ce serveur",
@@ -24627,9 +24638,11 @@ return {
     ["sight.nv"] = "VN",
     ["sight.whot"] = "THERMIQUE · BLANC",
     ["spawn.af2"] = "Base aérienne insulaire",
+    ["spawn.af2@mistfall"] = "Apparition aérienne ouest",
     ["spawn.af2@snow"] = "Aérodrome de la base principale (jets)",
     ["spawn.af2@vermilion"] = "Apparition aérienne ouest",
     ["spawn.af3"] = "Aérodrome de la base principale (jets)",
+    ["spawn.af3@mistfall"] = "Apparition aérienne est",
     ["spawn.af3@vermilion"] = "Apparition aérienne est",
     ["spawn.afield"] = "Base aérienne (jets)",
     ["spawn.barge"] = "Plateforme de débarquement",
@@ -24701,6 +24714,8 @@ return {
     ["stage.sawmill.def@snow"] = "Tenez la scierie A, gardez-les hors de la vallée",
     ["stage.sawmill.short@snow"] = "SCIERIE",
     ["stage.sawmill@snow"] = "PRENDRE LA SCIERIE",
+    ["stage.valley.atk@mistfall"] = "Capturez A, B et C",
+    ["stage.valley.def@mistfall"] = "Capturez A, B et C",
     ["stage.village.atk@snow"] = "Franchissez le pont de pierre et prenez le village C (attention aux embuscades dans les ruines)",
     ["stage.village.def@snow"] = "Tenez le village C au milieu des ruines",
     ["stage.village.short@snow"] = "VILLAGE",
@@ -25669,6 +25684,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Sensibilité souris (avion)",
     ["Aircraft: no armor zones, shape only"] = "Aéronef : pas de zones de blindage, forme seulement",
     ["Airframe HP +5%"] = "PV de la cellule +5 %",
+    ["Ambience volume"] = "Volume ambiant",
     ["Ammo"] = "Munitions",
     ["Ammo detonation"] = "Explosion des munitions",
     ["Ammo loadout"] = "Chargement de munitions",
@@ -25750,6 +25766,7 @@ return {
     ["Enemy tickets"] = "Tickets ennemis",
     ["Enemy zones"] = "Zones ennemies",
     ["Engine"] = "Moteur",
+    ["Engine volume"] = "Volume des moteurs",
     ["Enter a code first"] = "Saisissez d'abord un code",
     ["Enter code"] = "Saisir un code",
     ["Explosions, gunfire, rough ground"] = "Explosions, tirs, terrain accidenté",
@@ -25815,6 +25832,7 @@ return {
     ["Installed"] = "Installé",
     ["Installed "] = "Installé ",
     ["Interface scale"] = "Échelle de l'interface",
+    ["Interface volume"] = "Volume de l’interface",
     ["Internal fuel "] = "Carburant interne ",
     ["Invalid code"] = "Code invalide",
     ["Invert mouse Y"] = "Inverser l'axe Y de la souris",
@@ -26079,7 +26097,7 @@ return {
       <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">ja</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2057 / 2882 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2059 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -26822,7 +26840,6 @@ return {
     ["place.city"] = "スチールシティ",
     ["place.fail"] = "移動に失敗しました。このサーバーに残ります",
     ["place.going"] = "{1}サーバーへ移動中…",
-    ["place.here.range"] = "訓練場サーバー · アハガル",
     ["place.hoggar"] = "アハガル",
     ["place.range"] = "訓練場",
     ["place.rangeHere"] = "このサーバーの訓練場で試乗します",
@@ -26975,9 +26992,11 @@ return {
     ["sight.nv"] = "暗視",
     ["sight.whot"] = "熱線 · 白熱",
     ["spawn.af2"] = "島の航空基地",
+    ["spawn.af2@mistfall"] = "西側の空中出撃点",
     ["spawn.af2@snow"] = "本拠地の飛行場（ジェット）",
     ["spawn.af2@vermilion"] = "西側の空中出撃点",
     ["spawn.af3"] = "本拠地の飛行場（ジェット）",
+    ["spawn.af3@mistfall"] = "東側の空中出撃点",
     ["spawn.af3@vermilion"] = "東側の空中出撃点",
     ["spawn.afield"] = "航空基地（ジェット）",
     ["spawn.barge"] = "上陸プラットフォーム",
@@ -27049,6 +27068,8 @@ return {
     ["stage.sawmill.def@snow"] = "製材所 A を守り、敵を谷に入れるな",
     ["stage.sawmill.short@snow"] = "製材所",
     ["stage.sawmill@snow"] = "製材所の奪取",
+    ["stage.valley.atk@mistfall"] = "A・B・C を占領",
+    ["stage.valley.def@mistfall"] = "A・B・C を占領",
     ["stage.village.atk@snow"] = "石橋を渡って山村 C を奪え（廃墟の待ち伏せに注意）",
     ["stage.village.def@snow"] = "廃墟の中で山村 C を守り抜け",
     ["stage.village.short@snow"] = "山村",
@@ -28077,6 +28098,7 @@ return {
     ["Aircraft mouse sensitivity"] = "航空機のマウス感度",
     ["Aircraft: no armor zones, shape only"] = "航空機：装甲区分なし、形状のみ",
     ["Airframe HP +5%"] = "機体 HP +5%",
+    ["Ambience volume"] = "環境音量",
     ["Ammo"] = "弾薬",
     ["Ammo detonation"] = "弾薬誘爆",
     ["Ammo loadout"] = "弾薬構成",
@@ -28159,6 +28181,7 @@ return {
     ["Enemy tickets"] = "敵戦力",
     ["Enemy zones"] = "敵拠点",
     ["Engine"] = "エンジン",
+    ["Engine volume"] = "エンジン音量",
     ["Enter a code first"] = "先にコードを入力",
     ["Enter code"] = "コードを入力",
     ["Explosions, gunfire, rough ground"] = "爆発、砲撃、荒れた路面",
@@ -28225,6 +28248,7 @@ return {
     ["Installed"] = "装着済み",
     ["Installed "] = "装着済み ",
     ["Interface scale"] = "UI の大きさ",
+    ["Interface volume"] = "インターフェース音量",
     ["Internal fuel "] = "機内燃料 ",
     ["Invalid code"] = "無効なコード",
     ["Invert mouse Y"] = "マウス上下反転",
@@ -28492,7 +28516,7 @@ return {
       <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">ko</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2057 / 2882 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2059 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -29235,7 +29259,6 @@ return {
     ["place.city"] = "강철 도시",
     ["place.fail"] = "이동 실패 — 이 서버에 남습니다",
     ["place.going"] = "{1} 서버로 이동 중…",
-    ["place.here.range"] = "훈련장 서버 · 아하가르",
     ["place.hoggar"] = "아하가르",
     ["place.range"] = "훈련장",
     ["place.rangeHere"] = "이 서버의 훈련장에서 시승합니다",
@@ -29388,9 +29411,11 @@ return {
     ["sight.nv"] = "야간",
     ["sight.whot"] = "열상 · 백열",
     ["spawn.af2"] = "섬 공군 기지",
+    ["spawn.af2@mistfall"] = "서쪽 공중 출격 지점",
     ["spawn.af2@snow"] = "본진 비행장(제트기)",
     ["spawn.af2@vermilion"] = "서쪽 공중 출격 지점",
     ["spawn.af3"] = "본진 비행장(제트기)",
+    ["spawn.af3@mistfall"] = "동쪽 공중 출격 지점",
     ["spawn.af3@vermilion"] = "동쪽 공중 출격 지점",
     ["spawn.afield"] = "공군 기지(제트기)",
     ["spawn.barge"] = "상륙 플랫폼",
@@ -29462,6 +29487,8 @@ return {
     ["stage.sawmill.def@snow"] = "제재소 A를 지켜 적을 계곡에 들이지 마라",
     ["stage.sawmill.short@snow"] = "제재소",
     ["stage.sawmill@snow"] = "제재소 점령",
+    ["stage.valley.atk@mistfall"] = "A, B, C 점령",
+    ["stage.valley.def@mistfall"] = "A, B, C 점령",
     ["stage.village.atk@snow"] = "돌다리를 건너 산촌 C를 점령하라(폐허의 매복 주의)",
     ["stage.village.def@snow"] = "폐허 속에서 산촌 C를 지켜라",
     ["stage.village.short@snow"] = "산촌",
@@ -30490,6 +30517,7 @@ return {
     ["Aircraft mouse sensitivity"] = "항공기 마우스 감도",
     ["Aircraft: no armor zones, shape only"] = "항공기: 장갑 구역 없음, 형태만",
     ["Airframe HP +5%"] = "기체 체력 +5%",
+    ["Ambience volume"] = "환경 음량",
     ["Ammo"] = "탄약",
     ["Ammo detonation"] = "탄약 유폭",
     ["Ammo loadout"] = "탄약 구성",
@@ -30572,6 +30600,7 @@ return {
     ["Enemy tickets"] = "적 전력",
     ["Enemy zones"] = "적 거점",
     ["Engine"] = "엔진",
+    ["Engine volume"] = "엔진 음량",
     ["Enter a code first"] = "먼저 코드를 입력하세요",
     ["Enter code"] = "코드 입력",
     ["Explosions, gunfire, rough ground"] = "폭발, 포격, 거친 노면",
@@ -30638,6 +30667,7 @@ return {
     ["Installed"] = "장착됨",
     ["Installed "] = "장착됨 ",
     ["Interface scale"] = "인터페이스 크기",
+    ["Interface volume"] = "인터페이스 음량",
     ["Internal fuel "] = "내부 연료 ",
     ["Invalid code"] = "잘못된 코드",
     ["Invert mouse Y"] = "마우스 상하 반전",
@@ -30905,7 +30935,7 @@ return {
       <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">pt</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1983 / 2882 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1985 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -31631,7 +31661,6 @@ return {
     ["place.city"] = "Cidade de Aço",
     ["place.fail"] = "Falha no teletransporte — você continua neste servidor",
     ["place.going"] = "Indo para o servidor {1}…",
-    ["place.here.range"] = "Servidor do campo de treino · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "campo de treino",
     ["place.rangeHere"] = "Teste no campo de treino deste servidor",
@@ -31783,9 +31812,11 @@ return {
     ["sight.nv"] = "VN",
     ["sight.whot"] = "TÉRMICA · BRANCO",
     ["spawn.af2"] = "Base aérea da ilha",
+    ["spawn.af2@mistfall"] = "Entrada aérea oeste",
     ["spawn.af2@snow"] = "Aeródromo da base principal (jatos)",
     ["spawn.af2@vermilion"] = "Entrada aérea oeste",
     ["spawn.af3"] = "Aeródromo da base principal (jatos)",
+    ["spawn.af3@mistfall"] = "Entrada aérea leste",
     ["spawn.af3@vermilion"] = "Entrada aérea leste",
     ["spawn.afield"] = "Base aérea (jatos)",
     ["spawn.barge"] = "Plataforma de desembarque",
@@ -31857,6 +31888,8 @@ return {
     ["stage.sawmill.def@snow"] = "Segure a serraria A e não deixe entrarem no vale",
     ["stage.sawmill.short@snow"] = "SERRARIA",
     ["stage.sawmill@snow"] = "TOMAR A SERRARIA",
+    ["stage.valley.atk@mistfall"] = "Captura A, B e C",
+    ["stage.valley.def@mistfall"] = "Captura A, B e C",
     ["stage.village.atk@snow"] = "Atravesse a ponte de pedra e tome a aldeia C (cuidado com emboscadas nas ruínas)",
     ["stage.village.def@snow"] = "Segure a aldeia C entre as ruínas",
     ["stage.village.short@snow"] = "ALDEIA",
@@ -32822,6 +32855,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Sensibilidade do mouse (avião)",
     ["Aircraft: no armor zones, shape only"] = "Aeronave: sem zonas de blindagem, só a forma",
     ["Airframe HP +5%"] = "Vida da fuselagem +5%",
+    ["Ambience volume"] = "Volume do ambiente",
     ["Ammo"] = "Munição",
     ["Ammo detonation"] = "Detonação da munição",
     ["Ammo loadout"] = "Carga de munição",
@@ -32903,6 +32937,7 @@ return {
     ["Enemy tickets"] = "Reforços rivais",
     ["Enemy zones"] = "Zonas rivais",
     ["Engine"] = "Motor",
+    ["Engine volume"] = "Volume dos motores",
     ["Enter a code first"] = "Digite antes um código",
     ["Enter code"] = "Digitar código",
     ["Explosions, gunfire, rough ground"] = "Explosões, disparos, terreno irregular",
@@ -32969,6 +33004,7 @@ return {
     ["Installed"] = "Instalado",
     ["Installed "] = "Instalado",
     ["Interface scale"] = "Escala da interface",
+    ["Interface volume"] = "Volume da interface",
     ["Internal fuel "] = "Combustível interno",
     ["Invalid code"] = "Código inválido",
     ["Invert mouse Y"] = "Inverter eixo Y do mouse",
@@ -33233,7 +33269,7 @@ return {
       <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">ru</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2055 / 2882 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2057 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -33972,7 +34008,6 @@ return {
     ["place.city"] = "Стальной город",
     ["place.fail"] = "Не удалось перейти — остаёмся на этом сервере",
     ["place.going"] = "Переход на сервер «{1}»…",
-    ["place.here.range"] = "Сервер полигона · Ахаггар",
     ["place.hoggar"] = "Ахаггар",
     ["place.range"] = "полигон",
     ["place.rangeHere"] = "Тест-драйв на полигоне этого сервера",
@@ -34125,9 +34160,11 @@ return {
     ["sight.nv"] = "ПНВ",
     ["sight.whot"] = "ТЕПЛОВИЗОР · БЕЛ",
     ["spawn.af2"] = "Островная авиабаза",
+    ["spawn.af2@mistfall"] = "Западная точка появления в воздухе",
     ["spawn.af2@snow"] = "Аэродром главной базы (самолёты)",
     ["spawn.af2@vermilion"] = "Западная точка появления в воздухе",
     ["spawn.af3"] = "Аэродром главной базы (самолёты)",
+    ["spawn.af3@mistfall"] = "Восточная точка появления в воздухе",
     ["spawn.af3@vermilion"] = "Восточная точка появления в воздухе",
     ["spawn.afield"] = "Авиабаза (реактивные)",
     ["spawn.barge"] = "Десантная платформа",
@@ -34199,6 +34236,8 @@ return {
     ["stage.sawmill.def@snow"] = "Удержите лесопилку A, не пускайте врага в долину",
     ["stage.sawmill.short@snow"] = "ЛЕСОПИЛКА",
     ["stage.sawmill@snow"] = "ЗАХВАТ ЛЕСОПИЛКИ",
+    ["stage.valley.atk@mistfall"] = "Захватите A, B и C",
+    ["stage.valley.def@mistfall"] = "Захватите A, B и C",
     ["stage.village.atk@snow"] = "Перейдите каменный мост и возьмите деревню C (берегитесь засад в руинах)",
     ["stage.village.def@snow"] = "Удержите деревню C среди руин",
     ["stage.village.short@snow"] = "ДЕРЕВНЯ",
@@ -35227,6 +35266,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Чувствительность мыши (самолёт)",
     ["Aircraft: no armor zones, shape only"] = "Самолёт: зон брони нет, только форма",
     ["Airframe HP +5%"] = "Прочность планера +5%",
+    ["Ambience volume"] = "Громкость окружения",
     ["Ammo"] = "Боеприпасы",
     ["Ammo detonation"] = "Детонация БК",
     ["Ammo loadout"] = "Боекомплект",
@@ -35309,6 +35349,7 @@ return {
     ["Enemy tickets"] = "Очки врага",
     ["Enemy zones"] = "Точки врага",
     ["Engine"] = "Двигатель",
+    ["Engine volume"] = "Громкость двигателей",
     ["Enter a code first"] = "Сначала введите код",
     ["Enter code"] = "Введите код",
     ["Explosions, gunfire, rough ground"] = "Взрывы, стрельба, неровности",
@@ -35375,6 +35416,7 @@ return {
     ["Installed"] = "Установлено",
     ["Installed "] = "Установлено ",
     ["Interface scale"] = "Масштаб интерфейса",
+    ["Interface volume"] = "Громкость интерфейса",
     ["Internal fuel "] = "Внутреннее топливо ",
     ["Invalid code"] = "Неверный код",
     ["Invert mouse Y"] = "Инверсия мыши по Y",
@@ -36283,22 +36325,26 @@ return {
     ["eo.whot"] = "WHOT",
     ["faction.atk.desc"] = "從海上一路打上去：先搶灘前哨島 A，再登陸主島拿下港口 C 和機場 D，最後攻下指揮部 E。上了主島以後可以直接在目標前面的攻擊出發陣地出生。每陣亡一人兵力少 1，兵力打光就輸。",
     ["faction.atk.desc@hoggar"] = "從南邊的窪地出發：先拿下南窪地 A，再打西邊的高丘 B、中間的丘頂 C、東邊的深窪 D，最後是北丘肩 E。沙丘之間互相看不見：車體藏在丘頂後面打，大石頭是打不穿的掩體；固定翼在空中出生。",
+    ["faction.atk.desc@mistfall"] = "從河谷西頭的出生區出發（北邊的車位離瀑布近，南邊的離海灣近），搶三個據點：A 雙簾瀑布、B 榕心洲、C 白沙灣。佔得多的一邊讓對面掉兵力。河水淺的地方能直接蹚過去，深水繞開。",
     ["faction.atk.desc@snow"] = "從南邊的主基地出發（車場、直升機坪、跑道都在基地裡）：先拿下鋸木廠 A，再打西坡上的雷達站 B、河邊的山村 C、冰湖邊的水電站 D，最後攻下北邊的山口檢查站 E。谷裡到處是山樑和沖溝：車體藏在梁後面打，冰面上沒有掩護。",
     ["faction.atk.desc@vermilion"] = "從西岸的兩處車場出發（北邊的離採石場近，南邊的離風車近），搶三座橋：A 北崗採石場、B 河心赤橋、C 南岸風車。佔得多的一邊讓對面掉兵力。過河只有三座橋和兩處淺灘——橋會被炸斷，留心橋面。",
     ["faction.atk.en"] = "COALITION LANDING FORCE",
     ["faction.atk.name"] = "登陸聯軍",
     ["faction.atk.role"] = "進攻  ·  兩棲登陸",
     ["faction.atk.role@hoggar"] = "進攻  ·  從南邊打進沙丘海",
+    ["faction.atk.role@mistfall"] = "西岸  ·  從河谷西頭出發",
     ["faction.atk.role@snow"] = "進攻  ·  從南邊打進河谷",
     ["faction.atk.role@vermilion"] = "西岸  ·  從西邊的車場出發",
     ["faction.def.desc"] = "一道防線一道防線地守：守住當前的據點，把攻方的兵力耗光、或者拖到時間結束就贏。據點被壓著時在後方集結點出生。",
     ["faction.def.desc@hoggar"] = "守住沙丘海：南窪地 A、西高丘 B、中央丘頂 C、東深窪 D、北丘肩 E 一個一個守。佔著丘頂往下打，大石頭後面能藏車。",
+    ["faction.def.desc@mistfall"] = "從河谷東頭的出生區出發（北邊的車位離瀑布近，南邊的離海灣近），搶三個據點：A 雙簾瀑布、B 榕心洲、C 白沙灣。佔得多的一邊讓對面掉兵力。河水淺的地方能直接蹚過去，深水繞開。",
     ["faction.def.desc@snow"] = "守住河谷：鋸木廠 A、雷達站 B、山村 C、水電站 D、山口 E 一個一個守。佔著高處（雷達站的臺地、山口兩邊的山肩）往下打，山村的廢墟里能藏車。",
     ["faction.def.desc@vermilion"] = "從東岸的兩處車場出發（北邊的離採石場近，南邊的離風車近），搶三座橋：A 北崗採石場、B 河心赤橋、C 南岸風車。佔得多的一邊讓對面掉兵力。過河只有三座橋和兩處淺灘——橋會被炸斷，留心橋面。",
     ["faction.def.en"] = "ISLAND GARRISON COMMAND",
     ["faction.def.name"] = "島嶼守備軍",
     ["faction.def.role"] = "防守  ·  島嶼防禦",
     ["faction.def.role@hoggar"] = "防守  ·  守住北邊的沙丘",
+    ["faction.def.role@mistfall"] = "東岸  ·  從河谷東頭出發",
     ["faction.def.role@snow"] = "防守  ·  守住山口",
     ["faction.def.role@vermilion"] = "東岸  ·  從東邊的車場出發",
     ["faction.full"] = "人數已滿",
@@ -36308,6 +36354,7 @@ return {
     ["faction.stay"] = "繼續",
     ["faction.sub"] = "夜戰 · 群島登陸",
     ["faction.sub@hoggar"] = "阿哈加爾 · 沙丘海裝甲戰",
+    ["faction.sub@mistfall"] = "霧冠河谷 · 雨林裝甲戰",
     ["faction.sub@snow"] = "雪山 · 高山裝甲戰",
     ["faction.sub@vermilion"] = "赤橋雪谷 · 河谷裝甲戰",
     ["faction.title"] = "選擇陣營",
@@ -36668,6 +36715,9 @@ return {
     ["map.hoggar.name"] = "阿哈加爾",
     ["map.join"] = "加入",
     ["map.loading"] = "正在生成地圖……{1}%",
+    ["map.mistfall.desc"] = "雨林裡的一條河谷，能開車的一塊只有 800 × 550 米：北邊是瀑布和五百格高的山，東、西、南三面是海。河從北往南流，水淺的地方車能直接蹚過去（水深 1.7 米以內），中間那個據點就在河心的沙洲上。林子密、石頭多，交火距離近，直升機貼著樹梢飛。",
+    ["map.mistfall.mode"] = "雨林近戰",
+    ["map.mistfall.name"] = "霧冠河谷",
     ["map.now"] = "這個伺服器正在打",
     ["map.other"] = "這個伺服器在打「{1}」",
     ["map.pick"] = "選這張",
@@ -36751,6 +36801,7 @@ return {
     ["operation.dawn"] = "拂曉突擊",
     ["operation.day"] = "白晝突擊",
     ["operation.day@hoggar"] = "阿哈加爾突破",
+    ["operation.day@mistfall"] = "霧冠河谷",
     ["operation.day@snow"] = "雪山突破",
     ["operation.day@vermilion"] = "赤橋雪谷",
     ["operation.dusk"] = "黃昏突擊",
@@ -36793,8 +36844,9 @@ return {
     ["place.city"] = "鋼城",
     ["place.fail"] = "傳送沒成功，留在這個伺服器",
     ["place.going"] = "正在前往{1}伺服器……",
-    ["place.here.range"] = "訓練場伺服器 · 阿哈加爾",
+    ["place.here.range"] = "訓練場伺服器 · 赤橋雪谷",
     ["place.hoggar"] = "阿哈加爾",
+    ["place.mistfall"] = "霧冠河谷",
     ["place.noBattle"] = "當前沒有可加入的對戰",
     ["place.range"] = "訓練場",
     ["place.rangeHere"] = "在這個伺服器的訓練場試駕",
@@ -36803,14 +36855,17 @@ return {
     ["place.vermilion"] = "赤橋雪谷",
     ["point.A"] = "A 前哨島",
     ["point.A@hoggar"] = "A 南窪地",
+    ["point.A@mistfall"] = "A 雙簾瀑布",
     ["point.A@snow"] = "A 鋸木廠",
     ["point.A@vermilion"] = "A 北崗採石場",
     ["point.B"] = "B 燈塔島",
     ["point.B@hoggar"] = "B 西高丘",
+    ["point.B@mistfall"] = "B 榕心洲",
     ["point.B@snow"] = "B 雷達站",
     ["point.B@vermilion"] = "B 河心赤橋",
     ["point.C"] = "C 港口鎮",
     ["point.C@hoggar"] = "C 中央丘頂",
+    ["point.C@mistfall"] = "C 白沙灣",
     ["point.C@snow"] = "C 山村",
     ["point.C@vermilion"] = "C 南岸風車",
     ["point.D"] = "D 機場",
@@ -36968,16 +37023,20 @@ return {
     ["snow.peaksMissing"] = "雪山的山體模型沒匯入：{1}（那幾座山不畫，飛機也不會撞）",
     ["spawn.af2"] = "攻方機場島",
     ["spawn.af2@hoggar"] = "攻方空中出生點",
+    ["spawn.af2@mistfall"] = "西側空中出生點",
     ["spawn.af2@snow"] = "攻方主基地機場（固定翼）",
     ["spawn.af2@vermilion"] = "西側空中出生點",
     ["spawn.af3"] = "守方主基地機場（固定翼）",
+    ["spawn.af3@mistfall"] = "東側空中出生點",
     ["spawn.af3@vermilion"] = "東側空中出生點",
     ["spawn.afield"] = "守方機場（戰鬥機）",
     ["spawn.barge"] = "登陸平臺",
     ["spawn.base"] = "本方基地",
+    ["spawn.base@mistfall"] = "本方出生區",
     ["spawn.base@vermilion"] = "本方車場",
     ["spawn.camp"] = "後方營地",
     ["spawn.camp@hoggar"] = "守方出生點",
+    ["spawn.camp@mistfall"] = "東頭出生區",
     ["spawn.camp@snow"] = "守方主基地（營區、車場、直升機）",
     ["spawn.camp@vermilion"] = "東岸車場",
     ["spawn.cv"] = "航母甲板",
@@ -36985,6 +37044,7 @@ return {
     ["spawn.para"] = "傘降",
     ["spawn.rally"] = "{1} 後方集結點",
     ["spawn.redbase@hoggar"] = "攻方出生點",
+    ["spawn.redbase@mistfall"] = "西頭出生區",
     ["spawn.redbase@snow"] = "攻方主基地（營區、車場、直升機）",
     ["spawn.redbase@vermilion"] = "西岸車場",
     ["spawn.squad"] = "小隊：{1}",
@@ -37054,6 +37114,10 @@ return {
     ["stage.sawmill.def@snow"] = "守住鋸木廠 A，別讓敵人進谷",
     ["stage.sawmill.short@snow"] = "鋸木廠",
     ["stage.sawmill@snow"] = "拿下鋸木廠",
+    ["stage.valley.atk@mistfall"] = "佔領 A、B、C",
+    ["stage.valley.def@mistfall"] = "佔領 A、B、C",
+    ["stage.valley.short@mistfall"] = "河谷",
+    ["stage.valley@mistfall"] = "控制河谷",
     ["stage.village.atk@snow"] = "過石橋打進山村，拿下 C（廢墟後面小心伏擊）",
     ["stage.village.def@snow"] = "守住山村 C，廢墟里打巷戰",
     ["stage.village.short@snow"] = "山村",
@@ -38390,6 +38454,7 @@ return {
     ["发动机"] = "發動機",
     ["发动机功率提高"] = "發動機功率提高",
     ["发动机烟幕"] = "發動機煙幕",
+    ["发动机音量"] = "發動機音量",
     ["发射前自动开启激光照射器"] = "發射前自動開啟鐳射照射器",
     ["取消匹配"] = "取消匹配",
     ["取消收藏标记"] = "取消收藏標記",
@@ -38663,6 +38728,7 @@ return {
     ["没有找到"] = "沒有找到",
     ["没有符合筛选的方案"] = "沒有符合篩選的方案",
     ["没有载具"] = "沒有載具",
+    ["河谷的草木"] = "河谷的草木",
     ["流式加载%s · 地图实例 %d · 在淡入 %d"] = "流式載入%s · 地圖例項 %d · 在淡入 %d",
     ["测距"] = "測距",
     ["测距仪"] = "測距儀",
@@ -38724,6 +38790,7 @@ return {
     ["猎弓手"] = "獵弓手",
     ["猎歼式数字分划（自动跟踪）"] = "獵殲式數字分劃（自動跟蹤）",
     ["猎歼式数字火控（自动目标跟踪）"] = "獵殲式數字火控（自動目標跟蹤）",
+    ["环境音量"] = "環境音量",
     ["现有 "] = "現有 ",
     ["瓦伦王国"] = "瓦倫王國",
     ["生成地图 "] = "生成地圖 ",
@@ -38733,6 +38800,7 @@ return {
     ["画质 %s（设置 %s）· 地形材质 %s"] = "畫質 %s（設定 %s）· 地形材質 %s",
     ["界面"] = "介面",
     ["界面比例"] = "介面比例",
+    ["界面音量"] = "介面音量",
     ["直升机"] = "直升機",
     ["直升机按键"] = "直升機按鍵",
     ["直升机：只算重量和阻力"] = "直升機：只算重量和阻力",
@@ -54048,6 +54116,239 @@ return {
 	toneSine = { ids = { 87992832353391 }, vol = 1, s = { 1, 1 }, loop = true, len = 5, src = "dragonballz_1995：sine_1000hz" },
 	toneSquare = { ids = { 95787800165497 }, vol = 1, s = { 1, 1 }, loop = true, len = 5, src = "dragonballz_1995：square_no_alias_1000hz" },
 	toneSaw = { ids = { 122140586645742 }, vol = 1, s = { 1, 1 }, loop = true, len = 5, src = "dragonballz_1995：sawtooth_1000hz" },
+	-- 〔第一百零三包：全套真录音〕（用户 12-27「全面把这个游戏的特效和音效做到极致」）：界面、发动机、履带、炮塔电机、导弹 / 火箭点火、碰撞、倒树、塌房、火、环境声——
+	--   原来这些不是没有声音，就是拿 Roblox 自带的爆炸 / 风 / 咔哒叠出来的。全是 ProSoundEffects 的录音，下载下来量过才用：
+	--   · 音量按实测响度定（K 计权，同一类一样响；vol 是乘到目标响度的倍数，cuts 第五个数把几条录音拉平）；循环的 vol 都调到 −20 LUFS，EngineSnd / Ambience 里再乘比例
+	--   · cuts：{ 编号, 起, 止, 最后淡出几秒, 这一条的音量倍数, 起点到最响那一下几秒 }——一条录音可以截好几段，每次随机挑一段
+	--   · loop / loops：循环段的起止（按自相关对过，接缝不响）；f0：这一段的基频（赫兹），发动机按转速算要放多快
+	--   · late：1 开局晚一批再载，2 用到才载（发动机、环境这些长录音；G.needSound）
+	-- ── 界面（UiSnd.lua）：继电器、拨动开关、旋钮这些真的小开关——不用合成的「嘀」 ──
+	uiHover = { vol = 0.123, s = { 1, 1.08 }, len = 0.1,   -- 鼠标移到按钮上：继电器轻轻一跳
+		cuts = { { 9118138193, 0, 0.084, 0.03, 1.29, 0.013 }, { 9118138684, 0, 0.074, 0.03, 0.98, 0.025 }, { 9118138906, 0, 0.107, 0.04, 0.86, 0.025 } },
+		src = "ProSoundEffects：Relay Clicks 6、Relay Clicks 14、Relay Clicks 18" },
+	uiClick = { vol = 0.368, s = { 0.94, 1.02 }, len = 0,   -- 按一下：开关
+		cuts = { { 9119717523, 0, 0.045, 0.01, 1, 0.009 }, { 9119717529, 0, 0.045, 0.01, 1, 0.009 } },
+		src = "ProSoundEffects：Switch Click On Or Off Toggle Button 2、Switch Click On Or Off Toggle Button 1" },
+	uiTab = { vol = 0.554, s = { 0.96, 1.03 }, len = 0.1,   -- 换页、选中：金属拨杆
+		cuts = { { 9120091514, 0, 0.057, 0.02, 1.13, 0.007 }, { 9120091513, 0, 0.066, 0.02, 1.05, 0.007 }, { 9120101200, 0.004, 0.078, 0.02, 0.87, 0.011 } },
+		src = "ProSoundEffects：Toggle Switch Metal Industrial Equipment 6、Toggle Switch Metal Industrial Equipment 5、Toggle Switch Metal Industrial Equipment 1" },
+	uiBack = { vol = 0.64, s = { 0.94, 1 }, len = 0.1,   -- 返回、关窗：闷的一下
+		cuts = { { 9119717971, 0, 0.084, 0.03, 1, 0.01 }, { 9119717950, 0.018, 0.106, 0.03, 1, 0.01 } },
+		src = "ProSoundEffects：Switch Clicks Metallic Dull Pops 9、Switch Clicks Metallic Dull Pops 7" },
+	uiErr = { vol = 0.334, s = { 0.8, 0.86 }, len = 0.1,   -- 做不了：空气开关跳闸，沉、短
+		cuts = { { 9113807715, 0.349, 0.452, 0.03, 0.97, 0.012 }, { 9113807612, 0.251, 0.323, 0.02, 1.03, 0.013 } },
+		src = "ProSoundEffects：Circuit Breaker 3、Circuit Breaker 1" },
+	uiOpen = { vol = 0.292, s = { 1, 1.06 }, len = 0.2,   -- 面板拉开：很轻的一下布料滑动
+		cuts = { { 9120704940, 0.012, 0.247, 0.1, 1.3, 0.067 }, { 9120705181, 0.033, 0.244, 0.1, 0.84, 0.079 } },
+		src = "ProSoundEffects：Whooshes Fast Wipes Quick Airy Slices 1、Whooshes Fast Wipes Quick Airy Slices 5" },
+	uiOk = { vol = 0.674, s = { 0.9, 0.96 }, len = 0.1,   -- 装上、确认：金属卡扣到位
+		cuts = { { 9120101490, 0.037, 0.12, 0.03, 1.01, 0.012 }, { 9120101508, 0.007, 0.108, 0.03, 0.96, 0.037 }, { 9120101823, 0.027, 0.096, 0.02, 1.04, 0.011 } },
+		src = "ProSoundEffects：Toggle Switch Metal Industrial Equipment 4、Toggle Switch Metal Industrial Equipment 6、Toggle Switch Metal Industrial Equipment 7" },
+	uiDeploy = { vol = 0.417, s = { 0.96, 1 }, len = 0.7,   -- 加入战斗：一记低沉的冲击
+		cuts = { { 9125484743, 0.018, 0.723, 0.3, 0.94, 0.046 }, { 9125484871, 0.015, 0.616, 0.25, 1.01, 0.057 }, { 9125484526, 0.029, 0.552, 0.25, 1.06, 0.058 } },
+		src = "ProSoundEffects：Deep Hits Big Reverberant Booms Rumbling Tai" },
+	stinger = { vol = 0.781, s = { 0.94, 0.98 }, len = 1.1,   -- 开战：深的一记，尾巴长
+		cuts = { { 9125484367, 0.01, 1.127, 0.5, 1.12, 0.046 }, { 9125484511, 0.065, 0.863, 0.4, 0.91, 0.108 } },
+		src = "ProSoundEffects：Deep Hits Big Reverberant Booms Rumbling Tai" },
+	radioIn = { vol = 0.276, s = { 0.96, 1 }, len = 0.3, eq = { -20, 0, -4 }, late = 1,   -- 电台接通的一声
+		cuts = { { 9117060548, 0, 0.3, 0.05, 1, 0.003 } },
+		src = "ProSoundEffects：Nasa Transmission Beep 4" },
+	radioHiss = { vol = 0.079, s = { 0.96, 1.04 }, len = 0.5, eq = { -20, 0, -6 }, late = 1,   -- 电台底噪
+		cuts = { { 9118026602, 0.03, 0.5, 0.2, 1.05, 0.069 }, { 9118026930, 0.1, 0.55, 0.2, 0.96, 0.028 } },
+		src = "ProSoundEffects：Radio Static 1、Radio Static 5" },
+	-- ── 车辆的磕碰、机构 ──
+	hullHit = { vol = 0.473, s = { 0.86, 0.98 }, len = 0.9, late = 1,   -- 车体撞上东西：厚铁皮
+		cuts = { { 9116889113, 0.211, 0.748, 0.2, 0.89, 0.017 }, { 9116888605, 0.116, 0.411, 0.12, 0.91, 0.021 }, { 9114205987, 1.608, 2.512, 0.4, 1.4, 0.012 } },
+		src = "ProSoundEffects：Metal Tank Impact 1、Dumpster Impact 1" },
+	hullCrash = { vol = 0.603, s = { 0.86, 0.96 }, len = 1.4, late = 1,   -- 撞得狠
+		cuts = { { 9114206541, 2.518, 3.593, 0.4, 0.95, 0.06 }, { 9114205394, 2.906, 4.297, 0.6, 0.77, 0.034 }, { 9114206542, 2.799, 4.091, 0.5, 2.13, 0.036 } },
+		src = "ProSoundEffects：Dumpster Impact 1、Dumpster Impact 2" },
+	hullBoom = { vol = 1.773, s = { 0.84, 0.96 }, len = 0.8, late = 1,   -- 几十吨的车落地、撞击底下那一记
+		cuts = { { 9114204771, 0, 0.721, 0.3, 0.97, 0.016 }, { 9114204770, 0, 0.782, 0.3, 1.04, 0.015 } },
+		src = "ProSoundEffects：Dumpster Booms Hit Side 2、Dumpster Booms Hit Side 1" },
+	bottomOut = { vol = 1.232, s = { 0.84, 0.96 }, len = 0.7, late = 1,   -- 悬挂压到底
+		cuts = { { 9126155907, 0, 0.54, 0.2, 0.91, 0.004 }, { 9126155942, 0.128, 0.875, 0.3, 1.13, 0.265 } },
+		src = "ProSoundEffects：Vehicle Bottom Out Undercarriage Scrape Bump" },
+	gearClunk = { vol = 0.314, s = { 0.84, 0.94 }, len = 0.5, late = 1,   -- 换挡：传动里咯噔一下
+		cuts = { { 9125662444, 0.549, 1, 0.2, 1.07, 0.041 }, { 9125662144, 0.549, 1, 0.2, 0.94, 0.032 } },
+		src = "ProSoundEffects：Metal Bump Shaking Fuselage Rattling Impacts" },
+	airBrake = { vol = 0.619, s = { 0.98, 1.06 }, len = 2, late = 2,   -- 气刹放气
+		cuts = { { 9113052976, 0.442, 2.427, 0.9, 1, 0.044 } },
+		src = "ProSoundEffects：Air Burst Bus Brake 2" },
+	squeal = { vol = 0.11, s = { 0.62, 0.8 }, len = 0.7, eq = { -10, 0, -6 }, late = 2,   -- 履带销子、负重轮干磨的吱一声
+		cuts = { { 9116870200, 1.99, 2.27, 0.08, 1.17, 0.078 }, { 9116869811, 2.13, 2.4, 0.08, 1.17, 0.066 }, { 9116893799, 0.97, 1.7, 0.3, 1.01, 0.087 }, { 9116893519, 1.4, 1.6, 0.08, 0.81, 0.063 } },
+		src = "ProSoundEffects：Metal Squeak Creak Short Quick Rusty Valve 7、Metal Squeak Creak Short Quick Rusty Valve 2、Metal Tank Scrape 3、Metal Tank Scrape 1" },
+	groan = { vol = 0.406, s = { 0.9, 1.05 }, len = 0.8, late = 2,   -- 急刹：制动器低沉的一声哼
+		cuts = { { 9120367399, 0.8, 1.25, 0.15, 0.96, 0.181 }, { 9120367386, 0.5, 1.3, 0.25, 0.75, 0.422 }, { 9120367738, 0.5, 1.05, 0.2, 2.93, 0.125 } },
+		src = "ProSoundEffects：Vehicle Brake Squeaks Ronks 7、Vehicle Brake Squeaks Ronks 6、Vehicle Brake Squeaks Ronks 8" },
+	dieselStart = { vol = 0.516, s = { 0.86, 0.9 }, len = 5.2, eq = { 3, 0, -3 }, late = 2,   -- 柴油机起动：起动机带一下、着了、转速冲上去再落回来
+		cuts = { { 9125350177, 0, 5.2, 2.2, 1, 0.605 } },
+		src = "ProSoundEffects：2003 Dodge Ram Truck Start Med Cu Long Idle" },
+	turbStart = { vol = 0.22, s = { 0.9, 0.94 }, len = 7, eq = { 2, 0, -6 }, late = 2,   -- 燃气轮机起动：从低往上爬
+		cuts = { { 9116933389, 1.2, 8.2, 2.6, 1, 4.5 } },
+		src = "ProSoundEffects：Mini Jet Car 2" },
+	turbStop = { vol = 0.412, s = { 0.92, 0.96 }, len = 7.5, eq = { 2, 0, -6 }, late = 2,   -- 燃气轮机停车：一路往下掉
+		cuts = { { 9116936257, 0.7, 8.2, 3, 1, 1.333 } },
+		src = "ProSoundEffects：Mini Jet Car 11" },
+	extinguish = { vol = 0.36, s = { 0.92, 0.98 }, len = 1.6, late = 2,   -- 灭火瓶喷
+		cuts = { { 9114437277, 0.005, 1.614, 0.6, 1, 0.033 } },
+		src = "ProSoundEffects：Fire Extinguisher 2" },
+	pressure = { vol = 1.01, s = { 0.96, 1.04 }, len = 3.7, late = 2,   -- 泄压
+		cuts = { { 9116495722, 0.008, 3.681, 1.4, 1, 0.054 } },
+		src = "ProSoundEffects：Medium Pressure Air Release 2" },
+	fixRatchet = { vol = 0.262, s = { 0.92, 1.02 }, len = 1.3, late = 2,   -- 棘轮扳手
+		cuts = { { 9118047781, 0.24, 1.5, 0.1, 1, 0.043 } },
+		src = "ProSoundEffects：Ratchet Wrench Gear Winding 3" },
+	fixImpact = { vol = 0.143, s = { 0.9, 0.98 }, len = 0.9, late = 2,   -- 风炮
+		cuts = { { 9117707273, 0.12, 0.98, 0.1, 1, 0.323 } },
+		src = "ProSoundEffects：Pneumatic Impact Wrench Drill On Off 8" },
+	fixHammer = { vol = 0.142, s = { 0.8, 0.92 }, len = 0.6, late = 2,   -- 锤子敲履带销
+		cuts = { { 9116652339, 0.32, 0.95, 0.1, 2.59, 0.01 }, { 9114753087, 2.42, 2.8, 0.1, 0.74, 0.023 } },
+		src = "ProSoundEffects：Metal Hits 13、Hammer Hits Metal 3" },
+	breathIn = { vol = 0.349, s = { 0.96, 1.04 }, len = 0.7, late = 2,   -- 大过载：憋着吸一口
+		cuts = { { 9117407031, 0.25, 0.98, 0.15, 1, 0.182 } },
+		src = "ProSoundEffects：Plastic Bag Breathing 3" },
+	breathOut = { vol = 0.213, s = { 0.96, 1.04 }, len = 0.9, late = 2,   -- 大过载：用力吐气
+		cuts = { { 9117407031, 1.53, 2.4, 0.2, 1, 0.078 } },
+		src = "ProSoundEffects：Plastic Bag Breathing 3" },
+	tyreChirp = { vol = 0.929, s = { 1, 1.15 }, len = 0.5, late = 1,   -- 轮胎擦一下
+		cuts = { { 9126104015, 2.12, 2.62, 0.2, 1.16, 0.031 }, { 9126104015, 1.48, 1.75, 0.1, 0.89, 0.005 } },
+		src = "ProSoundEffects：Tire Chirp Engine Car In Short Punchy Skids" },
+	airframe = { vol = 0.763, s = { 0.9, 1 }, len = 0.8, late = 1,   -- 起落架压下去、机身一沉
+		cuts = { { 9125662149, 0.717, 1.473, 0.3, 0.76, 0.039 }, { 9125662444, 0.549, 1.204, 0.3, 0.99, 0.041 }, { 9125662114, 0.748, 1.382, 0.3, 2.04, 0.03 } },
+		src = "ProSoundEffects：Metal Bump Shaking Fuselage Rattling Impacts" },
+	-- ── 武器 ──
+	mslIgn = { vol = 1.024, s = { 0.94, 1.04 }, len = 3.4, late = 1,   -- 导弹点火离架
+		cuts = { { 9114554564, 0, 3.4, 1.6, 1.08, 0.008 }, { 9114554567, 0.802, 3.47, 1.2, 1.04, 0.003 }, { 9114554766, 0.947, 3.913, 1.4, 0.9, 0.02 } },
+		src = "ProSoundEffects：Gas Fire Explosion 2、Gas Fire Explosion 3、Gas Fire Explosion 4" },
+	mslBig = { vol = 7.407, s = { 0.94, 1 }, len = 4.9, late = 1,   -- 大弹（防空导弹、地地火箭）：发射那一声
+		cuts = { { 9125975411, 0.33, 5.2, 2.2, 1.16, 0.078 }, { 9125975400, 0.76, 5.4, 2.2, 0.94, 0.042 }, { 9125975391, 0.93, 5.8, 2.4, 0.94, 0.056 } },
+		src = "ProSoundEffects：Spaceship Blast Off Big Low End Blast And Aw" },
+	rktPuff = { vol = 0.66, s = { 0.72, 0.8 }, len = 0.3, eq = { 4, 0, 0 }, late = 1,   -- 火箭弹出管那一下
+		cuts = { { 9114443964, 0.385, 0.544, 0.05, 1.99, 0.036 }, { 9114443884, 0.264, 0.405, 0.05, 2.5, 0.027 }, { 9114442751, 0.248, 0.502, 0.1, 0.62, 0.035 } },
+		src = "ProSoundEffects：Fire Whoosh 2、Fire Whoosh 1" },
+	rktTail = { vol = 0.687, s = { 1.05, 1.18 }, len = 1.5, late = 1,   -- 火箭弹呼的一声走了
+		cuts = { { 9114431341, 0.143, 1.6, 0.9, 0.98, 0.074 }, { 9114429164, 1.785, 3.2, 0.9, 0.87, 0.072 }, { 9114431677, 0.878, 2.3, 0.9, 1.25, 0.265 } },
+		src = "ProSoundEffects：Fire Burst 1、Fire Burst 4、Fire Burst 2" },
+	tubeThump = { vol = 0.431, s = { 0.86, 0.94 }, len = 0.2, eq = { 6, 0, -4 }, late = 1,   -- 发射筒抛出来那一记闷响
+		cuts = { { 9114361763, 1.385, 1.559, 0.06, 1, 0.009 } },
+		src = "ProSoundEffects：Explosion Oxyacetylene Gas 1" },
+	flareHiss = { vol = 0.566, s = { 0.94, 1.06 }, len = 0.7, late = 1,   -- 热诱弹烧着
+		cuts = { { 9114439262, 0.974, 1.311, 0.15, 1.12, 0.059 }, { 9114443405, 0.34, 1.018, 0.35, 1.03, 0.098 }, { 9114444845, 0.376, 0.757, 0.18, 0.97, 0.024 }, { 9114441876, 0.554, 1.156, 0.3, 0.92, 0.134 } },
+		src = "ProSoundEffects：Fire Whoosh 1" },
+	rackClunk = { vol = 0.888, s = { 0.9, 1 }, len = 0.5, late = 1,   -- 挂架弹钩打开
+		cuts = { { 9125662149, 0.717, 1.2, 0.2, 0.73, 0.039 }, { 9116545827, 1.36, 1.75, 0.2, 2.71, 0.058 } },
+		src = "ProSoundEffects：Metal Bump Shaking Fuselage Rattling Impacts、?" },
+	mslPass = { vol = 0.637, s = { 0.96, 1.06 }, len = 2.5, late = 1,   -- 导弹从旁边窜过去
+		cuts = { { 9125445871, 0.692, 2.419, 0.7, 0.97, 0.162 }, { 9125445790, 0.682, 2.572, 0.8, 1.06, 0.114 }, { 9125445726, 0.525, 3, 1.1, 0.98, 0.173 } },
+		src = "ProSoundEffects：Comet Pass By Intense Fiery Whoosh By Sizzli" },
+	bombWhistle = { vol = 0.285, s = { 0.52, 0.56 }, len = 5.5, eq = { -20, 0, -8 }, late = 2,   -- 炸弹落下来的哨音
+		cuts = { { 9114447096, 0.3, 5.8, 0.5, 1, 0.058 } },
+		src = "ProSoundEffects：Fireworks Fast 1" },
+	tankRing = { vol = 0.698, s = { 0.92, 1.02 }, len = 0.4, late = 1,   -- 弹打在车体上：里面听到的一记空响
+		cuts = { { 9119915230, 0, 0.372, 0.12, 1, 0.002 } },
+		src = "ProSoundEffects：Tank Impact 1" },
+	ricMetal = { vol = 0.77, s = { 0.92, 1.06 }, len = 0.5, late = 1,   -- 打在钢板上弹开
+		cuts = { { 9118168612, 0.181, 0.623, 0.15, 0.95, 0.01 }, { 9118168610, 0.18, 0.703, 0.2, 1.12, 0.023 }, { 9118168949, 0.18, 0.626, 0.15, 1.25, 0.01 }, { 9118168943, 0.18, 0.693, 0.2, 0.81, 0.011 }, { 9118168962, 0.18, 0.478, 0.1, 1.03, 0.01 } },
+		src = "ProSoundEffects：Ricochet Metal 1、Ricochet Metal 2、Ricochet Metal 3、Ricochet Metal 4、Ricochet Metal 5" },
+	casing = { vol = 0.367, s = { 0.8, 0.95 }, len = 0.1, late = 1,   -- 弹壳落地
+		cuts = { { 9113630796, 0.274, 0.424, 0.05, 1.22, 0.01 }, { 9113630797, 1.436, 1.521, 0.03, 1.05, 0.009 }, { 9113630658, 0.79, 0.883, 0.03, 0.93, 0.012 }, { 9113630931, 0.638, 0.712, 0.03, 0.89, 0.009 } },
+		src = "ProSoundEffects：Bullet Casings Drop 3、Bullet Casings Drop 2、Bullet Casings Drop 1、Bullet Casings Drop 5" },
+	-- ── 树、石头、房子、水 ──
+	woodCrack = { vol = 0.898, s = { 0.7, 0.84 }, len = 0.3, eq = { 3, 0, -3 }, late = 1,   -- 树干断
+		cuts = { { 9126239555, 1.169, 1.443, 0.1, 0.69, 0.074 }, { 9120259134, 1.603, 1.7, 0.03, 1.56, 0.013 }, { 9120258937, 0.927, 1.079, 0.05, 0.94, 0.011 }, { 9120258942, 1.784, 1.91, 0.04, 1.73, 0.011 } },
+		src = "ProSoundEffects：Wood Crack Thick Splintering Bursts Creaking、Tree Branches Breaking Snapping Cracking 5、Tree Branches Breaking Snapping Cracking 2、Tree Branches Breaking Snapping Cracking 4" },
+	leaves = { vol = 4.619, s = { 0.92, 1 }, len = 2.1, late = 1,   -- 树冠扫下来
+		cuts = { { 9114518577, 0.37, 2.5, 1.1, 1, 0.376 } },
+		src = "ProSoundEffects：Foliage Rustle 2" },
+	woodLand = { vol = 1.021, s = { 0.72, 0.84 }, len = 0.7, eq = { 6, 0, -3 }, late = 1,   -- 树砸在地上
+		cuts = { { 9114516625, 1.3, 2, 0.3, 0.75, 0.03 }, { 9114516775, 1.11, 1.5, 0.15, 2.03, 0.022 } },
+		src = "ProSoundEffects：Foliage Drop 11、Foliage Drop 15" },
+	pulp = { vol = 0.986, s = { 0.66, 0.8 }, len = 0.5, eq = { 2, 2, -4 }, late = 1,   -- 仙人掌压碎
+		cuts = { { 9116334009, 0.38, 0.62, 0.1, 0.8, 0.025 }, { 9116334157, 3.9, 4.3, 0.15, 1.15, 0.036 }, { 9116333375, 0.63, 1.12, 0.2, 1.23, 0.026 } },
+		src = "ProSoundEffects：Machete Cutting Cactus 202、Machete Cutting Cactus 302、Machete Cutting Cactus 201" },
+	collapse = { vol = 0.858, s = { 0.84, 0.94 }, len = 2.7, late = 1,   -- 墙、顶塌下来
+		cuts = { { 9120479801, 0.304, 2.988, 1.2, 0.72, 0.042 }, { 9120479831, 2.129, 3.255, 0.5, 0.98, 0.002 }, { 9114221131, 0.75, 2.92, 0.9, 4.18, 0.263 } },
+		src = "ProSoundEffects：Wall Crash 1、Wall Crash 2、Earthquake Debris 1" },
+	rubble = { vol = 0.507, s = { 0.9, 1 }, len = 2.7, late = 1,   -- 碎块哗啦啦落一地
+		cuts = { { 9114221729, 0.55, 3.2, 1, 0.87, 0.294 }, { 9114220496, 2.05, 4.3, 1, 1.22, 0.066 } },
+		src = "ProSoundEffects：Earthquake Debris 1" },
+	stone = { vol = 2.375, s = { 0.8, 0.95 }, len = 0.2, late = 1,   -- 石头磕碰
+		cuts = { { 9118632847, 0.8, 0.983, 0.06, 1.08, 0.032 }, { 9118633288, 0, 0.234, 0.08, 0.94, 0.014 } },
+		src = "ProSoundEffects：Rock Impacts Deep Crunchy Hits 2、Rock Impacts Deep Crunchy Hits 7" },
+	splashS = { vol = 1.21, s = { 0.92, 1.02 }, len = 1.6, late = 1,   -- 掉进水里
+		cuts = { { 9120585252, 0.133, 1.707, 0.7, 0.83, 0.023 }, { 9116326030, 0.157, 1.739, 0.7, 1.33, 0.011 } },
+		src = "ProSoundEffects：Water Splash Big Water Splash Dive In 1、Logs And Boards Splash Thrown In Water 1" },
+	splashL = { vol = 3.168, s = { 0.86, 0.96 }, len = 3.5, late = 1,   -- 水柱
+		cuts = { { 9120548819, 0.12, 3.6, 1.6, 0.74, 0.49 }, { 9118707475, 0.85, 3, 1, 2.49, 0.795 } },
+		src = "ProSoundEffects：Water Explosion Bubbling Surf 1、Rolling Water Explosion Soft Long Airy 2" },
+	farBoom = { vol = 0.613, s = { 0.72, 0.9 }, len = 1.9, eq = { 0, -6, -20 }, late = 1,   -- 几公里外的爆炸：只剩一记低的
+		cuts = { { 9114362114, 0, 1.3, 0.4, 1.39, 0.063 }, { 9114361853, 0, 1.4, 0.4, 1.84, 0.027 }, { 9114362625, 0, 1.9, 0.6, 1.64, 0.038 }, { 9113169264, 0.57, 1.9, 0.7, 0.6, 0.042 } },
+		src = "ProSoundEffects：Explosions 8、Explosions 2、Artillery Distant 1" },
+	-- ── 循环：发动机 ──
+	engLo = { ids = { 9112736299 }, vol = 0.575, s = { 1, 1 }, loop = { 5.78996, 12.55596 }, f0 = 96.5, late = 2,   -- 柴油机低转（基频 96 赫兹）
+		src = "ProSoundEffects：1995 Peterbilt Semi Truck 1" },
+	engHi = { ids = { 9112736261 }, vol = 0.41, s = { 1, 1 }, loop = { 47.3891, 58.01535 }, f0 = 196, late = 2,   -- 同一台高转（196 赫兹）
+		src = "ProSoundEffects：1995 Peterbilt Semi Truck 2" },
+	engSub = { ids = { 9112768762 }, vol = 1.987, s = { 1, 1 }, loop = { 14.237, 20.23194 }, f0 = 79, late = 2,   -- 机车柴油机怠速（79 赫兹）：垫在底下的低频
+		src = "ProSoundEffects：Diesel Train 1" },
+	cabLo = { ids = { 9112735637 }, vol = 0.886, s = { 1, 1 }, loop = { 9.8384, 17.61031 }, f0 = 80.5, late = 2,   -- 驾驶室里听的柴油机低转（80 赫兹）
+		src = "ProSoundEffects：1982 Diesel Dump Truck 2" },
+	cabHi = { ids = { 9112735637 }, vol = 0.373, s = { 1, 1 }, loop = { 59.23987, 61.34258 }, f0 = 171, late = 2,   -- 驾驶室里听的高转（170 赫兹）
+		src = "ProSoundEffects：1982 Diesel Dump Truck 2" },
+	engGas = { ids = { 9112919271 }, vol = 1.914, s = { 1, 1 }, loop = { 4.53988, 18.74979 }, f0 = 94, late = 2,   -- 老汽油机（94 赫兹）：二战坦克
+		src = "ProSoundEffects：1934 Rolls- Royce 1" },
+	turbine = { ids = { 9116930984 }, vol = 0.611, s = { 1, 1 }, loop = { 11.58994, 21.70154 }, late = 2,   -- 小型燃气轮机恒速：尖啸 + 气流
+		src = "ProSoundEffects：Mini Jet Car 1" },
+	trkRattle = { ids = { 9112778413 }, vol = 1.314, s = { 1, 1 }, loop = { 5.09079, 15.36281 }, late = 2,   -- 铁轮、铁件的哗啦：履带板
+		src = "ProSoundEffects：Ferguson Wagon 1" },
+	trkRoll = { ids = { 9114206844 }, vol = 0.786, s = { 1, 1 }, loop = { 4.09, 6.92975 }, late = 2,   -- 空心铁箱滚动的低隆隆：负重轮压履带
+		src = "ProSoundEffects：Dumpster Rumble Recorded From Inside 1" },
+	trkSqueak = { ids = { 9114168641 }, vol = 1.614, s = { 1, 1 }, loop = { 8.58977, 13.8131 }, late = 2,   -- 滚轮吱呀
+		src = "ProSoundEffects：Drawbridge Bounce Bridge Metal 4" },
+	tyreRoad = { ids = { 9112886486 }, vol = 0.486, s = { 1, 1 }, loop = { 1.54117, 17.92579 }, late = 2,   -- 轮胎滚动
+		src = "ProSoundEffects：Tire Constant 2" },
+	tyreDirt = { ids = { 9126157444 }, vol = 1.711, s = { 1, 1 }, loop = { 2.442, 12.67896 }, late = 2,   -- 轮胎压碎石、土路
+		src = "ProSoundEffects：Vehicle Gravel Tires Crunch Constant Over Ro" },
+	dirtSlide = { ids = { 9119186275 }, vol = 0.922, s = { 1, 1 }, loop = { 3.53985, 5.37052 }, late = 2,   -- 在土上横着滑
+		src = "ProSoundEffects：Skids Tire Screeches On Dirt Pavement 4" },
+	turretMot = { ids = { 9114841206 }, vol = 0.913, s = { 1, 1 }, loop = { 9.84035, 11.04412 }, late = 2,   -- 炮塔方向机
+		src = "ProSoundEffects：Howitzer Tank 4" },
+	servo = { ids = { 9113391927 }, vol = 2.208, s = { 1, 1 }, loop = { 2.14038, 6.87219 }, late = 2,   -- 襟翼、起落架的电动机构
+		src = "ProSoundEffects：Beechcraft Debonair Prop Plane Flaps 3" },
+	hueyLoop = { ids = { 9113417082, 9113417561 }, vol = 1.193, s = { 1, 1 }, loops = { [9113417082] = { 7.64106, 9.48604 }, [9113417561] = { 9.3916, 11.23652 } }, f0 = 10.84, late = 2,   -- 直升机近处悬停，1.845 秒正好 20 下桨叶
+		src = "ProSoundEffects：Bell Huey Helicopter Hover Away To Distant 1、Bell Huey Helicopter Hover Hovering Fly By 3" },
+	jetBody = { ids = { 9126142726 }, vol = 0.437, s = { 1, 1 }, loop = { 4.13983, 13.4986 }, late = 2,   -- 空腔里的轰鸣（170 赫兹上下）：喷流的主体
+		src = "ProSoundEffects：Tubular Whoosh Explosion Long Constant Roar" },
+	jetLow = { ids = { 9112774088 }, vol = 0.286, s = { 1, 1 }, loop = { 6.68652, 10.45667 }, late = 2,   -- 大推力起飞的低吼（50～135 赫兹）：加力
+		src = "ProSoundEffects：Douglas DC- 8 Jet 1" },
+	jetRumble = { ids = { 9119413402 }, vol = 2.948, s = { 1, 1 }, loop = { 6.14, 22.89404 }, late = 2,   -- 火箭发动机的隆隆声：远处的喷气机
+		src = "ProSoundEffects：Spaceship Interior Rocket Engine Constant 2" },
+	mslMotor = { ids = { 9119414082 }, vol = 1.518, s = { 1, 1 }, loop = { 2.09021, 10.47967 }, late = 2,   -- 火箭发动机恒定燃烧
+		src = "ProSoundEffects：Spaceship Interior Rocket Engine Constant 2" },
+	cockpitAir = { ids = { 9112812185 }, vol = 0.751, s = { 1, 1 }, loop = { 5.33594, 15.96652 }, late = 2,   -- 座舱里的风和空调
+		src = "ProSoundEffects：Landing Craft Interior 1" },
+	-- ── 循环：火、环境 ──
+	fireBig = { ids = { 9112906846 }, vol = 7.263, s = { 1, 1 }, loop = { 1.74, 14.85163 }, late = 2,   -- 大火烧着、风扯着火
+		src = "ProSoundEffects：Wind Whipped Fire 1" },
+	fireCrk = { ids = { 9112780462 }, vol = 8.643, s = { 1, 1 }, loop = { 2.04137, 24.4805 }, eq = { -24, 0, 2 }, late = 2,   -- 火里噼啪
+		src = "ProSoundEffects：Fireplace Constant Burning Flame 4" },
+	ambHangar = { ids = { 9112890492 }, vol = 0.577, s = { 1, 1 }, loop = { 9.23965, 30.62065 }, late = 2,   -- 机库：厂房的底噪
+		src = "ProSoundEffects：Ups Sorting Facility 2" },
+	ambVent = { ids = { 9120407189 }, vol = 0.654, s = { 1, 1 }, loop = { 5.33913, 24.42158 }, late = 2,   -- 机库：通风机
+		src = "ProSoundEffects：Ventilator Deep Rumble Airy Churn And Tone 2" },
+	ambDesert = { ids = { 9114057128 }, vol = 8.256, s = { 1, 1 }, loop = { 3.83958, 66.71535 }, late = 2,   -- 沙漠风
+		src = "ProSoundEffects：Desert Wind Whistley Light Gusts 2" },
+	ambMount = { ids = { 9112832297 }, vol = 3.683, s = { 1, 1 }, loop = { 4.04027, 16.61512 }, late = 2,   -- 山谷、鸟
+		src = "ProSoundEffects：Mountain Birds 2" },
+	ambJungle = { ids = { 9114892930 }, vol = 8.61, s = { 1, 1 }, loop = { 4.0401, 21.79727 }, late = 2,   -- 雨林、虫鸟
+		src = "ProSoundEffects：Jungle Birds Ambience 3" },
+	ambNight = { ids = { 9112764573 }, vol = 5.383, s = { 1, 1 }, loop = { 2.09042, 28.48523 }, late = 2,   -- 夜里的虫
+		src = "ProSoundEffects：Crickets Night 3" },
+	ambGust = { vol = 0.22, s = { 0.86, 1 }, len = 4, late = 2,   -- 一阵风
+		cuts = { { 9120698415, 0.45, 4.4, 1.6, 1, 0.695 } },
+		src = "ProSoundEffects：Whoosh By Howling Wind Light Rumbling 12" },
+	-- 〔第一百零三包完〕
 }
 ]]></ProtectedString>
       </Properties>
@@ -96665,7 +96966,7 @@ function Store.init(G)
   local Lang = require(game:GetService("ReplicatedStorage"):WaitForChild("Lang"))
   local languages = { [""] = true }   -- 空字符串跟随系统，其他选项和设置页共用同一份名单
   for _, entry in ipairs(Lang.LIST) do languages[entry.code] = true end
-  local PREFS = { sens = { 0.25, 2.5 }, aim = { 0.25, 2.0 }, fov = { 60, 90 }, fovAir = { 60, 90 }, vol = { 0, 1 }, ui = { 0.85, 1.3 }, gamma = { -0.1, 0.1 },
+  local PREFS = { sens = { 0.25, 2.5 }, aim = { 0.25, 2.0 }, fov = { 60, 90 }, fovAir = { 60, 90 }, vol = { 0, 1 }, volEng = { 0, 1 }, volUi = { 0, 1 }, volAmb = { 0, 1 }, ui = { 0.85, 1.3 }, gamma = { -0.1, 0.1 },
     invY = true, shake = true, voice = true, lang = { s = languages }, sand = { -50, 20 },
     airAim = { s = { mouse = true, kb = true } }, camRoll = { 0, 1 }, autoGear = true,   -- 空战：操纵方式、镜头滚转、自动收起落架
     sensAir = { 0.25, 2.5 }, sensVeh = { 0.25, 2.5 },   -- 开飞机 / 开车的鼠标灵敏度（用户 11-28「玩家要能调灵敏度」）
@@ -105046,7 +105347,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -105110,6 +105411,8 @@ local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
   { "mslcam", function(dt) if G.stepMslCam then G.stepMslCam(dt) end end },   -- 导弹视角小窗
   { "mslmarks", function(dt) if G.stepMslMarks then G.stepMslMarks(dt) end end },   -- 开飞机时标敌方导弹（镜头这一帧都摆完了再投到画面上）
+  { "vehsnd", function(dt) if G.stepVehSnd then G.stepVehSnd(dt) G.stepEngineSnd() end end },   -- 炮塔电机、履带吱呀、火、修车、憋气……（VehSnd.lua）；熄火的音调往下掉（EngineSnd.lua）
+  { "uisnd", function(dt) if G.stepUiSnd then G.stepUiSnd(dt) end end },   -- 按钮、提示、环境声（UiSnd.lua）
   { "airsnd", function(dt) if G.stepAirSound then G.stepAirSound(dt) end end } }   -- 别的飞机的发动机声（镜头 = 听的人，这一帧摆完了）
 RunService.RenderStepped:Connect(function(dt)
   if dt > MAX_DT then   -- 卡的那一帧：游戏只往前走 MAX_DT 秒（见上面 G.MAX_DT）
@@ -111274,6 +111577,14 @@ function AirSound.init(G)
     heli = { key = "heliRotor", min = 170, max = 7000, on = 7000, off = 7700, vol = 1.1, pitch = 1 },
     prop = { key = "jetEngine", min = 120, max = 5000, on = 5000, off = 5600, vol = 0.75, pitch = 0.55 },
   }
+  -- 第一百零三包（12-27「音效做到极致」）：载上了 EngineSnd 那套就按层来——主层（r.snd）+ 两三条副层（r.sub）：
+  --   喷气机：屁股后面是低沉的轰鸣（jetBody + 加力的 jetLow），冲着你来的时候是压气机的尖啸（turbine）、轰鸣小一截，飞过头顶那一下由尖转沉（真的喷气机就是这样）；
+  --     一公里半外只剩一团隆隆声（jetRumble）；直升机：按桨叶片数 × 转速放的拍打声（多片桨叠两份）+ 近处的涡轮声；螺旋桨的：活塞机的嗡嗡声
+  --   主层还是照下面那套算声速延迟、多普勒、远处削高音；副层跟着它走
+  local MAIN = { jet = "jetBody", heli = "hueyLoop", prop = "engGas" }
+  local SUB = { jet = { "turbine", "jetRumble", "jetLow" }, heli = { "turbine" }, prop = {} }
+  local LV = { jet = -14.5, heli = -15, prop = -20 }   -- 主层在 min 距离以内的响度
+  local function layered(kind) return G.engHas ~= nil and G.engHas(MAIN[kind]) end
 
   local recs = {}   -- [飞机的 view] = 记录
   local folder = nil
@@ -111291,7 +111602,7 @@ function AirSound.init(G)
   end
   local function dropSound(r)
     if r.part then r.part:Destroy() end
-    r.part, r.snd, r.eq = nil, nil, nil
+    r.part, r.snd, r.eq, r.sub, r.rot, r.lay, r.main, r.eq2 = nil, nil, nil, nil, nil, nil, nil, nil
   end
 
   -- 每架别人的飞机每帧（Fly.lua viewKind.air.step）：记位置（0.05 秒一个）、油门、转速、发动机死没死
@@ -111438,7 +111749,9 @@ function AirSound.init(G)
       if i > MAXN then
         if r.snd then dropSound(r) end
       else
-        if not r.snd and (r.retryT or 0) <= now and G.realLoop and not (G.realSound and G.realSound(K.key)) then
+        if r.snd and not r.lay and layered(r.kind) then dropSound(r) end   -- 新录音载上了：换过来
+        local lay = not r.snd and layered(r.kind)
+        if not r.snd and (r.retryT or 0) <= now and G.realLoop and not lay and not (G.realSound and G.realSound(K.key)) then
           r.retryT = now + 2   -- 录音还没载上（开局在后台下）：两秒后再看
         elseif not r.snd and (r.retryT or 0) <= now and G.realLoop then
           local part = Instance.new("Part")
@@ -111447,16 +111760,46 @@ function AirSound.init(G)
           part.Transparency, part.Size = 1, Vector3.new(1, 1, 1)
           part.CFrame = CFrame.new(r.pe or r.cur)
           part.Parent = holder()
-          local snd = G.realLoop(K.key, part)
+          local snd = nil
+          if lay then
+            if r.kind == "heli" then
+              r.rot = {}
+              if G.rotorLayers(r.rot, part, nil, r.v.def or {}, function(a)
+                a.s.RollOffMode = Enum.RollOffMode.InverseTapered
+                a.s.RollOffMinDistance, a.s.RollOffMaxDistance = K.min, K.max
+              end) then snd = r.rot.hu.s end
+            else
+              r.main = G.engLoop(MAIN[r.kind], part, nil, math.random() * 0.7)
+              snd = r.main and r.main.s
+            end
+            if snd then
+              r.lay, r.sub = true, {}
+              for _, k in ipairs(SUB[r.kind]) do
+                local l = G.engLoop(k, part, nil, math.random() * 0.7)
+                if l then
+                  l.s.RollOffMode = Enum.RollOffMode.InverseTapered
+                  l.s.RollOffMinDistance, l.s.RollOffMaxDistance = (k == "jetRumble") and K.min * 1.5 or K.min, (k == "turbine") and 2600 or K.max
+                  r.sub[k] = l
+                end
+              end
+            end
+          else
+            snd = G.realLoop(K.key, part)
+          end
           if snd then
             snd.Volume = 0
             snd.RollOffMode = Enum.RollOffMode.InverseTapered
             snd.RollOffMinDistance, snd.RollOffMaxDistance = K.min, K.max
-            pcall(function() snd.TimePosition = math.random() * 2 end)   -- 几架同型号的别齐着响
+            if not lay then pcall(function() snd.TimePosition = math.random() * 2 end) end   -- 几架同型号的别齐着响
             local eq = Instance.new("EqualizerSoundEffect")
             eq.LowGain, eq.MidGain, eq.HighGain = 0, -2, -8
             eq.Parent = snd
             r.part, r.snd, r.eq = part, snd, eq
+            r.eq2 = nil
+            if r.rot and r.rot.hu2 then   -- 多片桨叠的第二份：一样削高音
+              r.eq2 = eq:Clone()
+              r.eq2.Parent = r.rot.hu2.s
+            end
             r.pitchS = nil
           else
             part:Destroy()
@@ -111480,13 +111823,38 @@ function AirSound.init(G)
             r.dop = dop
             local want = r.pitch0 * K.pitch * dop
             r.pitchS = r.pitchS and (r.pitchS + (want - r.pitchS) * math.min(1, dt * 8)) or want
+            local dM = d / AD.M
+            if r.lay then
+              local lv = G.engLv
+              local dk = G.duckK and G.duckK() or 1
+              local vm = r.vel.Magnitude
+              local front = (d > 1 and vm > 30) and r.vel:Dot(u) / vm or 0   -- 1 冲着我来、−1 屁股对着我
+              local n1 = clamp(r.vol0, 0, 1.25) * r.fade * dk
+              if r.kind == "heli" then
+                G.rotorSet(r.rot, lv(LV.heli) * (0.55 + 0.55 * n1) * r.fade * dk, clamp(r.pitchS, 0.3, 1.7), now)
+                local tb = r.sub.turbine
+                if tb then tb.set(lv(-27) * n1, 0.9 * r.pitchS) end
+              else
+                local ab = r.kind == "jet" and clamp((r.vol0 - 0.9) / 0.3, 0, 1) or 0
+                local rear = clamp(0.5 - 0.5 * front, 0, 1)
+                r.main.set(lv(LV[r.kind]) * n1 * (0.42 + 0.72 * rear) * (1 + 0.35 * ab), (r.kind == "jet" and 0.86 or 0.8) * r.pitchS)
+                local tb, rb, lw = r.sub.turbine, r.sub.jetRumble, r.sub.jetLow
+                if tb then tb.set(lv(-20) * n1 * clamp(0.25 + 0.75 * front, 0.12, 1), 0.82 * r.pitchS) end
+                if rb then rb.set(lv(-17) * n1 * clamp((dM - 300) / 1200, 0.12, 1) * (0.6 + 0.4 * rear), 0.95 * r.pitchS) end
+                if lw then lw.set(lv(-12) * r.fade * dk * ab * (0.35 + 0.65 * rear), 0.95 * r.pitchS) end
+              end
+            else
             r.snd.PlaybackSpeed = r.pitchS
             r.snd.Volume = r.vol0 * K.vol * r.fade * GAIN
-            local dM = d / AD.M
+            end
             r.eq.HighGain = -8 - math.min(22, dM / 130)   -- 一公里削到 −16 分贝，三公里到底（−30）
             r.eq.MidGain = -2 - math.min(9, dM / 380)
+            if r.eq2 then r.eq2.HighGain, r.eq2.MidGain = r.eq.HighGain, r.eq.MidGain end
           else
             r.snd.Volume = 0   -- 超音速冲过来的：声音还没到
+            if r.main then r.main.v = 0 end
+            if r.sub then for _, l in pairs(r.sub) do l.set(0) end end
+            if r.rot and r.rot.hu2 then r.rot.hu2.s.Volume = 0 r.rot.hu.v = 0 end
           end
         end
       end
@@ -111548,6 +111916,8 @@ function ArmorFx.init(G)
     apsPop = { { id = EXP, vol = 0.55, s = { 2.2, 2.5 }, reg = { 0.02, 0.25 }, eq = { -4, 4, 6 } }, { id = TICK, vol = 0.8, s = { 0.5, 0.6 } } },
     apsBoom = { { id = EXP, vol = 0.9, s = { 1.15, 1.3 }, reg = { 0.02, 0.9 }, eq = { 3, 2, 0 } } },
   }
+
+  local function mixOr(name) return (G.mixHas and G.mixHas(name) and G.realSound and G.realSound("tubeThump") and G.realSound("boomS")) and name or SND[name] end   -- 真录音叠的（SfxMix.lua）；没载上用上面的
 
   -- 一个地方冒一团烟（粒子一次喷出来，烟自己慢慢散）
   local function smokeAt(p, n, color, size, life, count)
@@ -111768,7 +112138,7 @@ function ArmorFx.init(G)
         VLe.emit("eraSoot", 0.6, CFrame.lookAt(p + n * 0.6, p + n * 2 + V(0, 1, 0)), 4)
       end
       debris(p + n * 0.2, n, 7, RGB(58, 56, 52), 0.3)
-      if G.sfx then G.sfx(SND.era, p, { must = true }) end
+      if G.sfx then G.sfx(mixOr("era"), p, { must = true }) end
       if G.sfx then G.sfx("clang", p, { vol = 1.2, rmin = 12, rmax = 400 }) end
       if G.shake and nearMe(p, 40) then G.shake((G.drive and G.drive.id == e.id) and 0.35 or 0.12) end
     else
@@ -111816,7 +112186,7 @@ function ArmorFx.init(G)
       end
       debris(p + n * 0.2, n, 5, RGB(64, 62, 54), 0.4)
     end
-    if G.sfx then G.sfx(SND.era, p, { must = true }) end
+    if G.sfx then G.sfx(mixOr("era"), p, { must = true }) end
     if G.shake and nearMe(p, 70) then
       local mine = G.drive and G.drive.id == e.id
       G.shake(mine and 0.5 or 0.22)
@@ -111918,7 +112288,7 @@ function ArmorFx.init(G)
       if G.flash then G.flash(lp, RGB(255, 214, 150), 22, 5, 0.18) end
       emit("apsFlash", CF(lp), 1)
       emit("apsPuff", CFrame.lookAt(lp, lp + dir), 6)
-      if G.sfx then G.sfx(SND.apsPop, lp, { must = true }) end
+      if G.sfx then G.sfx(mixOr("apsPop"), lp, { must = true }) end
       local hitAt = p
       if sys == "trophy" then   -- 一锥白热的爆炸成形弹丸射向来袭弹
         emit("apsFrag", CFrame.lookAt(lp, p), 14)
@@ -111939,7 +112309,7 @@ function ArmorFx.init(G)
         local fd = (sys == "arenam") and V(0, -1, 0) or dir
         emit("apsSpark", CFrame.lookAt(hitAt, hitAt + fd), 18)
         debris(hitAt, tv, 6, RGB(80, 80, 76), 0.35)
-        if G.sfx then G.sfx(SND.apsBoom, hitAt, { must = true }) end
+        if G.sfx then G.sfx(mixOr("apsBoom"), hitAt, { must = true }) end
         if G.shake and nearMe(hitAt, 70) then G.shake((G.drive and G.drive.id == e.id) and 0.3 or 0.12) end
       end)
     end)
@@ -116659,6 +117029,7 @@ function Drive.init(G)
     return s
   end
   local function engineStop()
+    if G.engOwnStop then G.engOwnStop(st and st.em and (st.em:GetAttribute("Hp") or 1) <= 0) end   -- 真录音按动力分的那套（EngineSnd.lua）：音调往下掉着熄火
     if engine then
       for _, snd in pairs(engine.s) do if snd then snd:Destroy() end end
       if engine.layered and not engine.layered.turb then realOnce("tankStop", 0.9) end   -- 柴油机熄火一声
@@ -116668,6 +117039,10 @@ function Drive.init(G)
   local function engineStart(d)
     engineStop()
     if not G.makeSound then return end
+    if G.engOwnStart and G.engOwnStart(d) then   -- 第一百零三包：按动力分的真录音（EngineSnd.lua）；还没载上先用下面这套，载好了 engineStep 里换过来
+      engine = { s = {}, own = true, heavy = d.arch ~= "wheeled", rpm = 0.2 }
+      return
+    end
     local SS = game:GetService("SoundService")
     local heavy = d.arch ~= "wheeled"
     local realEng = heavy and G.realLoop and G.realLoop("tankEngine", SS)   -- 真录音的坦克发动机（SoundLib；没载上照旧叠出来的）
@@ -116738,6 +117113,14 @@ function Drive.init(G)
     end
     engine.rpm += (want - engine.rpm) * math.min(1, dt * (shifting and 9 or 3.5))
     local r = engine.rpm
+    if not engine.own and st and G.engOwnReady and (engine.ownT or 0) < os.clock() then   -- 录音刚载好：换过去（不再放一遍起动）
+      engine.ownT = os.clock() + 0.5
+      if G.engOwnReady(st.d) and G.engOwnStart(st.d, true) then
+        for _, snd in pairs(engine.s) do if snd then snd:Destroy() end end
+        engine = { s = {}, own = true, heavy = engine.heavy, rpm = r }
+      end
+    end
+    if engine.own then G.engOwnStep(dt, r, math.abs(thr), spd, st) return end
     local L = engine.layered
     if L then
       local function smooth(a, b, x)
@@ -117051,7 +117434,7 @@ function Drive.init(G)
     local m = workspace:FindFirstChild("Map")
     mapParams.FilterDescendantsInstances = m and { m } or {}
     camParams.FilterDescendantsInstances = m and { m, workspace.Terrain } or { workspace.Terrain }
-    if G.playSound then G.playSound("capture") end
+    if G.sfx and G.mixHas and G.realSound and G.realSound("relClose") then G.sfx("mountVeh") elseif G.playSound then G.playSound("capture") end
     engineStart(d)
   end
 
@@ -119712,6 +120095,570 @@ return DuneTiles
         </Item>
         <Item class="ModuleScript" referent="258">
           <Properties>
+            <string name="Name">EngineSnd</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——发动机、履带、旋翼、喷气机的声音（第一百零三包；用户 12-27「全面把这个游戏的特效和音效做到极致」）
+--   原来所有坦克共用一条录音、所有喷气机共用一条三秒的循环、所有直升机共用一条，轮式车的是叠出来的。这里按动力分开，全是量过基频的真录音：
+--   · 柴油机（现代坦克、步战车）：低转、高转两条录音交叉淡入，按转速算发火频率再除以录音的基频定放多快——音高跟着转速走，不是随便变速；
+--     底下垫一条机车柴油机的低频；踩油门响、亮，松油门闷下去；换挡离合断开那一下听得出来
+--   · 汽油机（二战的谢尔曼、三号、四号、虎……）：老汽油机的录音；燃气轮机（M1、T-80）：起动从低往上爬、恒速的尖啸 + 气流声
+--   · 轮式：小一号的柴油机 + 轮胎声（柏油 / 土路两种）；履带：履带板的哗啦、负重轮的低隆隆、转弯时销子的吱呀，按路面软硬变
+--   · 车里 / 炮长镜里换成驾驶室里录的那一套，车外的闷掉；开炮时让半秒（G.duckK）
+--   · 上车先起动、下车音调往下掉着熄火
+--   · 飞机：空腔里的轰鸣 + 低吼（加力）+ 涡轮的尖啸；直升机按「桨叶片数 × 转速」算拍打频率，两片桨的和多片桨的不一样
+--   音量全按响度定（SoundLib 的循环都调到 −20 LUFS，lv(目标) 是倍数）。用户 12-02 / 12-03 两次说飞机发动机吵：自己的飞机全程压在 −34～−25
+--   录音还没载上时各处照旧放原来的声音，载上了自己换过来
+local RS = game:GetService("ReplicatedStorage")
+
+local EngineSnd = {}
+
+function EngineSnd.init(G)
+  local SL = require(RS:WaitForChild("SoundLib"))
+  local clamp, abs, sin, exp = math.clamp, math.abs, math.sin, math.exp
+  local SS = game:GetService("SoundService")
+
+  local function lv(db) return 10 ^ ((db + 20) / 20) end
+  local function smooth(a, b, x)
+    local k = clamp((x - a) / (b - a), 0, 1)
+    return k * k * (3 - 2 * k)
+  end
+  local function has(...)
+    local ok = true
+    for _, k in ipairs({ ... }) do
+      if not (G.needSound and G.needSound(k)) then ok = false end
+    end
+    return ok
+  end
+
+  ---------------------------------------------------------------- 自己载具的声音单独一组：车外的（进了车里闷）、车里的
+  local grp = nil
+  local function groups()
+    if grp then return grp end
+    local master = SS:FindFirstChild("Master")
+    local function mk(name)
+      local g = Instance.new("SoundGroup")
+      g.Name = name
+      g.Volume = 1
+      local e = Instance.new("EqualizerSoundEffect")
+      e.LowGain, e.MidGain, e.HighGain = 0, 0, 0
+      e.Parent = g
+      g.Parent = master or SS
+      return g, e
+    end
+    grp = {}
+    grp.out, grp.outEq = mk("OwnEngine")
+    grp.cab, grp.cabEq = mk("OwnCab")
+    return grp
+  end
+  G.ownSndGroups = groups   -- VehSnd.lua 的炮塔电机、维修声放车里那组
+
+  -- 一层循环：base 是 −20 LUFS 的音量，set(响度倍数, 变速)；差一点点就不写（每帧几十个属性）
+  local function loop(key, parent, group, at)
+    if not (G.realLoop and has(key)) then return nil end
+    local s = G.realLoop(key, parent or SS)
+    if not s then return nil end
+    local base = s.Volume
+    s.Volume = 0
+    if not group and parent and parent ~= SS and G.sndGroup then group = G.sndGroup("OutEngine") end   -- 挂在世界里的：车外的发动机组
+    if group then s.SoundGroup = group end
+    if at then
+      local lp = SL[key].loop
+      if type(lp) == "table" then pcall(function() s.TimePosition = lp[1] + (lp[2] - lp[1]) * at end) end
+    end
+    local L = { s = s, key = key, base = base, v = 0, p = 1 }
+    function L.set(mult, speed)
+      local v = math.min(10, base * math.max(0, mult))
+      if abs(v - L.v) > 0.004 * math.max(base, 0.1) or (v == 0 and L.v ~= 0) then L.v = v s.Volume = v end
+      if speed and abs(speed - L.p) > 0.0015 then
+        L.p = speed
+        s.PlaybackSpeed = clamp(speed, 0.05, 8)
+      end
+    end
+    function L.kill() s:Destroy() end
+    return L
+  end
+  local function once(key, sp, vol, group, delay)
+    local c = G.realCut and G.realCut(key, sp, vol)
+    if not (c and G.makeSound) then return nil end
+    local function go()
+      local s, len = G.makeSound(c, SS, {})
+      if group then s.SoundGroup = group end
+      game:GetService("Debris"):AddItem(s, len + 0.4)
+      return s
+    end
+    if delay and delay > 0 then task.delay(delay, go) return true end
+    return go()
+  end
+  G.ownOnce = once
+
+  ---------------------------------------------------------------- 车的动力
+  local PETROL = { sherman = true, pz3j = true, pz4h = true, tiger1 = true, m26 = true, t26 = true, m42 = true, brdm2 = true }
+  local NOTURBO = { type59 = true, type69 = true, t3485 = true, t34m42 = true, su100 = true, kv1 = true, chiha = true, chinu = true }
+  -- 发火频率：怠速 f0、满转 f1（赫兹）；turbo：增压器的啸声（二战、五十年代的没有）；k：整车响度（分贝）
+  local CLS = setmetatable({}, { __mode = "k" })   -- 车型表 → 动力类别（不往车型表里写东西）
+  local function classOf(d)
+    if CLS[d] then return CLS[d] end
+    local id, base = d.id, d.like
+    local old = NOTURBO[id or ""] or NOTURBO[base or ""]
+    local c
+    if d.turbine then c = { n = "turb", f0 = 60, f1 = 110, k = 0 }
+    elseif d.arch == "wheeled" then c = { n = "diesel", f0 = (d.mass or 20) > 14 and 74 or 86, f1 = (d.mass or 20) > 14 and 200 or 232, turbo = 1, wheel = true, k = (d.mass or 20) > 14 and -1 or -3 }
+    elseif PETROL[id] or PETROL[base or ""] then c = { n = "petrol", f0 = 56, f1 = 146, k = 0 }
+    elseif (d.mass or 40) < 26 then c = { n = "diesel", f0 = 76, f1 = 212, turbo = old and 0 or 0.8, k = -1 }
+    elseif (d.mass or 40) > 55 then c = { n = "diesel", f0 = 62, f1 = 172, turbo = 1, k = 1 }
+    else c = { n = "diesel", f0 = 70, f1 = 194, turbo = old and 0 or 0.9, k = 0 } end
+    CLS[d] = c
+    return c
+  end
+  G.engineClass = classOf   -- 测试用
+  local F = {}
+  for _, k in ipairs({ "engLo", "engHi", "engSub", "cabLo", "cabHi", "engGas" }) do F[k] = (SL[k] and SL[k].f0) or 100 end
+
+  -- 开局先把会用到的载进来（坐上车那一刻就有）：进了战斗 / 试驾读条时
+  local GROUND = { "engLo", "engHi", "engSub", "cabLo", "cabHi", "trkRattle", "trkRoll", "trkSqueak", "dirtSlide", "turretMot", "squeal", "groan", "dieselStart", "airBrake",
+    "mslMotor", "fireBig", "fireCrk", "fixRatchet", "fixImpact", "fixHammer", "extinguish", "pressure", "tyreRoad", "tyreDirt" }
+  local AIR = { "jetBody", "jetLow", "jetRumble", "turbine", "hueyLoop", "cockpitAir", "servo", "breathIn", "breathOut", "mslMotor" }
+  local fetched = {}
+  function G.engFetch(list)
+    for _, k in ipairs(list == "air" and AIR or GROUND) do
+      if not fetched[k] then fetched[k] = true has(k) end
+    end
+  end
+
+  ---------------------------------------------------------------- 自己开的车
+  local own = nil
+  local dying = {}   -- 刚熄火的：音调往下掉、一秒里没声
+  local HARD = {}
+  for _, m in ipairs({ "Concrete", "Asphalt", "Cobblestone", "Limestone", "Rock", "Slate", "WoodPlanks", "Pavement", "Basalt" }) do
+    local ok, e = pcall(function() return Enum.Material[m] end)
+    if ok and e then HARD[e] = true end
+  end
+  local hardSurf = nil
+  local function hardOf(sf)   -- 路面硬不硬（0 软、1 硬）：Drive 的 st.surf 是 G.driveSurf 里的那张表
+    if not sf then return 0.4 end
+    if not hardSurf then
+      hardSurf = {}
+      for m, t in pairs(G.driveSurf or {}) do
+        local h = HARD[m] and 1 or ((m == Enum.Material.Ground) and 0.55 or 0.12)
+        hardSurf[t] = math.max(hardSurf[t] or 0, h)
+      end
+    end
+    return hardSurf[sf] or 0.45
+  end
+
+  function G.engOwnReady(d)
+    local c = classOf(d)
+    if c.n == "turb" then return has("turbine", "engSub") end
+    if c.n == "petrol" then return has("engGas") end
+    return has("engLo", "engHi")
+  end
+  function G.engOwnStop(broken)
+    local o = own
+    own = nil
+    if not o then return end
+    o.t1 = os.clock()
+    o.dur = broken and 0.3 or 1.1
+    table.insert(dying, o)
+    if not broken and o.c.n == "turb" then once("turbStop", 1, lv(-26) / lv(-25), groups().out) end
+  end
+  function G.engOwnStart(d, quiet)
+    G.engFetch()
+    if not G.engOwnReady(d) then return false end
+    local g = groups()
+    local c = classOf(d)
+    own = { d = d, c = c, t0 = os.clock(), L = {}, load = 0, ins = 0, spin = quiet and 1 or 0 }
+    own.quiet = quiet == true
+    -- 起动声：柴油机带一下、着了、冲上去；燃气轮机从低往上爬
+    if not quiet then
+      if c.n == "turb" then own.st = once("turbStart", 1, 1, g.out)
+      else own.st = once("dieselStart", (c.wheel or (d.mass or 40) < 26) and 1.12 or ((c.n == "petrol") and 1.06 or 1), 1, g.out) end
+    end
+    return true
+  end
+  local function layer(o, key, group, at)
+    if o.L[key] == nil and (o.tryT == nil or o.tryT[key] == nil or o.tryT[key] < os.clock()) then
+      local l = loop(key, SS, group, at)
+      if l then o.L[key] = l
+      else
+        o.tryT = o.tryT or {}
+        o.tryT[key] = os.clock() + 1   -- 没载上：过一秒再看
+      end
+    end
+    return o.L[key]
+  end
+  local function put(o, key, group, mult, speed)
+    if mult < 0.0008 and not o.L[key] then return end
+    local l = layer(o, key, group, math.random() * 0.6)
+    if l then l.set(mult, speed) end
+  end
+
+  -- r 转速 0～1（怠速 0.2 上下）、thr 油门 0～1、spd 车速占极速几成；st 是 G.drive
+  function G.engOwnStep(dt, r, thr, spd, st)
+    local o = own
+    if not o then return end
+    local c, d, g = o.c, o.d, groups()
+    local now = os.clock()
+    local age = now - o.t0
+    local wake = o.st and smooth(0.9, 2.4, age) or smooth(0, 0.8, age)   -- 起动声放到一半，运转声接上
+    if thr > 0.1 then o.hurry = (o.hurry or 0) + dt * 1.4 end
+    wake = math.max(wake, smooth(0, 1, o.hurry or 0))
+    local cut = st and st.gb and (st.gb.cut or 0) > 0
+    local wantLoad = cut and 0 or thr * clamp(1.05 - spd * 0.55, 0.35, 1)
+    o.load += (wantLoad - o.load) * math.min(1, dt * (cut and 14 or 5))
+    local load = o.load
+    local inside = st and ((st.sight and true) or (G.interiorOn and G.interiorOn() and true)) or false
+    o.ins += ((inside and 1 or 0) - o.ins) * math.min(1, dt * 9)
+    local ins = o.ins
+    local x = clamp((r - 0.18) / 0.82, 0, 1)
+    -- 活的：怠速轻轻地不匀，踩着油门顶不上转速时抖一点
+    local wob = 1 + 0.007 * math.noise(now * 2.3, 3.1) + 0.004 * math.noise(now * 9.1, 7.7) * (1 - x)
+    local f = (c.f0 + (c.f1 - c.f0) * x) * wob * (0.55 + 0.45 * wake)
+    local eng = lv(-29.5 + c.k + 4.5 * x + 4.5 * load) * wake
+    local vOut, vIn = 1 - 0.62 * ins, ins
+    if c.n == "turb" then
+      -- 燃气轮机：尖啸（怠速也高）+ 排气的呼呼声 + 垫底的低频；转速先上去、车才动
+      local sp = 0.62 + 0.36 * x + 0.05 * load
+      put(o, "turbine", g.out, lv(-31 + 5 * x + 2.5 * load) * wake * vOut, sp * (0.6 + 0.4 * wake) * wob)
+      put(o, "jetBody", g.out, lv(-33 + 5 * x + 4 * load) * wake * vOut, (0.62 + 0.3 * x) * wob)
+      put(o, "engSub", g.out, lv(-33 + 3 * x + 4 * load) * wake, (0.78 + 0.5 * x) * wob)
+      put(o, "cabLo", g.cab, lv(-32 + 4 * x) * wake * vIn, (0.8 + 0.45 * x) * wob)
+    else
+      local hi = smooth(0.3, 0.68, x)   -- 低转 → 高转两条录音（按能量交叉）
+      local a, b = math.sqrt(1 - hi), math.sqrt(hi)
+      if c.n == "petrol" then
+        put(o, "engGas", g.out, eng * vOut * 1.05, f / F.engGas)
+        put(o, "engLo", g.out, eng * vOut * 0.35 * b, f / F.engLo)
+      else
+        put(o, "engLo", g.out, eng * vOut * a, f / F.engLo)
+        put(o, "engHi", g.out, eng * vOut * b * 0.92, f / F.engHi)
+      end
+      put(o, "cabLo", g.cab, eng * vIn * a * 0.9, f / F.cabLo)
+      put(o, "cabHi", g.cab, eng * vIn * b * 0.8, f / F.cabHi)
+      -- 垫底的低频：带着负载才顶出来（轮式的轻）
+      put(o, "engSub", g.out, eng * (c.wheel and 0.3 or 0.55) * (0.5 + 0.6 * load), clamp(f / F.engSub, 0.62, 1.7))
+      if (c.turbo or 0) > 0 then   -- 增压器：只在带负载、转速上去时有很细的一丝（11-22 用户嫌呼啸声怪：压到 −41 以下）
+        put(o, "turbine", g.out, lv(-54 + 13 * smooth(0.25, 1, x) * clamp(load * 1.3, 0, 1)) * wake * vOut * c.turbo, 0.8 + 0.5 * x)
+      end
+    end
+    -- 行走部分
+    local air = st ~= nil and st.airS ~= nil
+    local v = abs(st and st.speed or 0)          -- 格 / 秒
+    local roll = air and 0 or smooth(0.3, 9, v)
+    local sK = clamp(v / 46, 0, 1.3)              -- 46 格 / 秒 ≈ 60 公里 / 时
+    o.hard = (o.hard or 0.4) + (hardOf(st and st.surf) - (o.hard or 0.4)) * math.min(1, dt * 3)
+    local yaw = abs(st and st.yawRate or o.yawR or 0)
+    if st and st.yaw then   -- 转得多快（弧度 / 秒）
+      local dy = (st.yaw - (o.yaw0 or st.yaw) + math.pi) % (2 * math.pi) - math.pi
+      o.yaw0 = st.yaw
+      if dt > 0 then o.yawR = (o.yawR or 0) + (abs(dy) / dt - (o.yawR or 0)) * math.min(1, dt * 6) end
+      yaw = o.yawR
+    end
+    o.turnK = clamp(yaw / 0.7, 0, 1)
+    local slip = (st and not air) and abs(sin(st.slipA or 0)) * clamp(v / 20, 0, 1) or 0
+    if c.wheel then
+      local vb = lv(-40 + 14 * math.min(sK, 1)) * roll
+      put(o, "tyreRoad", g.out, vb * (0.25 + 0.75 * o.hard) * (1 - 0.45 * ins), 0.72 + 0.5 * sK)
+      put(o, "tyreDirt", g.out, vb * (1 - o.hard) * 1.1 * (1 - 0.45 * ins), 0.72 + 0.5 * sK)
+    else
+      local turn = o.turnK
+      local moving = math.max(roll, air and 0 or smooth(0.12, 0.6, yaw) * 0.8)   -- 原地转向也哗啦
+      local heavy = clamp(((d.mass or 40) - 15) / 40, 0, 1)
+      put(o, "trkRattle", g.out, lv(-37 + 11.5 * math.min(sK, 1) + 3.5 * (o.hard - 0.4) + 2 * turn) * moving * (1 - 0.35 * ins), (0.74 + 0.62 * sK) * (1.12 - 0.16 * heavy))
+      put(o, "trkRoll", g.out, lv(-34 + 9 * math.min(sK, 1) + 2.5 * heavy) * moving, (0.7 + 0.5 * sK) * (1.12 - 0.18 * heavy))
+      put(o, "trkSqueak", g.out, lv(-47 + 6 * turn + 5 * math.min(sK, 1) + 3 * (o.hard - 0.4)) * moving * (1 - 0.6 * ins), 0.62 + 0.34 * sK)
+    end
+    put(o, "dirtSlide", g.out, smooth(0.08, 0.5, slip) * lv(-25), 0.85 + 0.35 * slip)
+    -- 两组：进车里闷、开炮让一让；松油门高音收一点
+    local dk = G.duckK and G.duckK() or 1
+    local eo, ec = g.outEq, g.cabEq
+    local lo, mi, h2 = 2.5 * ins + 1.5 * load * (1 - ins), -5 * ins - 1.5 * (1 - load) * (1 - ins), -19 * ins - 5 * (1 - load) * (1 - ins)
+    if abs(eo.HighGain - h2) > 0.15 or abs(eo.LowGain - lo) > 0.15 then eo.LowGain, eo.MidGain, eo.HighGain = lo, mi, h2 end
+    dk *= G.volK and G.volK.eng or 1
+    if abs((o.dk or -1) - dk) > 0.01 then
+      o.dk = dk
+      g.out.Volume, g.cab.Volume = dk, dk
+    end
+    if ec.HighGain ~= -3 then ec.HighGain = -3 end
+  end
+  function G.engOwnState()   -- 测试用
+    if not own then return nil end
+    local t = { cls = own.c, load = own.load, ins = own.ins, L = {} }
+    for k, l in pairs(own.L) do t.L[k] = { vol = l.s.Volume, base = l.base, speed = l.s.PlaybackSpeed } end
+    return t
+  end
+  function G.engOwnTurn() return own and own.turnK or 0, own and own.load or 0 end
+
+  ---------------------------------------------------------------- 别人的车：3D 的，挂在车的根部件上（View.lua 每帧调）
+  --   最近的 8 辆出声：低转 / 高转 + 履带（轮式：轮胎）；900 格（320 米）以内听得到，近了很清楚——打坦克靠听就知道有车过来
+  local RON, ROFF, MAXV = 880, 960, 8
+  local others, nOther = {}, 0
+  local function dropOther(v)
+    local o = v.sndO
+    if not o then return end
+    for _, l in pairs(o.L) do l.kill() end
+    v.sndO = nil
+    if others[v] then others[v] = nil nOther -= 1 end
+  end
+  G.engOtherOff = dropOther
+  local function farthest()
+    local w, wd = nil, -1
+    for v, o in pairs(others) do if o.dist > wd then w, wd = v, o.dist end end
+    return w, wd
+  end
+  -- 返回 true：这辆归这里管（View 原来那套不用了）
+  function G.engOther(v, d, dist, lit, dt)
+    local o = v.sndO
+    local root = v.root
+    local on = lit and root ~= nil and root.Parent ~= nil and dist < (o and ROFF or RON)
+    if not on then
+      if o then   -- 熄火 / 开远了：半秒里没声再拆
+        o.k -= dt * 2
+        if o.k <= 0 or not (root and root.Parent) then dropOther(v) return true end
+      else return G.engOwnReady(d) end
+    end
+    if not o then
+      if not G.engOwnReady(d) then return false end
+      if nOther >= MAXV then
+        local w, wd = farthest()
+        if not w or wd < dist + 60 then return true end
+        dropOther(w)
+      end
+      o = { L = {}, k = 0, dist = dist, t = 0, r = 0.2, c = classOf(d), seed = math.random() * 50 }
+      v.sndO = o
+      others[v] = o
+      nOther += 1
+    end
+    o.dist = dist
+    if on then o.k = math.min(1, o.k + dt * 1.6) end
+    o.t -= dt
+    if o.t > 0 then return true end
+    local step = (dist < 260) and 0.05 or 0.1
+    o.t = step
+    local c = o.c
+    local vmax = math.max(d.speed or 30, 1)
+    local v0 = abs(v.speed or 0)
+    local sp = clamp(v0 / vmax, 0, 1)
+    local acc = clamp(math.max(0, (v.accel or 0) * ((v.speed or 0) >= 0 and 1 or -1)) / 6, 0, 1)
+    -- 转速：车速在各档里往上走（没有它的变速箱数据：按四档估）
+    local gear = sp * 4 * 0.98
+    local inG = (sp > 0.03) and (gear - math.floor(gear)) or 0
+    local want = (sp > 0.03) and (0.34 + 0.42 * inG + 0.2 * acc) or (0.05 + 0.25 * acc)
+    o.r += (want - o.r) * math.min(1, step * 4)
+    local x = clamp(o.r, 0, 1)
+    local now = os.clock()
+    local wob = 1 + 0.01 * math.noise(now * 2.1 + o.seed, 1.7)
+    local f = (c.f0 + (c.f1 - c.f0) * x) * wob
+    local e = lv(-19 + c.k + 3.5 * x + 4 * acc) * o.k
+    local function ly(key, mult, speed, mn, mx)
+      local l = o.L[key]
+      if not l then
+        if mult < 0.01 then return end
+        l = loop(key, root, nil, math.random() * 0.7)
+        if not l then return end
+        l.s.RollOffMode = Enum.RollOffMode.InverseTapered
+        l.s.RollOffMinDistance, l.s.RollOffMaxDistance = mn, mx
+        o.L[key] = l
+      end
+      l.set(mult, speed)
+    end
+    if c.n == "turb" then
+      ly("turbine", lv(-20 + 4 * x + 2 * acc) * o.k, (0.62 + 0.36 * x) * wob, 26, 960)
+      ly("engSub", lv(-20 + 3 * x + 3 * acc) * o.k, 0.78 + 0.5 * x, 26, 700)
+    else
+      local hi = smooth(0.3, 0.68, x)
+      if c.n == "petrol" then ly("engGas", e, f / F.engGas, 24, 960)
+      else
+        ly("engLo", e * math.sqrt(1 - hi), f / F.engLo, 24, 960)
+        ly("engHi", e * math.sqrt(hi) * 0.92, f / F.engHi, 24, 960)
+      end
+    end
+    local sK = clamp(v0 / 46, 0, 1.2)
+    local roll = smooth(0.3, 8, v0) * o.k
+    if c.wheel then ly("tyreRoad", lv(-32 + 12 * math.min(sK, 1)) * roll, 0.72 + 0.5 * sK, 14, 380)
+    else
+      ly("trkRattle", lv(-26 + 9 * math.min(sK, 1)) * roll, 0.78 + 0.6 * sK, 20, 760)
+      if dist < 420 then ly("trkRoll", lv(-24 + 7 * math.min(sK, 1)) * roll, 0.72 + 0.5 * sK, 18, 520) end
+    end
+    return true
+  end
+  function G.engOtherState()   -- 测试用
+    local n, s = 0, 0
+    for _, o in pairs(others) do n += 1 for _ in pairs(o.L) do s += 1 end end
+    return n, s
+  end
+
+  ---------------------------------------------------------------- 自己开 / 坐的飞机
+  local air = nil
+  function G.airOwnStop()
+    local a = air
+    air = nil
+    if not a then return end
+    a.t1, a.dur, a.air = os.clock(), 0.8, true
+    table.insert(dying, a)
+  end
+  local function bladeHz(d)
+    local ro = d.rotor
+    if not ro then return 19.3, 4 end
+    local f = (ro.blades or 4) * (ro.rpm or 270) / 60
+    local r2 = d.rotor2
+    if r2 and r2.hub and ro.hub and abs(r2.hub.Z - ro.hub.Z) < 6 then f *= 1.15 end   -- 共轴双桨：上下两层桨叶交叉着拍
+    return f, ro.blades or 4
+  end
+  G.rotorHz = bladeHz
+  -- 旋翼：录音是 10.84 赫兹的两片桨；多片桨叠两份、错开半个桨叶周期（21.68 赫兹），再按真的频率变速
+  local HP = 0.5 / ((SL.hueyLoop and SL.hueyLoop.f0) or 10.84)   -- 半个桨叶周期（录音里的秒）
+  local function rotorLayers(o, parent, group, d, setup)
+    if o.hu or not has("hueyLoop") then return o.hu ~= nil end
+    local a = loop("hueyLoop", parent, group)
+    if not a then return false end
+    local hz, n = bladeHz(d)
+    o.hu = a
+    if setup then setup(a) end
+    if n > 2 then
+      -- 两份必须是同一条录音：错开的量才准
+      local b = G.realLoop and { s = a.s:Clone() } or nil
+      if b then
+        b.s.Volume = 0
+        if group then b.s.SoundGroup = group else b.s.SoundGroup = a.s.SoundGroup end
+        b.s.Parent = a.s.Parent
+        b.s:Play()
+        o.hu2 = b
+      end
+      o.huK = hz / 21.68
+    else o.huK = hz / 10.84 end
+    o.huK = clamp(o.huK, 0.55, 1.5)
+    o.syncT = 0
+    return true
+  end
+  local function rotorSet(o, mult, k, now)
+    if not o.hu then return end
+    local sp = o.huK * k
+    o.hu.set(mult * (o.hu2 and 0.75 or 1), sp)
+    local b = o.hu2
+    if b then
+      b.s.Volume, b.s.PlaybackSpeed = o.hu.s.Volume, o.hu.s.PlaybackSpeed
+      if now >= o.syncT then   -- 两份错开的量漂了才对一下（对一下会有很轻的一咔）
+        o.syncT = now + 2.5
+        local lp = o.hu.s.LoopRegion
+        local ta, tb = o.hu.s.TimePosition, b.s.TimePosition
+        local per = 2 * HP
+        local e = ((tb - ta) % per) - HP
+        if abs(e) > 0.016 and lp then
+          local want = ta + HP
+          if want > lp.Max then want -= (lp.Max - lp.Min) end
+          pcall(function() b.s.TimePosition = want end)
+        end
+      end
+    end
+  end
+  function G.airOwnReady(d)
+    if d.kind == "jet" and not d.prop then return has("jetBody", "turbine") end
+    if d.kind == "jet" then return has("engGas") end
+    return has("hueyLoop")
+  end
+  function G.airOwnStart(d)
+    G.engFetch("air")
+    if not G.airOwnReady(d) then return false end
+    air = { d = d, L = {}, t0 = os.clock(), ins = 0, tq = 0, ab = 0 }
+    return true
+  end
+  -- q：油门 0～1.3（大于 1 是加力）；die 0～1 停车；rough 受伤 0～1；load 直升机扭矩；rpmK 旋翼转速占几成；cock 座舱视角
+  function G.airOwnStep(dt, st, q, die, rough, load, rpmK, cock)
+    local o = air
+    if not o then return end
+    local g = groups()
+    local d = o.d
+    local now = os.clock()
+    local wake = smooth(0, 1.2, now - o.t0)
+    o.ins += ((cock and 1 or 0) - o.ins) * math.min(1, dt * 6)
+    local ins = o.ins
+    local alive = 1 - die
+    local shake = 1 - 0.12 * rough + 0.05 * rough * sin(now * 23)
+    if d.kind == "jet" and not d.prop then
+      o.tq += (math.min(q, 1) - o.tq) * math.min(1, dt * 3)
+      local ab = clamp((q - 1.0) / 0.12, 0, 1)
+      if ab > 0.5 and o.ab < 0.2 and not (o.abT and now - o.abT < 3) then   -- 点加力那一下：低低的一记
+        o.abT = now
+        once("hullBoom", 0.7, 0.55, g.out)
+      end
+      o.ab += (ab - o.ab) * math.min(1, dt * 4)
+      local tq = o.tq
+      local mach = clamp(((st.vel and st.vel.Magnitude) or 0) / 952, 0, 2)
+      -- 比声速快：发动机的声音追不上来，只剩机身传过来的
+      local out = (1 - 0.55 * ins) * (1 - 0.35 * smooth(0.95, 1.1, mach))
+      local w = wake * alive
+      put(o, "jetBody", g.out, lv(-35.5 + 6.5 * tq + 2 * o.ab) * w * out, (0.8 + 0.34 * tq + 0.05 * o.ab) * (1 - 0.45 * die) * shake)
+      put(o, "jetRumble", g.out, lv(-39 + 6 * tq + 3 * o.ab) * w * out, (0.85 + 0.25 * tq) * (1 - 0.4 * die))
+      put(o, "jetLow", g.out, lv(-28.5) * o.ab * w * (1 - 0.35 * ins), 0.9 + 0.12 * o.ab)
+      put(o, "turbine", g.out, lv(-43.5 + 4.5 * tq) * w * (1 - 0.3 * ins), (0.7 + 0.34 * tq) * (1 - 0.6 * die) * shake)
+      put(o, "cockpitAir", g.cab, lv(-34 + 6 * clamp(mach, 0, 1)) * ins * wake, 0.92 + 0.16 * clamp(mach, 0, 1.4))
+    elseif d.kind == "jet" then   -- 螺旋桨的
+      o.tq += (math.min(q, 1) - o.tq) * math.min(1, dt * 3)
+      put(o, "engGas", g.out, lv(-33 + 5 * o.tq) * wake * alive * (1 - 0.4 * ins), (0.95 + 0.35 * o.tq) * (1 - 0.5 * die) * shake)
+      put(o, "turbine", g.out, lv(-43 + 3 * o.tq) * wake * alive, 0.75 + 0.2 * o.tq)
+    else
+      if not o.hu then rotorLayers(o, SS, g.out, d) end
+      local rk = clamp(rpmK, 0, 1.1)
+      rotorSet(o, lv(-31 + 4.5 * load) * wake * smooth(0.05, 0.5, rk) * (1 - 0.35 * ins), math.max(rk, 0.12), now)
+      put(o, "turbine", g.out, lv(-42 + 4 * load) * wake * alive * smooth(0.1, 0.8, rk) * (1 - 0.2 * ins), (0.74 + 0.2 * rk) * (1 - 0.5 * die) * shake)
+      put(o, "cockpitAir", g.cab, lv(-37) * ins * wake, 0.9)
+      put(o, "cabLo", g.cab, lv(-36 + 3 * load) * ins * wake * rk, 1.1)
+    end
+    local eo = g.outEq
+    local h2, mi = -7 - 11 * ins, -1.5 - 3 * ins   -- 刺耳的高频一直压着（12-03「飞机发动机太吵」）
+    if abs(eo.HighGain - h2) > 0.15 then eo.LowGain, eo.MidGain, eo.HighGain = 1.5 * ins, mi, h2 end
+    local dk = G.duckK and G.duckK() or 1
+    dk *= G.volK and G.volK.eng or 1
+    if abs((o.dk or -1) - dk) > 0.01 then
+      o.dk = dk
+      g.out.Volume, g.cab.Volume = dk, dk
+    end
+  end
+  function G.airOwnState()   -- 测试用
+    if not air then return nil end
+    local t = { ab = air.ab, L = {}, huK = air.huK }
+    for k, l in pairs(air.L) do t.L[k] = { vol = l.s.Volume, base = l.base, speed = l.s.PlaybackSpeed } end
+    if air.hu then t.L.hueyLoop = { vol = air.hu.s.Volume, base = air.hu.base, speed = air.hu.s.PlaybackSpeed, two = air.hu2 ~= nil } end
+    return t
+  end
+  -- 别人的飞机（AirSound.lua）要的零件
+  G.engLoop, G.engLv, G.engHas, G.rotorLayers, G.rotorSet = loop, lv, has, rotorLayers, rotorSet
+
+  ---------------------------------------------------------------- 每帧：熄火的往下掉
+  function G.stepEngineSnd()
+    if #dying == 0 then return end
+    local now = os.clock()
+    for i = #dying, 1, -1 do
+      local o = dying[i]
+      local k = 1 - (now - o.t1) / o.dur
+      if k <= 0 then
+        for _, l in pairs(o.L) do l.kill() end
+        if o.hu then o.hu.kill() end
+        if o.hu2 then o.hu2.s:Destroy() end
+        table.remove(dying, i)
+      else
+        for key, l in pairs(o.L) do
+          l.v0, l.p0 = l.v0 or l.s.Volume, l.p0 or l.s.PlaybackSpeed
+          local eng = key ~= "trkRattle" and key ~= "trkRoll" and key ~= "tyreRoad"
+          l.s.Volume = l.v0 * k * k
+          l.s.PlaybackSpeed = l.p0 * (eng and (0.42 + 0.58 * k) or 1)
+        end
+        if o.hu then
+          o.huV = o.huV or o.hu.s.Volume
+          o.hu.s.Volume = o.huV * k
+          if o.hu2 then o.hu2.s.Volume = o.huV * k end
+        end
+      end
+    end
+  end
+end
+
+return EngineSnd
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="259">
+          <Properties>
             <string name="Name">FarBoom</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 全面大战场（客户端）——远处的爆炸里那些带火的碎块（用户 12-03「……拖着火光和火花四处炸射出去的一堆零件 要能在光电吊舱清晰看清」）
@@ -119987,7 +120934,7 @@ return FarBoom
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120180,7 +121127,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">FarSee</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120499,7 +121446,7 @@ return FarSee
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -121975,13 +122922,14 @@ function Fly.init(G)
       if st.windSnd then st.windSnd.Volume = 0 end
     end
     -- 发动机声（用户 11-21：声音要真，SoundLib 的真录音；没载上就没有这一层）：固定翼喷气发动机、直升机休伊的旋翼，坐后面的也听得到
-    if G.realLoop then st.engSnd = G.realLoop((d.kind == "jet") and "jetEngine" or "heliRotor", game:GetService("SoundService")) end
+    st.engOwn = G.airOwnStart ~= nil and G.airOwnStart(d)   -- 第一百零三包：按机型分的真录音（EngineSnd.lua）；没载上先用下面这条，载好了每帧那里换过来
+    if G.realLoop and not st.engOwn then st.engSnd = G.realLoop((d.kind == "jet") and "jetEngine" or "heliRotor", game:GetService("SoundService")) end
     if st.engSnd then   -- 12-03「飞机发动机太吵」：除了音量小一截，刺耳的高频也压下去（喷气的尖啸、旋翼的哗哗声）
       local eq = Instance.new("EqualizerSoundEffect")
       eq.LowGain, eq.MidGain, eq.HighGain = 0, -2, -8
       eq.Parent = st.engSnd
     end
-    if G.playSound then G.playSound("capture") end
+    if G.sfx and G.mixHas and G.realSound and G.realSound("airframe") then G.sfx("mountAir") elseif G.playSound then G.playSound("capture") end
   end
 
   local function stop()
@@ -122018,6 +122966,7 @@ function Fly.init(G)
     if old and old.buffetSnd then old.buffetSnd:Destroy() end
     if old and old.windSnd then old.windSnd:Destroy() end
     if old and old.engSnd then old.engSnd:Destroy() end
+    if old and old.engOwn and G.airOwnStop then G.airOwnStop() end
     if G.vehCamReset then G.vehCamReset("heli") end
   end
 
@@ -123134,7 +124083,7 @@ function Fly.init(G)
       end
     end
     -- 开火声按武器（Fx.lua 的 G.sfx）：导弹低沉的点火 + 呼啸、火箭弹「噗」一声 + 呼的一下、炸弹挂架弹开「咣」一声
-    if G.sfx then G.sfx((w.kind == "rkt") and "rkt" or ((w.kind == "bomb") and "bombRel" or "msl"), nil, { vol = (w.kind == "rkt") and 0.7 or 0.8 }) end
+    if G.sfx then G.sfx((w.kind == "rkt") and "rkt" or ((w.kind == "bomb") and "bombRel" or (G.launchKind and G.launchKind(w)) or "msl"), nil, { vol = (w.kind == "rkt") and 0.7 or 0.8 }) end
     return true
   end
   -- 弹舱里的弹（12-08）：门开到位了吗（主弹舱门 ≥ 0.9；侧弹舱：歼-20 的挂架转出去 ≥ 0.75，别的门开到 0.9）；不在弹舱里的总是 true
@@ -123596,7 +124545,8 @@ function Fly.init(G)
           local lat = (rel - dir * along).Magnitude
           if math.abs(along) < 12 and lat < 7 and look0:Dot(dir) > math.cos(rad(25)) then
             st.cat = { i = i, state = "hooked" }
-            if G.playSound then G.playSound("capture", pos) end   -- 卡上：咔一声，不出字
+            if G.sfx and G.mixHas then G.sfx("skidLand", nil, { vol = 1.2 }) end
+            if G.playSound and not G.mixHas then G.playSound("capture", pos) end   -- 卡上：咔一声，不出字
             break
           end
         end
@@ -125106,6 +126056,21 @@ function Fly.init(G)
       st.cf = st.em.Root.CFrame   -- 坐在后面：跟着服务器
     end
     -- 发动机声跟着油门（固定翼：加力更尖更响）、总距（直升机：拉得越狠越沉）
+    if not st.engOwn and G.airOwnReady and (st.engOwnT or 0) < os.clock() then   -- 录音刚载好：换过去
+      st.engOwnT = os.clock() + 0.5
+      if G.airOwnReady(d) and G.airOwnStart(d) then
+        st.engOwn = true
+        if st.engSnd then st.engSnd:Destroy() st.engSnd = nil end
+      end
+    end
+    if st.engOwn then
+      local wae = G.wtaFlight and G.wtaFlight(st.em)
+      local dead = st.out == true or st.crashed == true or (wae ~= nil and wae.eng <= 0)
+      st.engDie = approach(st.engDie or 0, dead and 1 or 0, dt / ((st.crashed and 0.35) or (dead and 3.5) or 1.5))
+      G.airOwnStep(dt, st, math.clamp((st.thrE or st.thr or 0) / 100, 0, 1.3), st.engDie, (wae and wae.eng < 1 and wae.eng > 0) and (1 - wae.eng) or 0,
+        math.clamp(st.tq or math.abs((st.c and st.c.col) or 0), 0, 1.1), st.crashed and (1 - st.engDie) or math.clamp((st.rpm or 100) / 100, 0, 1.1),
+        G.interiorOn ~= nil and G.interiorOn())
+    end
     if st.engSnd then
       -- 发动机打坏了 / 油烧干（用户 11-25「发动机各种状态 冒烟什么的都要做出来」）：转速慢慢掉下去、声音没了，只剩风声；受伤的转得发涩（音高低一点、一抖一抖）
       local wae = G.wtaFlight and G.wtaFlight(st.em)
@@ -126263,7 +127228,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126627,7 +127592,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">FuncIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126821,7 +127786,7 @@ return FuncIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -126910,42 +127875,71 @@ function Fx.init(G)
   local SL = {}
   pcall(function() SL = require(game:GetService("ReplicatedStorage"):WaitForChild("SoundLib", 5)) or {} end)
   local REAL, REALLEN = {}, {}   -- [键] = { 载上了的 SoundId… }；[SoundId] = 秒
-  task.spawn(function()
-    local list, byId = {}, {}   -- byId[SoundId] = { 键… }：同一条录音可以给好几个键用（巴雷特单发：rifle、bmg50），一条只预载一次
-    for key, cfg in pairs(SL) do
-      for _, id in ipairs(cfg.ids or {}) do
-        local sid = "rbxassetid://" .. tostring(id)
-        if not byId[sid] then
-          local s = Instance.new("Sound")
-          s.SoundId = sid
-          table.insert(list, s)
-          byId[sid] = {}
-          REALLEN[sid] = cfg.len or 3
-        end
-        table.insert(byId[sid], key)
-      end
-    end
-    if #list == 0 then return end
-    local ok = pcall(function()
-      game:GetService("ContentProvider"):PreloadAsync(list, function(cid, status)
-        if byId[cid] and status == Enum.AssetFetchStatus.Success then
-          for _, key in ipairs(byId[cid]) do
-            REAL[key] = REAL[key] or {}
-            if not table.find(REAL[key], cid) then table.insert(REAL[key], cid) end
+  -- 第一百零三包（用户 12-27「全面把这个游戏的特效和音效做到极致」）：录音多了四倍，分三批载——没写 late 的开局就载，late = 1 的接着载，
+  --   late = 2 的（发动机、环境这些长录音）用到才载：G.needSound(键) 要一次，载好以前返回 false（EngineSnd / Ambience 每隔一会儿再问）
+  do
+    local asked = {}
+    local function load(keys)
+      local list, byId = {}, {}   -- byId[SoundId] = { 键… }：同一条录音可以给好几个键用（巴雷特单发：rifle、bmg50），一条只预载一次
+      for _, key in ipairs(keys) do
+        local cfg = SL[key]
+        if cfg and not asked[key] then
+          asked[key] = true
+          for _, id in ipairs(cfg.ids or {}) do
+            local sid = "rbxassetid://" .. tostring(id)
+            if not byId[sid] then
+              local s = Instance.new("Sound")
+              s.SoundId = sid
+              table.insert(list, s)
+              byId[sid] = {}
+              REALLEN[sid] = REALLEN[sid] or cfg.len or 3
+            end
+            table.insert(byId[sid], key)
           end
         end
+      end
+      if #list == 0 then return true end
+      local ok = pcall(function()
+        game:GetService("ContentProvider"):PreloadAsync(list, function(cid, status)
+          if byId[cid] and status == Enum.AssetFetchStatus.Success then
+            for _, key in ipairs(byId[cid]) do
+              REAL[key] = REAL[key] or {}
+              if not table.find(REAL[key], cid) then table.insert(REAL[key], cid) end
+            end
+          end
+        end)
       end)
-    end)
-    for _, s in ipairs(list) do
-      local okL, tl = pcall(function() return s.TimeLength end)
-      if okL and tl and tl > 0 then REALLEN[s.SoundId] = tl end
-      s:Destroy()
+      for _, s in ipairs(list) do
+        local okL, tl = pcall(function() return s.TimeLength end)
+        if okL and tl and tl > 0 then REALLEN[s.SoundId] = tl end
+        s:Destroy()
+      end
+      return ok
     end
-    G.realLoaded = ok
-  end)
+    local first, second = {}, {}
+    for key, cfg in pairs(SL) do
+      if cfg.cuts and not cfg.ids then   -- cuts 里写的编号就是要载的
+        cfg.ids = {}
+        for _, c in ipairs(cfg.cuts) do if not table.find(cfg.ids, c[1]) then table.insert(cfg.ids, c[1]) end end
+      end
+      if not cfg.late then table.insert(first, key) elseif cfg.late == 1 then table.insert(second, key) end
+    end
+    task.spawn(function()
+      G.realLoaded = load(first)
+      load(second)
+    end)
+    function G.needSound(key)
+      if REAL[key] and #REAL[key] > 0 then return true end
+      if SL[key] and not asked[key] then task.spawn(load, { key }) end
+      return false
+    end
+  end
   local function real(key)   -- 这个声音载上了的真录音（随机挑一个）和它的设置；没有就 nil
     local l = REAL[key]
-    if not l or #l == 0 then return nil end
+    if not l or #l == 0 then
+      if SL[key] and SL[key].late == 2 then G.needSound(key) end   -- 用到才载的：这次先没有，下次就有了
+      return nil
+    end
     return l[math.random(#l)], SL[key]
   end
   G.realSound = real
@@ -126988,6 +127982,7 @@ function Fx.init(G)
   -- 几处声音「一秒最多响几下」的计数（RT.xxT 那一秒从哪开始、RT.xxN 这一秒响了几下）：并成一张表——Fx.init 的局部变量快 200 个了（Lua / Luau 的上限）
   local RT = { soundT = 0, soundN = 0, sfxT = 0, sfxN = 0, impSndT = 0, impSndN = 0, ricT = 0, ricN = 0, boomT = 0, boomN = 0, kinT = 0, kinN = 0 }
   function G.playSound(name, pos, speed)
+    if G.mixPlay and G.mixPlay(name, pos, speed) then return end   -- SfxMix.lua：这几个名字也换成真录音
     local def = SND[name]
     if not def then return end
     local t = os.clock()
@@ -127082,6 +128077,21 @@ function Fx.init(G)
     sp = sp or 1
     local L = { id = id, vol = (cfg.vol or 1) * (vol or 1), s = { cfg.s[1] * sp, cfg.s[2] * sp } }
     local n = tonumber(string.match(id, "%d+$"))
+    if cfg.cuts then   -- 一条录音截了好几段的：随机挑一段（{ 编号, 起, 止, 淡出, 这条的音量倍数, 到最响那一下几秒 }）
+      local c, m = nil, 0
+      for _, x in ipairs(cfg.cuts) do
+        if x[1] == n then
+          m += 1
+          if math.random(m) == 1 then c = x end
+        end
+      end
+      if c then
+        L.reg, L.fade, L.hit = { c[2], c[3] }, (c[4] or 0) >= 0.05 and c[4] or nil, c[6] or 0
+        L.vol = L.vol * (c[5] or 1)
+        L.eq, L.echo = cfg.eq, cfg.echo
+        return L
+      end
+    end
     local r = cfg.reg and n and cfg.reg[n]
     if r then L.reg = { r[1], r[2] } L.fade = r[3] end   -- 第三个数：截到最后淡出几秒（截在一记的尾巴上不咔一下）
     L.hit = (cfg.hit and n and cfg.hit[n]) or 0   -- 截取起点到最响那一下多少秒（装填声按它对时间）
@@ -127098,9 +128108,17 @@ function Fx.init(G)
     snd.SoundId = id
     snd.Volume = cfg.vol or 1
     snd.Looped = true
-    if type(cfg.loop) == "table" then
+    local lp = cfg.loops and cfg.loops[tonumber(string.match(id, "%d+$"))] or cfg.loop
+    if type(lp) == "table" then
       snd.PlaybackRegionsEnabled = true
-      snd.LoopRegion = NumberRange.new(cfg.loop[1], cfg.loop[2])
+      snd.LoopRegion = NumberRange.new(lp[1], lp[2])
+      if cfg.late then snd.TimePosition = lp[1] end   -- 从循环段开头放起（前面那截是起动、加速，不要）
+    end
+    if cfg.eq then
+      local e = Instance.new("EqualizerSoundEffect")
+      e.Name = "Tone"
+      e.LowGain, e.MidGain, e.HighGain = cfg.eq[1], cfg.eq[2], cfg.eq[3]
+      e.Parent = snd
     end
     if parent and parent ~= SoundService and (parent:IsA("BasePart") or parent:IsA("Attachment")) then outside(snd) end
     snd.Parent = parent
@@ -127226,6 +128244,7 @@ function Fx.init(G)
       e.Parent = snd
     end
     if parent ~= SoundService and not o.dry and not o.inside then outside(snd) end
+    if o.group then snd.SoundGroup = o.group end
     snd.Parent = parent
     snd:Play()
     local len = L.loop and math.huge or ((L.reg and (L.reg[2] - L.reg[1]) or LEN[L.id] or 3) / sp + (L.echo and L.echo[1] * 8 or 0))
@@ -127238,6 +128257,7 @@ function Fx.init(G)
 
   -- 放一个叠层的声音：def 是 SFX 的名字或层表；pos 是世界坐标（nil：耳边）；o：vol 音量倍数、speed、delay 晚几秒、hiCut 高音衰减、rmax 传多远
   function G.sfx(def, pos, o)
+    if type(def) == "string" and G.mixOf then def = G.mixOf(def, pos, o) or G.mixFall[def] or def end   -- 真录音叠的混音（SfxMix.lua）；没载上照旧
     if type(def) == "string" then
       local rm = SFXREAL[def]
       local L = rm and realLayer(rm[1], rm[2], rm[3])
@@ -127310,6 +128330,7 @@ function Fx.init(G)
       add(realCut("gunTail", sp, (0.4 + 0.6 * far) * vk), { hc = hc * 0.5, delay = 0.15 + 0.25 * math.random() + dd / 6000, rmin = 260, rmax = 9000 })
     end
     if #L == 0 then L = SFX.tankGun end
+    if dd < 260 and G.duck then G.duck((1 - dd / 260) * k, dd / 960) end   -- 炮一响，发动机、环境声让半秒（SfxMix.lua）
     G.lastTankGun = L   -- 测试用
     G.sfx(L, M, { must = true, delay = dd / 960, rmax = 4000, inside = inside or nil })
   end
@@ -128546,6 +129567,14 @@ function Fx.init(G)
         end
       end
     end
+    if water and G.realCut then   -- 掉水里：真的水柱声（SoundLib splashL / splashS）
+      local W = realCut((r >= 9) and "splashL" or "splashS", 1, math.clamp(r / 18, 0.5, 1.3))
+      if W then W.delay = 0.06 L[2] = W end
+    end
+    if c ~= "gun" and G.duck then
+      local reach = 60 + r * 9
+      if d < reach then G.duck((1 - d / reach) * math.clamp(r / 16, 0.4, 1), math.max(0, d - 250) / 960) end
+    end
     local far = math.clamp((d - 300) / 2500, 0, 1)
     G.sfx(L, p, { delay = math.max(0, d - 250) / 960, hiCut = -16 * far, rmin = 40 + r * 6, rmax = (c == "bomb") and 9000 or 4500, must = r >= 18 })
   end
@@ -129623,7 +130652,8 @@ function Fx.init(G)
   local function addRoar(s, holder, p, k)
     if roars >= 4 or (p - cam.CFrame.Position).Magnitude > 2500 then return end
     roars += 1
-    s.roar = makeSound(ROAR, holder, { vol = k or 1, rmin = 50, rmax = 2600 })
+    local ML = G.motorLayer and G.motorLayer(s)   -- 真的火箭发动机录音（SfxMix.lua）；没载上照旧是风声加失真
+    s.roar = makeSound(ML or ROAR, holder, { vol = k or 1, rmin = ML and 60 or 50, rmax = ML and 3200 or 2600 })
   end
   local function stopRoar(s)
     if not s.roar then return end
@@ -129815,7 +130845,7 @@ function Fx.init(G)
     if not s.ejUntil then return end
     s.ejDur, s.ejUntil, s.ejg = s.t, nil, nil
     if s.glow and not s.roar then addRoar(s, s.glow, s.p) end
-    if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
+    if not s.my then G.sfx("mslDrop", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过；抛出去才点火的：没有挂架那一声
     FL.ignite(s)
   end
   -- 远处也看得见的导弹（12-03 用户「吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」）：尾焰、尾烟都是粒子，离镜头一千格上下引擎就不画了
@@ -130022,7 +131052,7 @@ function Fx.init(G)
       end
       -- 大弹（爱国者 GEM-T，900 公斤）：发射那一声放慢、放响——更沉的轰鸣（12-09 第七十四包）
       local heavySnd = kind == "missile" and aw.wt and (aw.wt.kg or 0) >= 400
-      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or aw.snd) end   -- aw.snd：按型号的发射声（GMLRS 放慢放响）   -- 抛射的：先是挂架弹开的一声
+      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and ((G.launchKind and G.launchKind(aw, heavySnd)) or "msl") or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or aw.snd) end   -- aw.snd：按型号的发射声（GMLRS 放慢放响）   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
         -- 自转按真弹（AirDefs.FLIGHT，12-03 用户「我需要完美还原」；原来所有导弹一律转）：滚转弹体的（突击、攻击、旋风、短号、竞技、婴儿、
@@ -130164,7 +131194,7 @@ function Fx.init(G)
     flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, t = 0, kind = kind, trailT = 0, half = body.Size.X / 2 + 0.1, w = e.w,
       tm = e.tm, tg = e.tg, rk = (kind == "rocket" and aw and aw.rk) or nil }   -- rk：机载火箭弹的飞法（AirDefs.RKT，12-05）   -- tm：导弹 / 炸弹 / 火箭弹是哪一队的、tg：在追谁（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）
     if (kind == "rocket" or kind == "missile") and not mine(e) then
-      G.sfx((kind == "missile" and (e.w == "asm" or e.w == "sam")) and "msl" or "rkt", e.p, { vol = aw and 1 or 0.85 })
+      G.sfx((kind == "missile" and ((e.w == "asm" or e.w == "sam") and "msl" or "mslTube")) or "rkt", e.p, { vol = aw and 1 or 0.85 })
     end
     if kind == "missile" and (e.w == "asm" or e.w == "sam") then
       local g = body:FindFirstChild("Glow")
@@ -130360,10 +131390,12 @@ function Fx.init(G)
             Debris:AddItem(sm, sp.life + 0.1)
           end
         end
+        if not s.fbDone and G.mslFlyby then G.mslFlyby(s, camP) end   -- 别人的导弹、火箭弹从旁边飞过去（VehSnd.lua）
       elseif s.kind == "grenade" then
         s.body.CFrame = CFrame.new(s.p)
       elseif s.kind == "shell" or s.kind == "bomb" then
         if s.kind == "shell" and not s.npDone then shellPass(s, camP) end
+        if s.kind == "bomb" and not s.bwDone and G.bombFall then G.bombFall(s, camP) end   -- 炸弹落下来的呼啸（VehSnd.lua）
         s.body.CFrame = CFrame.lookAt(s.p, s.p + s.v) * CFrame.Angles(0, math.pi / 2, 0)
         local aw = s.acW
         if aw then   -- 机关炮 / 航炮的曳光（12-02 晚用户「机炮弹道效果不明显」）：离镜头远了按像素加粗、拉长，至少 2 个像素粗
@@ -130581,7 +131613,7 @@ function Fx.init(G)
       tween(ch, 2.4, { CFrame = CFrame.new(q + v0 * 0.25 - V(0, 14, 0)), Size = V(16, 12, 16), Transparency = 1 })
       Debris:AddItem(ch, 2.45)
     end
-    G.playSound("quiet", e.p, 1.6)
+    if not (G.mixPlay and G.mixPlay("flare", e.p)) then G.playSound("quiet", e.p, 1.6) end
   end
   -- 弹射座椅：座舱盖飞走、座椅带着一道火冲上去
   local function eject(e)
@@ -130591,7 +131623,7 @@ function Fx.init(G)
     local fl = part(BALL, V(2, 2, 2), CFrame.new(e.p), RGB(255, 190, 90), Enum.Material.Neon, 0)
     tween(fl, 0.5, { CFrame = CFrame.new(e.p + V(0, 30, 0)), Transparency = 1, Size = V(4, 4, 4) })
     Debris:AddItem(fl, 0.55)
-    G.playSound("rocket", e.p, 1.2)
+    if not (G.mixPlay and G.mixPlay("eject", e.p)) then G.playSound("rocket", e.p, 1.2) end
   end
 
   -- 一组新建的粒子（别的模块用：ShipView 垂发的箱口火、箱尾燃气）：o 的 tex、life、speed、spread、drag、acc、size {起, 止}、tr、color、glow、n、dir；
@@ -131217,7 +132249,7 @@ function Fx.init(G)
       local body = part(CYL, V(0.7, 0.32, 0.32), CFrame.new(a), RGB(70, 80, 64), Enum.Material.Metal, 0)
       flying["sm" .. smokeN] = { body = body, p = a, v = v, g = true, gs = 1, t = 0, kind = "smoke", trailT = 0, life = T0 }
     end
-    G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4)
+    if not (G.mixPlay and G.mixPlay("smokeShot", e.list and e.list[1] and e.list[1].a)) then G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4) end
   end
   end
   -- 烟幕挡热像（12-02 晚，测试员对照战雷、用户转来：「热像：烟幕挡不住」——热像里车是一层高亮，粒子挡不住它）：
@@ -131303,7 +132335,7 @@ function Fx.init(G)
       pe:Emit(18)
       task.delay(math.max(1, life - 8), function() pe.Rate = 0 end)
     end
-    G.playSound("splash", e.p, 1.6)
+    if not (G.mixPlay and G.mixPlay("smokePop", e.p)) then G.playSound("splash", e.p, 1.6) end
     if G.pipSmoke then G.pipSmoke(e.p, e.r or 20, life + 6) end   -- 瞄准镜画中画里补几团灰球（不然开镜能看穿烟）
     Debris:AddItem(holder, life + 12)
   end
@@ -131319,7 +132351,7 @@ function Fx.init(G)
     Debris:AddItem(fl, 0.35)
     flash(e.p + V(0, 3, 0), RGB(255, 196, 120), 50 * s, 8, 0.5)
     VL.emit("vlsCloud", s, CFrame.new(e.p + V(0, 2 * s, 0)), 9)   -- 往上翻的一大团白烟（12-11：柔边烟团，原来六颗实心白球）
-    G.playSound("rocket", e.p, 0.9)
+    if not (G.mixPlay and G.mixPlay("vls", e.p)) then G.playSound("rocket", e.p, 0.9) end
     local d = (e.p - cam.CFrame.Position).Magnitude
     if d < 200 then G.shake(0.25 * (1 - d / 200)) end
   end
@@ -131327,7 +132359,7 @@ function Fx.init(G)
   -- 炮弹：落地前一秒多传来呼啸声
   local function shell(e)
     local t = e.t or 3
-    task.delay(math.max(0, t - 1.3), function() G.playSound("rocket", e.p, 0.6) end)
+    task.delay(math.max(0, t - 1.3), function() if not (G.mixPlay and G.mixPlay("incoming", e.p)) then G.playSound("rocket", e.p, 0.6) end end)
   end
 
   ---------------------------------------------------------------- 被标记的敌人
@@ -131574,7 +132606,7 @@ function Fx.init(G)
         end
         if typeof(e.d) == "Vector3" then
           local at = e.d
-          task.delay(math.max(0, tf - 1.3), function() G.playSound("rocket", at, 0.6) end)
+          task.delay(math.max(0, tf - 1.3), function() if not (G.mixPlay and G.mixPlay("incoming", at)) then G.playSound("rocket", at, 0.6) end end)
         end
       elseif k == "nuke" or k == "nukeWarn" or k == "nukeDive" or k == "nukeBomber" then
         if G.nukeEvent then (G.try_ or pcall)(G.nukeEvent, e) end
@@ -131785,7 +132817,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -132935,7 +133967,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133471,7 +134503,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -134410,7 +135442,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -135133,7 +136165,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">HoggarFar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -136894,7 +137926,7 @@ return HoggarFar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -138046,7 +139078,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -138741,7 +139773,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -141679,7 +142711,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142394,7 +143426,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142939,7 +143971,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143092,7 +144124,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145239,7 +146271,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146315,7 +147347,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -149121,7 +150153,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -149394,7 +150426,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -149727,7 +150759,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150795,7 +151827,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -151769,7 +152801,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -152046,7 +153078,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">Med</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152161,7 +153193,7 @@ end
 return Med
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="285">
+          <Item class="ModuleScript" referent="286">
             <Properties>
               <string name="Name">Anim</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152654,7 +153686,7 @@ return Anim
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="286">
+          <Item class="ModuleScript" referent="287">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152772,7 +153804,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="287">
+          <Item class="ModuleScript" referent="288">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152991,7 +154023,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="288">
+          <Item class="ModuleScript" referent="289">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153353,7 +154385,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="289">
+          <Item class="ModuleScript" referent="290">
             <Properties>
               <string name="Name">Troops</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153899,7 +154931,7 @@ return Troops
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="290">
+          <Item class="ModuleScript" referent="291">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154314,7 +155346,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="291">
+          <Item class="ModuleScript" referent="292">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154640,7 +155672,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="292">
+        <Item class="ModuleScript" referent="293">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154973,7 +156005,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="293">
+        <Item class="ModuleScript" referent="294">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -155297,7 +156329,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="294">
+        <Item class="ModuleScript" referent="295">
           <Properties>
             <string name="Name">MistfallView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -155959,7 +156991,7 @@ return MistfallView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="295">
+        <Item class="ModuleScript" referent="296">
           <Properties>
             <string name="Name">ModTree</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -156546,7 +157578,7 @@ return ModTree
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="296">
+        <Item class="ModuleScript" referent="297">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157003,7 +158035,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="297">
+        <Item class="ModuleScript" referent="298">
           <Properties>
             <string name="Name">MslMarks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -157244,7 +158276,7 @@ return MslMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="298">
+        <Item class="ModuleScript" referent="299">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -157634,7 +158666,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="299">
+        <Item class="ModuleScript" referent="300">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158263,7 +159295,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="300">
+        <Item class="ModuleScript" referent="301">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158952,7 +159984,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="301">
+        <Item class="ModuleScript" referent="302">
           <Properties>
             <string name="Name">ObjectiveView</string>
             <ProtectedString name="Source"><![CDATA[-- 出击页、大地图共用服务器的据点状态。突破为单向进度，统治和征服为带方向的控制值。
@@ -158992,7 +160024,7 @@ return ObjectiveView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="302">
+        <Item class="ModuleScript" referent="303">
           <Properties>
             <string name="Name">OobWarn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -159081,7 +160113,7 @@ return OobWarn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="303">
+        <Item class="ModuleScript" referent="304">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -159390,7 +160422,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="304">
+        <Item class="ModuleScript" referent="305">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -159729,7 +160761,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="305">
+        <Item class="ModuleScript" referent="306">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160168,7 +161200,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="306">
+        <Item class="ModuleScript" referent="307">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160872,7 +161904,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="307">
+        <Item class="ModuleScript" referent="308">
           <Properties>
             <string name="Name">PodPanel</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161120,7 +162152,7 @@ return PodPanel
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="308">
+        <Item class="ModuleScript" referent="309">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -162295,7 +163327,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="309">
+        <Item class="ModuleScript" referent="310">
           <Properties>
             <string name="Name">RockFaces</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -162477,7 +163509,7 @@ return RockFaces
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="310">
+        <Item class="ModuleScript" referent="311">
           <Properties>
             <string name="Name">Rts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162645,7 +163677,7 @@ end
 return Rts
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="311">
+          <Item class="ModuleScript" referent="312">
             <Properties>
               <string name="Name">BldArt</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164300,7 +165332,7 @@ return Art
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="312">
+          <Item class="ModuleScript" referent="313">
             <Properties>
               <string name="Name">Blds</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164720,7 +165752,7 @@ return Blds
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="313">
+          <Item class="ModuleScript" referent="314">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164886,7 +165918,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="314">
+          <Item class="ModuleScript" referent="315">
             <Properties>
               <string name="Name">Capital</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166319,7 +167351,7 @@ return Capital
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="315">
+          <Item class="ModuleScript" referent="316">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166979,7 +168011,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="316">
+          <Item class="ModuleScript" referent="317">
             <Properties>
               <string name="Name">Guide</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167259,7 +168291,7 @@ return Guide
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="317">
+          <Item class="ModuleScript" referent="318">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167854,7 +168886,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="318">
+          <Item class="ModuleScript" referent="319">
             <Properties>
               <string name="Name">Lobby</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168468,7 +169500,7 @@ return Lobby
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="319">
+          <Item class="ModuleScript" referent="320">
             <Properties>
               <string name="Name">Look</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168607,7 +169639,7 @@ return Look
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="320">
+          <Item class="ModuleScript" referent="321">
             <Properties>
               <string name="Name">Mini</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168896,7 +169928,7 @@ return Mini
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="321">
+          <Item class="ModuleScript" referent="322">
             <Properties>
               <string name="Name">Prefs</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169067,7 +170099,7 @@ return Prefs
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="322">
+          <Item class="ModuleScript" referent="323">
             <Properties>
               <string name="Name">Title</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169169,7 +170201,7 @@ return Title
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="323">
+          <Item class="ModuleScript" referent="324">
             <Properties>
               <string name="Name">Touch</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169442,7 +170474,7 @@ return Touch
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="324">
+          <Item class="ModuleScript" referent="325">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170385,7 +171417,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="325">
+          <Item class="ModuleScript" referent="326">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -171190,7 +172222,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="326">
+          <Item class="ModuleScript" referent="327">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -171589,7 +172621,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="327">
+        <Item class="ModuleScript" referent="328">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -172942,7 +173974,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="328">
+        <Item class="ModuleScript" referent="329">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172982,7 +174014,7 @@ function Settings.init(G)
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   -- sand：交战区沙色（见下面 sandTone）。12-02 默认 −20（用户第二次说「沙漠地图交战区发白」）：Roblox 体素地形的沙子贴图比零件的亮，
   --   同一个色值写到地形上要亮一截，交战区正好是体素那一块；默认把本机体素的沙色压深、压黄一档（外面的零件 / 网格不动），还不对在设置里拖
-  local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
+  local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, volEng = 1, volUi = 1, volAmb = 1, voice = true, ui = 1, gamma = 0, lang = "",
     airAim = "mouse", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 4, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
@@ -173114,6 +174146,9 @@ function Settings.init(G)
     G.noShake = P.shake == false
     G.voiceOff = P.voice == false
     if master and (not key or key == "vol") then pcall(function() master.Volume = P.vol end) end
+    if G.setVolK and (not key or key == "volEng" or key == "volUi" or key == "volAmb") then   -- 分开调的三组（SfxMix.lua）
+      G.setVolK("eng", P.volEng) G.setVolK("ui", P.volUi) G.setVolK("amb", P.volAmb)
+    end
     -- 灰度是 0（默认）就把这层调色关掉（11-27 M3 丝滑：亮度、对比都是 0 也开着是白画一遍全屏后期）
     if gammaCC and (not key or key == "gamma") then
       gammaCC.Brightness = P.gamma
@@ -173416,6 +174451,9 @@ function Settings.init(G)
     { cat = "heli", key = "hkYawL", kind = "key", zh = "机头往左", en = "Nose left" },
     { cat = "heli", key = "hkYawR", kind = "key", zh = "机头往右", en = "Nose right" },
     { cat = "snd", key = "vol", kind = "slider", zh = "总音量", en = "Master volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
+    { cat = "snd", key = "volEng", kind = "slider", zh = "发动机音量", en = "Engine volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
+    { cat = "snd", key = "volAmb", kind = "slider", zh = "环境音量", en = "Ambience volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
+    { cat = "snd", key = "volUi", kind = "slider", zh = "界面音量", en = "Interface volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
     { cat = "snd", key = "voice", kind = "check", zh = "车组语音", en = "Crew voice", note = L("装填完毕、发现敌人、被击中……", "Loaded, enemy spotted, hit…") },
     { cat = "code", key = "code", kind = "code", zh = "兑换码", en = "Redeem code" },
   }
@@ -173819,7 +174857,248 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="329">
+        <Item class="ModuleScript" referent="330">
+          <Properties>
+            <string name="Name">SfxMix</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——音效的混音表（第一百零三包；用户 12-27「全面把这个游戏的特效和音效做到极致」）
+--   原来导弹离架、火箭弹、诱弹、炸弹脱钩、撞车、落地、换挡、倒树、塌房、爆反、主动防护……不是 Roblox 自带的爆炸 / 风 / 咔哒叠出来的，就是同一条录音反复用。
+--   这里每个名字写一张层表：{ SoundLib 的键, 速度倍数, 音量倍数, 选项 }，全是下载下来量过的真录音，每次随机挑一条、音高小幅变，连着听不重样。
+--   选项：delay 晚几秒、eq / hc 均衡、rmin / rmax 传多远、near 只有这么近才放这一层、far 只有这么远才放、p 几成几率、lo 音量到这么大才放（撞得狠才有的那层）
+--   · G.sfx("名字", 位置, o) 先来这里（G.mixOf）；第一层的录音没载上就返回 nil，Fx.lua 照旧放原来叠出来的，不会没声音
+--   · G.playSound 的几个老名字（capture、quiet、heal……）走 G.mixPlay
+--   · G.duck(多狠, 晚几秒)：自己开炮、近处爆炸时，发动机、环境声让半秒——炮声才有分量（战雷的混音也是这样）；G.duckK() 这一刻让到几成
+--   · 同一个名字离得远了按声速晚到（sos），高音按距离吃掉
+local SfxMix = {}
+
+function SfxMix.init(G)
+  local clamp = math.clamp
+  local C = 960   -- 声速（格 / 秒；343 米 / 秒 × 2.8）
+  local stat = { hit = {}, miss = {} }
+
+  local MIX = {
+    -- 界面（UiSnd.lua、各处的 uiClick）
+    uiHover = { { "uiHover", 1, 1 } }, uiClick = { { "uiClick", 1, 1 } }, uiTab = { { "uiTab", 1, 1 } }, uiBack = { { "uiBack", 1, 1 } },
+    uiErr = { { "uiErr", 1, 1 } }, uiOpen = { { "uiOpen", 1, 1 } }, uiOk = { { "uiOk", 1, 1 }, { "uiClick", 0.8, 0.7, { delay = 0.045 } } },
+    uiBuy = { { "uiOk", 0.92, 1.1 }, { "coins", 1.05, 0.55, { delay = 0.06 } } },
+    uiDeploy = { { "uiDeploy", 1, 1 }, { "relClose", 1.1, 0.35 } },
+    battleStart = { { "stinger", 1, 1 }, { "farBoom", 0.9, 1.2, { delay = 0.5 } } },
+    stingerEnd = { { "stinger", 0.86, 0.85 } },
+    countdown = { { "uiTab", 0.72, 1.6 } },
+    dry = { { "uiBack", 0.86, 1.5 }, { "uiClick", 0.8, 0.8, { delay = 0.02 } } },   -- 扣了没响 / 拨不动
+    radio = { { "radioIn", 1, 1 }, { "radioHiss", 1, 0.6, { delay = 0.12 } } },     -- 队友呼叫、车组通话前的电台接通
+    -- 上车：舱盖扣上、开关拨开
+    mountVeh = { { "relClose", 0.88, 0.5 }, { "uiOk", 0.86, 1, { delay = 0.55 } } },
+    mountAir = { { "airframe", 1.12, 0.8 }, { "uiOk", 1, 1.1, { delay = 0.3 } }, { "uiTab", 1, 1.2, { delay = 0.52 } } },
+    -- 占下据点：深的一记 + 一声卡扣（不用合成的「嘀」）
+    capture = { { "stinger", 1.22, 0.42 }, { "uiOk", 1.05, 1.1, { delay = 0.02 } }, { "uiOk", 1.3, 0.9, { delay = 0.16 } } },
+
+    -- 导弹离架：点火那一下 + 呼啸走远（按声速晚到）
+    msl = { sos = true, { "mslIgn", 1, 1, { rmin = 90, rmax = 5600 } }, { "rackClunk", 1, 0.9, { near = 80, rmin = 12, rmax = 200 } } },
+    mslDrop = { sos = true, { "mslIgn", 1.04, 1, { rmin = 90, rmax = 5600 } } },
+    -- 筒射的（反坦克导弹、单兵防空弹）：先「噗」一声抛出来，再点火
+    mslTube = { sos = true, { "tubeThump", 1, 1, { rmin = 50, rmax = 2600 } }, { "rktTail", 0.96, 0.85, { delay = 0.07, rmin = 60, rmax = 3600 } },
+      { "mslIgn", 1.22, 0.4, { delay = 0.09, rmin = 60, rmax = 3600 } }, { "hullBoom", 1.2, 0.4, { near = 120, rmin = 14, rmax = 260 } } },
+    -- 几百公斤的大弹（爱国者、红旗、制导火箭弹）：一声拖得很长的轰鸣
+    mslBig = { sos = true, { "mslBig", 1, 1, { rmin = 170, rmax = 9800 } }, { "tubeThump", 0.66, 1.2, { near = 900, rmin = 60, rmax = 1600 } },
+      { "gunSub", 0.86, 0.5, { near = 700, rmin = 70, rmax = 1400 } } },
+    rkt = { sos = true, { "rktPuff", 1, 1, { rmin = 50, rmax = 2600 } }, { "rktTail", 1, 1, { delay = 0.02, rmin = 60, rmax = 3400 } } },
+    vls = { sos = true, { "mslIgn", 0.82, 1.3, { rmin = 110, rmax = 6500 } }, { "tubeThump", 0.7, 1, { rmin = 60, rmax = 2200 } } },
+    bombRel = { { "rackClunk", 0.92, 1, { rmin = 20, rmax = 500 } }, { "airframe", 0.86, 0.5, { delay = 0.03, near = 80 } } },
+    flare = { { "rktPuff", 1.45, 0.42, { hc = -3, rmin = 30, rmax = 1500 } }, { "flareHiss", 1, 1, { delay = 0.015, rmin = 34, rmax = 1700 } },
+      { "flareHiss", 1.12, 0.7, { delay = 0.13, rmin = 34, rmax = 1700 } } },
+    smokeShot = { { "tubeThump", 1.12, 1 }, { "tubeThump", 1.2, 0.8, { delay = 0.06 } }, { "tubeThump", 1.05, 0.9, { delay = 0.13 } }, { "rktTail", 1.35, 0.22, { delay = 0.05 } } },
+    smokePop = { { "rktPuff", 0.86, 0.5, { rmin = 30, rmax = 900 } }, { "pressure", 1.05, 1, { delay = 0.05, rmin = 24, rmax = 420 } } },
+    eject = { { "rktPuff", 0.8, 1.2 }, { "mslIgn", 1.3, 0.7, { delay = 0.05 } }, { "hullHit", 1.2, 0.5 } },
+    incoming = { { "mslPass", 0.62, 1.5, { rmin = 60, rmax = 1400, hc = -4 } } },
+    mslPass = { { "mslPass", 1, 1, { rmin = 60, rmax = 900 } } },
+
+    -- 车体：撞、落、换挡；撞得狠的多一层「哗啦」
+    vehLand = { { "bottomOut", 1, 1 }, { "hullBoom", 0.92, 0.9 }, { "hullHit", 0.8, 0.4, { lo = 0.8, delay = 0.03 } } },
+    vehHit = { { "hullHit", 1, 1 }, { "hullBoom", 0.96, 0.85 }, { "hullCrash", 1, 0.75, { lo = 0.85, delay = 0.015 } } },
+    gearShift = { { "gearClunk", 1, 1 } },
+    turretLand = { sos = true, { "hullCrash", 0.82, 1.15, { rmin = 60, rmax = 3000 } }, { "hullBoom", 0.8, 1.5, { rmin = 60, rmax = 2400 } },
+      { "rubble", 0.96, 0.7, { delay = 0.18, near = 700, rmin = 26, rmax = 700 } } },
+    touchdown = { { "tyreChirp", 1, 1 }, { "tyreChirp", 1.1, 0.75, { delay = 0.085 } }, { "airframe", 1, 1, { delay = 0.045 } } },
+    skidLand = { { "airframe", 0.88, 1.2 }, { "hullBoom", 1.25, 0.35 } },
+    -- 自己的车挨了一发：车里听到整个壳子一响
+    ownPen = { { "hullCrash", 0.92, 0.7 }, { "tankRing", 0.9, 1.3 }, { "hullBoom", 0.86, 1.2 } },
+    ownRic = { { "tankRing", 1, 1.1 }, { "ricMetal", 0.9, 0.9 }, { "hullBoom", 1.05, 0.6 } },
+    ownNp = { { "tankRing", 0.94, 1.2 }, { "hullHit", 1.1, 0.6 }, { "hullBoom", 0.95, 0.8 } },
+
+    -- 弹打在钢上
+    ric = { { "ricMetal", 1, 0.85 } },
+    shellRic = { sos = true, { "ricMetal", 0.84, 1.4, { rmin = 60, rmax = 1400 } }, { "tankRing", 0.88, 1, { near = 400, rmin = 30, rmax = 700 } }, { "ric", 0.82, 0.7, { delay = 0.03, near = 500 } } },
+    -- 爆反：装药一声脆的爆裂 + 钢板被掀开；主动防护：发射筒一响，几十毫秒后在半空炸开
+    era = { sos = true, { "boomS", 1.12, 0.9, { rmin = 60, rmax = 3200 } }, { "gunCrack", 1.1, 0.8, { rmin = 40, rmax = 1600 } },
+      { "hullCrash", 1.12, 0.5, { delay = 0.02, near = 700, rmin = 26, rmax = 700 } } },
+    apsPop = { { "tubeThump", 1.3, 1, { rmin = 40, rmax = 1400 } }, { "rktPuff", 1.3, 0.6, { rmin = 30, rmax = 900 } } },
+    apsBoom = { sos = true, { "boomS", 1.25, 0.9, { rmin = 60, rmax = 2600 } }, { "gunCrack", 1.25, 0.6, { rmin = 40, rmax = 1200 } } },
+
+    -- 倒树、仙人掌、石头
+    treeFall = { { "woodCrack", 1, 1, { rmin = 26, rmax = 700 } }, { "woodCrack", 0.82, 0.7, { delay = 0.14, rmin = 26, rmax = 700 } },
+      { "leaves", 1, 1, { delay = 0.35, rmin = 22, rmax = 420 } }, { "woodLand", 0.9, 1, { delay = 1.2, rmin = 24, rmax = 600 } },
+      { "hullBoom", 0.82, 0.55, { delay = 1.21, near = 260, rmin = 24, rmax = 400 } } },
+    cactusCrush = { { "pulp", 1, 1 }, { "pulp", 0.86, 0.6, { delay = 0.09 } }, { "woodCrack", 1.4, 0.25, { delay = 0.02 } } },
+    stoneHit = { { "stone", 1, 1 } },
+    -- 房子塌：低的一记、墙和顶砸下来、碎块哗啦啦
+    collapse = { sos = true, { "collapse", 0.92, 1, { rmin = 90, rmax = 5200 } }, { "hullBoom", 0.62, 1.6, { rmin = 90, rmax = 3600 } },
+      { "collapse", 1, 0.7, { delay = 0.55, near = 1600, rmin = 80, rmax = 3000 } }, { "rubble", 1, 1, { delay = 0.9, near = 700, rmin = 40, rmax = 900 } } },
+    splash = { { "splashS", 1, 1, { rmin = 30, rmax = 900 } } },
+    brass = { { "casing", 1, 1 } },
+
+    -- 车组、维修
+    extinguish = { { "extinguish", 1, 1 }, { "pressure", 1.1, 0.5, { delay = 0.5 } } },
+    fixDone = { { "fixRatchet", 1.1, 0.8 }, { "relClose", 1, 0.4, { delay = 0.55 } } },
+    heal = { { "fixRatchet", 1, 1 } },
+    airBrake = { { "airBrake", 1, 1 } }, groan = { { "groan", 1, 1 } }, squeal = { { "squeal", 1, 1 } },
+  }
+  -- G.playSound 的老名字：没给位置 / 给了位置分开（quiet：耳边的是拨开关，有位置的是副油箱脱钩）
+  local PLAY = {
+    quiet = { "uiTab", "bombRel" }, capture = { "capture", "capture" }, splash = { "splash", "splash" }, heal = { "heal", "heal" },
+    flare = { "flare", "flare" }, eject = { "eject", "eject" }, smokeShot = { "smokeShot", "smokeShot" }, smokePop = { "smokePop", "smokePop" },
+    vls = { "vls", "vls" }, incoming = { "incoming", "incoming" },
+  }
+
+  local function camPos()
+    local c = workspace.CurrentCamera
+    return c and c.CFrame.Position or Vector3.zero
+  end
+
+  -- 名字 → 层表（第一层的录音没载上返回 nil：Fx.lua 照旧放叠出来的）
+  function G.mixOf(name, pos, o)
+    local M = MIX[name]
+    if not (M and G.realCut) then return nil end
+    local d = pos and (pos - camPos()).Magnitude or 0
+    local vol = o and o.vol or 1
+    local late = M.sos and math.max(0, d - 120) / C or 0
+    local air = -math.min(22, d / 130)   -- 远处的高音被空气吃掉
+    local out = {}
+    for i, m in ipairs(M) do
+      local x = m[4]
+      if not x or ((not x.near or d <= x.near) and (not x.far or d >= x.far) and (not x.lo or vol >= x.lo) and (not x.p or math.random() < x.p)) then
+        local L = G.realCut(m[1], m[2], m[3])
+        if L then
+          if x then
+            L.eq = x.eq or L.eq
+            L.rmin, L.rmax = x.rmin, x.rmax
+          end
+          local hc = (x and x.hc or 0) + ((pos and d > 60) and air or 0)
+          if hc < -0.5 then L.hc = hc end
+          local dl = (x and x.delay or 0) + late
+          if dl > 0 then L.delay = dl end
+          out[#out + 1] = L
+        elseif i == 1 then
+          stat.miss[name] = (stat.miss[name] or 0) + 1
+          return nil
+        end
+      end
+    end
+    if #out == 0 then return nil end
+    stat.hit[name] = (stat.hit[name] or 0) + 1
+    return out
+  end
+  function G.mixPlay(name, pos, speed)
+    local P = PLAY[name]
+    if not P then return false end
+    if (name == "splash" and speed and speed < 0.6) or (name == "capture" and speed and speed > 1.5) then return false end   -- 放慢的落地声、加快的告警声：不是这个意思
+    local nm = pos and P[2] or P[1]
+    local L = G.mixOf(nm, pos, nil)
+    if not L then return false end
+    G.sfx(L, pos, { rmin = 30, rmax = 1600 })
+    return true
+  end
+  G.mixHas = function(name) return MIX[name] ~= nil end
+  -- 录音还没载上（刚进游戏那几秒、没下载成）：新名字退回哪个老声音
+  G.mixFall = { mslBig = "msl", mslDrop = "msl", mslTube = "rkt" }
+  G.mixState = function() return stat, MIX end   -- 测试用
+
+  -- 离架声按弹挑：几百公斤的大弹、筒射的小弹（四十公斤以下、或者写了 tube）、别的照一般导弹
+  function G.launchKind(aw, heavy)
+    if not aw then return "msl" end
+    local kg = tonumber(aw.wt and aw.wt.kg) or tonumber(aw.kg) or 0
+    if heavy or kg >= 260 then return "mslBig" end
+    if aw.tube or (kg > 0 and kg <= 40) then return "mslTube" end
+    return "msl"
+  end
+  -- 飞着的导弹的发动机声：大弹放慢（更沉）
+  function G.motorLayer(s)
+    local id, cfg = nil, nil
+    if G.realSound then id, cfg = G.realSound("mslMotor") end
+    if not id then return nil end
+    local kg = tonumber(s and s.aw and s.aw.wt and s.aw.wt.kg) or 90
+    local sp = clamp(1.25 - 0.14 * math.log(math.max(kg, 10) / 20), 0.72, 1.3)
+    return { id = id, vol = (cfg.vol or 1) * 2.6, s = { sp * 0.98, sp * 1.02 }, loop = { cfg.loop[1], cfg.loop[2] }, reg = { cfg.loop[1], cfg.loop[2] }, eq = { 3, 4, 4 } }
+  end
+
+  ---------------------------------------------------------------- 声音组：设置里能分开调（Settings.lua 的 发动机 / 界面 / 环境）
+  --   OutEngine 挂在 Outside 下面（进车里照样闷），Ui、Ambience 挂在 Master 下面；自己的发动机两组在 EngineSnd.lua
+  G.volK = { eng = 1, ui = 1, amb = 1 }
+  local GRP = { OutEngine = { "Outside", "eng" }, Ui = { nil, "ui" }, Ambience = { nil, "amb" } }
+  local made = {}
+  function G.sndGroup(name)
+    local g = made[name]
+    if g and g.Parent then return g end
+    local def = GRP[name]
+    if not def then return nil end
+    local SS = game:GetService("SoundService")
+    local root = SS:FindFirstChild("Master")
+    local par = def[1] and root and root:FindFirstChild(def[1]) or root or SS
+    g = Instance.new("SoundGroup")
+    g.Name = name
+    g.Volume = G.volK[def[2]] or 1
+    g.Parent = par
+    made[name] = g
+    return g
+  end
+  function G.setVolK(k, v)
+    G.volK[k] = clamp(tonumber(v) or 1, 0, 1)
+    for name, def in pairs(GRP) do
+      if def[2] == k and made[name] then made[name].Volume = G.volK[k] end
+    end
+  end
+
+  ---------------------------------------------------------------- 让一让（开炮、近处爆炸的那半秒）
+  local duck = { k = 0, t = 0, hold = 0 }
+  function G.duck(k, delay)
+    k = clamp(tonumber(k) or 0, 0, 1)
+    if k < 0.05 then return end
+    local function on()
+      local now = os.clock()
+      if k >= G.duckRaw() then duck.k, duck.t = k, now end
+    end
+    if delay and delay > 0.03 then task.delay(delay, on) else on() end
+  end
+  function G.duckRaw()   -- 0（没有）～1；头 0.12 秒压到底，接着 0.7 秒慢慢放回来
+    local a = os.clock() - duck.t
+    if a < 0.12 then return duck.k end
+    return duck.k * math.max(0, 1 - (a - 0.12) / 0.7)
+  end
+  function G.duckK() return 1 - 0.62 * G.duckRaw() end   -- 音量乘几成（最狠压到 0.38）
+
+  -- 战雷式的「自己挨了一下」：车里听到壳子响（服务器 wtHurt；跳弹 / 没打穿 / 打穿不一样）
+  local lastHurt = 0
+  G.R.Drive.OnClientEvent:Connect(function(m)
+    if type(m) ~= "table" then return end
+    if m.op == "wtHurt" and G.drive then
+      local now = os.clock()
+      if now - lastHurt < 0.12 then return end
+      lastHurt = now
+      if m.r == "ram" or m.r == "fall" or m.r == "fire" then return end   -- 撞、摔、烧：别处有自己的声音
+      G.sfx((m.r == "pen") and "ownPen" or ((m.r == "ric") and "ownRic" or "ownNp"), nil, { vol = (m.r == "pen") and 1 or 0.85, must = true })
+    elseif m.op == "wtFireOut" and G.drive then
+      if m.ext then G.sfx("extinguish", nil, { must = true }) end
+    elseif m.op == "wtFixed" and G.drive then
+      G.sfx("fixDone", nil, { must = true })
+    end
+  end)
+end
+
+return SfxMix
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="331">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174422,7 +175701,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="330">
+        <Item class="ModuleScript" referent="332">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174511,7 +175790,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="331">
+        <Item class="ModuleScript" referent="333">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -174696,7 +175975,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="332">
+        <Item class="ModuleScript" referent="334">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175152,7 +176431,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="333">
+        <Item class="ModuleScript" referent="335">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -175793,7 +177072,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="334">
+        <Item class="ModuleScript" referent="336">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -178653,7 +179932,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="335">
+        <Item class="ModuleScript" referent="337">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179104,7 +180383,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="336">
+        <Item class="ModuleScript" referent="338">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179224,7 +180503,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="337">
+        <Item class="ModuleScript" referent="339">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -179546,7 +180825,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="338">
+        <Item class="ModuleScript" referent="340">
           <Properties>
             <string name="Name">TrianglePair</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -179582,7 +180861,7 @@ return tri
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="339">
+        <Item class="ModuleScript" referent="341">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -181046,7 +182325,279 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="340">
+        <Item class="ModuleScript" referent="342">
+          <Properties>
+            <string name="Name">UiSnd</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——界面的声音、环境声（第一百零三包；用户 12-27「全面把这个游戏的特效和音效做到极致」）
+--   原来整套界面是哑的：点按钮、换页、买车、进战斗一点声音都没有；机库里、地图上也没有一点底噪，静得像没开声音。
+--   界面：不在每个按钮上挂东西——鼠标不锁着的时候一秒二十次看它压在哪个按钮上（换了一个：很轻的一声继电器），按下去的那一刻照这个按钮是干什么的放：
+--     返回 / 关闭（闷的一下）、确定 / 保存 / 装上（金属卡扣）、别的（小开关）；手机上手指抬起来、没拖动才算点，滑列表不响。
+--     想单独指定：按钮上写属性 Snd = "uiTab" 之类；不要声音写 NoSnd = true
+--     红字提示（做不了的事）：空气开关跳闸一声——按了没反应的时候知道是被拒了；绿字：卡扣一声；排上队、开战倒计时最后五秒、开战、结束各有自己的
+--   环境：机库里厂房的底噪 + 通风机；沙漠的风、雪谷、雨林各一条，夜里有虫；隔一阵子来一阵风；飞高了、进了车里、发动机响着就收下去
+--   没有配乐（用户只说了特效和音效）
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+
+local UiSnd = {}
+
+function UiSnd.init(G)
+  local clamp = math.clamp
+  local me = Players.LocalPlayer
+  local stat = { hover = 0, click = 0, back = 0, ok = 0, err = 0, last = nil }
+
+  ---------------------------------------------------------------- 按钮
+  local BACK = { "hangar.back", "map.back", "gar.back", "gm.back", "arm.b.back", "menu.close", "ui.close", "pick.cancel", "coach.leave" }
+  local OKS = { "hangar.save", "gm.apply", "gm.done", "gm.saveBtn", "wta2.close", "map.join", "faction.join", "ui.deployBtn", "gar.spawn" }
+  local words, wordLang = nil, nil
+  local function wordsOf()
+    if words and wordLang == G.lang then return words end
+    words, wordLang = {}, G.lang
+    for _, k in ipairs(BACK) do
+      local ok, t = pcall(function() return G.T(k) end)
+      if ok and type(t) == "string" and t ~= k then words[string.lower(t)] = "uiBack" end
+    end
+    for _, k in ipairs(OKS) do
+      local ok, t = pcall(function() return G.T(k) end)
+      if ok and type(t) == "string" and t ~= k then words[string.lower(t)] = "uiOk" end
+    end
+    for _, t in ipairs({ "×", "✕", "✖", "x", "‹", "←", "<" }) do words[t] = "uiBack" end
+    return words
+  end
+  local function textOf(b)
+    local t = b:IsA("TextButton") and b.Text or ""
+    if t == "" or t == "Button" then
+      for _, c in ipairs(b:GetChildren()) do
+        if c:IsA("TextLabel") and c.Text ~= "" then t = c.Text break end
+      end
+    end
+    return string.lower((string.gsub(t, "^%s*(.-)%s*$", "%1")))
+  end
+  local function kindOf(b)   -- 这个按钮按下去放哪一声（nil：不响）
+    if b:GetAttribute("NoSnd") then return nil end
+    local s = b:GetAttribute("Snd")
+    if type(s) == "string" then return s end
+    local t = textOf(b)
+    local w = wordsOf()
+    if w[t] then return w[t] end
+    local cut = string.match(t, "^(.-)%s*[%[%(（【]")   -- 「返回 [Esc]」
+    if cut and w[cut] then return w[cut] end
+    return "uiClick"
+  end
+  local function shown(o)   -- 自己和上面几层都显示着
+    while o and not o:IsA("LayerCollector") do
+      if o:IsA("GuiObject") and not o.Visible then return false end
+      o = o.Parent
+    end
+    return o ~= nil and o.Enabled ~= false
+  end
+  local pg = me and me:FindFirstChildOfClass("PlayerGui")
+  local function buttonAt(x, y)
+    pg = pg or (me and me:FindFirstChildOfClass("PlayerGui"))
+    if not pg then return nil end
+    local ok, L = pcall(function() return pg:GetGuiObjectsAtPosition(x, y) end)
+    if not ok or type(L) ~= "table" then return nil end
+    local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+    for _, o in ipairs(L) do
+      local b = o:IsA("GuiButton") and o or o:FindFirstAncestorWhichIsA("GuiButton")
+      if b then
+        local sz = b.AbsoluteSize
+        if sz.X * sz.Y > vp.X * vp.Y * 0.45 then return nil end   -- 铺满屏的那种（挡住背后的透明按钮、点空白处关窗）：不是按钮
+        if not shown(b) then return nil end
+        return b
+      end
+      if o:IsA("GuiObject") and o.BackgroundTransparency < 0.35 and o.AbsoluteSize.X > 60 then return nil end   -- 上面盖着一块不透明的板
+    end
+    return nil
+  end
+  local function play(name, o)
+    if not G.sfx or not (G.mixHas and G.mixHas(name)) then return end
+    o = o or {}
+    o.must = true
+    o.group = G.sndGroup and G.sndGroup("Ui") or nil
+    stat.last = name
+    G.sfx(name, nil, o)
+  end
+  G.uiSnd = play
+  local function click(b)
+    local k = kindOf(b)
+    if not k then return end
+    stat.click += 1
+    play(k)
+  end
+
+  local hoverB, hoverT, hoverAt = nil, 0, 0
+  local function pointer()
+    if UIS.MouseBehavior ~= Enum.MouseBehavior.Default or not UIS.MouseEnabled then return nil end
+    if not UIS.MouseIconEnabled and not (G.menuShown and G.menuShown()) then return nil end
+    local p = UIS:GetMouseLocation()
+    local ins = GuiService:GetGuiInset()
+    return p.X - ins.X, p.Y - ins.Y
+  end
+  local function stepHover(dt)
+    hoverT -= dt
+    if hoverT > 0 then return end
+    hoverT = 0.05
+    local x, y = pointer()
+    if not x then hoverB = nil return end
+    local b = buttonAt(x, y)
+    if b ~= hoverB then
+      hoverB = b
+      local now = os.clock()
+      if b and now - hoverAt > 0.05 and not b:GetAttribute("NoSnd") then
+        hoverAt = now
+        stat.hover += 1
+        play("uiHover")
+      end
+    end
+  end
+  local touches = {}
+  UIS.InputBegan:Connect(function(io)
+    local t = io.UserInputType
+    if t == Enum.UserInputType.MouseButton1 then
+      if UIS.MouseBehavior ~= Enum.MouseBehavior.Default then return end   -- 锁着鼠标：是在开火
+      local b = buttonAt(io.Position.X, io.Position.Y)
+      if b then click(b) end
+    elseif t == Enum.UserInputType.Touch then
+      touches[io] = { p = io.Position, t = os.clock() }
+    end
+  end)
+  UIS.InputEnded:Connect(function(io)
+    local s = touches[io]
+    if not s then return end
+    touches[io] = nil
+    if os.clock() - s.t > 0.6 or (io.Position - s.p).Magnitude > 14 then return end   -- 长按、滑动：不算点
+    local b = buttonAt(io.Position.X, io.Position.Y)
+    if b and not (G.drive or G.fly) then click(b) end   -- 手机上开着车：那些是油门、开火键
+  end)
+
+  ---------------------------------------------------------------- 提示、对局阶段
+  task.defer(function()   -- 等 UI.lua 把 G.toast 建好再包一层
+    local old = G.toast
+    if type(old) ~= "function" then return end
+    local lastBad = 0
+    G.toast = function(text, kind, ...)
+      local now = os.clock()
+      if now - lastBad > 0.3 then
+        if kind == "bad" then lastBad = now stat.err += 1 play("uiErr")
+        elseif kind == "good" then lastBad = now play("uiOk", { vol = 0.8 }) end
+      end
+      return old(text, kind, ...)
+    end
+  end)
+  local P = { phase = nil, queued = nil, n = nil, menu = nil }
+  local function stepPhase()
+    local S = G.S
+    if not S then return end
+    local menu = G.menuShown ~= nil and G.menuShown()
+    if P.menu ~= nil and menu ~= P.menu then play(menu and "uiBack" or "uiOpen") end
+    P.menu = menu
+    local q = S.queued == true
+    if P.queued ~= nil and q ~= P.queued then
+      if q then play("uiDeploy") elseif S.phase == "queue" or S.phase == "boot" then play("uiBack") end
+    end
+    P.queued = q
+    local driving = G.drive ~= nil or G.myVeh ~= nil or G.fly ~= nil
+    if S.phase == "prep" and S.inMatch == true and driving then
+      local n = math.max(0, math.ceil(S.left or 0))
+      if n ~= P.n then
+        P.n = n
+        if n >= 1 and n <= 5 then play("countdown", { vol = 1.15 - 0.09 * n, speed = (n == 1) and 1.12 or 1 }) end
+      end
+    else P.n = nil end
+    if P.phase and S.phase ~= P.phase then
+      if S.phase == "battle" and P.phase == "prep" and S.inMatch ~= false then play("battleStart")
+      elseif S.phase == "end" then play("stingerEnd") end
+      if S.phase == "prep" or S.phase == "battle" then if G.engFetch then G.engFetch() end end
+    end
+    P.phase = S.phase
+  end
+
+  ---------------------------------------------------------------- 环境声
+  local lv = G.engLv or function(db) return 10 ^ ((db + 20) / 20) end
+  local Map = nil
+  pcall(function() Map = require(RS:WaitForChild("Map")) end)
+  local amb = {}
+  local function bed(key, mult, dt)
+    local a = amb[key]
+    if not a then
+      if mult < 0.004 or not G.engLoop then return end
+      local l = G.engLoop(key, nil, G.sndGroup and G.sndGroup("Ambience") or nil, math.random() * 0.8)
+      if not l then return end
+      a = { l = l, k = 0 }
+      amb[key] = a
+    end
+    a.k += (mult - a.k) * math.min(1, dt * 1.1)
+    if a.k < 0.004 and mult < 0.004 then
+      a.l.kill()
+      amb[key] = nil
+      return
+    end
+    a.l.set(a.k, nil)
+  end
+  local BEDS = { hoggar = { "ambDesert", -31 }, vermilion = { "ambMount", -34 }, mistfall = { "ambJungle", -33 } }
+  local gustT, altT, altK = os.clock() + 8, 0, 1
+  local ambT = 0
+  local function stepAmb(dt)
+    ambT += dt
+    if ambT < 0.1 then return end
+    dt, ambT = ambT, 0
+    local menu = G.menuShown ~= nil and G.menuShown()
+    local ready = G.S ~= nil
+    bed("ambHangar", (menu and ready) and lv(-31) or 0, dt)
+    bed("ambVent", (menu and ready) and lv(-37) or 0, dt)
+    local cam = workspace.CurrentCamera
+    local now = os.clock()
+    if now > altT and cam and Map and Map.height then   -- 离地多高：高了听不见地上的风声、虫声
+      altT = now + 0.5
+      local p = cam.CFrame.Position
+      local ok, h = pcall(Map.height, p.X, p.Z)
+      altK = ok and (1 - clamp((p.Y - h - 90) / 600, 0, 1)) or 1
+    end
+    local k = (menu or not ready) and 0 or altK
+    if G.fly then k *= 0.15
+    elseif G.drive then k *= ((G.interiorOn and G.interiorOn()) or G.drive.sight) and 0.22 or 0.55 end
+    if G.duckK then k *= G.duckK() end
+    local B = BEDS[Map and Map.NAME or "hoggar"] or BEDS.hoggar
+    local night = G.dayK and (1 - clamp((G.dayK() - 0.25) / 0.4, 0, 1)) or 0
+    bed(B[1], lv(B[2]) * k * (1 - 0.45 * night), dt)
+    bed("ambNight", (B[1] == "ambDesert") and lv(-42) * k * night or lv(-34) * k * night, dt)
+    if now > gustT then
+      gustT = now + 9 + math.random() * 15
+      if k > 0.2 and B[1] ~= "ambJungle" and G.realCut and G.makeSound then
+        local L = G.realCut("ambGust", 0.9 + 0.2 * math.random(), 0.55 * k)
+        if L then
+          local s, len = G.makeSound(L, game:GetService("SoundService"), { group = G.sndGroup and G.sndGroup("Ambience") or nil })
+          local v = s.Volume
+          s.Volume = 0
+          game:GetService("TweenService"):Create(s, TweenInfo.new(1.2), { Volume = v }):Play()
+          game:GetService("Debris"):AddItem(s, len + 0.5)
+        end
+      end
+    end
+  end
+
+  function G.stepUiSnd(dt)
+    stepHover(dt)
+    stepPhase()
+    stepAmb(dt)
+  end
+  function G.uiSndState()   -- 测试用
+    local L = {}
+    for k, a in pairs(amb) do L[k] = a.k end
+    return stat, L
+  end
+  G.uiSndKind = kindOf
+end
+
+return UiSnd
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="343">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -181152,7 +182703,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="341">
+        <Item class="ModuleScript" referent="344">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -182455,7 +184006,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="342">
+        <Item class="ModuleScript" referent="345">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -183788,7 +185339,314 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="343">
+        <Item class="ModuleScript" referent="346">
+          <Properties>
+            <string name="Name">VehSnd</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——载具上那些零碎的声音（第一百零三包；用户 12-27「全面把这个游戏的特效和音效做到极致」）
+--   原来开坦克只有发动机和履带，下面这些全是哑的：
+--   · 炮塔方向机：转得越快电机声越高，停下来马上收；炮管俯仰是另一台小电机；老坦克的机构慢半拍、沉一点
+--   · 履带车急转、原地转向：销子干磨的吱一声；急刹车：制动器低沉的一声哼；轮式车刹停：气刹「嗤」一下放气
+--   · 着火的车、残骸：大火呼呼地烧、里面噼啪响（最近的四处；火小了声音跟着小）；自己的车着火车里听得到
+--   · 修车：棘轮扳手、风炮、锤子敲履带销，零点九到一秒六一下，修好那一声在 SfxMix.lua
+--   · 开飞机：起落架、襟翼、弹舱门的电机声，到位「咔」一下锁住；过载大了飞行员憋气、用力吐气（战雷也有），机身嘎吱响
+--   · 别人的导弹从旁边飞过去：呼地一下（Fx.lua 每帧问 G.mslFlyby）
+--   全是量过响度的真录音（SoundLib.lua）；录音没载上就不响，不用别的顶
+local VehSnd = {}
+
+function VehSnd.init(G)
+  local clamp, abs = math.clamp, math.abs
+  local lv = G.engLv or function(db) return 10 ^ ((db + 20) / 20) end
+  local function smooth(a, b, x)
+    local k = clamp((x - a) / (b - a), 0, 1)
+    return k * k * (3 - 2 * k)
+  end
+  local stat = { squeal = 0, groan = 0, brake = 0, fix = 0, breath = 0, creak = 0, flyby = 0, lock = 0 }
+
+  -- 一条常驻的循环（2D）：要响才建，静了三秒就拆
+  local live = {}
+  local function hold(name, key, mult, speed, group, dt, up, down)
+    local h = live[name]
+    if not h then
+      if mult < 0.002 or not (G.engLoop and G.ownSndGroups) then return end
+      local g = G.ownSndGroups()
+      local l = G.engLoop(key, nil, (group == "out") and g.out or g.cab, math.random() * 0.6)
+      if not l then return end
+      h = { l = l, k = 0, idle = 0 }
+      live[name] = h
+    end
+    local rate = (mult > h.k) and (up or 18) or (down or 9)
+    h.k += (mult - h.k) * math.min(1, dt * rate)
+    if h.k < 0.003 and mult < 0.003 then
+      h.idle += dt
+      h.l.set(0, nil)
+      if h.idle > 3 then h.l.kill() live[name] = nil end
+      return
+    end
+    h.idle = 0
+    h.sp = (h.sp or speed) + (speed - (h.sp or speed)) * math.min(1, dt * 14)
+    h.l.set(h.k, h.sp)
+  end
+  local function drop(name)
+    local h = live[name]
+    if h then h.l.kill() live[name] = nil end
+  end
+  local function one(key, vol, sp, group, delay)
+    if not (G.ownOnce and G.ownSndGroups) then return nil end
+    local g = G.ownSndGroups()
+    return G.ownOnce(key, sp or 1, vol, (group == "out") and g.out or g.cab, delay)
+  end
+  local function angD(a, b) return (a - b + 180) % 360 - 180 end
+
+  ---------------------------------------------------------------- 开着的地面车
+  local D = nil   -- { em, ty, gp, v, acc }
+  local function stepDriveSnd(dt)
+    local st = G.drive
+    if not (st and st.d and st.em and not G.fly) or (st.em:GetAttribute("Hp") or 1) <= 0 then
+      if D then
+        D = nil
+        for _, n in ipairs({ "turret", "elev", "burn" }) do drop(n) end
+      end
+      return
+    end
+    local now = os.clock()
+    if not D or D.em ~= st.em then D = { em = st.em, ty = st.ty or 0, gp = st.gp or 0, v = abs(st.speed or 0), acc = 0, r1 = 0, r2 = 0, vPk = 0 } end
+    local d = st.d
+    local inside = (st.sight and true) or (G.interiorOn and G.interiorOn()) or false
+    -- 炮塔、炮管
+    local ty, gp = st.ty or 0, st.gp or 0
+    if dt > 0 then
+      local a, b = abs(angD(ty, D.ty)) / dt, abs(gp - D.gp) / dt
+      if a > 400 then a = 0 end   -- 换炮塔、重置：不是转过去的
+      if b > 200 then b = 0 end
+      D.r1 += (a - D.r1) * math.min(1, dt * 20)
+      D.r2 += (b - D.r2) * math.min(1, dt * 16)
+    end
+    D.ty, D.gp = ty, gp
+    local tr = d.turret and d.turret.trav or 30
+    local k1 = clamp(D.r1 / math.max(tr, 6), 0, 1)
+    local slow = (tr < 20) and 0.84 or 1
+    hold("turret", "turretMot", (D.r1 > 0.6) and lv((inside and -30 or -34) + 6 * k1 ^ 0.6) or 0, slow * (0.7 + 0.5 * k1), nil, dt, 26, 14)
+    local k2 = clamp(D.r2 / 20, 0, 1)
+    hold("elev", "servo", (D.r2 > 1.2) and lv((inside and -38 or -43) + 7 * k2) or 0, 0.9 + 0.35 * k2, nil, dt, 20, 10)
+    -- 履带、刹车
+    local v = abs(st.speed or 0)
+    if dt > 0 then D.acc += ((v - D.v) / dt - D.acc) * math.min(1, dt * 7) end
+    D.v = v
+    D.vPk = math.max(v, D.vPk - dt * 9)
+    local air = st.airS ~= nil
+    if d.arch ~= "wheeled" and not air then
+      local turn = G.engOwnTurn and G.engOwnTurn() or 0
+      if turn > 0.55 and v < 17 and now > (D.sqT or 0) then
+        D.sqT = now + 0.45 + math.random() * 1.3
+        if math.random() < 0.75 then
+          stat.squeal += 1
+          one("squeal", (0.35 + 0.5 * turn) * (inside and 0.55 or 1), 0.92 + math.random() * 0.2, "out")
+        end
+      end
+    end
+    if D.acc < -9 and v > 5 and not air and now > (D.grT or 0) then
+      D.grT = now + 2.4
+      stat.groan += 1
+      one("groan", clamp(0.4 + (-D.acc - 9) / 26, 0.4, 1), (d.mass or 40) < 26 and 1.15 or 0.95, "out")
+    end
+    if d.arch == "wheeled" and (d.mass or 0) > 9 and v < 0.8 and D.vPk > 5 and now > (D.abT or 0) then
+      D.abT, D.vPk = now + 4, 0
+      stat.brake += 1
+      one("airBrake", 1, 1, "out", 0.12)
+    end
+    -- 自己的车着火：车里噼啪响
+    hold("burn", "fireCrk", (st.em:GetAttribute("WtF") == true) and lv(-25) or 0, 0.96, nil, dt, 2.5, 1.5)
+    -- 修车
+    if st.em:GetAttribute("WtFix") ~= nil and v < 1.5 then
+      if now > (D.fxT or 0) then
+        local r = math.random()
+        local key = (r < 0.42 and "fixRatchet") or (r < 0.68 and "fixImpact") or "fixHammer"
+        if key == D.fxK then key = (key == "fixRatchet") and "fixHammer" or "fixRatchet" end   -- 别连着两下一样的
+        D.fxK, D.fxT = key, now + ((key == "fixRatchet") and 1.5 or 0.95) + math.random() * 0.55
+        stat.fix += 1
+        one(key, inside and 0.7 or 1, 1, "out")
+      end
+    else D.fxT = now + 0.25 end
+  end
+
+  ---------------------------------------------------------------- 开着的飞机
+  local A = nil
+  local function stepFlySnd(dt)
+    local st = G.fly
+    if not (st and st.d and st.em) or st.crashed or st.uav then
+      if A then
+        A = nil
+        for _, n in ipairs({ "gear", "flap", "bay" }) do drop(n) end
+      end
+      return
+    end
+    local now = os.clock()
+    if not A or A.em ~= st.em then A = { em = st.em, gear = st.gear or 0, flap = st.flapK or 0, bay = st.bay or 0, bayS = st.bayS or 0, g = 1, mv = {} } end
+    local function moving(name, key, x, db, sp, clunk)
+      local x0 = A[key]
+      A[key] = x
+      local m = dt > 0 and abs(x - x0) / dt > 0.02
+      hold(name, "servo", m and lv(db) or 0, sp, nil, dt, 14, 8)
+      if A.mv[key] and not m and clunk > 0 then   -- 到位：锁上「咔」一下
+        stat.lock += 1
+        one("rackClunk", clunk, 0.95 + math.random() * 0.1)
+      end
+      A.mv[key] = m
+    end
+    moving("gear", "gear", st.gear or 0, -31, 0.82, 0.6)
+    moving("flap", "flap", st.flapK or 0, -35, 1.16, 0)
+    local bay = math.max(st.bay or 0, 0) + math.max(st.bayS or 0, 0)
+    moving("bay", "bay", bay, -33, 0.98, 0.45)
+    -- 过载
+    if st.d.kind == "jet" and st.pilot then
+      A.g += ((st.gLoad or 1) - A.g) * math.min(1, dt * 5)
+      local g = abs(A.g)
+      if g > 5.2 then
+        A.strain = math.min(1.5, (A.strain or 0) + dt * 0.8)
+        if now > (A.brT or 0) then
+          A.brIn = not A.brIn
+          local k = clamp((g - 5) / 3.5, 0.35, 1.1)
+          stat.breath += 1
+          one(A.brIn and "breathIn" or "breathOut", k, 1.02)
+          A.brT = now + (A.brIn and 1.5 or 1.15) - 0.25 * k
+        end
+      elseif (A.strain or 0) > 0.8 and g < 4 then   -- 松杆：长出一口气
+        A.strain, A.brIn, A.brT = 0, false, now + 0.8
+        stat.breath += 1
+        one("breathOut", 0.8, 0.94)
+      else
+        A.strain = math.max(0, (A.strain or 0) - dt)
+      end
+      if g > 6.3 and now > (A.crT or 0) then
+        A.crT = now + 1.4 + math.random() * 2.4
+        stat.creak += 1
+        one("airframe", 0.16 + 0.1 * clamp((g - 6) / 3, 0, 1), 0.7 + math.random() * 0.25)
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 火
+  local fires, fireT = {}, 0
+  local FMAX, FR = 4, 430
+  local function dropFire(v)
+    local f = fires[v]
+    if not f then return end
+    f.a.kill()
+    if f.b then f.b.kill() end
+    fires[v] = nil
+  end
+  local function stepFires(dt)
+    local cam = workspace.CurrentCamera
+    if not (cam and G.views and G.engLoop) then return end
+    local cp = cam.CFrame.Position
+    fireT -= dt
+    if fireT <= 0 then
+      fireT = 0.4
+      local L = {}
+      for em, v in pairs(G.views) do
+        local M = v.M
+        local fp = M and M.fire and M.fire.Parent
+        if fp and fp.Parent then
+          local lvl = nil
+          if v.wreckT then
+            local age = os.clock() - v.wreckT
+            lvl = (age > 150 and 0.3) or (age > 60 and 0.6) or 1
+          elseif typeof(em) == "Instance" and em:GetAttribute("WtF") == true then lvl = 0.7 end
+          if lvl then
+            local at = fp:IsA("Attachment") and fp.WorldPosition or fp.Position
+            local dd = (at - cp).Magnitude
+            if dd < (fires[v] and FR + 40 or FR) then L[#L + 1] = { v = v, p = fp, d = dd, k = lvl } end
+          end
+        end
+      end
+      table.sort(L, function(a, b) return a.d < b.d end)
+      local keep = {}
+      for i = 1, math.min(FMAX, #L) do
+        local x = L[i]
+        keep[x.v] = true
+        local f = fires[x.v]
+        if f and f.p ~= x.p then dropFire(x.v) f = nil end
+        if not f then
+          local a = G.engLoop("fireBig", x.p, nil, math.random() * 0.8)
+          if a then
+            local b = G.engLoop("fireCrk", x.p, nil, math.random() * 0.8)
+            for _, l in ipairs({ a, b }) do
+              l.s.RollOffMode = Enum.RollOffMode.InverseTapered
+              l.s.RollOffMinDistance, l.s.RollOffMaxDistance = 18, FR + 30
+            end
+            f = { a = a, b = b, k = 0, p = x.p }
+            fires[x.v] = f
+          end
+        end
+        if f then f.want = x.k end
+      end
+      for v, f in pairs(fires) do if not keep[v] then f.want = 0 end end
+    end
+    for v, f in pairs(fires) do
+      f.k += ((f.want or 0) - f.k) * math.min(1, dt * 1.6)
+      if (f.want or 0) <= 0 and f.k < 0.02 or not (f.p and f.p.Parent) then dropFire(v)
+      else
+        f.a.set(lv(-21) * f.k, 0.92 + 0.1 * f.k)
+        if f.b then f.b.set(lv(-23) * f.k, 1) end
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 导弹从旁边飞过去（Fx.lua stepShots 每帧对每枚导弹、火箭弹调一次）
+  local flyT = 0
+  function G.mslFlyby(s, camP)
+    local d = (s.p - camP).Magnitude
+    local d0 = s.fbD
+    s.fbD = d
+    if not d0 or d <= d0 + 0.02 then return end   -- 还在靠近
+    s.fbDone = true
+    if s.my or d0 > 130 or (s.t or 0) < 0.6 or not s.v or s.v.Magnitude < 150 then return end
+    local now = os.clock()
+    if now - flyT < 0.12 then return end
+    flyT = now
+    stat.flyby += 1
+    local k = 1 - d0 / 130
+    G.sfx("mslPass", s.p, { vol = 0.35 + 0.75 * k, speed = 1.05 + 0.15 * math.random(), must = true })
+    if k > 0.45 and G.shake then G.shake(0.12 * k) end
+  end
+
+  -- 炸弹往下掉的呼啸：离镜头 900 格以内、已经往下栽了才响，越近越响；跟着弹走，炸开就没了（同时最多三枚：一串炸弹不糊成一片）
+  local whis, whisT = 0, 0
+  function G.bombFall(s, camP)
+    if not s.v or s.v.Y > -55 or not s.body then return end
+    local d = (s.p - camP).Magnitude
+    if d > 900 or G.fly then return end
+    s.bwDone = true
+    local now = os.clock()
+    if whis >= 3 or now - whisT < 0.18 then return end
+    local L = G.realCut and G.realCut("bombWhistle", 1 + 0.08 * (math.random() - 0.5), 2.6)
+    if not L then return end
+    whisT = now
+    whis += 1
+    local snd = G.makeSound(L, s.body, { rmin = 60, rmax = 1100 })
+    snd.Destroying:Once(function() whis -= 1 end)
+  end
+
+  function G.stepVehSnd(dt)
+    stepDriveSnd(dt)
+    stepFlySnd(dt)
+    stepFires(dt)
+  end
+  function G.vehSndState()   -- 测试用
+    local nf = 0
+    for _ in pairs(fires) do nf += 1 end
+    local L = {}
+    for n, h in pairs(live) do L[n] = { k = h.k, vol = h.l.s.Volume, speed = h.l.s.PlaybackSpeed } end
+    return stat, L, nf
+  end
+end
+
+return VehSnd
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="347">
           <Properties>
             <string name="Name">VermilionView</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -185052,7 +186910,7 @@ return VermilionView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="344">
+        <Item class="ModuleScript" referent="348">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -186084,7 +187942,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="345">
+        <Item class="ModuleScript" referent="349">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -186611,6 +188469,7 @@ function View.init(G)
   -- 实体没了：被打死的步兵倒地几秒、被打沉的艇往下沉，其余直接删
   local dying = {}
   local function engSndOff(v)   -- 别人的车的发动机、履带声（stepVeh 里挂的）
+    if v.sndO and G.engOtherOff then G.engOtherOff(v) end
     if v.engS then
       for _, s in pairs(v.engS) do s:Destroy() end
       v.engS = nil
@@ -186736,7 +188595,8 @@ function View.init(G)
   local function landFx(p)
     -- 贴地一圈冲击波、一圈土、一把火星（审查 5：走池，WreckFx.lua 的 G.wreckLandFx；原来每次新建 3 个发射器）
     if G.wreckLandFx then G.try_(G.wreckLandFx, p) end
-    if G.playSound then G.playSound("splash", p, 0.35) G.playSound("boom", p, 1.6) end
+    if G.mixHas and G.mixHas("turretLand") and G.realSound and G.realSound("hullCrash") then G.sfx("turretLand", p, { must = true })   -- 几吨重的铁砸在地上（SfxMix.lua）
+    elseif G.playSound then G.playSound("splash", p, 0.35) G.playSound("boom", p, 1.6) end
   end
   G.tossCount = 0   -- 测试用
   local function startToss(v)
@@ -187516,7 +189376,13 @@ function View.init(G)
     end
     -- 别人的车的发动机、履带声（用户 11-24：坦克的发动机声音做成战雷那样）：3D 的，挂在车的根部件上；380 格以内、有人开、没被毁才响；
     --   车速越快越尖越响、往前加速时更响（像在踩油门），履带车还有履带的哗啦声
-    if not own then
+    if own and v.sndO then G.engOtherOff(v) end   -- 自己刚坐上这辆：别人听的那套拆掉
+    if not own and G.engOther and G.engOther(v, d, (pos - camPos).Magnitude, lit, dt) then   -- 按动力分的真录音（EngineSnd.lua）
+      if v.engS then
+        for _, s in pairs(v.engS) do s:Destroy() end
+        v.engS = nil
+      end
+    elseif not own then
       local dist = (pos - camPos).Magnitude
       -- 回差（A 挑的刺）：进 360 格才挂、出 400 格才拆——车在 380 格上下来回开时别每过一次线就拆了又建两个 Sound
       local running = lit and dist < (v.engS and 400 or 360) and v.root ~= nil and v.root.Parent ~= nil
@@ -188037,7 +189903,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="346">
+        <Item class="ModuleScript" referent="350">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -188158,6 +190024,12 @@ function Warfx.init(G)
 
   local function popSound(p, d)
     if not G.sfx or d > 3200 then return end
+    local RP, RH = G.realCut and G.realCut("rktPuff", 0.9, 0.8), G.realCut and G.realCut("flareHiss", 0.8, 0.8)
+    if RP then   -- 真录音：伞抛出来「噗」一声、药柱点着
+      if RH then RH.delay = 0.05 end
+      G.sfx(RH and { RP, RH } or { RP }, p, { delay = d / 960, rmin = 120, rmax = 3200, hiCut = -10 * math.clamp((d - 400) / 2000, 0, 1) })
+      return
+    end
     G.sfx({ { id = EXP, vol = 0.55, s = { 1.9, 2.15 }, reg = { 0.02, 0.28 }, eq = { -6, 0, 0 } },
       { id = EXP, vol = 0.25, s = { 0.9, 1 }, reg = { 0.04, 0.6 }, eq = { 6, -4, -14 }, delay = 0.03 } },
       p, { delay = d / 960, rmin = 120, rmax = 3200, hiCut = -10 * math.clamp((d - 400) / 2000, 0, 1) })
@@ -188457,8 +190329,13 @@ function Warfx.init(G)
     local p = camPos() + V(math.cos(a), 0, math.sin(a)) * (3200 + math.random() * 1800)
     local n = (math.random() < 0.35) and math.random(2, 3) or 1
     for i = 1, n do
-      G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = (i - 1) * (0.5 + math.random() * 0.6) } },
-        p, { rmin = 2500, rmax = 9000 })
+      local FB = G.realCut and G.realCut("farBoom", 0.95, 1)   -- 真的远处炮声（SoundLib farBoom）；没载上照旧放慢的爆炸
+      if FB then
+        FB.delay = (i - 1) * (0.5 + math.random() * 0.6)
+        FB.echo = { 0.42, 0.3, -12 }
+        G.sfx({ FB }, p, { rmin = 2500, rmax = 9000 })
+      else G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = (i - 1) * (0.5 + math.random() * 0.6) } },
+        p, { rmin = 2500, rmax = 9000 }) end
     end
     rumbles += 1
   end
@@ -188603,7 +190480,9 @@ function Warfx.init(G)
     local gy = (typeof(e.cf) == "CFrame") and e.cf.Position.Y or (p.Y - s.Y / 2)
     local cp = camPos()
     local d = (p - cp).Magnitude
-    if G.sfx and d < 5000 then
+    local CL = G.mixOf and G.mixOf("collapse", p, nil)   -- 真录音（SfxMix.lua）：低的一记、墙和顶砸下来、碎块哗啦啦
+    if CL and d < 5000 then G.sfx(CL, p, { must = true })
+    elseif G.sfx and d < 5000 then
       G.sfx({ { id = EXP, vol = 1.3, s = { 0.36, 0.42 }, reg = { 0, 2.4 }, eq = { 10, -2, -16 }, echo = { 0.3, 0.35, -8 } },
         { id = THUD, vol = 1.2, s = { 0.32, 0.36 }, eq = { 8, 0, -12 }, delay = 0.25 },
         { id = THUD, vol = 0.9, s = { 0.4, 0.45 }, eq = { 6, 0, -10 }, delay = 0.6 } },
@@ -188954,7 +190833,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="347">
+        <Item class="ModuleScript" referent="351">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -189595,7 +191474,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="348">
+        <Item class="ModuleScript" referent="352">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -190953,7 +192832,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="349">
+        <Item class="ModuleScript" referent="353">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -192919,7 +194798,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="350">
+        <Item class="ModuleScript" referent="354">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -194101,7 +195980,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="351">
+        <Item class="ModuleScript" referent="355">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -194768,7 +196647,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="352">
+        <Item class="ModuleScript" referent="356">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -195006,7 +196885,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="353">
+        <Item class="ModuleScript" referent="357">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -195641,7 +197520,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="354">
+        <Item class="ModuleScript" referent="358">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -195770,7 +197649,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="355">
+        <Item class="ModuleScript" referent="359">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -196067,7 +197946,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="356">
+        <Item class="ModuleScript" referent="360">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -197363,7 +199242,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="357">
+        <Item class="ModuleScript" referent="361">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -199271,7 +201150,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="358">
+        <Item class="ModuleScript" referent="362">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -199476,7 +201355,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="359">
+        <Item class="ModuleScript" referent="363">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -199775,7 +201654,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="360">
+        <Item class="ModuleScript" referent="364">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -199920,7 +201799,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="361">
+        <Item class="ModuleScript" referent="365">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -200521,7 +202400,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="362">
+        <Item class="ModuleScript" referent="366">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -202018,7 +203897,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="363">
+        <Item class="ModuleScript" referent="367">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -202394,7 +204273,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="364">
+        <Item class="ModuleScript" referent="368">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -202501,7 +204380,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="365">
+        <Item class="ModuleScript" referent="369">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -202746,7 +204625,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="366">
+        <Item class="ModuleScript" referent="370">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -204557,7 +206436,7 @@ return XrayOwn
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="367">
+  <Item class="Workspace" referent="371">
     <Properties>
       <string name="Name">Workspace</string>
       <token name="ModelStreamingBehavior">2</token>
@@ -204567,7 +206446,7 @@ return XrayOwn
       <int name="StreamingMinRadius">2048</int>
       <int name="StreamingTargetRadius">16384</int>
     </Properties>
-    <Item class="Terrain" referent="368">
+    <Item class="Terrain" referent="372">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>
@@ -204576,7 +206455,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="Lighting" referent="369">
+  <Item class="Lighting" referent="373">
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
@@ -204608,31 +206487,32 @@ return XrayOwn
       <float name="FogStart">8000</float>
       <float name="GeographicLatitude">27</float>
       <bool name="GlobalShadows">true</bool>
+      <token name="LightingStyle">0</token>
       <Color3 name="OutdoorAmbient">
         <R>0.36862746</R>
         <G>0.40392157</G>
         <B>0.4627451</B>
       </Color3>
+      <bool name="PrioritizeLightingQuality">false</bool>
       <float name="ShadowSoftness">0.18</float>
-      <token name="Technology">4</token>
       <string name="TimeOfDay">11:00:00</string>
     </Properties>
   </Item>
-  <Item class="MaterialService" referent="370">
+  <Item class="MaterialService" referent="374">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>
     </Properties>
   </Item>
-  <Item class="ServerStorage" referent="371">
+  <Item class="ServerStorage" referent="375">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="372">
+    <Item class="Folder" referent="376">
       <Properties>
         <string name="Name">ScriptsUpdate</string>
       </Properties>
-      <Item class="ModuleScript" referent="373">
+      <Item class="ModuleScript" referent="377">
         <Properties>
           <string name="Name">PluginTasks</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场 / 沙盘建国：更新包（ScriptsUpdate.rbxmx，两个游戏共用）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -204960,7 +206840,7 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="Script" referent="374">
+    <Item class="Script" referent="378">
       <Properties>
         <string name="Name">全面大战场插件_右键存成本地插件</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
