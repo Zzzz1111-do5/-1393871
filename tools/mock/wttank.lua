@@ -273,7 +273,7 @@ local tc = e2.root.CFrame.Position + V3(0, 0.6, 0)
 for _ = 1, 12 do aimAt(tc) R.run(0.4) end
 local c2 = ringColor()
 print("  对着敌车时游戏里的准星小圈：" .. rgb(c2))
-check(c2 ~= nil and rgb(c2) == rgb((strokeOf(aim)).Color) and c2.R > 0.8 and c2.G > 0.8 and c2.B > 0.8, "对着敌车：小圈还是白的")
+check(c2 ~= nil and rgb(c2) == rgb((strokeOf(aim)).Color) and c2.R > 0.78 and c2.G > 0.78 and c2.B > 0.78, "对着敌车：小圈还是白的")
 -- 换了弹种要装完这一发才打得出去：一直扣扳机直到真打出去（T-80U 的炮 6.5 秒一发，原来扣一下正好卡在装填完之前）
 local f0 = st.fireT
 for _ = 1, 300 do

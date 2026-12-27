@@ -42,8 +42,7 @@ check(P.alive, "出生了（阶段 " .. tostring(G.round and G.round.phase) .. "
 local RS = R.services.ReplicatedStorage
 local VD = R.require(RS:FindFirstChild("VehDefs"))
 local OPT = R.require(RS:FindFirstChild("WtOptics"))
--- 12-04：坦克默认都是战雷的「默认网格瞄准镜」（gunsight.lua 测）；这里测的是按真车年代分家的那一套分划（SightDefs.style = "real"，留着备用）
-R.require(RS:FindFirstChild("SightDefs")).style = "real"
+local SD = R.require(RS:FindFirstChild("SightDefs"))
 local Map = G.Map
 local Lighting = R.services.Lighting
 local MODES = { "day", "nv", "whot", "bhot", "ir" }
@@ -128,22 +127,16 @@ for i, cs in ipairs(CASES) do
       for _, m in ipairs(st.allow or {}) do names[#names + 1] = MODES[m] end
       check(#names == #cs.cycle, cs.vid .. " 能切的通道：" .. table.concat(names, "、"))
       check(MODES[st.mode] == cs.night, string.format("半夜开镜默认是这辆车最好的夜视：%s（要 %s）", tostring(MODES[st.mode]), cs.night))
-      -- 分划（用户 11-27 起：GunSight.lua 照真镜子画、全屏、按密位随倍率缩放；按型号 / 年代挑一家，SightDefs.FAMILY）
-      local FAM = { type59 = "tsh", m60a1 = "nato1", t72a = "tpd", leo2a4 = "natolrf", t90m = "sovmod" }
-      check(C.gunSightFamily == FAM[cs.vid], string.format("%s 的分划是「%s」（要 %s）", cs.vid, tostring(C.gunSightFamily), FAM[cs.vid]))
-      local rc, nl = find("Reticle"), 0
-      if rc then for _, f in ipairs(rc:GetChildren()) do if f.Name == "L" and f.Visible then nl = nl + 1 end end end
-      check(nl >= 12, string.format("分划画出来了（%d 根线）", nl))
-      local eye = find("Eyepiece") or nil
-      check(not (eye and eye.Visible), "全屏开镜：不套圆形目镜")
-      local rngT = find("GsRange")
-      check((rngT ~= nil and rngT.Visible) == cs.digital, cs.digital and "距离有数字读数" or "光学年代：距离不写数字")
-      if not cs.digital then
-        local lad = C.gunSight and C.gunSight.lastLadder
-        check(lad ~= nil and #lad >= 10, string.format("光学年代：竖线左边有这一发弹的表尺（%d 格）", lad and #lad or 0))
-      end
-      local amm = find("GsAmmo")
-      check((amm ~= nil and amm.Visible) == cs.digital, cs.digital and "有火控计算机：下沿有弹种、距离读数" or "光学年代：没有数字读数（弹种、距离、待发方块都不显示）")
+      -- 分划：12-27 起每辆车一套真镜子（SightDefs.S.REAL，画在 SightArt.lua；gunsight.lua 细查）。半夜开镜是热像：四边一块软边的屏幕、角上写通道
+      local FAM = { type59 = "tsh", m60a1 = "m105", t72a = "tpd", leo2a4 = "emes", t90m = "sosna" }
+      check(C.gunSightFamily == FAM[cs.vid], string.format("%s 的镜子是「%s」（要 %s）", cs.vid, tostring(C.gunSightFamily), FAM[cs.vid]))
+      local A = C.gunSight.art.state()
+      local nl = 0
+      for _, L in ipairs({ A.FX, A.SC, A.BC, A.DL }) do for i2 = 1, L.nf do if L.F[i2].Visible then nl = nl + 1 end end nl = nl + L.nt end
+      check(A.on and nl >= 12, string.format("分划画出来了（%d 件）", nl))
+      check(A.screen.Visible and not A.mask.Visible and A.FX.F[1].BackgroundColor3.G > 0.5, "热像通道：四边是屏幕、不是圆筒，分划是亮的")
+      local fam = SD.REAL[C.gunSightFamily]
+      check((A.strip ~= nil) == (fam.strip ~= nil) and (find("Drum") ~= nil) == (fam.strip == "drum"), fam.strip == "drum" and "光学年代：距离是滚轮" or "有数码管 / 屏幕上的距离读数")
       local beam, scan, blur = find("IrBeam"), find("ThScan"), Lighting:FindFirstChild("SightBlur")
       if cs.night == "ir" then   -- 11-28 起老坦克不给主动红外了，这一支留着不跑
         check(beam and beam.Visible, "主动红外：只有探照灯那一圈亮，外面压黑")

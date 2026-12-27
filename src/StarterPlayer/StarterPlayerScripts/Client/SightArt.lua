@@ -756,7 +756,8 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       local h = clamp(round(H * 0.04), 18, 52)
       local y = c.cy + round(H * 0.29)
       local col = (fam.digits == "amber") and AMBER or GREEN
-      local sh = K.tex(box, K.TX.dark, "Shade", 1, 0.78)   -- 数字后面一点点暗：亮沙地上也读得清
+      if c.bhot then col = RGB(18, 20, 18) end   -- 黑热的画面是亮的：屏幕上的字跟着反过来
+      local sh = K.tex(box, K.TX.dark, "Shade", 1, c.bhot and 1 or 0.78)   -- 数字后面一点点暗：亮沙地上也读得清
       sh.AnchorPoint, sh.Position, sh.Size = V2(0.5, 0.5), off(0, y), off(round(h * 8), round(h * 3.2))
       if vid then   -- 视频镜子：一行字，中间弹种和距离，左边倍率、右边火控在自动还是手动
         local fs = clamp(round(H * 0.031), 14, 44)
@@ -871,7 +872,8 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       -- 读数、黑条
       local tk = st.em and st.em:GetAttribute("TreeKey")
       c.plate = tk and SD.PLATE[tk] or nil
-      local rsig = table.concat({ fam.key, vp.X, vp.Y, c.stripY or 0, c.plate or "" }, "|")
+      c.bhot = mode == "bhot"
+      local rsig = table.concat({ fam.key, vp.X, vp.Y, c.stripY or 0, c.plate or "", c.bhot and 1 or 0 }, "|")
       if rsig ~= st0.rsig then
         st0.rsig = rsig
         buildReadout(c)
@@ -889,7 +891,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
         ro.c = c
       end
       -- 热像的屏幕
-      scr.Visible, mroot.Visible = thermal, not thermal
+      scr.Visible, mroot.Visible, dust.Visible = thermal, not thermal, not thermal
       TK.begin(c.cx, c.cy, 1, (mode == "bhot") and RGB(20, 20, 20) or RGB(232, 234, 230), 0)
       if thermal then
         local w = min(vp.X * 0.96, H * 1.42)

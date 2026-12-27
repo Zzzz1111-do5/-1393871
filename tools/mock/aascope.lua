@@ -101,6 +101,7 @@ check(ring and math.abs(ring.Size.X.Offset - vp.Y * 0.6) <= 2 and ring.Position.
 do
   local sv = me.PlayerGui:FindFirstChild("SightVig")
   local gs = sv and sv:FindFirstChild("Vig")   -- 12-04：暗角单独一层、垫在界面下面
+  gs = gs and (gs:FindFirstChild("Mask") or gs)   -- 12-27：遮罩自己一层
   -- 12-27：圆框是 Roblox 自带的一张软边圆洞（同坦克镜；要的渐变宽，只叠一张）
   local imgs, old = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
