@@ -114,7 +114,7 @@ function VehSnd.init(G)
     -- 自己的车着火：车里噼啪响
     hold("burn", "fireCrk", (st.em:GetAttribute("WtF") == true) and lv(-25) or 0, 0.96, nil, dt, 2.5, 1.5)
     -- 修车
-    if st.em:GetAttribute("WtFix") ~= nil and v < 1.5 then
+    if (st.em:GetAttribute("WtFix") ~= nil or st.em:GetAttribute("WtTrk") ~= nil) and v < 1.5 then
       if now > (D.fxT or 0) then
         local r = math.random()
         local key = (r < 0.42 and "fixRatchet") or (r < 0.68 and "fixImpact") or "fixHammer"

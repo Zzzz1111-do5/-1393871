@@ -891,7 +891,7 @@ function VehHud.init(G)
         if i == st.wi and w then
           selAmmo = ammo and tostring(ammo[1] + ammo[2]) or "∞"
           local l = (st.next[wid] or 0) - os.clock()
-          local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+          local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
           relK = 1 - math.clamp(l / math.max(full, 0.01), 0, 1)
           ready, left = l <= 0, math.max(0, l)
           if lastNext[wid] and (st.next[wid] or 0) > lastNext[wid] + 0.05 and (w.dmg or 0) > 150 then kickT = os.clock() end
@@ -1193,7 +1193,7 @@ function VehHud.init(G)
     local relK, ready, left = 1, true, 0
     if w then
       local l = (st.next[wid] or 0) - os.clock()
-      local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+      local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
     -- 炮口烟：开炮后 0.06 秒涌上来，一秒多散掉
@@ -1247,7 +1247,7 @@ function VehHud.init(G)
     local relK, ready, left = 1, true, 0
     if w then
       local l = (st.next[wid] or 0) - os.clock()
-      local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+      local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
     G.wtTankStep(st, { relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })

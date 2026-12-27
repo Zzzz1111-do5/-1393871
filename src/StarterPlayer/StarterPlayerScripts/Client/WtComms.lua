@@ -178,13 +178,14 @@ function WtComms.init(G)
   -- 准星对着哪（开车：瞄准点；开飞机：镜头前方打到的地面；步行：鼠标指的地方）
   local function aimPoint()
     local st = G.drive
-    if st and st.aimPt then return st.aimPt end
+    if st and st.aimPt and not st.free then return st.aimPt end   -- 按住 C 自由观察（st.free）：标镜头正看着的地方，不是炮指着的
     local cam = workspace.CurrentCamera
     local o, d = cam.CFrame.Position, cam.CFrame.LookVector
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Exclude
     local ex = { fold }
     if me.Character then table.insert(ex, me.Character) end
+    if st and st.em then table.insert(ex, st.em) end
     rp.FilterDescendantsInstances = ex
     local res = workspace:Raycast(o, d * 30000, rp)
     return res and res.Position or (o + d * 3000)
@@ -244,6 +245,12 @@ function WtComms.init(G)
     end
   end)
 
+  -- 队友标点、呼叫：电台接通那一声；录音还没载上用原来的按键声
+  local function radioSnd()
+    if not G.sfx then return end
+    pcall(G.sfx, (G.mixHas and G.mixHas("radio") and G.realSound and G.realSound("radioIn")) and "radio" or "uiClick")
+  end
+
   ---------------------------------------------------------------- 服务器转发来的
   G.R.Drive.OnClientEvent:Connect(function(m)
     if type(m) ~= "table" then return end
@@ -251,11 +258,11 @@ function WtComms.init(G)
       local grid = gridRef(m.p.X, m.p.Z)
       addPing(m.p, m.from, grid)
       addLine(T("wtr.pinged", m.from or "?", grid))
-      if G.sfx then pcall(G.sfx, "uiClick") end
+      radioSnd()
     elseif m.op == "wtRadio" and type(m.k) == "string" then
       addLine(T("wtr.line", m.from or "?", T("wtr." .. m.k, m.arg or "")))
       if typeof(m.p) == "Vector3" then addPing(m.p, m.from, gridRef(m.p.X, m.p.Z)) end
-      if G.sfx then pcall(G.sfx, "uiClick") end
+      radioSnd()
     end
   end)
 

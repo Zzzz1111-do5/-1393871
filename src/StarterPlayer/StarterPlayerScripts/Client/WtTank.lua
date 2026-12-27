@@ -653,7 +653,8 @@ function WtTank.init(G)
         s.c = {}                   -- put 的缓存清掉：这一格下一帧全部重写
         s.lastN = nil
         -- 机枪那格写「空格」（11-27 起按住空格打机枪；数字键照样能把它选成左键的武器）
-        s.key.Text = (sd.k == "w" and sd.icon == "mg") and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
+        s.keyTxt = (sd.k == "w" and sd.icon == "mg") and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
+        s.key.Text = s.keyTxt
         s.tag.Text = sd.tag or ""
         local sw = wide and AW or TW
         s.f.Size = UD2(0, sw, 0, AH)
@@ -712,9 +713,22 @@ function WtTank.init(G)
     if countOf(sd, st) == 0 and slots[si] then   -- 打空了的：描边红闪两下、名牌写「无弹」
       slots[si].emptyT = os.clock()
       noAmmoT = os.clock()
+      if sd.k == "am" then return true end   -- 这种弹没有了：不换（原来照样换过去、白装填一遍，打出去的是服务器挑的别的弹）
     end
     st.wi = sd.wi
-    if sd.k == "am" and G.driveAmmo then G.driveAmmo(sd.am) end   -- 换弹种：Drive 的 cycleAmmo（换了要重新装一发）
+    if sd.k == "am" and G.driveAmmo then G.driveAmmo(sd.am) end   -- 换弹种：Drive 的 cycleAmmo（装好了的排在下一发，正在装的换成这种）
+    return true
+  end
+  -- 扣了扳机、这件武器一发都没有了（Drive tryFire）：正用着的那格红闪两下、名牌写「无弹」；弹药栏没画着（手机布局）返回 false
+  function G.wtNoAmmo(st, wid)
+    if not (gui.Enabled and st == usedSt) then return false end
+    local pick = nil
+    for j, x in ipairs(slotDef) do
+      if x.wid == wid and slots[j] and (not pick or x.am == (G.driveCurAm and G.driveCurAm())) then pick = j end
+    end
+    if not pick then return false end
+    slots[pick].emptyT = os.clock()
+    noAmmoT = os.clock()
     return true
   end
 
@@ -840,7 +854,7 @@ function WtTank.init(G)
     local f = st.fcs
     local em = st.em
     local fire = em and em:GetAttribute("WtF") == true
-    local fix = em and em:GetAttribute("WtFix")
+    local fix = em and (em:GetAttribute("WtFix") or em:GetAttribute("WtTrk"))   -- 整车维修 / 自己接履带
     local gunOk = not (em and em:GetAttribute("WtGun") == false)
     local t = os.clock()
     local dt = lastBarT and math.clamp(t - lastBarT, 0, 0.1) or 0
@@ -861,6 +875,7 @@ function WtTank.init(G)
       local s = slots[i]
       local c = s.c
       local sel, empty, cnt = false, false, ""
+      local nxt = false   -- 排在下一发（膛里还是别的弹，打出去以后装它）
       local ic = sd.icon
       local fillK, timeTxt = nil, ""
       local reloading, cool, dmg = false, false, false
@@ -869,8 +884,10 @@ function WtTank.init(G)
         cnt = tot and tostring(tot) or "∞"
         empty = tot == 0
         if sd.k == "am" then
-          local c0 = (f and f.am) or (BAL.GUN[sd.wid] and BAL.default(sd.wid, st and st.d and st.d.id, st and st.em and st.em:GetAttribute("ModShells")))
+          local c0 = (I and I.wid == sd.wid and I.am) or (f and f.am)
+            or (BAL.GUN[sd.wid] and BAL.default(sd.wid, st and st.d and st.d.id, st and st.em and st.em:GetAttribute("ModShells")))
           sel = st.wi == sd.wi and c0 == sd.am
+          nxt = not sel and st.wi == sd.wi and st.amNx ~= nil and st.amNx[sd.wid] == sd.am
           dmg = not gunOk
           gunDmg = gunDmg or dmg
           if sel then
@@ -981,12 +998,13 @@ function WtTank.init(G)
       end
       -- 状态 → 样子（描边颜色 100 毫秒线性过渡；装填时图压暗到八成，装好 120 毫秒内回来）
       s.selK = math.clamp(s.selK + (sel and 1 or -1) * dt / 0.1, 0, 1)
-      local briT = reloading and 0.8 or (sel and 1 or 0.9)
+      local briT = reloading and 0.8 or ((sel or nxt) and 1 or 0.9)
       if s.bri < briT then s.bri = math.min(briT, s.bri + dt / 0.12) else s.bri = math.max(briT, s.bri - dt / 0.1) end
       local unavailable = cool or (dmg and sd.k == "am")
       local imgTr = empty and 0.65 or (unavailable and 0.75 or 0)
       local stCol = WHITE:Lerp(AMBER, s.selK)
       local stTr = 0.85 + (0 - 0.85) * s.selK
+      if nxt then stCol, stTr = AMBER, 0.4 end
       local et = t - s.emptyT   -- 按了打空的那格：红闪两下（各 100 毫秒）
       if et < 0.4 and (et < 0.1 or (et >= 0.2 and et < 0.3)) then stCol, stTr = PEN_NO, 0 end
       if sd.k == "fix" and fire then stCol, stTr = PEN_NO, 0 end   -- 起火：灭火那格红描边（不闪）
@@ -1029,7 +1047,8 @@ function WtTank.init(G)
       put(c, "nBg", s.nBg, "BackgroundTransparency", nf and A(0.55) or 1)
       -- 格子上面的键位牌（主炮坏了变暗）；装好了格子左上角一个白点（选中、装好、有弹、炮能打）
       local keyDim = dmg and sd.k == "am"
-      local keyCol = keyDim and FAINT or (sel and TH.C.TEXT or MUTE)
+      local keyCol = keyDim and FAINT or (nxt and AMBER or (sel and TH.C.TEXT or MUTE))
+      put(c, "kTx", s.key, "Text", nxt and (s.keyTxt .. "   " .. T("wtt.next")) or s.keyTxt)
       put(c, "kCol", s.key, "TextColor3", keyCol)
       put(c, "kT", s.key, "TextTransparency", A(keyDim and 0.4 or 0))
       put(c, "kS", s.key, "TextStrokeTransparency", A(0.45))
@@ -1164,6 +1183,14 @@ function WtTank.init(G)
     n.Name, v.Name = "N_" .. k, "V_" .. k
     n.TextStrokeTransparency, v.TextStrokeTransparency = 0.55, 0.55
     PRR[k] = { n = n, v = v }
+  end
+  do   -- 定速（按 E）：开着才有这一行，接在最后一行下面
+    local n = label(PR, "", UD2(0, 60, 0, 16), UD2(0, 0, 0, 64), 13, WHITE, MED, nil, LEFT)
+    local v = label(PR, "", UD2(0, 56, 0, 16), UD2(0, 60, 0, 64), 13, WHITE, MED, nil, Enum.TextXAlignment.Right)
+    n.Name, v.Name = "N_cru", "V_cru"
+    n.TextStrokeTransparency, v.TextStrokeTransparency = 0.55, 0.55
+    n.Visible, v.Visible = false, false
+    PRR.cru = { n = n, v = v }
   end
   do
     local u = label(PR, "km/h", UD2(0, 40, 0, 16), UD2(0, 121, 0, 2 * 16 + 1), 10, WHITE, MED, nil, LEFT)
@@ -1346,7 +1373,21 @@ function WtTank.init(G)
       PRR.stab.n.Visible, PRR.stab.v.Visible = hasStab, hasStab
       PRR.stab.v.Text = (stabKey == "off") and T("wtt.off") or T("wtt.on")
     end
+    -- 定速：1 / 2 / 最大 / 倒车
+    local cruKey = st.cruise and (tostring(st.cruise) .. (hasStab and "s" or "") .. tostring(G.lang)) or ""
+    if DC.cruKey ~= cruKey then
+      DC.cruKey = cruKey
+      local on, R = st.cruise ~= nil, PRR.cru
+      R.n.Visible, R.v.Visible = on, on
+      if on then
+        local y = hasStab and 64 or 48
+        R.n.Position, R.v.Position = UD2(0, 0, 0, y), UD2(0, 60, 0, y)
+        R.n.Text = T("wtt.pCru")
+        R.v.Text = (st.cruise < 0) and T("wtt.cruR") or ((st.cruise >= 3) and T("wtt.cruMax") or tostring(st.cruise))
+      end
+    end
     local fix = em and em:GetAttribute("WtFix")
+    local trk = not fix and em and em:GetAttribute("WtTrk") or nil   -- 停稳了车组自己接断了的履带（炮照打）
     local anyBad = false
     for _, m in ipairs(SC.mods) do if m.last < 2 then anyBad = true break end end
     if em and em:GetAttribute("WtMob") == false then anyBad = true end
@@ -1354,7 +1395,9 @@ function WtTank.init(G)
     local tipK, tipA, tipC
     if fire and type(afLeft) == "number" then tipK, tipA, tipC = "wt.tipAmmoFire", afLeft, ((t * 5) % 1 < 0.6) and PEN_NO or WHITE
     elseif fire then tipK, tipC = "wt.tipFire", ((t * 3) % 1 < 0.6) and PEN_NO or AMBER
-    elseif fix then tipK, tipA, tipC = "wt.tipFixing", math.floor(fix * 100), AMBER
+    elseif fix and fix <= 0 and math.abs(st.speed or 0) > 1.2 then tipK, tipC = "wt.tipFixStop", AMBER
+    elseif fix then tipK, tipA, tipC = "wt.tipFixing", math.ceil((1 - fix) * (em:GetAttribute("WtFixN") or 12)), AMBER
+    elseif trk then tipK, tipA, tipC = (st.d.arch == "wheeled") and "wt.tipWhl" or "wt.tipTrk", math.ceil((1 - trk) * (em:GetAttribute("WtTrkN") or 12)), AMBER
     elseif em and em:GetAttribute("WtRearm") == 1 then tipK, tipC = "wt.tipRearm", WHITE   -- 停在自己的据点里补给（服务器 Wt.lua supplyStep）
     elseif anyBad then tipK, tipC = "wt.tipFix", WHITE end
     local tipKey = tipK and (tipK .. "|" .. tostring(tipA)) or ""
@@ -1363,8 +1406,8 @@ function WtTank.init(G)
       put(diTip, tipK and (tipA ~= nil and T(tipK, tipA) or T(tipK)) or "")
     end
     if tipC and diTip.TextColor3 ~= tipC then diTip.TextColor3 = tipC end
-    fixBg.Visible = fix ~= nil
-    fixFill.Size = UD2(math.clamp(fix or 0, 0, 1), 0, 1, 0)
+    fixBg.Visible = (fix or trk) ~= nil
+    fixFill.Size = UD2(math.clamp(fix or trk or 0, 0, 1), 0, 1, 0)
     -- ④ 待发弹架：还剩几发（空了写红字「车体取弹」——装得慢）：车组那一行一次拼好、变了才写（原来先写车组、再读回来拼上弹架写第二次）
     local rdy, rcap = em and em:GetAttribute("Rdy"), em and em:GetAttribute("RdyCap")
     local crewKey = tostring(alive) .. "/" .. tostring(tot) .. "|" .. tostring(rdy) .. "/" .. tostring(rcap)
@@ -1420,8 +1463,15 @@ function WtTank.init(G)
       -- 大圈：鼠标 / 镜头瞄的那点（第三人称鼠标锁在屏幕正中，镜头的瞄准射线就从这里出去）
       local vp = cam.ViewportSize
       local ks = math.clamp(vp.Y / 1080, 0.75, 1.5)
-      AIM.root.Visible = true
-      AIM.root.Position = UD2(0, vp.X / 2, 0, vp.Y / 2)
+      -- 按住 C 自由观察：镜头在看别处，大圈画在炮还瞄着的那一点上（转到背后就看不见）
+      local ax, ay, onA = vp.X / 2, vp.Y / 2, true
+      if st.free and st.aimPt then
+        local ap
+        ap, onA = cam:WorldToViewportPoint(st.aimPt)
+        ax, ay = ap.X, ap.Y
+      end
+      AIM.root.Visible = onA
+      AIM.root.Position = UD2(0, ax, 0, ay)
       -- 不透明小圈：炮这一刻开火真打到的地方
       local sp, on = cam:WorldToViewportPoint(I.p)
       AIM.gun.Visible = on
@@ -1456,7 +1506,9 @@ function WtTank.init(G)
       AIM.relT.TextColor3 = relColor(I.relK)
       AIM.relT.Text = ready and "" or string.format("%.1f", I.left or 0)
       local pop = math.clamp(1 - (t - readyT) / 0.25, 0, 1)
-      AIM.scale.Scale = ks * (1 + 0.18 * pop)
+      local nud = ready and 0 or math.clamp(1 - (t - (st.nudgeT or -9)) / 0.22, 0, 1)   -- 还没装好就按了开火（Drive tryFire）：圈一缩、秒数亮白一下
+      AIM.scale.Scale = ks * (1 + 0.18 * pop - 0.1 * nud)
+      if nud > 0 then AIM.relT.TextColor3 = relColor(I.relK):Lerp(WHITE, nud) end
       -- 测距（用户 11-25「全部都做」⑤）：按 R 才有（只有历史模式）——有激光测距的马上准，
       --   没有的（豹 1、M60A1、BMP-1）车长估两秒、报个整 50 米的数（≈）；10 秒后作废
       do   -- 只有历史（11-27）：按 R 才测距

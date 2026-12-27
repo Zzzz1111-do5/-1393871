@@ -1737,7 +1737,8 @@ function WtHud.init(G)
     local afLeft = em:GetAttribute("WtAFLeft")   -- 弹药架起火：几秒内不灭就殉爆（服务器 Wt.lua，用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
     if fire and type(afLeft) == "number" then panelTip.Text, panelTip.TextColor3 = T("wt.tipAmmoFire", afLeft), ((t * 5) % 1 < 0.6) and DEAD or Color3.new(1, 1, 1)
     elseif fire then panelTip.Text, panelTip.TextColor3 = T("wt.tipFire"), ((t * 3) % 1 < 0.6) and DEAD or HURT
-    elseif fix then panelTip.Text, panelTip.TextColor3 = T("wt.tipFixing", math.floor(fix * 100)), HURT
+    elseif fix then panelTip.Text, panelTip.TextColor3 = T("wt.tipFixing", math.ceil((1 - fix) * (em:GetAttribute("WtFixN") or 12))), HURT
+    elseif em:GetAttribute("WtTrk") then panelTip.Text, panelTip.TextColor3 = T((G.drive and G.drive.d and G.drive.d.arch == "wheeled") and "wt.tipWhl" or "wt.tipTrk", math.ceil((1 - em:GetAttribute("WtTrk")) * (em:GetAttribute("WtTrkN") or 12))), HURT
     elseif anyBad then panelTip.Text, panelTip.TextColor3 = T("wt.tipFix"), Color3.new(1, 1, 1)
     else panelTip.Text = "" end
   end
@@ -1846,7 +1847,7 @@ function WtHud.init(G)
       say(table.concat(bits, sep()), OK, 2)
     elseif op == "wtFixed" then
       if G.wtVoice then G.wtVoice("fixed") end
-      say(T("wt.fixed"), OK, 2)
+      say(T(m.trk and ((G.drive and G.drive.d and G.drive.d.arch == "wheeled") and "wt.whlFixed" or "wt.trkFixed") or "wt.fixed"), OK, 2)
     elseif op == "wtKilled" then   -- 自己的车被打掉：「被 XX 的 YY 击毁」+ 那一发的 X 光（战雷的击毁回放）
       G.wtKiller = m.kid and { id = m.kid, t = os.clock() } or nil   -- 击杀镜头（⑮）：阵亡效果（DeathFx.lua）的镜头转去看打你的那辆
       local kv = m.kveh and (string.match(T("veh." .. m.kveh), "^(%S+)") or T("veh." .. m.kveh)) or nil

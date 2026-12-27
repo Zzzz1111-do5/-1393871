@@ -274,7 +274,8 @@ print("⑥ 弹药表照战雷那辆车（M1A2 SEP V2）：Q 轮一圈五种，�
 do
   local seen, order = {}, {}
   for _ = 1, 8 do
-    if not seen[st.fcs.am] then seen[st.fcs.am] = true order[#order + 1] = st.fcs.am end
+    local k = C.driveNextAm(st.d.weapons[1]) or st.fcs.am   -- 12-27：膛里装好了的，Q 换的是下一发
+    if not seen[k] then seen[k] = true order[#order + 1] = k end
     T.tap(Enum.KeyCode.Q)
     R.run(0.05)
   end

@@ -149,10 +149,13 @@ local kHE = gl and ((gl[1] ~= kAP) and gl[1] or gl[#gl])
 if gl and #gl >= 2 then
   T.tap(Enum.KeyCode.Two)
   R.run(0.2)
-  check(st.wi == 1 and st.fcs.am == gl[2], "按 2：" .. tostring(st.fcs.am))
+  -- 12-27 照战雷：装好了的那发退不出来，选别的弹只是排在下一发（C.driveNextAm），打完膛里这发才装它
+  local cur = st.fcs.am
+  local function sel() return C.driveNextAm(def.weapons[1]) or st.fcs.am end
+  check(st.wi == 1 and sel() == gl[2] and st.fcs.am == cur, "按 2：下一发 " .. tostring(sel()) .. "，膛里还是 " .. tostring(st.fcs.am))
   T.tap(Enum.KeyCode.One)
   R.run(0.2)
-  check(st.wi == 1 and st.fcs.am == gl[1], "按 1：" .. tostring(st.fcs.am))
+  check(st.wi == 1 and sel() == gl[1], "按 1：下一发 " .. tostring(sel()))
   local mgN = #gl + 1
   if def.weapons[2] and mgN <= 6 then
     T.tap(({ Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six })[mgN])
@@ -253,7 +256,8 @@ if wantJet then
     T.tap(({ Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six })[jk])
     R.run(0.3)
   end
-  check(st.fcs.am and string.sub(st.fcs.am, 1, 3) == "jet", "选了金属射流弹（" .. tostring(st.fcs.am) .. "）")
+  local jn = C.driveNextAm(def.weapons[1]) or st.fcs.am
+  check(jn and string.sub(jn, 1, 3) == "jet", "选了金属射流弹（" .. tostring(jn) .. "）")
   R.run(7)   -- 换弹种要重新装一发
 end
 local h0 = G.wtHits or 0

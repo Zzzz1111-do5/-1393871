@@ -1657,8 +1657,8 @@
 },
 {
 "key": "ui.vehHelp",
-"zh": "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹种 / 武器 · Shift 瞄准镜 · V 光电模式（昼光 / 夜视 / 热成像）· M 烟幕弹 · X 透视自己的车 · B 大地图 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · 手控导弹（9M14、红箭-73）打出去以后 WASD 操纵 · 空格 下车",
-"en": "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Manually guided missiles (9M14, HJ-73): steer with WASD after launch · Space exit"
+"zh": "WASD 驾驶 · E 定速 · 鼠标 瞄准 · 左键 开火 · 空格 机枪 · 1-9 选弹种 / 武器 · Q 换弹种 · Shift 瞄准镜 · C 望远镜 · V 光电模式 · Z 倍率 · M 烟幕弹 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · B 大地图 · X 透视自己的车 · 按住 C 自由观察 · 长按 H 返回机库 · 手控导弹发射后用 WASD 操纵",
+"en": "WASD drive · E cruise · Mouse aim · LMB fire · Space machine gun · 1-9 shell / weapon · Q next shell · Shift gunner sight · C binoculars · V optics · Z zoom · M smoke · Y repair / extinguish · G scout · K artillery · B map · X X-ray own vehicle · Hold C to look around · Hold H to return to the hangar · Steer manual missiles with WASD after launch"
 },
 {
 "key": "drv.hintOptic",
@@ -1689,6 +1689,36 @@
 "key": "wtt.noAmmo",
 "zh": "无弹",
 "en": "No ammo"
+},
+{
+"key": "wtt.next",
+"zh": "下一发",
+"en": "NEXT"
+},
+{
+"key": "wtt.pCru",
+"zh": "定速",
+"en": "CRUISE"
+},
+{
+"key": "wtt.cruR",
+"zh": "倒车",
+"en": "REV"
+},
+{
+"key": "wtt.cruMax",
+"zh": "最大",
+"en": "MAX"
+},
+{
+"key": "drv.safe",
+"zh": "武器处于保险状态",
+"en": "Weapons are on SAFE"
+},
+{
+"key": "drv.empty",
+"zh": "弹药已用完",
+"en": "Out of ammo"
 },
 {
 "key": "wtt.gunDmg",
@@ -3071,6 +3101,11 @@
 "en": "Brake"
 },
 {
+"key": "coach.mg",
+"zh": "机枪",
+"en": "Machine gun"
+},
+{
 "key": "coach.hangar",
 "zh": "长按：返回机库",
 "en": "Hold: return to hangar"
@@ -3487,8 +3522,8 @@
 },
 {
 "key": "coach.card.veh.3",
-"zh": "Shift 进瞄准镜（V 切夜视 / 热成像），M 放烟幕，空格下车",
-"en": "Shift for the gunner sight (V: night / thermal), M smoke, Space to get out"
+"zh": "Shift 进瞄准镜，M 放烟幕，空格打机枪，E 定速",
+"en": "Shift for the gunner sight, M smoke, Space machine gun, E cruise"
 },
 {
 "key": "coach.card.lcac.1",
@@ -5169,6 +5204,31 @@
 "key": "veh.essOn",
 "zh": "发动机烟幕 开",
 "en": "Engine smoke on"
+},
+{
+"key": "veh.essOff",
+"zh": "发动机烟幕未研究",
+"en": "Engine smoke not researched"
+},
+{
+"key": "veh.essCd",
+"zh": "发动机烟幕 {1} 秒后可用",
+"en": "Engine smoke ready in {1} s"
+},
+{
+"key": "veh.smokeOff",
+"zh": "烟幕弹未研究",
+"en": "Smoke grenades not researched"
+},
+{
+"key": "veh.smokeNone",
+"zh": "烟幕弹已用完",
+"en": "No smoke grenades left"
+},
+{
+"key": "veh.smokeCd",
+"zh": "烟幕弹装填 {1} 秒",
+"en": "Smoke grenades reloading {1} s"
 },
 {
 "key": "veh.aglArc",
@@ -7752,8 +7812,38 @@
 },
 {
 "key": "wt.tipFixing",
-"zh": "维修中 {1}%   [Y] 取消",
-"en": "Repairing {1}%   [Y] Cancel"
+"zh": "维修中 {1} 秒   [Y] 取消",
+"en": "Repairing {1} s   [Y] Cancel"
+},
+{
+"key": "wt.tipFixStop",
+"zh": "停稳后开始维修   [Y] 取消",
+"en": "Repairs start once stopped   [Y] Cancel"
+},
+{
+"key": "wt.fixHold",
+"zh": "正在维修，按 Y 取消",
+"en": "Repairing. Press Y to cancel"
+},
+{
+"key": "wt.tipTrk",
+"zh": "正在接履带 {1} 秒",
+"en": "Repairing track {1} s"
+},
+{
+"key": "wt.tipWhl",
+"zh": "正在换车轮 {1} 秒",
+"en": "Replacing wheels {1} s"
+},
+{
+"key": "wt.trkFixed",
+"zh": "履带已接好",
+"en": "Track repaired"
+},
+{
+"key": "wt.whlFixed",
+"zh": "车轮已换好",
+"en": "Wheels replaced"
 },
 {
 "key": "wt.tipFix",
@@ -18640,13 +18730,18 @@
 "The hovercraft is bringing your vehicle ashore...",
 "{1}  ·  carrying {2}",
 "W/S throttle · A/D steer (sharper at speed, the stern slides out) · Mouse turret · Run up the beach to unload, then drive off · Space exit",
-"WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Manually guided missiles (9M14, HJ-73): steer with WASD after launch · Space exit",
+"WASD drive · E cruise · Mouse aim · LMB fire · Space machine gun · 1-9 shell / weapon · Q next shell · Shift gunner sight · C binoculars · V optics · Z zoom · M smoke · Y repair / extinguish · G scout · K artillery · B map · X X-ray own vehicle · Hold C to look around · Hold H to return to the hangar · Steer manual missiles with WASD after launch",
 "[V] Optics: {1}",
 "[M] Smoke ×{1}",
 "Shift leave sight · R range · PgUp / PgDn sight range · Q / 1-5 shell · Z / Wheel zoom · C binoculars · LMB fire · Space MG",
 "SPC",
 "Loading {1} s",
 "No ammo",
+"NEXT",
+"CRUISE",
+"REV",
+"MAX",
+"Weapons are on SAFE",
 "Main gun damaged",
 "{1} metal jet",
 "HEAT-FS (tandem)",
@@ -18885,6 +18980,7 @@
 "All keys",
 "Redeploy",
 "Brake",
+"Machine gun",
 "Hold: return to hangar",
 "Hold H to return to hangar",
 "Test range",
@@ -18959,7 +19055,7 @@
 "F1 all keys",
 "W / S to drive, A / D to steer (tracked vehicles can pivot in place)",
 "The mouse aims the turret, LMB fires, number keys pick the shell / weapon (see the ammo bar)",
-"Shift for the gunner sight (V: night / thermal), M smoke, Space to get out",
+"Shift for the gunner sight, M smoke, Space machine gun, E cruise",
 "W / S throttle, A / D steer: sharper at speed, the stern slides out",
 "Run up onto a beach and the vehicle is set down automatically",
 "Then drive off over the bow; Space to get out",
@@ -19152,7 +19248,6 @@
 "Press H to redeploy",
 "Can't redeploy while under fire",
 "Leave the vehicle to redeploy",
-"NEXT",
 "BKSP",
 "DAY",
 "NV",
@@ -19267,6 +19362,11 @@
 "Target intercepted",
 "Outside launch elevation limits",
 "Engine smoke on",
+"Engine smoke not researched",
+"Engine smoke ready in {1} s",
+"Smoke grenades not researched",
+"No smoke grenades left",
+"Smoke grenades reloading {1} s",
 "Outside firing arc",
 "2 × 30 mm AG-30M automatic grenade launchers",
 "7.62 mm PKTM coaxial MG",
@@ -19728,7 +19828,13 @@
 "HESH   eq. {1}   eff. {2} mm",
 "Tandem HEAT   pen {1}   eff. {2} mm",
 "ON FIRE. Press Y to extinguish",
-"Repairing {1}%   [Y] Cancel",
+"Repairing {1} s   [Y] Cancel",
+"Repairs start once stopped   [Y] Cancel",
+"Repairing. Press Y to cancel",
+"Repairing track {1} s",
+"Replacing wheels {1} s",
+"Track repaired",
+"Wheels replaced",
 "Press Y to repair",
 "Penetrated",
 "Fire spreading",

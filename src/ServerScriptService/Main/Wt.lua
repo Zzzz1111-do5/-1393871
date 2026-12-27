@@ -29,9 +29,27 @@ function Wt.init(G)
   local CREW_DMG = { core = 160, spall = 58, blast = 90, overpress = 24 }
   local MOD_DMG = { core = 130, spall = 34, blast = 70 }
   local REPLACE_T = 6     -- 关键位空了多少秒后别人顶上
-  local FIX_T = 12        -- 维修要几秒
-  -- 科技树改装（WtMods，Tech.lua 出车时写的 e.wtFx）：工具箱修得快；没研究零件 / 灭火器修不了 / 灭不了
-  local function fixTime(e) return FIX_T * ((e.wtFx and e.wtFx.repK) or 1) end
+  -- 维修要几秒（12-27 照战雷：看坏了哪几件、坏成什么样；原来不管坏多少都是 12 秒）：4 秒起，坏了的一件件加；
+  --   科技树改装（WtMods，Tech.lua 出车时写的 e.wtFx）有零备件、乘员会修的快；少一个乘员慢 15%
+  local FIX_W = { trackL = 3, trackR = 3, engine = 6, trans = 5, barrel = 6, breech = 6, tdrive = 4, edrive = 4, optics = 3 }
+  local function repK(e) return (e.wtFx and e.wtFx.repK) or 1 end
+  local function fixTime(e)
+    local sum, dead = 4, 0
+    for _, c in ipairs(e.wt.mods) do
+      if c.hp < c.max * 0.6 then sum += (FIX_W[c.it.k] or 2.5) * (1 - math.max(c.hp, 0) / c.max) end
+    end
+    for _, c in ipairs(e.wt.crew) do if c.hp <= 0 then dead += 1 end end
+    return math.clamp(sum, 5, 22) * repK(e) * (1 + 0.15 * dead)
+  end
+  -- 停稳了没有（Armor.lua G.vehNote：一秒里最快的那一下，格 / 秒）：战雷也是停着才修得动
+  local function stopped(e, t) return t - (e.vPkT or -9) > 1.5 or (e.vPk or 0) < 1.2 end
+  -- 车组自己接断了的履带走到哪了（只有车里的人看得见，左上提示、修理声）：p 0～1，nil 没在接
+  local function setTrk(e, p, n)
+    if not e.model or (p == nil and not e.trkOn) then return end
+    e.trkOn = p ~= nil
+    e.model:SetAttribute("WtTrk", p)
+    e.model:SetAttribute("WtTrkN", p and n or nil)
+  end
   local EXT_CD = 20       -- 灭火器冷却
   local AMMO_FIRE = 8     -- 弹药架起火：几秒内不灭就殉爆（用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
 
@@ -128,7 +146,8 @@ function Wt.init(G)
     m:SetAttribute("WtGun", S.gun)
     m:SetAttribute("WtTrav", S.trav)
     m:SetAttribute("WtElev", S.elev ~= false)   -- 高低机好着（false：炮管俯仰定住）
-    m:SetAttribute("WtFix", S.fixT and math.clamp((now() - S.fixT) / fixTime(e), 0, 1) or nil)
+    m:SetAttribute("WtFix", S.fixT and math.clamp((S.fixP or 0) / (S.fixN or 12), 0, 1) or nil)
+    m:SetAttribute("WtFixN", S.fixT and S.fixN or nil)   -- 一共要几秒（客户端写还剩几秒）
     -- 原来的血量（界面上的血条、名牌）：按活着的乘员算个比例
     if e.alive and e.wtMaxHp then
       e.hp = math.max(1, e.wtMaxHp * alive(S) / math.max(1, S.total))
@@ -910,13 +929,34 @@ function Wt.init(G)
           changed = true
           if e.alive and (alive(S) * 2 < S.total or alive(S) == 0) then destroy(e, e.lastHitBy, "fire") end
         end
-        if S.fixT and t - S.fixT >= fixTime(e) then   -- 修好：坏了、毁了的模块都修到能用（六成），乘员救不回来
-          S.fixT = nil
-          for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
-          msgTo(e, { op = "wtFixed" })
+        local still = stopped(e, t)
+        S.still = still and (S.still or 0) + step or 0
+        if S.fixT then
+          if still then S.fixP = (S.fixP or 0) + step end   -- 车停稳了才往前走
+          if (S.fixP or 0) >= (S.fixN or 12) then   -- 修好：坏了、毁了的模块都修到能用（六成），乘员救不回来
+            S.fixT = nil
+            for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
+            msgTo(e, { op = "wtFixed" })
+          end
           changed = true
-        elseif S.fixT then
-          changed = true
+        elseif S.byK.trackL or S.byK.trackR then
+          -- 履带断了：停稳三秒，车组自己下去接（12-27 照战雷：官方更新说明「Track repairs begin automatically … if the vehicle remains
+          --   stationary for a few seconds」）；比按 Y 修慢四成，炮照打；着火先不接。电脑开的车同样（原来断了就一直停在那）
+          local l, r = S.byK.trackL, S.byK.trackR
+          local n = ((l and l.hp <= 0) and 1 or 0) + ((r and r.hp <= 0) and 1 or 0)
+          if n == 0 then
+            if S.trkP then S.trkP = nil setTrk(e, nil) end
+          elseif not S.fireT and S.still >= 3 then
+            local need = (4 + 3 * n) * 1.4 * repK(e)
+            S.trkP = (S.trkP or 0) + step
+            if S.trkP >= need then
+              S.trkP = nil
+              for _, c in ipairs({ l, r }) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
+              setTrk(e, nil)
+              msgTo(e, { op = "wtFixed", trk = true })
+              changed = true
+            elseif e.driver and e.driver.pl then setTrk(e, S.trkP / need, need) end
+          elseif e.trkOn then setTrk(e, nil) end
         end
         if S.swap and t >= S.swap.t then   -- 别的乘员顶上关键位
           local sw = S.swap
@@ -936,7 +976,7 @@ function Wt.init(G)
     end
   end)
 
-  -- 车里的人：维修（R 一下，十几秒，期间不能开炮）、灭火（有冷却）
+  -- 车里的人：维修（Y 一下，停稳了修，期间不能开炮）、灭火（有冷却）
   local function myVeh(P)
     local e = P and P.vehicle
     if e and e.wt and e.alive and (e.driver == P or table.find(e.pass or {}, P)) then return e end
@@ -951,6 +991,10 @@ function Wt.init(G)
     for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then any = true end end
     if not any then G.msg(P.pl, "info", "wt.noFix") return end
     S.fixT = now()
+    S.fixN = fixTime(e)
+    S.fixP = math.min(S.trkP or 0, 3)   -- 履带已经接了一半的接着算
+    S.trkP = nil
+    setTrk(e, nil)
     G.wtPush(e)
   end
   function G.ACT.wtExt(P)

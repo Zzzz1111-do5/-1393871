@@ -440,8 +440,8 @@ add("ui.lcac", "气垫艇正把你的车送上滩……", "The hovercraft is bri
 add("ui.lcacOn", "{1}  ·  甲板上：{2}", "{1}  ·  carrying {2}")
 add("ui.lcacHelp", "W/S 油门 · A/D 转向（越快越灵，转弯会甩尾）· 鼠标 转炮塔 · 冲上沙滩自动放下车，接着开下去 · 空格 下车",
   "W/S throttle · A/D steer (sharper at speed, the stern slides out) · Mouse turret · Run up the beach to unload, then drive off · Space exit")
-add("ui.vehHelp", "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹种 / 武器 · Shift 瞄准镜 · V 光电模式（昼光 / 夜视 / 热成像）· M 烟幕弹 · X 透视自己的车 · B 大地图 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · 手控导弹（9M14、红箭-73）打出去以后 WASD 操纵 · 空格 下车",
-  "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Manually guided missiles (9M14, HJ-73): steer with WASD after launch · Space exit")
+add("ui.vehHelp", "WASD 驾驶 · E 定速 · 鼠标 瞄准 · 左键 开火 · 空格 机枪 · 1-9 选弹种 / 武器 · Q 换弹种 · Shift 瞄准镜 · C 望远镜 · V 光电模式 · Z 倍率 · M 烟幕弹 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · B 大地图 · X 透视自己的车 · 按住 C 自由观察 · 长按 H 返回机库 · 手控导弹发射后用 WASD 操纵",
+  "WASD drive · E cruise · Mouse aim · LMB fire · Space machine gun · 1-9 shell / weapon · Q next shell · Shift gunner sight · C binoculars · V optics · Z zoom · M smoke · Y repair / extinguish · G scout · K artillery · B map · X X-ray own vehicle · Hold C to look around · Hold H to return to the hangar · Steer manual missiles with WASD after launch")
 -- 坦克瞄准镜里的提示（Drive.lua）：用户——开镜上面写一下，按 V 切换光电模式、按 M 释放烟雾弹
 add("drv.hintOptic", "[V] 切换光电模式：{1}", "[V] Optics: {1}")
 add("drv.hintSmoke", "[M] 烟幕弹 ×{1}", "[M] Smoke ×{1}")
@@ -450,6 +450,12 @@ add("wtt.space", "空格", "SPC")   -- 弹药栏机枪那格的键位（11-27 �
 -- 弹药栏（WtTank.lua，用户 11-27「完全按照战雷的风格……更拟真」）：名牌右边的装填、打空了按键、主炮坏了、游戏里的金属射流弹
 add("wtt.load", "装填 {1} s", "Loading {1} s")
 add("wtt.noAmmo", "无弹", "No ammo")
+add("wtt.next", "下一发", "NEXT")   -- 弹药栏键位牌：排在下一发装的那种弹
+add("wtt.pCru", "定速", "CRUISE")
+add("wtt.cruR", "倒车", "REV")
+add("wtt.cruMax", "最大", "MAX")
+add("drv.safe", "武器处于保险状态", "Weapons are on SAFE")
+add("drv.empty", "弹药已用完", "Out of ammo")
 add("wtt.gunDmg", "主炮损坏", "Main gun damaged")   -- 只在名牌右边写一次（11-27 美术审查第二轮：原来 5 个弹种格各写一个「损坏」）
 add("wtt.jet", "{1} 金属射流弹", "{1} metal jet")   -- 游戏自己的弹（没有真型号可写）：名字照叫
 -- 类型短标签、名牌上的类型都用代号（11-27 美术审查：「射流」夹在 APFSDS / HEAT-MP / MPAT 中间，中英混排）——
@@ -801,6 +807,7 @@ add("coach.board", "上车 / 操作", "Enter / use")
 add("coach.allKeys", "全部按键", "All keys")
 add("coach.redeploy", "重新部署", "Redeploy")
 add("coach.brake", "刹车", "Brake")
+add("coach.mg", "机枪", "Machine gun")
 add("coach.hangar", "长按：返回机库", "Hold: return to hangar")
 add("ui.holdHangar", "按住 H 返回机库", "Hold H to return to hangar")
 -- 试驾出车前的加载画面（TestLoad.lua；用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」）
@@ -889,7 +896,7 @@ add("coach.gotIt", "知道了", "GOT IT")
 add("coach.moreKeys", "F1 全部按键", "F1 all keys")
 add("coach.card.veh.1", "W / S 前进后退，A / D 转向（履带车能原地打转）", "W / S to drive, A / D to steer (tracked vehicles can pivot in place)")
 add("coach.card.veh.2", "鼠标转炮塔瞄准，左键开火，数字键选弹种 / 武器（看底下的弹药栏）", "The mouse aims the turret, LMB fires, number keys pick the shell / weapon (see the ammo bar)")
-add("coach.card.veh.3", "Shift 进瞄准镜（V 切夜视 / 热成像），M 放烟幕，空格下车", "Shift for the gunner sight (V: night / thermal), M smoke, Space to get out")
+add("coach.card.veh.3", "Shift 进瞄准镜，M 放烟幕，空格打机枪，E 定速", "Shift for the gunner sight, M smoke, Space machine gun, E cruise")
 add("coach.card.lcac.1", "W / S 油门，A / D 转向：越快越灵，转弯会甩尾", "W / S throttle, A / D steer: sharper at speed, the stern slides out")
 add("coach.card.lcac.2", "开到海滩、冲上沙滩，车会自动放下来", "Run up onto a beach and the vehicle is set down automatically")
 add("coach.card.lcac.3", "接着开车从艇首开下去；空格下车", "Then drive off over the bow; Space to get out")
@@ -1242,6 +1249,11 @@ add("veh.samNeedLock", "需要雷达锁定", "Radar lock required")
 add("aa.munKill", "拦截成功", "Target intercepted")
 add("veh.atgmElev", "超出发射俯仰范围", "Outside launch elevation limits")
 add("veh.essOn", "发动机烟幕 开", "Engine smoke on")
+add("veh.essOff", "发动机烟幕未研究", "Engine smoke not researched")
+add("veh.essCd", "发动机烟幕 {1} 秒后可用", "Engine smoke ready in {1} s")
+add("veh.smokeOff", "烟幕弹未研究", "Smoke grenades not researched")
+add("veh.smokeNone", "烟幕弹已用完", "No smoke grenades left")
+add("veh.smokeCd", "烟幕弹装填 {1} 秒", "Smoke grenades reloading {1} s")
 add("veh.aglArc", "超出射界", "Outside firing arc")
 add("vw.ag30", "2 × 30 毫米 AG-30M 自动榴弹发射器", "2 × 30 mm AG-30M automatic grenade launchers")
 add("vw.pkt", "7.62 毫米 PKTM 同轴机枪", "7.62 mm PKTM coaxial MG")
@@ -1891,7 +1903,13 @@ add("wt.xr.he", "高爆弹   穿深 {1}   等效 {2} 毫米", "HE   pen {1}   ef
 add("wt.xr.hesh", "碎甲弹   当量 {1}   等效 {2} 毫米", "HESH   eq. {1}   eff. {2} mm")
 add("wt.xr.tandem", "串联破甲弹   穿深 {1}   等效 {2} 毫米", "Tandem HEAT   pen {1}   eff. {2} mm")
 add("wt.tipFire", "起火，按 Y 灭火", "ON FIRE. Press Y to extinguish")
-add("wt.tipFixing", "维修中 {1}%   [Y] 取消", "Repairing {1}%   [Y] Cancel")
+add("wt.tipFixing", "维修中 {1} 秒   [Y] 取消", "Repairing {1} s   [Y] Cancel")
+add("wt.tipFixStop", "停稳后开始维修   [Y] 取消", "Repairs start once stopped   [Y] Cancel")
+add("wt.fixHold", "正在维修，按 Y 取消", "Repairing. Press Y to cancel")
+add("wt.tipTrk", "正在接履带 {1} 秒", "Repairing track {1} s")
+add("wt.tipWhl", "正在换车轮 {1} 秒", "Replacing wheels {1} s")
+add("wt.trkFixed", "履带已接好", "Track repaired")
+add("wt.whlFixed", "车轮已换好", "Wheels replaced")
 add("wt.tipFix", "按 Y 维修", "Press Y to repair")
 add("wt.youPen", "被击穿", "Penetrated")
 add("wt.youFire", "火势蔓延", "Fire spreading")

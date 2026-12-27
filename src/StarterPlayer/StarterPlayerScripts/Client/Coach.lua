@@ -122,7 +122,9 @@ function Coach.init(G)
     local out = {}
     local list = (G.hangarActive and G.hangarActive() and WT_HINTS[sub]) or HINTS[sub] or {}
     for _, h in ipairs(list) do
-      local txt = (h[2] == "coach.rotate") and T(h[2], vRotKmh(G.fly)) or T(h[2])
+      local tk = h[2]
+      if sub == "veh" and h[1] == "Space" and tk == "coach.brake" and G.driveMgList and #G.driveMgList() > 0 then tk = "coach.mg" end   -- 有机枪的车：空格是机枪
+      local txt = (tk == "coach.rotate") and T(tk, vRotKmh(G.fly)) or T(tk)
       table.insert(out, { keyText(h[1]), txt })
     end
     return out

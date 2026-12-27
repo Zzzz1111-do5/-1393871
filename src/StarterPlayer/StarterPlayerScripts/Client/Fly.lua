@@ -3641,6 +3641,8 @@ function Fly.init(G)
         st.flareNext = os.clock() + 0.3
         G.R.Drive:FireServer({ op = "flare" })
         if G.airAudioEvent then G.airAudioEvent("flare") end
+      elseif (st.flares or 0) <= 0 and G.sfx then   -- 打光了：空响一下
+        pcall(G.sfx, "dry", nil, { vol = 0.5 })
       end
     elseif k == Enum.KeyCode.T and st.d.kind == "jet" then   -- 解除 / 恢复迎角限制
       toggleOvr()
@@ -3722,6 +3724,14 @@ function Fly.init(G)
     if st and io.KeyCode == Enum.KeyCode.F then st.missile = false end
     if st and io.KeyCode == Enum.KeyCode.X then st.flareHold = false end
     if st and ((io.UserInputType == Enum.UserInputType.MouseButton2 and st.fl and st.fl.by == "rmb") or (io.KeyCode == Enum.KeyCode.C and st.fl and st.fl.by == "c")) then flStop() end
+  end)
+  -- 切出游戏窗口：松开的键收不到「松开」——机炮、热诱弹不能一直放，按住右键 / C 的自由视角收回
+  pcall(function()
+    UIS.WindowFocusReleased:Connect(function()
+      if not st then return end
+      st.firing, st.flareHold, st.rmbLook = false, false, nil
+      if st.fl then flStop() end
+    end)
   end)
   UIS.InputChanged:Connect(function(io, gp)
     if gp or not st or io.UserInputType ~= Enum.UserInputType.MouseWheel then return end

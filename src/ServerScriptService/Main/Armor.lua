@@ -1263,7 +1263,14 @@ function Armor.init(G)
     end
     if d.op == "state" then sync(P, e, d)
     elseif d.op == "fire" then fire(P, e, d.w, d.dir, d.aim, d)
-    elseif d.op == "smoke" then smoke(P, e)
+    elseif d.op == "smoke" then
+      -- 按了放不出来的说一声为什么（没装 / 打光了 / 还在装）；激光告警自动打的（G.vehSmoke）不说
+      if e.locked then return end
+      local left = math.ceil((e.smokeNext or 0) - now())
+      if e.model and e.model:GetAttribute("ModSmoke") == 0 then G.msg(P.pl, "bad", "veh.smokeOff")
+      elseif e.smokeLeft <= 0 then G.msg(P.pl, "bad", "veh.smokeNone")
+      elseif left > 0 then G.msg(P.pl, "info", "veh.smokeCd", left)
+      else smoke(P, e) end
     elseif d.op == "lrf" then   -- 激光测距打了一下（客户端 Drive.lua laseNow）：瞄准线上带激光告警的敌车报警（没有激光测距机的车不算；一秒最多两次）
       local t = now()
       if e.def.lrf ~= false and typeof(d.dir) == "Vector3" and d.dir.Magnitude > 0.5 and t >= (e.lrfT or 0) then
@@ -1274,7 +1281,13 @@ function Armor.init(G)
           G.lrfPings = (G.lrfPings or 0) + G.laserLine(mz.Position, ld, BAL.MAXR * BAL.S, e.team)   -- 测试用
         end
       end
-    elseif d.op == "ess" then ess(P, e)
+    elseif d.op == "ess" then
+      if e.locked or not e.def.ess then return end
+      local left = math.ceil((e.essCd or 0) - now())
+      if e.essOff then G.msg(P.pl, "bad", "veh.essOff")
+      elseif now() < (e.essUntil or 0) then return   -- 正喷着
+      elseif left > 0 then G.msg(P.pl, "info", "veh.essCd", left)
+      else ess(P, e) end
     elseif d.op == "plow" then if G.kitPlow then G.kitPlow(P, e, d.down == true) end   -- 扫雷犁放下 / 升起（Kit.lua）
     elseif d.op == "exit" then unseat(P, e, true) end
   end
