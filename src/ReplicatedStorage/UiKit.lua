@@ -1,9 +1,11 @@
 --!optimize 2
--- 界面公用部件（用户 12-27：「你现在开始优化这个游戏的整套ui 增强代入感」「目前这套ui做的太不像真正的游戏了」）
---   原来每一页都是平涂的灰方块加字：没有材质、没有图标、所有东西一个分量。这里定一套「装甲车间」的部件，各页面都用它拼：
---   · 钢板（K.skin / K.back）：上亮下暗、顶边一线反光、底边压暗、横向拉丝纹、外面一圈软阴影
+-- 界面公用部件（用户 12-27：「你现在开始优化这个游戏的整套ui 增强代入感」「目前这套ui做的太不像真正的游戏了」「现在整套ui缺了那种硬核拟真坦克类游戏的感觉」）
+--   样子照坦克里真有的设备：哑光军绿黑的控制盒、刻在面板上的米白字和分组线、指示灯、圆表盘、数码管、一字螺钉；
+--   资料类的页面照技术手册：密排的参数表、三视轮廓图。不用拉丝金属、渐变高光、图标配文字的一排按钮（那是手机应用的样子）。
+--   · 面板（K.skin / K.back）：哑光漆 + 细颗粒，几乎不带明暗；K.screws 四角螺钉、K.engrave 一圈刻线
+--   · 指示灯 K.lamp、数码管 K.led、圆表盘 K.dial
+--   · 按钮（K.button）：文字键 + 一盏小灯；图标只给没有字的小键（关闭、加、设置、帮助）
 --   · 图标（K.icon）：Roblox 客户端自带的矢量图标字体 BuilderIcons（一个名字合成一个字形），不上传任何东西
---   · 按钮（K.button）、条形图（K.stat）、键帽（K.key）、小牌子（K.chip）、窗口框（K.frameUp）、进场退场（K.enter / K.leave）
 --   颜色、字号、时长仍从 Theme 取（docs/style.md）。贴图都是客户端自带的 rbxasset://textures/…：某一张没有也只是少一层质感，界面照样能用
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local K = {}
@@ -21,19 +23,19 @@ K.TX = {
   camo = "rbxasset://textures/loading/darkLoadingTexture.png",            -- 512 × 512 深灰碎面纹（整屏底色页的底纹）
 }
 
----------------------------------------------------------------- 钢板
--- 底色 + 从上到下的明暗（乘在底色上）+ 透明度。烤漆的几种（go / bad / main）不要拉丝纹：橙的、黄铜的带上横纹看着像木板
+---------------------------------------------------------------- 面板
+-- 底色 + 从上到下的明暗（乘在底色上，压得很轻：哑光漆）+ 透明度 + 颗粒
 K.PL = {
-  panel = { col = RGB(52, 56, 58), m = { 1, 0.7, 0.54 }, t = 0.05, grain = 0.968, hi = 0.66 },   -- 大面板
-  bar = { col = RGB(46, 49, 51), m = { 1, 0.76, 0.56 }, t = 0.03, grain = 0.966, hi = 0.74 },      -- 顶栏、底栏
-  btn = { col = RGB(70, 75, 78), m = { 1, 0.86, 0.7 }, t = 0.03, grain = 0.97, hi = 0.6 },        -- 按钮
-  tab = { col = RGB(70, 75, 78), m = { 1, 0.9, 0.78 }, t = 1, grain = 1, hi = 1 },                -- 页签、导航（平时只有字，放上去才显出底）
-  card = { col = RGB(48, 52, 54), m = { 1, 0.66, 0.46 }, t = 0.04, grain = 0.972, hi = 0.68 },    -- 车卡、物品格
-  well = { col = RGB(17, 19, 20), m = { 0.62, 1, 1 }, t = 0.1, grain = 1, hi = 1 },               -- 凹下去的槽（数值条、输入框、空位）
-  hud = { col = RGB(36, 40, 42), m = { 1, 0.74, 0.5 }, t = 0.2, grain = 1, hi = 0.8 },              -- 战斗画面上的底牌：熏黑的玻璃，压得住沙地和天空
-  go = { col = RGB(222, 116, 34), m = { 1, 0.8, 0.56 }, t = 0, grain = 1, hi = 0.35 },         -- 全屏唯一的主按钮：橙色烤漆钢板
-  bad = { col = RGB(150, 52, 40), m = { 1, 0.8, 0.62 }, t = 0.02, grain = 1, hi = 0.55 },      -- 危险操作
-  main = { col = RGB(128, 100, 50), m = { 1, 0.84, 0.62 }, t = 0, grain = 1, hi = 0.5 },       -- 窗口里这一步该点的那个（研究、购买、放进阵容）：黄铜色；全屏的主按钮另有 go
+  panel = { col = RGB(41, 44, 38), m = { 1, 0.95, 0.87 }, t = 0.03, grain = 0.94, hi = 0.86 },   -- 大面板
+  bar = { col = RGB(33, 35, 30), m = { 1, 0.96, 0.9 }, t = 0.02, grain = 0.945, hi = 0.88 },       -- 顶栏、底栏、标题条
+  btn = { col = RGB(59, 62, 53), m = { 1, 0.94, 0.85 }, t = 0.01, grain = 0.95, hi = 0.76 },       -- 按钮（键帽）
+  tab = { col = RGB(66, 69, 59), m = { 1, 0.95, 0.88 }, t = 1, grain = 1, hi = 1 },                -- 页签、导航（平时只有字，放上去才显出底）
+  card = { col = RGB(37, 39, 33), m = { 1, 0.88, 0.72 }, t = 0.03, grain = 0.95, hi = 0.84 },      -- 车卡、物品格
+  well = { col = RGB(13, 14, 12), m = { 0.7, 1, 1 }, t = 0.06, grain = 1, hi = 1 },                -- 凹下去的槽（表窗、输入框、空位）
+  hud = { col = RGB(27, 29, 25), m = { 1, 0.92, 0.82 }, t = 0.2, grain = 1, hi = 0.86 },           -- 战斗画面上的底牌：压得住沙地和天空
+  go = { col = RGB(178, 70, 30), m = { 1, 0.93, 0.8 }, t = 0, grain = 0.95, hi = 0.6 },            -- 全屏唯一的主按钮：红丹底漆的颜色，哑光
+  bad = { col = RGB(128, 44, 34), m = { 1, 0.92, 0.8 }, t = 0.01, grain = 0.95, hi = 0.7 },        -- 危险操作
+  main = { col = RGB(112, 94, 54), m = { 1, 0.93, 0.8 }, t = 0, grain = 0.95, hi = 0.68 },         -- 窗口里这一步该点的那个（研究、购买、放进阵容）：卡其色；全屏的主按钮另有 go
 }
 local function gray(k) return Color3.new(k, k, k) end
 local function multSeq(m)
@@ -124,7 +126,7 @@ function K.skin(o, kind, opt)
   if p.grain < 1 and opt.grain ~= false and not o:FindFirstChild("SkinGr") then
     local n = tex(o, K.TX.noise, "SkinGr", z, p.grain)
     n.ScaleType = Enum.ScaleType.Tile
-    n.TileSize = UDim2.fromOffset(980, 34)   -- 一个噪点拉成三十像素长、一像素高：横向的拉丝
+    n.TileSize = UDim2.fromOffset(48, 48)   -- 一个噪点一像素半：喷漆的细颗粒
     Theme.corner(n, opt.r or Theme.R)
   end
   return o
@@ -157,6 +159,170 @@ function K.shadow(o, spread, t, z)
   s.ImageTransparency = t or 0.35
   return s
 end
+-- 一颗一字螺钉（面板四角）：px 见方，转角按位置给，几颗不一样
+function K.screw(parent, pos, px, rot, z)
+  px = px or 8
+  local f = mk("Frame", parent, "Screw", z or 1)
+  f.AnchorPoint, f.Size, f.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(px, px), pos
+  f.BackgroundColor3 = RGB(82, 84, 74)
+  Theme.corner(f, px)
+  local g = Instance.new("UIGradient")
+  g.Rotation, g.Color = 60, ColorSequence.new(gray(1), gray(0.55))
+  g.Parent = f
+  local s = Instance.new("UIStroke")
+  s.Color, s.Transparency, s.Thickness = RGB(6, 7, 5), 0.25, 1
+  s.Parent = f
+  local slot = mk("Frame", f, "Slot", 1)
+  slot.AnchorPoint, slot.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+  slot.Size, slot.Rotation = UDim2.new(1, -1, 0, math.max(1, math.floor(px / 7 + 0.5))), rot or 30
+  slot.BackgroundColor3 = RGB(14, 15, 12)
+  return f
+end
+-- 四角的螺钉：inset 离边多远
+function K.screws(o, inset, px, z)
+  inset = inset or 8
+  K.screw(o, UDim2.fromOffset(inset, inset), px, 24, z)
+  K.screw(o, UDim2.new(1, -inset, 0, inset), px, 112, z)
+  K.screw(o, UDim2.new(0, inset, 1, -inset), px, 71, z)
+  K.screw(o, UDim2.new(1, -inset, 1, -inset), px, 160, z)
+end
+-- 面板里一圈刻线（离边 inset 像素）
+function K.engrave(o, inset, t, z)
+  inset = inset or 6
+  local f = mk("Frame", o, "Engrave", z or 0)
+  f.BackgroundTransparency = 1
+  f.Size, f.Position = UDim2.new(1, -2 * inset, 1, -2 * inset), UDim2.fromOffset(inset, inset)
+  Theme.corner(f, 3)
+  local s = Instance.new("UIStroke")
+  s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+  s.Color, s.Transparency, s.Thickness = C.TEXT, t or 0.86, 1
+  s.Parent = f
+  return f
+end
+-- 指示灯：凹在黑窝里的一小块，灭着发暗，亮了带一点光晕。o.set(颜色 | nil, 亮度 0～1)
+local LAMP_OFF = RGB(50, 52, 44)
+function K.lamp(parent, w, h, z)
+  w, h = w or 6, h or 6
+  local f = mk("Frame", parent, "Lamp", z or 2)
+  f.Size, f.BackgroundColor3 = UDim2.fromOffset(w, h), LAMP_OFF
+  Theme.corner(f, 1)
+  local s = Instance.new("UIStroke")
+  s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+  s.Color, s.Transparency, s.Thickness = RGB(5, 6, 4), 0.15, 1
+  s.Parent = f
+  local o, glow, key = { f = f }, nil, nil
+  function o.set(col, k)
+    k = col and (k or 1) or 0
+    local now = tostring(col) .. k
+    if key == now then return end
+    key = now
+    f.BackgroundColor3 = col and LAMP_OFF:Lerp(col, k) or LAMP_OFF
+    if k > 0.6 and not glow then
+      glow = tex(f, K.TX.pool, "Glow", 1, 0.5, col)
+      glow.AnchorPoint, glow.Position, glow.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1, 16, 1, 16)
+    end
+    if glow then glow.Visible, glow.ImageColor3 = k > 0.6, col or LAMP_OFF end
+  end
+  return o
+end
+-- 数码管：n 位，字高 h；o.set("1500")（放不下从左边截）。没亮的笔画留一点点影子，和真的一样
+local SEG = {   -- 上 右上 右下 下 左下 左上 中
+  ["0"] = "1111110", ["1"] = "0110000", ["2"] = "1101101", ["3"] = "1111001", ["4"] = "0110011", ["5"] = "1011011", ["6"] = "1011111",
+  ["7"] = "1110000", ["8"] = "1111111", ["9"] = "1111011", ["-"] = "0000001", [" "] = "0000000",
+  A = "1110111", b = "0011111", C = "1001110", E = "1001111", F = "1000111", H = "0110111", L = "0001110", P = "1100111", U = "0111110",
+}
+function K.led(parent, n, h, col, pos, z)
+  col = col or RGB(255, 62, 40)
+  local w, t = math.floor(h * 0.54 + 0.5), math.max(2, math.floor(h * 0.12 + 0.5))
+  local pitch = w + math.max(3, math.floor(h * 0.24 + 0.5))
+  local f = mk("Frame", parent, "Led", z or 2)
+  f.BackgroundTransparency, f.Size, f.Position = 1, UDim2.fromOffset(n * pitch - (pitch - w), h), pos or UDim2.new()
+  local dig = {}
+  local m = math.floor(h / 2 + 0.5)
+  for i = 1, n do
+    local x = (i - 1) * pitch
+    local r = {}
+    for k, q in ipairs({ { t, 0, w - 2 * t, t }, { w - t, t * 0.6, t, m - t * 1.1 }, { w - t, m + t * 0.5, t, m - t * 1.1 }, { t, h - t, w - 2 * t, t },
+      { 0, m + t * 0.5, t, m - t * 1.1 }, { 0, t * 0.6, t, m - t * 1.1 }, { t, m - t / 2, w - 2 * t, t } }) do
+      local s = mk("Frame", f, "S", 2)
+      s.Position, s.Size = UDim2.fromOffset(x + q[1], q[2]), UDim2.fromOffset(q[3], q[4])
+      s.BackgroundColor3, s.BackgroundTransparency = col, 0.92
+      Theme.corner(s, 1)
+      r[k] = s
+    end
+    dig[i] = r
+  end
+  local glow = tex(f, K.TX.pool, "Glow", 1, 0.86, col)
+  glow.AnchorPoint, glow.Position, glow.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1.3, 0, 2.6, 0)
+  local o, last, lastC = { f = f, w = n * pitch - (pitch - w) }, nil, col
+  function o.set(str, c2)
+    c2 = c2 or lastC
+    if str == last and c2 == lastC then return end
+    last, lastC = str, c2
+    str = string.sub(string.rep(" ", n) .. str, -n)
+    for i = 1, n do
+      local g = SEG[string.sub(str, i, i)] or SEG[" "]
+      for k = 1, 7 do
+        dig[i][k].BackgroundColor3 = c2
+        dig[i][k].BackgroundTransparency = (string.byte(g, k) == 49) and 0.02 or 0.93
+      end
+    end
+    glow.ImageColor3 = c2
+  end
+  o.set("")
+  return o
+end
+-- 圆表盘：黑底、米白刻度和数字、一根针。o = { from, to 起止角（度，正上方 = 0、顺时针）, min, max, major 大格, minor 小格, num 每几写一个数字, div 数字除以几,
+--   red 从多少起是红区 }；返回 { f, set(值) }
+function K.dial(parent, px, pos, o, z)
+  local f = mk("Frame", parent, "Dial", z or 1)
+  f.Size, f.Position = UDim2.fromOffset(px, px), pos or UDim2.new()
+  f.BackgroundColor3, f.BackgroundTransparency = RGB(11, 12, 10), 0.12
+  Theme.corner(f, px)
+  local ring = Instance.new("UIStroke")
+  ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+  ring.Color, ring.Transparency, ring.Thickness = RGB(116, 118, 104), 0.3, math.max(1, math.floor(px / 48 + 0.5))
+  ring.Parent = f
+  local R = px / 2
+  local function ang(v) return o.from + (o.to - o.from) * (v - o.min) / (o.max - o.min) end
+  local function at(a, r) return UDim2.fromOffset(R + math.sin(math.rad(a)) * r, R - math.cos(math.rad(a)) * r) end
+  local v = o.min
+  while v <= o.max + 1e-6 do
+    local big = math.abs(v / o.major - math.floor(v / o.major + 0.5)) < 1e-6
+    local len = big and px * 0.1 or px * 0.055
+    local k = mk("Frame", f, "Tick", 2)
+    k.AnchorPoint, k.Position, k.Rotation = Vector2.new(0.5, 0.5), at(ang(v), R - 3 - len / 2), ang(v)
+    k.Size = UDim2.fromOffset(big and math.max(1.5, px / 52) or 1, len)
+    k.BackgroundColor3 = (o.red and v >= o.red - 1e-6) and RGB(214, 66, 46) or C.TEXT
+    k.BackgroundTransparency = big and 0 or 0.35
+    if o.num and math.abs(v / o.num - math.floor(v / o.num + 0.5)) < 1e-6 then
+      local ts = math.max(8, math.floor(px * 0.125 + 0.5))
+      local t = K.text(f, tostring(math.floor(v / (o.div or 1) + 0.5)), ts, C.TEXT, UDim2.fromOffset(ts * 3, ts + 2), at(ang(v), R - 4 - px * 0.1 - ts * 0.62), Enum.TextXAlignment.Center, "num")
+      t.Name, t.AnchorPoint, t.ZIndex, t.TextTruncate = "N", Vector2.new(0.5, 0.5), 2, Enum.TextTruncate.None
+    end
+    v += o.minor
+  end
+  local arm = mk("Frame", f, "Needle", 4)   -- 绕表心转的一条：上半截是针
+  arm.AnchorPoint, arm.Position, arm.BackgroundTransparency = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 1
+  arm.Size = UDim2.fromOffset(math.max(2, px / 36), px * 0.8)
+  local nd = mk("Frame", arm, "N", 1)
+  nd.Size, nd.BackgroundColor3 = UDim2.fromScale(1, 0.62), RGB(236, 232, 214)
+  local hub = mk("Frame", f, "Hub", 5)
+  hub.AnchorPoint, hub.Position, hub.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(px * 0.13, px * 0.13)
+  hub.BackgroundColor3 = RGB(58, 60, 52)
+  Theme.corner(hub, px)
+  local last = nil
+  local g = { f = f, ring = ring, needle = nd }
+  function g.set(x)
+    local a = math.floor(ang(math.clamp(x, o.min, o.max)) * 2 + 0.5) / 2
+    if a == last then return end
+    last = a
+    arm.Rotation = a
+  end
+  g.set(o.min)
+  return g
+end
+
 -- 一团柔光（车图后面的灯、选中的那张）
 function K.pool(parent, size, pos, col, t, z)
   local i = tex(parent, K.TX.pool, "Pool", z or 0, t or 0.6, col)
@@ -319,58 +485,45 @@ function K.text(parent, str, ts, col, size, pos, align, kind)
 end
 
 ---------------------------------------------------------------- 据点的牌子
--- 比分条、世界里的标记、战况表共用一个样子：近黑的菱形底、归谁就是谁的颜色、占领进度从下往上涨、细边、中间一个字母。
---   菱形是图标字体里的字形（Roblox 里转了 45° 的方框边上有锯齿）。px = 菱形对角线有多宽
---   返回 o：o.f 框（名字 Point_<id>）、o.set(归属色 | nil, 进度 0–1, 进度的颜色, 边的颜色, 暗着)
+-- 比分条、世界里的标记、战况表、地图共用一个样子：军用地图上的方框标号——黑底、一像素的边和字母是归属的颜色，占领进度从下往上涨（压暗的同色）。
+--   px = 方框多大；返回 o：o.f 框（名字 Point_<id>）、o.set(归属色 | nil, 进度 0–1, 进度的颜色, 边的颜色, 暗着)
 function K.point(parent, id, px, z)
   local f = mk("Frame", parent, "Point_" .. id, z)
-  f.BackgroundTransparency = 1
   f.AnchorPoint = Vector2.new(0.5, 0.5)
   f.Size = UDim2.fromOffset(px, px)
-  local function glyph(name, bold, k, zz)
-    local em = math.floor(px * 1.28 * k + 0.5)   -- 字形里菱形占一个字号的 78%
-    local l = K.icon(f, "diamond-simplified", em, Color3.new(1, 1, 1), bold, zz)
-    l.Name = name
-    l.AnchorPoint = Vector2.new(0.5, 0.5)
-    l.Position = UDim2.fromScale(0.5, 0.5)
-    return l
-  end
-  local back = glyph("Back", true, 1.08, 1)
-  back.TextColor3, back.TextTransparency = RGB(12, 14, 15), 0.34
-  local own = glyph("Own", true, 0.92, 2)
-  local cap = glyph("Cap", true, 0.92, 3)
-  local g = Instance.new("UIGradient")
-  g.Rotation = 90
-  g.Parent = cap
-  local edge = glyph("Edge", false, 1, 4)
-  local l = K.text(f, id, math.floor(px * 0.54 + 0.5), Color3.new(1, 1, 1), UDim2.fromScale(1, 1), UDim2.new(), Enum.TextXAlignment.Center, "body")
+  f.BackgroundColor3, f.BackgroundTransparency = RGB(13, 14, 12), 0.22
+  local own = mk("Frame", f, "Own", 1)
+  own.Size = UDim2.fromScale(1, 1)
+  local cap = mk("Frame", f, "Cap", 2)
+  cap.AnchorPoint, cap.Position = Vector2.new(0, 1), UDim2.fromScale(0, 1)
+  local edge = Instance.new("UIStroke")
+  edge.Name = "Edge"
+  edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+  edge.Thickness = math.max(1, math.floor(px / 16 + 0.5))
+  edge.Parent = f
+  local l = K.text(f, id, math.floor(px * 0.72 + 0.5), Color3.new(1, 1, 1), UDim2.fromScale(1, 1), UDim2.new(), Enum.TextXAlignment.Center, "num")
   l.Name, l.ZIndex = "Id", 5
   l.TextTruncate = Enum.TextTruncate.None
-  l.TextStrokeColor3, l.TextStrokeTransparency = Color3.new(0, 0, 0), 0.6
   own.Visible, cap.Visible = false, false
   local o, key = { f = f, letter = l, edge = edge, own = own, cap = cap }, nil
+  local INK = Color3.new(0, 0, 0)
   function o.set(ownCol, k, capCol, edgeCol, dim)
     k = math.floor(math.clamp(k or 0, 0, 1) * 50 + 0.5) / 50
     local now = tostring(ownCol) .. k .. tostring(capCol) .. tostring(edgeCol) .. tostring(dim)
     if now == key then return end
     key = now
     own.Visible = ownCol ~= nil
-    if ownCol then own.TextColor3, own.TextTransparency = ownCol:Lerp(Color3.new(0, 0, 0), 0.36), dim and 0.74 or 0.1 end
+    if ownCol then own.BackgroundColor3, own.BackgroundTransparency = ownCol:Lerp(INK, 0.5), dim and 0.8 or 0.35 end
     cap.Visible = k > 0
     if k > 0 then
-      cap.TextColor3, cap.TextTransparency = (capCol or Color3.new(1, 1, 1)):Lerp(Color3.new(0, 0, 0), 0.36), dim and 0.74 or 0.1
-      if k >= 1 then
-        g.Transparency = NumberSequence.new(0)
-      else
-        local y = 0.87 - 0.74 * k   -- 菱形的上尖、下尖在框里的 0.13、0.87
-        g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(y - 0.01, 1),
-          NumberSequenceKeypoint.new(y + 0.01, 0), NumberSequenceKeypoint.new(1, 0) })
-      end
+      cap.BackgroundColor3, cap.BackgroundTransparency = (capCol or C.TEXT):Lerp(INK, 0.42), dim and 0.8 or 0.2
+      cap.Size = UDim2.fromScale(1, k)
     end
-    edge.TextColor3, edge.TextTransparency = edgeCol or Color3.new(1, 1, 1), dim and 0.6 or 0.12
+    local e = edgeCol or C.TEXT
+    edge.Color, edge.Transparency = e, dim and 0.62 or 0.08
+    l.TextColor3 = e:Lerp(Color3.new(1, 1, 1), 0.5)
     l.TextTransparency = dim and 0.5 or 0
-    l.TextStrokeTransparency = dim and 0.85 or 0.6
-    back.TextTransparency = dim and 0.55 or 0.34
+    f.BackgroundTransparency = dim and 0.5 or 0.22
   end
   return o
 end
@@ -412,16 +565,17 @@ function K.textW(l)
   end
   return math.ceil(w)
 end
--- 战斗画面上的小提示牌：图标 + 一句话，宽度跟着字走；底边可以带一道进度。
---   返回 { f, ic, t, set(图标, 字, 颜色), prog(0～1 或 nil), on(开关), w() }
+-- 战斗画面上的小提示牌：一盏灯 + 一句话，宽度跟着字走；底边可以带一道进度。
+--   返回 { f, lamp, t, set(图标名（不画，留着给测试认）, 字, 灯的颜色), prog(0～1 或 nil), on(开关), w() }
 function K.hudTag(parent, name, h, ts)
   h, ts = h or 24, ts or S.small
   local o = { f = mk("Frame", parent, name or "Tag", 1) }
   o.f.Size = UDim2.fromOffset(80, h)
   K.skin(o.f, "hud", { t = 0.16 })
-  o.ic = K.icon(o.f, "circle-i", h - 10, C.TEXT, true, 2)
-  o.ic.AnchorPoint, o.ic.Position = Vector2.new(0, 0.5), UDim2.new(0, 7, 0.5, 0)
-  o.t = K.text(o.f, "", ts, C.TEXT, UDim2.new(1, -h - 4, 1, 0), UDim2.fromOffset(h + 3, 0))
+  o.lamp = K.lamp(o.f, 6, 6, 2)
+  o.lamp.f.AnchorPoint, o.lamp.f.Position = Vector2.new(0, 0.5), UDim2.new(0, 9, 0.5, 0)
+  o.lamp.set(C.WARN)
+  o.t = K.text(o.f, "", ts, C.TEXT, UDim2.new(1, -26, 1, 0), UDim2.fromOffset(22, 0))
   o.t.Name, o.t.ZIndex, o.t.TextTruncate = "T", 2, Enum.TextTruncate.None
   local bar = mk("Frame", o.f, "Prog", 2)
   bar.AnchorPoint, bar.Size, bar.Position = Vector2.new(0, 1), UDim2.new(1, 0, 0, 2), UDim2.fromScale(0, 1)
@@ -432,15 +586,18 @@ function K.hudTag(parent, name, h, ts)
   function o.w() return o.f.Size.X.Offset end
   function o.on(v) if o.f.Visible ~= v then o.f.Visible = v end end
   function o.set(icon, str, col)
-    if icon and lastI ~= icon then lastI = icon K.setIcon(o.ic, icon) end
+    if icon and lastI ~= icon then
+      lastI = icon
+      o.f:SetAttribute("Icon", K.IC[icon] or icon)
+    end
     if lastT ~= str then
       lastT = str
       o.t.Text = str
-      o.f.Size = UDim2.fromOffset(h + 3 + K.textW(o.t) + 11, h)
+      o.f.Size = UDim2.fromOffset(22 + K.textW(o.t) + 10, h)
     end
     if col and lastC ~= col then
       lastC = col
-      o.t.TextColor3, o.ic.TextColor3 = col, col
+      o.lamp.set(col)
     end
   end
   function o.prog(k)
@@ -455,7 +612,8 @@ end
 
 ---------------------------------------------------------------- 按钮
 --   K.button(parent, { name, icon, text, value 右头的数值, hint 键帽, size, pos, anchor, kind = "btn" | "tab" | "go" | "well" | "bad", ts, order, align = "center", onClick })
---   放上去：底色亮一档、左边一道琥珀线从中间长出来、图标往右让 2 像素；主按钮扫过一道反光；按下去压暗。返回 按钮, { label, icon, hint, set(选中), off(不能点) }
+--   文字键：图标不画（只有没字的小键才画图标）；一列列的（没居中的）左头有一盏小灯——平时灭着，放上去微亮，选中亮琥珀。
+--   放上去底色亮一档，按下去压暗。返回 按钮, { label, icon, hint, lamp, set(选中), off(不能点) }
 local function lerpC(c, k) return (k >= 0) and c:Lerp(Color3.new(1, 1, 1), k) or c:Lerp(Color3.new(0, 0, 0), -k) end
 function K.button(parent, o)
   local kind = o.kind or "btn"
@@ -469,15 +627,19 @@ function K.button(parent, o)
   if o.z then b.ZIndex = o.z end
   K.skin(b, kind, o.skin)
   local parts = { btn = b }
-  local mark = mk("Frame", b, "HoverLine", 2)
-  mark.AnchorPoint = Vector2.new(0, 0.5)
-  mark.Size, mark.Position = UDim2.new(0, 2, 0, 0), UDim2.new(0, 0, 0.5, 0)
-  mark.BackgroundColor3 = C.WARN
-  mark.Visible = o.mark ~= false   -- 横排的页签自己有下划线：不要左边这道
   local ih = o.iconSize or 18
   local center = o.align == "center" or (o.icon and not o.text)
   local tx = 12
-  if o.icon then
+  if o.text and not center and o.mark ~= false then   -- 横排的页签自己有下划线：不要灯
+    parts.lamp = K.lamp(b, 6, 6, 2)
+    parts.lamp.f.AnchorPoint, parts.lamp.f.Position = Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0)
+    tx = 28
+  end
+  if o.icon and o.text and not o.keepIcon then   -- 有字就不要图标：留一个看不见的，别处改它的颜色、换它的图都不用判断
+    local ic = K.icon(b, o.icon, ih, C.TEXT, o.bold)
+    ic.Visible = false
+    parts.icon, parts.ix, parts.noIcon = ic, ic.Position, true
+  elseif o.icon then
     local ic = K.icon(b, o.icon, ih, (kind == "tab") and C.MUTE or C.TEXT, o.bold)
     if o.text then
       ic.AnchorPoint = Vector2.new(0, 0.5)
@@ -499,7 +661,7 @@ function K.button(parent, o)
     local l = K.text(b, o.text, o.ts or S.body, (kind == "tab") and C.MUTE or C.TEXT,
       center and UDim2.fromScale(1, 1) or UDim2.new(1, -tx - 10 - hw, 1, 0), center and UDim2.new() or UDim2.new(0, tx, 0, 0), center and Enum.TextXAlignment.Center or nil)
     l.Name = "Label"
-    if center and o.icon then
+    if center and o.icon and not parts.noIcon then
       -- 图标 + 字整组居中：字宽定了再摆
       l.TextXAlignment = Enum.TextXAlignment.Left
       local function lay()
@@ -535,8 +697,10 @@ function K.button(parent, o)
     if parts.icon then
       Theme.tween(parts.icon, { TextColor3 = parts.iconCol or fg, Position = parts.ix + UDim2.fromOffset((over and not off and o.text) and 2 or 0, 0) }, t or "hover", "hover")
     end
-    local lit = (over or sel) and not off and kind ~= "go"
-    Theme.tween(mark, { Size = UDim2.new(0, 2, lit and 1 or 0, 0) }, t or "hover", "hover")
+    if parts.lamp then
+      local lit = sel or parts.need
+      parts.lamp.set((lit or over) and not off and C.WARN or nil, lit and 1 or 0.45)
+    end
   end
   parts.paint = paint
   function parts.set(on)
@@ -548,8 +712,13 @@ function K.button(parent, o)
     b:SetAttribute("Off", v == true)
     paint()
   end
-  if kind == "go" then K.sweep(b) end
-  b.MouseEnter:Connect(function() over = true paint() if parts.sweep then parts.sweep() end end)
+  function parts.attn(v)   -- 灯一直亮着：这里有事可做
+    if (parts.need or false) == (v == true) then return end
+    parts.need = v == true
+    b:SetAttribute("Attn", parts.need or nil)
+    paint()
+  end
+  b.MouseEnter:Connect(function() over = true paint() end)
   b.MouseLeave:Connect(function() over, down = false, false paint() end)
   b.MouseButton1Down:Connect(function() down = true paint(0.05) end)
   b.MouseButton1Up:Connect(function() down = false paint() end)
@@ -620,30 +789,81 @@ function K.bar(parent, size, pos, col, z)
     if now then fl.Size = UDim2.fromScale(k, 1) else Theme.tween(fl, { Size = UDim2.fromScale(k, 1) }, "num", "out") end
   end, fl
 end
--- 一行性能：图标 + 名字（灰）……数值（亮、靠右），下面一条细槽。返回 行, set(值文字, 0～1 或 nil)
-function K.stat(parent, icon, label, y, w)
+-- 参数表的一行：名字（灰）……数值（亮、靠右），底下一道很淡的细线。返回 行, set(值文字, …), 数值, 名字
+K.ROWH = 21
+function K.stat(parent, _, label, y, w)
   local r = mk("Frame", parent, "Stat", 1)
-  r.Size, r.Position, r.BackgroundTransparency = UDim2.new(1, w or 0, 0, 30), UDim2.new(0, 0, 0, y or 0), 1
-  local x = 0
-  if icon then
-    local ic = K.icon(r, icon, 15, C.MUTE)
-    ic.Position = UDim2.fromOffset(0, 3)
-    x = 23
-  end
-  local lb = K.text(r, label, S.small, C.MUTE, UDim2.new(0.6, -x, 0, 20), UDim2.fromOffset(x, 1))
+  r.Size, r.Position, r.BackgroundTransparency = UDim2.new(1, w or 0, 0, K.ROWH), UDim2.new(0, 0, 0, y or 0), 1
+  local lb = K.text(r, label, S.small, C.MUTE, UDim2.new(0.62, 0, 1, 0), UDim2.new())
   lb.Name = "Lb"
-  local v = K.text(r, "", S.body, C.TEXT, UDim2.new(0.75, 0, 0, 20), UDim2.new(0.25, 0, 0, 0), Enum.TextXAlignment.Right, "num")
+  local v = K.text(r, "", S.small + 1, C.TEXT, UDim2.new(0.7, 0, 1, 0), UDim2.new(0.3, 0, 0, 0), Enum.TextXAlignment.Right, "num")
   v.Name = "V"
-  local bw, setB = K.bar(r, UDim2.new(1, 0, 0, 3), UDim2.new(0, 0, 0, 23))
-  return r, function(str, k, now)
-    v.Text = str or ""
-    bw.Visible = k ~= nil
-    if k then setB(k, now) end
-  end, v, lb
+  K.line(r, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1), 0.92, C.TEXT, 1, true)
+  return r, function(str) v.Text = str or "" end, v, lb
+end
+
+-- 分组密排的参数表（技术手册的样子）：groups = { { title, note, rows = { { 名字, 值, 整行 } … } } … }，短的两条并排、长的占一行；
+--   rowH / headH 行高、组名那行的高。K.specLines 先数要几行、几组；K.specs 画进 parent（先清空），返回用掉的高
+function K.specLines(groups, wide)
+  local n, h = 0, 0
+  for _, g in ipairs(groups) do
+    if #g.rows > 0 then
+      h += 1
+      local col = 0
+      for _, r in ipairs(g.rows) do
+        if r[3] or wide then n += (col == 1) and 2 or 1 col = 0
+        else
+          if col == 0 then n += 1 end
+          col = 1 - col
+        end
+      end
+    end
+  end
+  return n, h
+end
+function K.specs(parent, W, groups, rowH, headH, gap, wide, maxH)
+  for _, c in ipairs(parent:GetChildren()) do if not c:IsA("UIListLayout") then c:Destroy() end end
+  gap = gap or 16
+  local cw, y = (W - gap) / 2, 0
+  local function cellAt(x, w, r)
+    local f = mk("Frame", parent, "Row", 1)
+    f.Position, f.Size, f.BackgroundTransparency = UDim2.fromOffset(x, y), UDim2.fromOffset(w, rowH), 1
+    local a = K.text(f, r[1], (rowH >= 20) and S.small or S.tiny, C.MUTE, UDim2.new(0.66, 0, 1, 0), UDim2.new())
+    a.Name = "Lb"
+    local v = K.text(f, r[2], S.small, C.TEXT, UDim2.new(1, -20, 1, 0), UDim2.fromOffset(20, 0), Enum.TextXAlignment.Right, "num")
+    v.Name = "V"
+    K.line(f, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1), 0.92, C.TEXT, 1, true)
+  end
+  local gi = 0
+  for _, g in ipairs(groups) do
+    if #g.rows > 0 and not (maxH and y + headH + rowH > maxH) then
+      gi += 1
+      y += (gi > 1) and 4 or 0
+      K.section(parent, nil, g.title, UDim2.fromOffset(0, y), UDim2.fromOffset(W, headH), 1, g.note)
+      y += headH
+      local col = 0
+      for _, r in ipairs(g.rows) do
+        if maxH and y + rowH > maxH then break end
+        if r[3] or wide then
+          if col == 1 then y += rowH col = 0 end
+          if not (maxH and y + rowH > maxH) then
+            cellAt(0, W, r)
+            y += rowH
+          end
+        else
+          cellAt(col * (cw + gap), cw, r)
+          if col == 1 then y += rowH end
+          col = 1 - col
+        end
+      end
+      if col == 1 then y += rowH end
+    end
+  end
+  return y
 end
 
 ---------------------------------------------------------------- 窗口
--- 给一个现成的面板装上窗口框：软阴影、钢板、46 高的标题栏（图标 + 标题 + 副标题 + 关闭）。
+-- 给一个现成的面板装上窗口框：软阴影、哑光面板、46 高的标题条（标题 + 副标题 + 关闭）、四角螺钉。
 --   o = { icon, title, sub, close = function, h 标题栏高, closeName }；返回 { title, sub, close, head, plate }
 function K.frameUp(panel, o)
   o = o or {}
@@ -658,11 +878,11 @@ function K.frameUp(panel, o)
   local under = K.line(head, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, 0), 0.35, Color3.new(0, 0, 0), 2, true)
   under.Name = "Under"
   local x = o.x or 16   -- 标题从哪开始（左边要放车图的自己留）
-  local ic = nil
-  if o.icon then
-    ic = K.icon(head, o.icon, 20, C.WARN, true)
-    ic.AnchorPoint, ic.Position = Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, 0)
-    x = 46
+  if not panel:FindFirstChild("Screw") then
+    K.screw(panel, UDim2.fromOffset(7, 7), 7, 24, 3)
+    K.screw(panel, UDim2.new(1, -7, 0, 7), 7, 112, 3)
+    K.screw(panel, UDim2.new(0, 7, 1, -7), 7, 71, 3)
+    K.screw(panel, UDim2.new(1, -7, 1, -7), 7, 160, 3)
   end
   local t = K.text(head, o.title or "", S.title - 2, C.TEXT, UDim2.new(1, -x - 60, 1, 0), UDim2.fromOffset(x, 0))
   t.Name = "Title"
@@ -684,7 +904,7 @@ function K.frameUp(panel, o)
   if o.close then
     cb = K.closeBtn(head, o.close, o.closeName)
   end
-  return { title = t, sub = sub, close = cb, head = head, plate = plate, icon = ic }
+  return { title = t, sub = sub, close = cb, head = head, plate = plate }
 end
 -- 右上角的关闭键：× 放上去变红
 function K.closeBtn(parent, fn, name, pos)
@@ -725,34 +945,27 @@ function K.dialog(parent, name, w, h, z)
   d:GetPropertyChangedSignal("Visible"):Connect(function() if d.Visible then K.enter(p, "down", 1, 18) end end)
   return d, p
 end
--- 一段的小标题：图标 + 字 + 后面一条淡线（right：右头再写几个淡字）。返回 那一行, 字
-function K.section(parent, icon, str, pos, size, z, right)
+-- 一段的小标题：仪表板上的刻线分组——短线、字、再一条线到头（right：右头再写几个淡字）。返回 那一行, 字
+function K.section(parent, _, str, pos, size, z, right)
   local r = mk("Frame", parent, "Section", z or 1)
   r.Size, r.Position, r.BackgroundTransparency = size or UDim2.new(1, 0, 0, 22), pos or UDim2.new(), 1
-  local x = 0
-  if icon then
-    local ic = K.icon(r, icon, 15, C.WARN, true)
-    ic.AnchorPoint, ic.Position = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0)
-    x = 22
-  end
+  local st = K.line(r, UDim2.fromOffset(9, 1), UDim2.new(0, 0, 0.5, 0), 0.62, C.TEXT, 1, true)
+  st.Name = "Stub"
+  local x = 15
   local t = K.text(r, str, S.small, C.TEXT, UDim2.new(1, -x, 1, 0), UDim2.fromOffset(x, 0))
   t.Name = "T"
-  local ln = K.line(r, UDim2.new(1, -x, 0, 1), UDim2.new(0, x, 0.5, 0), 0.86, nil, 1, true)
+  local ln = K.line(r, UDim2.new(1, -x, 0, 1), UDim2.new(0, x, 0.5, 0), 0.62, C.TEXT, 1, true)
   local rw = 0
   if right then
-    local rt = K.text(r, right, S.tiny, C.FAINT, UDim2.new(0, 160, 1, 0), UDim2.new(1, -166, 0, 0), Enum.TextXAlignment.Right)
+    local rt = K.text(r, right, S.tiny, C.MUTE, UDim2.new(0, 160, 1, 0), UDim2.new(1, -160, 0, 0), Enum.TextXAlignment.Right)
     rt.Name = "R"
     pcall(function() rw = rt.TextBounds.X end)
-    rw += 16
-  else
-    local g = Instance.new("UIGradient")
-    g.Transparency = NumberSequence.new(0, 1)
-    g.Parent = ln
+    rw += 8
   end
   local function lay()
     local w = 0
     pcall(function() w = t.TextBounds.X end)
-    ln.Position, ln.Size = UDim2.new(0, x + w + 10, 0.5, 0), UDim2.new(1, -(x + w + 10 + rw), 0, 1)
+    ln.Position, ln.Size = UDim2.new(0, x + w + 7, 0.5, 0), UDim2.new(1, -(x + w + 7 + rw), 0, 1)
   end
   lay()
   pcall(function() t:GetPropertyChangedSignal("TextBounds"):Connect(lay) end)

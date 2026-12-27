@@ -824,42 +824,6 @@ function TechUI.init(G)
     return (it.col == 3) and L("攻击机", "Attack aircraft") or L("战斗机", "Fighter")
   end
 
-  -- 几行看家的性能：{ 图标, 名字, 值, 0～1 的条（没有就不画） }
-  local function perfRows(it)
-    local rows, num = {}, fmtNum
-    local d = VD.get(it.play)
-    if d then
-      local v = math.floor((d.speed or 0) / 2.8 * 3.6 + 0.5)
-      table.insert(rows, { "speed", L("公路极速", "Top speed"), v .. " km/h", v / 80 })
-      local okP, prof = pcall(WD.prof, d)
-      local tf = okP and prof and prof.tur and prof.tur.f
-      local hf = okP and prof and prof.hull and prof.hull.f
-      if tf or hf then
-        local a1, a2 = tf and tf[1], hf and hf[1]
-        table.insert(rows, { "armor", L("炮塔 / 车体正面", "Turret / hull front"), ((a1 and num(a1)) or "—") .. " / " .. ((a2 and num(a2)) or "—") .. " mm", (math.max(tonumber(a1) or 0, tonumber(a2) or 0) / 900) ^ 0.6 })
-      end
-      local w1 = d.weapons and d.weapons[1]
-      if w1 then
-        local best = 0
-        for _, k in ipairs(BAL.gunList(w1, d.id) or {}) do
-          local pa = WD.AMMO[k]
-          if pa and pa.p0 and pa.p0 > best then best = pa.p0 end
-        end
-        if best > 0 then table.insert(rows, { "pen", L("最大穿深", "Penetration"), num(best) .. " mm", (best / 900) ^ 0.7 }) end
-        table.insert(rows, { "gun", L("主炮", "Main gun"), (G.T and G.T("vw." .. w1)) or w1 })
-      end
-    else
-      local a = AD.get(it.play, it.key)
-      if a then
-        local k = 3.6 / (AD.M or 2.8)
-        if a.vMax then table.insert(rows, { "speed", L("最大速度", "Max speed"), num(a.vMax * k + 0.5) .. " km/h", a.vMax * k / ((it.branch == "heli") and 380 or 2700) }) end
-        if a.vMil then table.insert(rows, { "alt", L("军推速度", "Military thrust"), num(a.vMil * k + 0.5) .. " km/h", a.vMil * k / 1700 }) end
-        if a.stall then table.insert(rows, { "down", L("失速速度", "Stall speed"), num(a.stall * k + 0.5) .. " km/h", a.stall * k / 420 }) end
-        if a.st then table.insert(rows, { "ammo", L("挂点", "Pylons"), tostring(#a.st), #a.st / 14 }) end
-      end
-    end
-    return rows
-  end
 
   local function refreshHangar()
     H.bays = {}   -- 这一次重画的阵容卡片的等级底色（treeShown 开关它们）
@@ -944,9 +908,8 @@ function TechUI.init(G)
       local cs = crews[tostring(selSlot)] or { xp = 0 }
       local md = tree.mods and tree.mods[key]
       local nDone, nAll = WM.count(it, md and md.done)
-      local rows = perfRows(it)
-      H.showSel({ key = key, name = nm(it), nat = it.nat, natName = G.L(N.name, N.en), rank = it.rank, roman = TT.RANKS[it.rank].roman, br = TT.brText(it.br),
-        cls = G.unitClass and G.unitClass(it.play or it.veh or it.base or "") or "mt", clsName = clsName(it), rows = rows })
+      H.showSel({ key = key, it = it, name = nm(it), nat = it.nat, natName = G.L(N.name, N.en), roman = TT.RANKS[it.rank].roman, br = TT.brText(it.br),
+        clsName = clsName(it), tag = (it.branch ~= "ground") and loadSig((airLoad(it))) or "" })
       H.showMenu({ modDone = nDone, modAll = nAll, crewLv = WC.level(cs.xp), crewFree = WC.free(cs) })
     else
       H.showSel(nil)
@@ -1920,12 +1883,15 @@ function TechUI.init(G)
     -- 上面：图、名字、车种、等级、几行性能（放得下几行放几行）；窗口矮（只剩两百多）：图缩成左上角一张小的，名字、等级放在它右边
     local _, _, winH = treeHome()
     local HT = winH - HEAD_H - 16
-    local rows = perfRows(it)
+    local spec = G.vehSpec and G.vehSpec(it) or {}
     local need = stt ~= "own" and 24 or 0
     local tight = HT - by - 8 - 92 - need < 84
-    local infoH = tight and 70 or 92   -- 名字、车种、等级这几行（紧凑时跟图并排）
-    local nRow = math.min(#rows, math.max(0, math.floor((HT - by - 8 - (tight and 0 or 84) - infoH - need) / 33)))
-    local PH = tight and 64 or math.clamp(HT - by - 8 - 92 - need - nRow * 33, 60, mobile and 96 or 190)
+    local SRH, SHH = 19, 21   -- 参数表的行高、组名高
+    local sn, sh = K.specLines(spec)
+    local specH = sn * SRH + sh * SHH + math.max(0, sh - 1) * 4
+    -- 图至少留 84；参数表放得下多少放多少（先放机动、火力）
+    local PH = tight and 64 or math.clamp(HT - by - 8 - 92 - need - specH, 84, mobile and 96 or 170)
+    local specMax = tight and (HT - by - 8 - 80 - need) or (HT - by - 8 - 92 - need - PH)
     local PW = 104
     local bay = frame(dBody, tight and UDim2.fromOffset(PW, PH) or UDim2.new(1, -16, 0, PH), UDim2.fromOffset(8, 8), Color3.new(1, 1, 1), 0.1)
     bay.Name = "DetailBay"
@@ -1969,12 +1935,11 @@ function TechUI.init(G)
       item("coin", GOLD, fmtNum(it.cost), math.floor(DETAIL_W * 0.6), 100)
       y += 24
     end
-    for i = 1, nRow do
-      local r = rows[i]
-      local row, set = K.stat(dBody, r[1], r[2], y, -24)
-      row.Position = UDim2.fromOffset(12, y)
-      set(r[3], r[4])
-      y += 33
+    if specMax >= SHH + SRH then
+      local holder = K.mk("Frame", dBody, "Specs", 1)
+      holder.BackgroundTransparency, holder.Position = 1, UDim2.fromOffset(12, y)
+      holder.Size = UDim2.new(1, -24, 0, specMax)
+      K.specs(holder, DETAIL_W - 24, spec, SRH, SHH, 14, nil, specMax)
     end
   end
   treeDetailAgain = function()
