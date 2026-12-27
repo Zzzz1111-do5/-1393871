@@ -559,10 +559,9 @@ function MapUI.init(G)
 
   ---------------------------------------------------------------- 交战区的界
   --   12-06（用户「交战区有点小 衔接有点不自然」）：边上没有墙，界只画在地图上。12-27：原来一圈大红斜纹 + 两像素红线比据点还抢眼——
-  --   界外压暗、偏红，斜纹收淡，界线一像素。坦克看坦克的界（Map.ZONE）；开飞机看飞机的作战区（Map.PLAY），坦克那一块描一圈细框
+  --   界外压暗、偏红，不画斜纹，界线一像素。坦克看坦克的界（Map.ZONE）；开飞机看飞机的作战区（Map.PLAY），坦克那一块描一圈细框
   local bounds = layer("Bounds", 2)
   local OOB_FILL, OOB_LINE = RGB(26, 16, 12), RGB(168, 96, 76)
-  local HATCH = 0.045   -- 斜线间隔（地图宽的几分之一）
   local function boxUV(A)
     local u0, v0 = toUV(-A, -A)
     local u1, v1 = toUV(A, A)
@@ -576,29 +575,10 @@ function MapUI.init(G)
     f.BorderSizePixel = 0
     f.BackgroundColor3 = OOB_FILL
     f.BackgroundTransparency = 0.46
-    f.ClipsDescendants = true
     f.Position = UDim2.fromScale(u0, v0)
     f.Size = UDim2.fromScale(bw, bh)
     f.ZIndex = 2
     f.Parent = bounds
-    -- 45° 的斜线（x + y = c，c 每隔 HATCH 一条）：竖着的一根细条转 45°，长度够斜着穿过这一条
-    local len = (bw + bh) * 1.5
-    local c = HATCH * 0.5
-    while c < bw + bh do
-      local cx, cy = c - bh / 2, bh / 2
-      local l = Instance.new("Frame")
-      l.Name = "Hatch"
-      l.BorderSizePixel = 0
-      l.BackgroundColor3 = OOB_LINE
-      l.BackgroundTransparency = 0.9
-      l.AnchorPoint = Vector2.new(0.5, 0.5)
-      l.Position = UDim2.fromScale(cx / bw, cy / bh)
-      l.Size = UDim2.new(0, 1, len / bh, 0)
-      l.Rotation = 45
-      l.ZIndex = 2
-      l.Parent = f
-      c += HATCH
-    end
   end
   local function outline(u0, v0, u1, v1, px, tr, name)
     for _, e in ipairs({ { u0, v0, u1 - u0, 0 }, { u0, v1, u1 - u0, 0 }, { u0, v0, 0, v1 - v0 }, { u1, v0, 0, v1 - v0 } }) do

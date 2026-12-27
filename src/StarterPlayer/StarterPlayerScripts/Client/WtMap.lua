@@ -11,6 +11,7 @@ local WtMap = {}
 
 function WtMap.init(G)
   local TH = require(RS:WaitForChild("Theme"))
+  local K = G.Kit or require(RS:WaitForChild("UiKit"))
   local me = Players.LocalPlayer
   local RGB = Color3.fromRGB
   local function L(zh, en) return G.L(zh, en) end   -- 多语言（11-28）
@@ -21,11 +22,13 @@ function WtMap.init(G)
   gui.ResetOnSpawn = false
   gui.IgnoreGuiInset = true
   gui.DisplayOrder = 16   -- 在观战层上面，设置和过场下面
+  gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
   gui.Enabled = false
   gui.Parent = me:WaitForChild("PlayerGui")
   local dim = Instance.new("Frame")
   dim.Size = UDim2.fromScale(1, 1)
-  dim.BackgroundColor3, dim.BackgroundTransparency, dim.BorderSizePixel = TH.C.BG, 0.16, 0
+  dim.BorderSizePixel = 0
+  K.pageBack(dim)   -- 12-27：不透的一整张底（原来透一点，后面的战场和图上的线叠在一起）
   dim.Active = true
   dim.Parent = gui
   local function frame(parent, size, pos, col, tr)
@@ -52,8 +55,7 @@ function WtMap.init(G)
   local left = frame(dim, UDim2.new(0, LW, 0, 230), UDim2.new(0, 28 + LW / 2, 0, 60 + 115), TH.C.PANEL, 0.12)
   left.AnchorPoint = Vector2.new(0.5, 0.5)
   left.Name = "Side"
-  TH.corner(left)
-  TH.stroke(left)
+  K.skin(left, "panel")
   local info = text(left, "", UDim2.new(1, -62, 0, 42), UDim2.fromOffset(12, 2), TH.S.body, TH.C.TEXT, TH.F.bold)
   info.Name = "Info"
   info.TextTruncate = Enum.TextTruncate.AtEnd
@@ -61,7 +63,8 @@ function WtMap.init(G)
   close.Name = "MapClose"
   close.Size, close.Position = UDim2.fromOffset(44, 44), UDim2.new(1, -44, 0, 0)
   close.BackgroundTransparency = 1
-  close.Text, close.TextColor3, close.TextSize, close.Font = "×", TH.C.TEXT, TH.S.big, TH.F.body
+  close.Text, close.TextColor3, close.TextSize, close.Font = "×", TH.C.MUTE, TH.S.title, TH.F.body
+  close.ZIndex = 3
   close.Parent = left
   local body = Instance.new("ScrollingFrame")
   body.Name = "Details"
@@ -78,7 +81,7 @@ function WtMap.init(G)
   local mapBox = frame(dim, UDim2.fromOffset(600, 600), UDim2.fromOffset(28 + LW + 40 + 300, 60 + 300), RGB(0, 0, 0), 0.2)
   mapBox.AnchorPoint = Vector2.new(0.5, 0.5)   -- 同左栏：锚点在中间（大小在 layout 里按屏幕定，位置跟着摆）
   mapBox.Name = "MapBox"
-  TH.stroke(mapBox)
+  K.skin(mapBox, "well", { r = 0 })
   local holder = frame(mapBox, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
   holder.Name = "Holder"
   holder.ClipsDescendants = true
@@ -87,15 +90,15 @@ function WtMap.init(G)
   grid.ZIndex = 20
   local ROWS = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" }
   for i = 1, 9 do
-    local v = frame(grid, UDim2.new(0, 1, 1, 0), UDim2.fromScale(i / 10, 0), RGB(255, 255, 255), 0.82)
+    local v = frame(grid, UDim2.new(0, 1, 1, 0), UDim2.fromScale(i / 10, 0), RGB(0, 0, 0), 0.72)
     v.ZIndex = 20
-    local h = frame(grid, UDim2.new(1, 0, 0, 1), UDim2.fromScale(0, i / 10), RGB(255, 255, 255), 0.82)
+    local h = frame(grid, UDim2.new(1, 0, 0, 1), UDim2.fromScale(0, i / 10), RGB(0, 0, 0), 0.72)
     h.ZIndex = 20
   end
   for i = 1, 10 do   -- 行 A～J 写在左边、列 1～10 写在上边（战雷那样）
-    local r = text(mapBox, ROWS[i], UDim2.new(0, 20, 0.1, 0), UDim2.new(0, -24, (i - 1) / 10, 0), TH.S.small, TH.C.TEXT, TH.F.bold, Enum.TextXAlignment.Center)
+    local r = text(mapBox, ROWS[i], UDim2.new(0, 20, 0.1, 0), UDim2.new(0, -24, (i - 1) / 10, 0), TH.S.small, TH.C.MUTE, TH.F.num, Enum.TextXAlignment.Center)
     r.Name = "Row_" .. ROWS[i]
-    local c = text(mapBox, tostring(i), UDim2.new(0.1, 0, 0, 18), UDim2.new((i - 1) / 10, 0, 0, -20), TH.S.small, TH.C.TEXT, TH.F.bold, Enum.TextXAlignment.Center)
+    local c = text(mapBox, tostring(i), UDim2.new(0.1, 0, 0, 18), UDim2.new((i - 1) / 10, 0, 0, -20), TH.S.small, TH.C.MUTE, TH.F.num, Enum.TextXAlignment.Center)
     c.Name = "Col_" .. i
   end
   -- 左栏保留可滚动的详情区。短横屏让地图占满高度，竖屏时把详情放到地图下方。
@@ -136,14 +139,14 @@ function WtMap.init(G)
   local pointRows = {}
   local function pointRow(i)
     if pointRows[i] then return pointRows[i] end
-    local row = frame(objList, UDim2.new(1, 0, 0, 27), UDim2.fromOffset(0, (i - 1) * 30), TH.C.BG, 0.5)
-    local badge = frame(row, UDim2.fromOffset(22, 22), UDim2.fromOffset(1, 1))
-    TH.corner(badge, 2)
-    local id = text(badge, "", UDim2.fromScale(1, 1), nil, TH.S.small, TH.C.BG, TH.F.title, Enum.TextXAlignment.Center)
+    local row = frame(objList, UDim2.new(1, 0, 0, 27), UDim2.fromOffset(0, (i - 1) * 30), TH.C.BG, 1)
+    local badge = frame(row, UDim2.fromOffset(22, 26), UDim2.fromOffset(0, 0), nil, 1)
+    local id = text(badge, "", UDim2.fromScale(1, 1), nil, TH.S.sub, TH.C.TEXT, TH.F.title, Enum.TextXAlignment.Center)
+    K.line(row, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1), 0.92, TH.C.TEXT, 1, true)
     local status = text(row, "", UDim2.new(1, -64, 1, 0), UDim2.fromOffset(30, 0), TH.S.small, nil, TH.F.bold)
     status.Name = "Control"
     status.TextTruncate = Enum.TextTruncate.AtEnd
-    local ref = text(row, "", UDim2.new(0, 32, 1, 0), UDim2.new(1, -36, 0, 0), TH.S.small, TH.C.MUTE, TH.F.mono, Enum.TextXAlignment.Right)
+    local ref = text(row, "", UDim2.new(0, 32, 1, 0), UDim2.new(1, -36, 0, 0), TH.S.small, TH.C.MUTE, TH.F.num, Enum.TextXAlignment.Right)
     local progress = frame(row, UDim2.new(), UDim2.new(0, 26, 1, -2), TH.C.WARN)
     pointRows[i] = { root = row, badge = badge, id = id, status = status, ref = ref, progress = progress }
     return pointRows[i]
@@ -164,7 +167,7 @@ function WtMap.init(G)
       r.progress.Size = UDim2.new(amount, -26 * amount, 0, 2)
       r.progress.Visible = partial == true
       r.root.Name, r.root.Visible = "Point_" .. p.id, true
-      r.badge.BackgroundColor3, r.id.Text = color, p.id
+      r.id.TextColor3, r.id.Text = color, p.id
       r.status.Text, r.status.TextColor3 = status, p.act and TH.C.TEXT or TH.C.MUTE
       r.ref.Text = ref
     end
@@ -200,8 +203,6 @@ function WtMap.init(G)
       lastState, lastLang, lastSpan = G.S, G.lang, G.mapSpan
     end
   end
-  local TweenService = game:GetService("TweenService")
-  local DIM_T = TweenInfo.new((TH.T and TH.T.ui) or 0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)   -- Theme.T.ui、EASE.out（docs/style.md「动效」）
   local function setOpen(on)
     if on == open or (on and not canOpen()) then return end
     open = on
@@ -212,10 +213,8 @@ function WtMap.init(G)
       refresh()
       G.mapMount(holder, UDim2.fromScale(1, 1))
       G.mapRoot.Visible = true
-      -- 打开（11-27「动画做出丝滑感」）：原来一下子盖满屏——背后暗下来（0.22 秒）、左栏和地图从 0.96 弹到 1（0.18 秒，从各自的中心长开）
+      -- 打开（11-27「动画做出丝滑感」）：原来一下子盖满屏——左栏和地图从 0.96 弹到 1（0.18 秒，从各自的中心长开）
       if G.uiPop and not (G.reducedMotion and G.reducedMotion()) then
-        dim.BackgroundTransparency = 1
-        TweenService:Create(dim, DIM_T, { BackgroundTransparency = 0.16 }):Play()
         G.uiPop(left, 0.96, true)
         G.uiPop(mapBox, 0.96, true)
       end

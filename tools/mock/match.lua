@@ -187,7 +187,7 @@ local spTxt = nil
 for _, d in ipairs(card and card:GetDescendants() or {}) do if d.Name == "Sp" then spTxt = d.Text end end
 check(spTxt ~= nil and spTxt ~= "", "那一辆卡上写着这一局的账（" .. tostring(spTxt) .. "）")
 check(T.findNamed("HangarTest") == nil, "回到局内选车页：还是没有「试驾」")
-check(spawnGo() and spawnGo().Text:find("加入战斗", 1, true) == 1, "主按钮是「加入战斗  重生次数」（" .. tostring(spawnGo() and spawnGo().Text) .. "）")
+check(T.say(spawnGo()):find("加入战斗", 1, true) == 1 and T.say(spawnGo()):find("还能出", 1, true) ~= nil, "主按钮是「加入战斗」、下面写还能出几次（" .. T.say(spawnGo()) .. "）")
 check(T.findNamed("SpawnLeave") ~= nil, "底下有「退出战斗」")
 local holder = C.wtSpawnGui and C.wtSpawnGui:FindFirstChild("Holder", true)
 check(holder ~= nil and #holder:GetChildren() > 0, "右边是大地图（小地图那张挂过来了）")

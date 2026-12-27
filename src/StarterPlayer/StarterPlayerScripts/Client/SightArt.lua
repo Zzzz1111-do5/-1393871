@@ -340,7 +340,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
     end
     if c.ck ~= "mg" and c.R0 < 1 then
       dropScale(c, { side = -1, len = 0.02, short = 0.012 })
-      FX.text(-H * 0.05, H * 0.036, c.let[c.ck] or "", c.fs(NUM, 12, 40), 1, FN.numr)
+      FX.text(-H * 0.064, H * 0.036, c.let[c.ck] or "", c.fs(NUM, 12, 40), 1, FN.numr)
     end
   end
 

@@ -1207,13 +1207,14 @@ function WtTank.init(G)
 
   local SC = { d = nil }
   -- 一个乘员：从头顶往下看——一道肩膀、一个头。挂在车体 / 炮塔的框上，跟着一起转，不用每帧摆
+  local MAN_DK = RGB(24, 26, 22)
   local function person(parent, z)
     local o = { f = frame(parent, UD2(0, 12, 0, 12), nil, WHITE, 1, V2(0.5, 0.5)) }
     o.f.Name, o.f.ZIndex = "Man", z
-    o.body = round(frame(o.f, UD2(0, 12, 0, 6), UD2(0.5, 0, 0.5, 1), C_OK, 0.2, V2(0.5, 0.5)), UDim.new(0, 3))
-    o.head = round(frame(o.f, UD2(0, 6, 0, 6), UD2(0.5, 0, 0.5, 0), C_OK, 0, V2(0.5, 0.5)))
-    stroke(o.body, RGB(10, 12, 13), 1, 0.4)
-    stroke(o.head, RGB(10, 12, 13), 1, 0.25)
+    -- 从上往下看一个坐着的人：肩膀暗一些、靠后，头亮、在前沿。12-27：原来头套着黑圈摆在肩膀正中，炮塔上两个挨着像一双眼睛
+    o.body = round(frame(o.f, UD2(0, 11, 0, 5), UD2(0.5, 0, 0.5, 2), C_OK:Lerp(MAN_DK, 0.5), 0, V2(0.5, 0.5)), UDim.new(0, 2))
+    o.head = round(frame(o.f, UD2(0, 5, 0, 5), UD2(0.5, 0, 0.5, -1), C_OK, 0, V2(0.5, 0.5)))
+    stroke(o.body, RGB(10, 12, 13), 1, 0.55)
     o.body.ZIndex, o.head.ZIndex = 1, 2
     o.x = label(o.f, "×", UD2(1, 6, 1, 6), UD2(0.5, 0, 0.5, 0), 17, PEN_NO, BOLD, V2(0.5, 0.5))
     o.x.ZIndex = 3
@@ -1387,7 +1388,7 @@ function WtTank.init(G)
       local col = (s == 2) and C_OK or ((s == 1) and C_HURT or C_DEAD)
       if o.pc ~= col then
         o.pc = col
-        o.head.BackgroundColor3, o.body.BackgroundColor3 = col, col
+        o.head.BackgroundColor3, o.body.BackgroundColor3 = col, col:Lerp(MAN_DK, 0.5)
         o.x.Visible = s == 0
       end
     end
