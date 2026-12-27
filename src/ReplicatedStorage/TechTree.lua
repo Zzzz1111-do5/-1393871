@@ -23,7 +23,7 @@ TT.BRANCHES = { "ground", "air", "heli" }
 -- need：一级里研究完几辆才开下一级（没写按 TT.RANK_NEED）；直升机树车少（用户 11-25「直升机也做一下各个国家的」），研究完一架就开下一级
 --   12-16 二战的车排在同一列的前面：第一列中型坦克 → 主战坦克，第二列重型坦克 → 第二条线的主战坦克，第三列轻型坦克 / 歼击车
 TT.BRANCH = {
-  ground = { name = "坦克", en = "Ground", cols = { { "中型 / 主战坦克", "Medium / MBT" }, { "重型 / 主战坦克 · 第二条线", "Heavy / MBT II" }, { "轻型 / 歼击车", "Light / TD" },
+  ground = { name = "坦克", en = "Ground", cols = { { "中型 / 主战坦克", "Medium / MBT" }, { "重型 / 主战坦克", "Heavy / MBT" }, { "轻型 / 歼击车", "Light / TD" },
     { "步兵战车", "IFV" }, { "自行防空", "SPAA" } } },
   air = { name = "战机", en = "Aircraft", cols = { { "战斗机", "Fighters" }, { "重型 / 多用途", "Heavy / Multirole" }, { "攻击机 / 轰炸机", "Strike" } } },
   heli = { name = "直升机", en = "Helicopters", cols = { { "攻击直升机", "Attack" }, { "多用途 / 火力支援", "Utility" } }, need = { 1, 1, 1, 1, 1, 1, 1, 1 } },

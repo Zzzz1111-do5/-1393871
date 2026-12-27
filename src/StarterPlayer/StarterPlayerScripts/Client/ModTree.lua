@@ -25,7 +25,6 @@ function ModTree.init(G)
   local function L(a, b) return G.L(a, b) end
   local function T(k, ...) return G.T and G.T(k, ...) or k end
   local WHITE, DIM, FAINT, GOOD, GOLD = TH.C.TEXT, TH.C.MUTE, TH.C.FAINT, TH.C.GOOD, TH.C.WARN
-  local RES = RGB(120, 170, 126)   -- 研究完没买（同载具科技树「研究完」那一档）
   local mobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
   local ROMAN = { "I", "II", "III", "IV", "V" }
 
@@ -33,6 +32,7 @@ function ModTree.init(G)
   gui.Name = "ModTree"
   gui.ResetOnSpawn = false
   gui.IgnoreGuiInset = true
+  gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
   gui.DisplayOrder = 13   -- 盖在机库（TechUI 12）上面、配弹（WtAmmo 14）下面
   gui.Enabled = false
   gui.Parent = me:WaitForChild("PlayerGui")
@@ -66,50 +66,30 @@ function ModTree.init(G)
     return string.format("%.1f", v)
   end
 
-  ---------------------------------------------------------------- 外框
-  local root = frame(gui, UDim2.fromScale(1, 1), nil, RGB(2, 3, 4), 0.3)
-  root.Name = "Mods"
-  root.Active = true
-  local card = frame(root, UDim2.fromScale(0.96, 0.9), UDim2.fromScale(0.5, 0.5), TH.C.PANEL, 0.02, V2(0.5, 0.5))
-  card.Name = "Card"
-  do
-    local lim = Instance.new("UISizeConstraint")
-    lim.MaxSize = V2(1240, 660)
-    lim.Parent = card
-    TH.corner(card, 4)
-    TH.stroke(card, false, TH.C.LINE).Transparency = 0.8
-  end
-  local HEAD = 58
+  ---------------------------------------------------------------- 外框（12-27：窗口框、钢板、图标换成 UiKit 那一套，画法同新的载具科技树）
+  local K = G.Kit
+  local HEAD = 56
   local DW = mobile and 236 or 300   -- 右边详情的宽
-  local headPic = Instance.new("ImageLabel")
-  headPic.Name = "VehPic"
+  local root, card = K.dialog(gui, "Mods", 1240, 660)
+  local fu = K.frameUp(card, { h = HEAD, x = 122, title = "", sub = "", close = function() G.modTreeClose() end })
+  local title, sub = fu.title, fu.sub
+  local headPic = K.mk("ImageLabel", fu.head, "VehPic", 2)
   headPic.BackgroundTransparency = 1
   headPic.ScaleType = Enum.ScaleType.Fit
-  headPic.Size, headPic.Position = UD2(0, 92, 0, HEAD - 14), UD2(0, 14, 0, 7)
-  headPic.Parent = card
-  local title = text(card, "", UD2(1, -(DW + 260), 0, 26), UD2(0, 116, 0, 8), TH.S.title, WHITE, nil, TH.F.bold)
-  title.Name = "Title"
-  local sub = text(card, "", UD2(1, -(DW + 260), 0, 18), UD2(0, 116, 0, 34), TH.S.small, DIM)
-  sub.Name = "Sub"
-  local coinT = text(card, "", UD2(0, 220, 0, 20), UD2(1, -(64 + 220), 0, 19), TH.S.body, GOLD, Enum.TextXAlignment.Right, TH.F.mono)
+  headPic.Size, headPic.Position = UD2(0, 98, 0, HEAD - 8), UD2(0, 14, 0, 4)
+  local coinI = K.icon(fu.head, "coin", 17, GOLD, true, 2)
+  coinI.AnchorPoint = V2(1, 0.5)
+  local coinT = K.text(fu.head, "", TH.S.body, WHITE, UD2(0, 160, 1, 0), UD2(1, -(60 + 160), 0, 0), Enum.TextXAlignment.Right, "num")
   coinT.Name = "Coins"
-  local close = TH.button(card, "✕", UD2(0, 36, 0, 32), UD2(1, -50, 0, 13), false)
-  close.Name = "Close"
-  frame(card, UD2(1, -28, 0, 1), UD2(0, 14, 0, HEAD), TH.C.LINE, 0.86)
-
-  local scroll = Instance.new("ScrollingFrame")
-  scroll.Name = "Tree"
-  scroll.Size, scroll.Position = UD2(1, -(DW + 30), 1, -(HEAD + 20)), UD2(0, 14, 0, HEAD + 10)
-  scroll.BackgroundTransparency, scroll.BorderSizePixel = 1, 0
-  scroll.ScrollBarThickness = 6
-  scroll.ScrollBarImageColor3 = TH.C.LINE
-  scroll.ScrollBarImageTransparency = 0.6
-  scroll.CanvasSize = UD2()
-  scroll.ClipsDescendants = true
-  scroll.Parent = card
-  local detail = frame(card, UD2(0, DW, 1, -(HEAD + 20)), UD2(1, -(DW + 10), 0, HEAD + 10), RGB(6, 8, 9), 0.08)
+  -- 栏头不跟着滚
+  local heads = frame(card, UD2(1, -(DW + 30), 0, 28), UD2(0, 14, 0, HEAD + 4), nil, 1)
+  heads.Name, heads.ClipsDescendants = "Heads", true
+  local scroll = K.scroll(card, "Tree", UD2(1, -(DW + 30), 1, -(HEAD + 46)), UD2(0, 14, 0, HEAD + 34))
+  local detail = frame(card, UD2(0, DW, 1, -(HEAD + 20)), UD2(1, -(DW + 10), 0, HEAD + 10), nil, 1)
   detail.Name = "Detail"
-  TH.corner(detail, 3)
+  K.skin(detail, "well", { hi = false, t = 0.18, line = Color3.new(1, 1, 1), lineT = 0.9 })
+  local dBody = frame(detail, UDim2.fromScale(1, 1), nil, nil, 1)
+  K.fit(card, 1240, 660, mobile and 360 or 400)
 
   local view = { it = nil, sel = nil }
   local pend = {}   -- 还没解出来的弹种图：{ 图片框, 图名 }（没导入图集、现解的时候一帧解一张）
@@ -132,7 +112,8 @@ function ModTree.init(G)
     local m = WM.get(it, key)
     return m and stateOf(it, mdOf(it), m) or nil
   end
-  local STRIP = { own = GOOD, res = RES, cur = GOLD, can = WHITE, lock = RGB(70, 74, 78) }
+  -- 状态：图标、颜色（同载具科技树）
+  local STI = { own = { "ok", GOOD }, res = { "coin", GOLD }, cur = { "research", GOLD }, can = { "research", DIM }, lock = { "lock", FAINT } }
 
   local TOOLPIC = { mParts = { "tool", "fix" }, mFpe = { "tool", "ext" }, mArty = { "tool", "arty" }, mSmoke = { "tool", "smoke" }, mOptics = { "tool", "bino" } }
   -- 一项改装的图：弹 / 弹带 / 导弹是弹药栏那套写实弹种图，别的是立体图标；都没有（模块没到、图没导入）先空着
@@ -176,19 +157,20 @@ function ModTree.init(G)
     pcall(function() G.R.Act:FireServer(table.unpack(args, 1, args.n)) end)
   end
   local function showDetail()
-    clear(detail)
+    clear(dBody)
     local it = view.it
     local m = it and view.sel and WM.get(it, view.sel)
     if not m then return end
     local md = mdOf(it)
     local st = stateOf(it, md, m)
-    local y = 10
-    local W = DW - 20
+    local W = DW - 24
     -- 图
-    local bay = frame(detail, UD2(1, -20, 0, 84), UD2(0, 10, 0, y), Color3.new(1, 1, 1), 0)
+    local bay = frame(dBody, UD2(1, -16, 0, 104), UD2(0, 8, 0, 8), Color3.new(1, 1, 1), 0.1)
     bay.Name = "Bay"
+    bay.ClipsDescendants = true
     TH.rankGrad(bay, m.tier)
-    TH.corner(bay, 3)
+    TH.corner(bay, 2)
+    K.pool(bay, UD2(1, 0, 1.4, 0), UDim2.fromScale(0.5, 0.52), RGB(255, 232, 200), 0.66, 0)
     local img = Instance.new("ImageLabel")
     img.Name = "Pic"
     img.BackgroundTransparency = 1
@@ -196,26 +178,25 @@ function ModTree.init(G)
     img.Size, img.Position, img.AnchorPoint = UD2(1, -16, 1, -12), UDim2.fromScale(0.5, 0.5), V2(0.5, 0.5)
     img.Parent = bay
     putPic(img, m)
-    y += 92
-    local nmL = text(detail, nameOf(m), UD2(0, W, 0, 24), UD2(0, 10, 0, y), TH.S.sub, WHITE, nil, TH.F.bold)
+    local y = 118
+    local nmL = text(dBody, nameOf(m), UD2(0, W, 0, 24), UD2(0, 12, 0, y), TH.S.sub, WHITE)
     nmL.Name = "Name"
-    y += 24
+    y += 25
     local a = m.shell and BAL.AMMO[m.shell]
     local kd = a and BAL.kindOf and BAL.kindOf(m.shell)
     local cls = WM.CLS_NAME[m.cls]
-    local line2 = (cls and L(cls[1], cls[2]) or "") .. "    " .. (ROMAN[m.tier] or "") .. ((kd and ("    " .. T("ammo.t." .. kd))) or "")
-    text(detail, line2, UD2(0, W, 0, 16), UD2(0, 10, 0, y), TH.S.tiny, DIM).Name = "Line2"
-    y += 22
+    K.chip(dBody, ROMAN[m.tier] or "", UD2(0, 34, 0, 20), UD2(0, 12, 0, y))
+    text(dBody, (kd and T("ammo.t." .. kd)) or (cls and L(cls[1], cls[2])) or "", UD2(0, W - 44, 0, 20), UD2(0, 54, 0, y), TH.S.small, DIM).Name = "Line2"
+    y += 28
     local function row(k, v, col)
-      local kl = text(detail, k, UD2(0, W * 0.5, 0, 16), UD2(0, 10, 0, y), TH.S.tiny, DIM)
-      kl.Font = TH.F.cond
-      local vl = text(detail, v, UD2(0, W * 0.5, 0, 16), UD2(0, 10 + W * 0.5, 0, y), TH.S.small, col or WHITE, Enum.TextXAlignment.Right, TH.F.mono)
+      text(dBody, k, UD2(0, W * 0.6, 0, 18), UD2(0, 12, 0, y), TH.S.small, DIM)
+      local vl = K.text(dBody, v, TH.S.small, col or WHITE, UD2(0, W * 0.6, 0, 18), UD2(0, 12 + W * 0.4, 0, y), Enum.TextXAlignment.Right, "num")
       vl.Name = "V"
-      y += 17
+      y += 19
       return vl
     end
     if m.dz or m.de then
-      local d = text(detail, G.L(m.dz or m.de, m.de or m.dz), UD2(0, W, 0, 36), UD2(0, 10, 0, y), TH.S.small, WHITE)
+      local d = text(dBody, G.L(m.dz or m.de, m.de or m.dz), UD2(0, W, 0, 36), UD2(0, 12, 0, y), TH.S.small, WHITE)
       d.Name = "Desc"
       d.TextWrapped, d.TextTruncate, d.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
       y += 40
@@ -229,7 +210,7 @@ function ModTree.init(G)
           local ra = BAL.AMMO[k]
           table.insert(names, (ra and ra.name) or k)
         end
-        local bl = text(detail, table.concat(names, " / "), UD2(0, W, 0, 30), UD2(0, 10, 0, y), TH.S.tiny, WHITE)
+        local bl = text(dBody, table.concat(names, " / "), UD2(0, W, 0, 30), UD2(0, 12, 0, y), TH.S.tiny, WHITE)
         bl.Name = "Belt"
         bl.TextWrapped, bl.TextTruncate, bl.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
         y += 32
@@ -246,17 +227,16 @@ function ModTree.init(G)
       if r.jet then row(L("射流穿深", "Armor penetration"), fmtNum(r.jet[1]) .. " mm") end
       local ke = r.tab and not r.jet and (r.tab[1] or 0) > ((r.he or 0) + 1)
       if ke then   -- 动能弹：各距离的穿深（垂直）
-        local hd = text(detail, L("穿深  毫米", "Penetration  mm"), UD2(0, W, 0, 14), UD2(0, 10, 0, y), TH.S.tiny, DIM)
-        hd.Font = TH.F.cond
-        y += 15
+        local hd = text(dBody, L("穿深  毫米", "Penetration  mm"), UD2(0, W, 0, 14), UD2(0, 12, 0, y), TH.S.tiny, DIM)
+        y += 17
         local cw = W / 6
         for i, dm in ipairs(WD.TABD or { 10, 100, 500, 1000, 1500, 2000 }) do
-          local c1 = text(detail, tostring(dm), UD2(0, cw, 0, 12), UD2(0, 10 + (i - 1) * cw, 0, y), 10, FAINT, Enum.TextXAlignment.Center, TH.F.mono)
+          local c1 = text(dBody, tostring(dm), UD2(0, cw, 0, 14), UD2(0, 12 + (i - 1) * cw, 0, y), TH.S.tiny, FAINT, Enum.TextXAlignment.Center, TH.F.num)
           c1.Name = "PenD" .. i
-          local c2 = text(detail, fmtNum(r.tab[i]), UD2(0, cw, 0, 16), UD2(0, 10 + (i - 1) * cw, 0, y + 12), TH.S.small, WHITE, Enum.TextXAlignment.Center, TH.F.mono)
+          local c2 = text(dBody, fmtNum(r.tab[i]), UD2(0, cw, 0, 16), UD2(0, 12 + (i - 1) * cw, 0, y + 14), TH.S.small, WHITE, Enum.TextXAlignment.Center, TH.F.num)
           c2.Name = "Pen" .. i
         end
-        y += 32
+        y += 34
         if r.a30 and r.a60 then row(L("10 米  30° / 60°", "10 m  30° / 60°"), fmtNum(r.a30) .. " / " .. fmtNum(r.a60) .. " mm") end
       elseif r.he and not r.jet then
         row(L("高爆穿深", "HE penetration"), fmt1(r.he) .. " mm")
@@ -267,61 +247,70 @@ function ModTree.init(G)
     end
     -- 价钱、状态、按钮（贴着底）
     local cost, price = WM.cost(it, m), WM.price(it, m)
-    local by = -10
+    local by = 10
     local coins = me:GetAttribute("Coins")
     local inf = me:GetAttribute("CoinsInf") == true
-    local function bottomText(s, col)
-      by -= 20
-      local l = text(detail, s, UD2(0, W, 0, 18), UD2(0, 10, 1, by), TH.S.small, col or DIM, Enum.TextXAlignment.Center)
+    local function bottomText(ic, s, col)
+      local ci = K.icon(dBody, ic, 15, col or DIM, true)
+      ci.AnchorPoint, ci.Position = V2(0, 0.5), UD2(0, 12, 1, -(by + 10))
+      local l = K.text(dBody, s, TH.S.small, col or DIM, UD2(0, W - 24, 0, 20), UD2(0, 36, 1, -(by + 20)))
       l.Name = "State"
+      by += 24
       return l
     end
-    local function bottomBtn(s, primary, name, fn)
-      by -= 38
-      local b = TH.button(detail, s, UD2(0, W, 0, 32), UD2(0, 10, 1, by), primary)
-      b.Name = name
-      b.MouseButton1Click:Connect(fn)
+    local function bottomBtn(ic, s, name, fn, kind)
+      local b = K.button(dBody, { name = name, icon = ic, iconSize = 16, text = s, kind = kind or "main", align = "center", size = UD2(1, -24, 0, 38), pos = UD2(0, 12, 1, -(by + 38)), onClick = fn })
+      by += 46
       return b
     end
     if st == "own" then
-      bottomText(L("已安装", "Installed"), GOOD)
+      bottomText("ok", L("已安装", "Installed"), GOOD)
     elseif st == "res" then
       local short = (not inf and type(coins) == "number") and math.max(0, price - coins) or 0
-      local b = bottomBtn(L("购买  ", "Purchase  ") .. fmtNum(price) .. L(" 金币", " coins"), true, "Buy", function()
+      local b = bottomBtn("tag", (short > 0) and L("金币不足", "Not enough coins") or (L("购买  ", "Buy  ") .. fmtNum(price)), "Buy", function()
         if short > 0 and G.openCoinShop then G.openCoinShop() else act("treeModBuy", it.key, m.key) end
-      end)
+      end, (short > 0) and "btn" or nil)
       if short > 0 then b:SetAttribute("Short", short) end
-      bottomText(L("研究完成", "Researched"), RES)
+      bottomText("coin", fmtNum(price), GOLD)
     elseif st == "cur" then
-      local bar = frame(detail, UD2(0, W, 0, 4), UD2(0, 10, 1, by - 10), RGB(30, 30, 30), 0)
-      bar.Name = "Bar"
-      frame(bar, UD2(math.clamp(md.rp / math.max(cost, 1), 0, 1), 0, 1, 0), nil, GOLD, 0).Name = "Fill"
-      by -= 14
-      bottomText(L("研究中 ", "Researching ") .. fmtNum(md.rp) .. " / " .. fmtNum(cost), GOLD)
+      local _, setB = K.bar(dBody, UD2(1, -24, 0, 4), UD2(0, 12, 1, -(by + 4)), GOLD)
+      setB(md.rp / math.max(cost, 1), true)
+      by += 10
+      bottomText("research", L("正在研究  ", "Researching  ") .. fmtNum(md.rp) .. " / " .. fmtNum(cost), GOLD)
     elseif st == "can" then
-      bottomBtn(L("研究  ", "Research  ") .. fmtNum(cost) .. " RP", true, "Research", function() act("treeMod", it.key, m.key) end)
-      if price > 0 then bottomText(L("购买价 ", "Purchase ") .. fmtNum(price) .. L(" 金币", " coins"), DIM) end
+      bottomBtn("research", L("研究", "Research"), "Research", function() act("treeMod", it.key, m.key) end)
+      if price > 0 then bottomText("coin", fmtNum(price), DIM) end
+      bottomText("research", fmtNum(cost), DIM)
     else
-      bottomText(L("未解锁  ", "Locked  ") .. fmtNum(cost) .. " RP", FAINT)
+      if price > 0 then bottomText("coin", fmtNum(price), FAINT) end
+      bottomText("research", fmtNum(cost), FAINT)
+      bottomText("lock", L("未解锁", "Locked"), FAINT)
     end
   end
 
   ---------------------------------------------------------------- 树
-  local CW0, CH, GAP, HH = mobile and 124 or 150, mobile and 48 or 54, 8, 26   -- 卡宽（最宽）、卡高、间距、栏头高
+  local CW0, CH, GAP = mobile and 150 or 196, 54, 8   -- 卡宽（最宽）、卡高（每次按窗口高矮定）、间距
   local GUT = mobile and 40 or 52   -- 左边等级那一栏
+  local CLS_IC = { mob = "speed", pro = "armor", fire = "gun" }
   local function refresh()
     local it = view.it
     if not it or not gui.Enabled then return end
     clear(scroll)
+    clear(heads)
     pend = {}
     local md = mdOf(it)
     local list = WM.list(it)
     local nDone, nAll = WM.count(it, md.done)
-    title.Text = G.L(it.name, it.en) .. L("    改装", "    Modifications")
+    title.Text = G.L(it.name, it.en)
     local curM = md.cur and WM.get(it, md.cur)
-    sub.Text = L("已安装 ", "Installed ") .. nDone .. " / " .. nAll .. (curM and (L("    研究中：", "    Researching: ") .. nameOf(curM)) or "")
+    sub.Text = L("改装  ", "Modifications  ") .. nDone .. " / " .. nAll .. (curM and (L("    正在研究：", "    Researching: ") .. nameOf(curM)) or "")
     local c = me:GetAttribute("Coins")
-    coinT.Text = L("金币 ", "Coins ") .. ((me:GetAttribute("CoinsInf") == true) and "∞" or ((type(c) == "number") and fmtNum(c) or "—"))
+    coinT.Text = (me:GetAttribute("CoinsInf") == true) and "∞" or ((type(c) == "number") and fmtNum(c) or "—")
+    do
+      local w = #coinT.Text * TH.S.body * 0.5
+      pcall(function() if coinT.TextBounds.X > 0 then w = coinT.TextBounds.X end end)
+      coinI.Position = UD2(1, -60 - w - 8, 0.5, 0)
+    end
     if G.techPicOn then pcall(G.techPicOn, headPic, it) end
     -- 每一栏每一级几项：栏宽按最多的那一级
     local per, maxTier = {}, 1
@@ -332,7 +321,7 @@ function ModTree.init(G)
     end
     local cols = {}
     for _, cl in ipairs(WM.CLS) do if per[cl] then table.insert(cols, cl) end end
-    -- 卡宽：三栏并排正好放进左边这一块的话就按它（最多的车三栏一共七列：电脑上最窄 100 正好放得下；手机上放不下的横着拖）
+    -- 卡宽：三栏并排正好放进左边这一块（最多的车三栏一共七列：电脑上最窄 100 正好放得下；手机上放不下的横着拖）
     local nSlot, mxOf = 0, {}
     for _, cl in ipairs(cols) do
       local mx = 1
@@ -340,49 +329,69 @@ function ModTree.init(G)
       mxOf[cl] = mx
       nSlot += mx
     end
-    local availW = scroll.AbsoluteSize.X
+    local sc1 = card:FindFirstChildOfClass("UIScale")
+    local availW = scroll.AbsoluteSize.X / math.max(sc1 and sc1.Scale or 1, 0.05)
     if not availW or availW < 200 then availW = (mobile and 560 or 900) end
     view.layW = availW
     local CW = math.clamp(math.floor((availW - 8 - GUT - #cols * GAP) / math.max(nSlot, 1) - GAP), mobile and 104 or 100, CW0)
+    -- 卡窄了没把一整块占满：栏和栏之间摊开
     local colX, colW, x = {}, {}, GUT
+    local used = 0
+    for _, cl in ipairs(cols) do used += mxOf[cl] * (CW + GAP) + GAP end
+    local extra = math.max(0, math.floor((availW - 8 - GUT - used) / math.max(#cols, 1)))
     for _, cl in ipairs(cols) do
-      colX[cl], colW[cl] = x, mxOf[cl] * (CW + GAP) + GAP
+      colX[cl], colW[cl] = x, mxOf[cl] * (CW + GAP) + GAP + extra
       x += colW[cl]
     end
-    local rowH = CH + 2 * GAP + 12
-    local rowY = {}
-    for t = 1, maxTier do rowY[t] = HH + (t - 1) * rowH end
-    local totalH = HH + maxTier * rowH
-    -- 栏头
-    for i, cl in ipairs(cols) do
-      local h = text(scroll, L(WM.CLS_NAME[cl][1], WM.CLS_NAME[cl][2]), UD2(0, colW[cl] - 8, 0, HH - 6), UD2(0, colX[cl] + 4, 0, 2), TH.S.body, DIM, Enum.TextXAlignment.Center, TH.F.bold)
-      h.Name = "Head_" .. cl
-      h.ZIndex = 2
-      if i > 1 then frame(scroll, UD2(0, 1, 0, totalH - 4), UD2(0, colX[cl], 0, 2), TH.C.LINE, 0.9).ZIndex = 2 end   -- 栏和栏之间一道细线
-    end
-    -- 级：每一级一条色带（同载具科技树的等级色），左边罗马数字
+    -- 每一级一行；没开的那一级上面留出一行字的地方
+    local rowY, rowH, padT, y0 = {}, {}, {}, 0
+    local pads = 0
     for t = 1, maxTier do
-      local band = frame(scroll, UD2(0, x - 2, 0, rowH - 2), UD2(0, 0, 0, rowY[t]), TH.rankColor(t), 0.72)
+      padT[t] = (t > 1 and not WM.tierOpen(it, md.done, t)) and 26 or 13
+      pads += padT[t] + 13
+    end
+    local availH = scroll.AbsoluteSize.Y / math.max(sc1 and sc1.Scale or 1, 0.05)
+    view.layH = availH
+    CH = math.clamp(math.floor((availH - pads - 2) / maxTier), 52, 96)   -- 把这一块占满；矮窗口里最矮 52
+    for t = 1, maxTier do
+      rowY[t], rowH[t] = y0, padT[t] + CH + 13
+      y0 += rowH[t]
+    end
+    local totalH = y0
+    -- 栏头：图标 + 字
+    for i, cl in ipairs(cols) do
+      local nm1 = L(WM.CLS_NAME[cl][1], WM.CLS_NAME[cl][2])
+      local h = frame(heads, UD2(0, colW[cl], 1, 0), UD2(0, colX[cl], 0, 0), nil, 1)
+      h.Name = "Head_" .. cl
+      local ht = K.text(h, nm1, TH.S.body, DIM, UD2(1, -28, 1, 0), UD2(0, 28, 0, 0), Enum.TextXAlignment.Center)
+      local w = 0
+      pcall(function() w = ht.TextBounds.X end)
+      local hi = K.icon(h, CLS_IC[cl] or "mods", 16, DIM, true)
+      hi.AnchorPoint, hi.Position = V2(1, 0.5), UD2(0.5, 14 - w / 2 - 8, 0.5, 0)
+      if i > 1 then K.line(scroll, UD2(0, 1, 0, totalH), UD2(0, colX[cl], 0, 0), 0.93, nil, 1, true) end   -- 栏和栏之间一道淡线
+    end
+    -- 级：左边一块这一级的颜色 + 罗马数字，右边一整条深色底
+    for t = 1, maxTier do
+      local band = frame(scroll, UD2(0, x - 2, 0, rowH[t] - 3), UD2(0, 0, 0, rowY[t]), RGB(20, 22, 24), (t % 2 == 0) and 0.35 or 0.5)
       band.Name = "Tier_" .. t
-      band.ZIndex = 1
-      local g = Instance.new("UIGradient")
-      g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(math.min(0.3, GUT / math.max(x, 1) * 1.6), 0.35), NumberSequenceKeypoint.new(1, 0.6) })
-      g.Parent = band
-      frame(band, UD2(1, 0, 0, 1), nil, TH.C.LINE, 0.88).ZIndex = 2
-      local h = text(band, ROMAN[t] or tostring(t), UD2(0, GUT - 8, 0, 20), UD2(0, 8, 0, 8), TH.S.sub, WHITE, nil, TH.F.bold)   -- 12-04（去卡通感，同科技树）：17 号中等粗细（原来 29 号最粗）
-      h.TextTransparency = 0.25
-      h.ZIndex = 2
+      band.ZIndex = 0
+      K.line(band, UD2(1, 0, 0, 1), nil, 0.9, nil, 1, true)
+      local tag = frame(band, UD2(0, GUT - 8, 1, 0), nil, Color3.new(1, 1, 1), 0.25)
+      TH.rankGrad(tag, t)
+      K.line(tag, UD2(1, 0, 0, 1), nil, 0.7, nil, 1, true)
+      K.text(tag, ROMAN[t] or tostring(t), TH.S.title, WHITE, UD2(1, 0, 0, 24), UD2(0, 0, 0, 8), Enum.TextXAlignment.Center, "num")
     end
     -- 卡片
     local pos = {}
     local byCell = {}   -- [栏][级][第几个] = 那一项
+    local white = Color3.new(1, 1, 1)
     for _, m in ipairs(list) do
       byCell[m.cls] = byCell[m.cls] or {}
       byCell[m.cls][m.tier] = byCell[m.cls][m.tier] or {}
       local row = byCell[m.cls][m.tier]
       local k = #row
       table.insert(row, m)
-      local cx, cy = colX[m.cls] + GAP + k * (CW + GAP), rowY[m.tier] + GAP + 6
+      local cx, cy = colX[m.cls] + GAP + math.floor(extra / 2) + k * (CW + GAP), rowY[m.tier] + padT[m.tier]
       pos[m.key] = { x = cx, y = cy }
       local st = stateOf(it, md, m)
       local lock = st == "lock"
@@ -392,72 +401,62 @@ function ModTree.init(G)
       cardB.Text = ""
       cardB.AutoButtonColor = false
       cardB.Size, cardB.Position = UD2(0, CW, 0, CH), UD2(0, cx, 0, cy)
-      local BASE = lock and RGB(120, 120, 120) or Color3.new(1, 1, 1)
-      cardB.BackgroundColor3, cardB.BackgroundTransparency, cardB.BorderSizePixel = BASE, 0, 0
-      TH.rankGrad(cardB, m.tier)
       cardB.ZIndex = 3
-      cardB.Parent = scroll
+      K.skin(cardB, "card", { t = lock and 0.3 or 0, line = sel and GOLD or RGB(6, 7, 8), lineT = sel and 0 or 0.3 })
       cardB:SetAttribute("St", st)
-      TH.corner(cardB, 2)
-      -- 12-04（去卡通感，同科技树的卡片）：选中 = 1 像素琥珀细线 + 贴底 2 像素；状态是左上角一个 6 像素的小方点（原来左边一道色条、选中 2 像素发光描边）
-      local cs = TH.stroke(cardB, false, sel and GOLD or TH.C.LINE)
-      cs.Transparency = sel and 0.15 or 0.86
-      if sel then frame(cardB, UD2(1, 0, 0, 2), UD2(0, 0, 1, -2), GOLD, 0).ZIndex = 6 end
-      local strip = frame(cardB, UD2(0, 6, 0, 6), UD2(0, 5, 0, 5), STRIP[st], (st == "can") and 0.45 or 0)
-      strip.Name = "Strip"
-      strip.Visible = st ~= "lock"
-      strip.ZIndex = 5
-      local bw = m.shell and math.floor(CW * 0.46) or (CH - 6)   -- 弹种图是横的（92 × 40）、改装图标是方的
-      local bay = frame(cardB, UD2(0, bw, 1, -6), UD2(0, 3, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
-      bay.Name = "Bay"
-      bay.ZIndex = 3
+      local bay = frame(cardB, UDim2.fromScale(1, 1), nil, white, lock and 0.8 or 0.35)
+      bay.Name, bay.ZIndex = "Bay", 0
       TH.corner(bay, 2)
+      TH.rankGrad(bay, m.tier)
+      if sel then
+        local ln = frame(cardB, UD2(1, 0, 0, 2), UD2(0, 0, 1, -2), GOLD, 0)
+        ln.ZIndex = 6
+      end
+      -- 名字占顶上一整条（长的折两行），图在左下，价钱在右下
+      local nmS = nameOf(m)
+      local two = CH >= 78
+      local nh = two and 32 or 17
+      local n1 = text(cardB, nmS, UD2(1, -16, 0, nh), UD2(0, 9, 0, 5), (CH < 62) and TH.S.tiny or TH.S.small, lock and DIM or WHITE)
+      n1.Name = "Name"
+      n1.TextWrapped, n1.TextYAlignment, n1.TextTruncate = two, Enum.TextYAlignment.Top, Enum.TextTruncate.AtEnd
+      n1.ZIndex = 5
+      local ph = CH - nh - 9   -- 图的高；弹种图是横的（92 × 40）、改装图标是方的
       local img = Instance.new("ImageLabel")
       img.Name = "Pic"
       img.BackgroundTransparency = 1
       img.ScaleType = Enum.ScaleType.Fit
-      img.Size, img.Position = UD2(0, bw - 4, 1, -10), UD2(0, 5, 0, 5)
+      img.Size = m.shell and UD2(0, math.floor(math.min(CW * 0.58, ph * 2.3)), 0, ph) or UD2(0, ph + 4, 0, ph + (two and 6 or 0))
+      img.AnchorPoint, img.Position = V2(0, 1), UD2(0, 6, 1, -4)
       img.ZIndex = 4
       img.Parent = cardB
       putPic(img, m)
       if lock then
-        img.ImageTransparency = 0.4
-        img.ImageColor3 = RGB(130, 130, 130)
+        img.ImageTransparency = 0.45
+        img.ImageColor3 = RGB(140, 142, 144)
       end
-      local n1 = text(cardB, nameOf(m), UD2(1, -(bw + 12), 0, 32), UD2(0, bw + 7, 0, 4), mobile and TH.S.tiny or TH.S.small, lock and FAINT or WHITE, Enum.TextXAlignment.Right, TH.F.body)
-      n1.Name = "Name"
-      n1.TextWrapped, n1.TextYAlignment, n1.TextTruncate = true, Enum.TextYAlignment.Top, Enum.TextTruncate.None
-      if utf8.len(n1.Text) and utf8.len(n1.Text) > 12 then n1.TextSize = TH.S.tiny end   -- 长名字（「30 mm APDS-FS」「激光告警 / 激光测距」）：小一号、折两行
-      n1.ZIndex = 4
-      -- 右下：装上了打勾、研究完写金币价、别的写研究点
+      -- 右下：装上了打勾；别的 图标 + 数（研究点 / 金币）
       local cost, price = WM.cost(it, m), WM.price(it, m)
-      local s2, c2 = fmtNum(cost), lock and FAINT or WHITE
-      if st == "own" then s2, c2 = "✓", GOOD
-      elseif st == "res" then s2, c2 = fmtNum(price), GOLD
-      elseif st == "cur" then c2 = GOLD end
-      local v = text(cardB, s2, UD2(1, -(bw + 18), 0, 14), UD2(0, bw + 13, 1, -18), TH.S.small, c2, Enum.TextXAlignment.Right, TH.F.mono)
+      local si = STI[st]
+      local s2 = (st == "res") and fmtNum(price) or ((st ~= "own") and fmtNum(cost) or "")
+      local v = K.text(cardB, s2, TH.S.small, (st == "cur" or st == "res") and GOLD or (lock and FAINT or DIM), UD2(0, 70, 0, 16), UD2(1, -76, 1, -20), Enum.TextXAlignment.Right, "num")
       v.Name = "State"
       v.ZIndex = 4
-      if st ~= "own" then
-        -- 「RP」/「金币」小字紧贴在数字左边（等宽字：一个字 0.6 个字号宽；模拟器里没有 TextBounds 就按这个估）
-        local tw = #s2 * TH.S.small * 0.6
-        pcall(function() if v.TextBounds.X > 0 then tw = v.TextBounds.X end end)
-        local tag = text(cardB, (st == "res") and L("金币", "coins") or "RP", UD2(0, 34, 0, 12), UD2(1, -(5 + tw + 4 + 34), 1, -17), 10, FAINT, Enum.TextXAlignment.Right, TH.F.cond)
-        tag.Name = "Tag"
-        tag.ZIndex = 4
-      end
+      local tw = #s2 * TH.S.small * 0.48
+      pcall(function() if v.TextBounds.X > 0 then tw = v.TextBounds.X end end)
+      local ic = K.icon(cardB, si[1], 13, si[2], true, 4)
+      ic.AnchorPoint, ic.Position = V2(1, 0.5), UD2(1, -6 - ((s2 ~= "") and (tw + 5) or 0), 1, -12)
       if st == "cur" or (md.cur == m.key and md.rp > 0) then   -- 研究进度：卡片底边一道琥珀
-        local bg = frame(cardB, UD2(1, -4, 0, 3), UD2(0, 2, 1, -4), RGB(30, 30, 30), 0)
+        local bg, setB = K.bar(cardB, UD2(1, -4, 0, 3), UD2(0, 2, 1, -4), GOLD, 5)
         bg.Name = "Bar"
-        bg.ZIndex = 5
-        frame(bg, UD2(math.clamp(md.rp / math.max(cost, 1), 0, 1), 0, 1, 0), nil, GOLD, 0).ZIndex = 6
+        setB(md.rp / math.max(cost, 1), true)
       end
-      cardB.MouseEnter:Connect(function() cardB.BackgroundColor3 = lock and RGB(160, 160, 160) or Color3.new(1, 1, 1) end)
-      cardB.MouseLeave:Connect(function() cardB.BackgroundColor3 = BASE end)
+      cardB.MouseEnter:Connect(function() TH.tween(bay, { BackgroundTransparency = lock and 0.62 or 0.08 }, "hover", "hover") end)
+      cardB.MouseLeave:Connect(function() TH.tween(bay, { BackgroundTransparency = lock and 0.8 or 0.35 }, "hover", "hover") end)
       cardB.MouseButton1Click:Connect(function()
         view.sel = m.key
         refresh()
       end)
+      cardB.Parent = scroll
     end
     -- 连线：同一栏里上一级 → 下一级（上一级同一个位置有就竖着连，没有就从上一级最后一个先往下再横过来）；上面那项装上了的亮、没装的暗
     for _, cl in ipairs(cols) do
@@ -470,13 +469,13 @@ function ModTree.init(G)
             for k, m in ipairs(row) do
               local src = up[k] or up[#up]
               local a, b = pos[src.key], pos[m.key]
-              local col = md.done[src.key] and DIM or RGB(56, 60, 64)
+              local col = md.done[src.key] and DIM or RGB(64, 68, 71)
               local arrow = text(scroll, "▼", UD2(0, 14, 0, 10), UD2(0, b.x + CW / 2 - 7, 0, b.y - 10), 10, col, Enum.TextXAlignment.Center)
               arrow.ZIndex = 2
               if math.abs(a.x - b.x) < 1 then
                 frame(scroll, UD2(0, 2, 0, b.y - (a.y + CH) - 6), UD2(0, a.x + CW / 2 - 1, 0, a.y + CH), col, 0).ZIndex = 2
               else
-                local my = a.y + CH + (b.y - a.y - CH) / 2
+                local my = a.y + CH + 7
                 frame(scroll, UD2(0, 2, 0, my - (a.y + CH)), UD2(0, a.x + CW / 2 - 1, 0, a.y + CH), col, 0).ZIndex = 2
                 frame(scroll, UD2(0, math.abs(b.x - a.x) + 2, 0, 2), UD2(0, math.min(a.x, b.x) + CW / 2 - 1, 0, my - 1), col, 0).ZIndex = 2
                 frame(scroll, UD2(0, 2, 0, b.y - my - 6), UD2(0, b.x + CW / 2 - 1, 0, my), col, 0).ZIndex = 2
@@ -487,7 +486,7 @@ function ModTree.init(G)
         end
       end
     end
-    -- 没开的级：整行盖一层，写还差几项
+    -- 没开的级：这一行顶上写还差几项
     for t = 2, maxTier do
       if not WM.tierOpen(it, md.done, t) then
         local have, all = 0, 0
@@ -498,17 +497,11 @@ function ModTree.init(G)
           end
         end
         local need = math.min(WM.TIER_NEED, all)
-        local cover = frame(scroll, UD2(0, x - GUT - 2, 0, rowH - 2), UD2(0, GUT, 0, rowY[t]), TH.C.BG, 0.45)
-        cover.Name = "Locked_" .. t
-        cover.ZIndex = 7
-        cover.Active = false
-        local t1 = text(cover, L("需购买 ", "Requires tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装  ", " modifications  ") .. have .. "/" .. need,
-          UD2(0, 420, 0, 14), UD2(0, 8, 1, -15), TH.S.tiny, DIM, nil, TH.F.body)   -- 12-04：这一行的左下角（原来在左上角压着卡片）
-        t1.ZIndex = 8
-        t1.TextStrokeTransparency = 0.5
+        K.lockNote(scroll, "Locked_" .. t, L("需安装 ", "Requires tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装  ", " modifications  ") .. have .. " / " .. need, UD2(0, GUT + 6, 0, rowY[t] + 5), 4)
       end
     end
-    scroll.CanvasSize = UD2(0, x + 8, 0, totalH + 8)
+    scroll.CanvasSize = UD2(0, (x > availW) and (x + 8) or 0, 0, totalH + 8)
+    scroll.ScrollingDirection = (x > availW) and Enum.ScrollingDirection.XY or Enum.ScrollingDirection.Y
     G.modTreeLayout = { cols = colX, rows = rowY, pos = pos }   -- 测试用
     if not (view.sel and WM.get(it, view.sel)) then   -- 没选：选正在研究的那项，没有就选第一项能研究的
       view.sel = md.cur or WM.nextKey(it, md.done, md.res) or (list[1] and list[1].key)
@@ -540,7 +533,6 @@ function ModTree.init(G)
     view.it = nil
     if root.Visible then root.Visible = false end
   end
-  close.MouseButton1Click:Connect(closeMods)
   G.openMods = function(it)
     if not it then return end
     view.it, view.sel = it, nil
@@ -553,7 +545,8 @@ function ModTree.init(G)
   end)
   -- 左边这一块的宽度变了（刚打开那一帧还没排好、窗口缩放）：按新的宽度重排一遍卡片
   scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-    local w = scroll.AbsoluteSize.X
+    local sc1 = card:FindFirstChildOfClass("UIScale")
+    local w = scroll.AbsoluteSize.X / math.max(sc1 and sc1.Scale or 1, 0.05)
     if gui.Enabled and view.it and w >= 200 and view.layW and math.abs(w - view.layW) > 8 and not view.relay then
       view.relay = true
       task.defer(function()

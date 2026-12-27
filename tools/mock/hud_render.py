@@ -492,6 +492,138 @@ def icon_font(bold, sz):
     return _icf[k]
 
 
+# 3D 小窗（ViewportFrame）：uidump.lua 导出的零件，用深度缓冲画（12-27）。光照同 Roblox 的小窗：颜色 ×（环境光 + 平行光 × 夹角）；
+#   透明的零件最后按远近从后往前叠
+_unit = {}
+
+
+def unit_mesh(kind):
+    """单位零件的三角形：顶点 (n, 3, 3)、法线 (n, 3, 3)"""
+    import numpy as np
+    if kind in _unit:
+        return _unit[kind]
+    T, N = [], []
+
+    def quad(a, b, c, d, n):
+        T.extend([[a, b, c], [a, c, d]])
+        N.extend([[n, n, n], [n, n, n]])
+
+    h = 0.5
+    if kind == 'Cylinder':
+        k = 20
+        for i in range(k):
+            a0, a1 = 2 * math.pi * i / k, 2 * math.pi * (i + 1) / k
+            p0, p1 = (math.cos(a0) * h, math.sin(a0) * h), (math.cos(a1) * h, math.sin(a1) * h)
+            n0, n1 = (0, p0[0] * 2, p0[1] * 2), (0, p1[0] * 2, p1[1] * 2)
+            T.append([(-h, *p0), (h, *p0), (h, *p1)]); N.append([n0, n0, n1])
+            T.append([(-h, *p0), (h, *p1), (-h, *p1)]); N.append([n0, n1, n1])
+            for sx in (-h, h):
+                T.append([(sx, 0, 0), (sx, *p0), (sx, *p1)]); N.append([(sx * 2, 0, 0)] * 3)
+    elif kind == 'Ball':
+        m, k = 10, 16
+
+        def sp(i, j):
+            t, f = math.pi * i / m, 2 * math.pi * j / k
+            return (math.sin(t) * math.cos(f) * h, math.cos(t) * h, math.sin(t) * math.sin(f) * h)
+        for i in range(m):
+            for j in range(k):
+                a, b, c, d = sp(i, j), sp(i + 1, j), sp(i + 1, j + 1), sp(i, j + 1)
+                for tr in ((a, b, c), (a, c, d)):
+                    T.append(list(tr)); N.append([tuple(2 * v for v in q) for q in tr])
+    elif kind in ('Wedge', 'WedgePart'):
+        s2 = 1 / math.sqrt(2)
+        v = [(-h, -h, -h), (h, -h, -h), (-h, -h, h), (h, -h, h), (-h, h, h), (h, h, h)]
+        quad(v[0], v[1], v[3], v[2], (0, -1, 0)); quad(v[2], v[3], v[5], v[4], (0, 0, 1)); quad(v[0], v[4], v[5], v[1], (0, s2, -s2))
+        T.extend([[v[0], v[2], v[4]], [v[1], v[5], v[3]]]); N.extend([[(-1, 0, 0)] * 3, [(1, 0, 0)] * 3])
+    elif kind in ('CornerWedge', 'CornerWedgePart'):
+        v = [(-h, -h, -h), (h, -h, -h), (-h, -h, h), (h, -h, h), (h, h, -h)]
+        for tr in ((0, 1, 3), (0, 3, 2), (0, 4, 1), (1, 4, 3), (0, 2, 4), (2, 3, 4)):
+            a, b, c = (np.array(v[i], float) for i in tr)
+            n = np.cross(b - a, c - a); n = n / (np.linalg.norm(n) or 1)
+            if np.dot(n, (a + b + c) / 3 - np.array([0.1, -0.2, -0.1])) < 0:
+                n = -n
+            T.append([v[i] for i in tr]); N.append([tuple(n)] * 3)
+    else:
+        for ax in range(3):
+            for sg in (-1, 1):
+                u, w = (ax + 1) % 3, (ax + 2) % 3
+                q = []
+                for a, b in ((-h, -h), (h, -h), (h, h), (-h, h)):
+                    p = [0, 0, 0]; p[ax], p[u], p[w] = sg * h, a, b
+                    q.append(tuple(p))
+                n = [0, 0, 0]; n[ax] = sg
+                quad(*q, tuple(n))
+    _unit[kind] = (np.array(T, float), np.array(N, float))
+    return _unit[kind]
+
+
+def vp_layer(d, w, h):
+    import numpy as np
+    w, h = max(2, int(round(w))), max(2, int(round(h)))
+    c = d['cam']
+    eye, Rc = np.array(c[:3], float), np.array(c[3:12], float).reshape(3, 3)
+    foc = (h / 2) / math.tan(math.radians(d['fov']) / 2)
+    amb, lc = np.array(d['amb'], float) / 255, np.array(d['lc'], float) / 255
+    ld = np.array(d['ld'], float); ld = ld / (np.linalg.norm(ld) or 1)
+    img = np.zeros((h, w, 3), np.float32); A = np.zeros((h, w), np.float32); Z = np.full((h, w), 1e9, np.float32)
+    jobs = []
+    for p in d['parts']:
+        k = p[0]
+        if k == 'MeshPart':
+            k = 'Block'
+        T, N = unit_mesh(k)
+        size, pos, Rp = np.array(p[1:4], float), np.array(p[4:7], float), np.array(p[7:16], float).reshape(3, 3)
+        V = (T * size) @ Rp.T + pos
+        M = (N / np.maximum(size, 1e-3)) @ Rp.T
+        M /= np.maximum(np.linalg.norm(M, axis=2, keepdims=True), 1e-6)
+        C = (V - eye) @ Rc
+        tr = p[19]
+        lum = amb + lc * np.maximum(0, -(M @ ld))[..., None]
+        col = np.clip(np.array(p[16:19], float) / 255 * lum, 0, 1)
+        if len(p) > 20 and p[20] == 'Neon':
+            col = np.broadcast_to(np.array(p[16:19], float) / 255, col.shape)
+        jobs.append((tr, float(-C[..., 2].mean()), C, col, V, M))
+    solid = [j for j in jobs if j[0] <= 0.01]
+    glass = sorted([j for j in jobs if j[0] > 0.01], key=lambda j: -j[1])
+    for grp, opaque in ((solid, True), (glass, False)):
+        for tr, _, C, col, V, M in grp:
+            face = np.einsum('ij,ij->i', M.mean(1), eye - V.mean(1)) > 0
+            for t in np.nonzero(face)[0]:
+                q = C[t]
+                if (q[:, 2] > -0.05).any():
+                    continue
+                iz = 1 / -q[:, 2]
+                x, y = w / 2 + q[:, 0] * foc * iz, h / 2 - q[:, 1] * foc * iz
+                x0, x1 = max(0, int(x.min())), min(w - 1, int(x.max()) + 1)
+                y0, y1 = max(0, int(y.min())), min(h - 1, int(y.max()) + 1)
+                if x1 < x0 or y1 < y0:
+                    continue
+                den = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2])
+                if abs(den) < 1e-6:
+                    continue
+                X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+                a = ((y[1] - y[2]) * (X - x[2]) + (x[2] - x[1]) * (Y - y[2])) / den
+                b = ((y[2] - y[0]) * (X - x[2]) + (x[0] - x[2]) * (Y - y[2])) / den
+                g = 1 - a - b
+                z = 1 / np.maximum(a * iz[0] + b * iz[1] + g * iz[2], 1e-9)
+                zz = Z[y0:y1 + 1, x0:x1 + 1]
+                m = (a >= -1e-4) & (b >= -1e-4) & (g >= -1e-4) & (z < zz)
+                if not m.any():
+                    continue
+                cc = a[..., None] * col[t][0] + b[..., None] * col[t][1] + g[..., None] * col[t][2]
+                I, Al = img[y0:y1 + 1, x0:x1 + 1], A[y0:y1 + 1, x0:x1 + 1]
+                if opaque:
+                    zz[m] = z[m]; I[m] = cc[m]; Al[m] = 1
+                else:
+                    al = 1 - tr
+                    na = al + Al[m] * (1 - al)
+                    I[m] = (cc[m] * al + I[m] * (Al[m] * (1 - al))[:, None]) / np.maximum(na, 1e-6)[:, None]
+                    Al[m] = na
+    tint = np.array(d.get('ic') or [255, 255, 255], float) / 255
+    out = np.dstack([np.clip(img * tint, 0, 1) * 255, A * (1 - (d.get('iT') or 0)) * 255]).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+
 VPIMG = {}   # 视口名 → 图片（命令行 vp:名字=图片.png）
 def quad_layer(it):
     """机头的全息标记：3D 的一块面（hudshot 导出了四个角在屏幕上的位置）——图按透视贴到这四个角上"""
@@ -615,8 +747,11 @@ def main():
                 d.rounded_rectangle(box, radius=min(r, w / 2, h / 2), fill=col)
             else:
                 d.rectangle(box, fill=col)
-        if it.get('vp') and VPIMG.get(it['vp']) and int(w) > 0 and int(h) > 0:   # 视口：贴上另外拍的 3D 画面（有圆角的按圆角裁）
-            src = Image.open(VPIMG[it['vp']]).convert('RGBA').resize((int(round(w)), int(round(h))), Image.LANCZOS)
+        if it.get('vp') and (VPIMG.get(it['vp']) or (it.get('vpd') or {}).get('parts')) and int(w) > 0 and int(h) > 0:   # 视口：贴上另外拍的 3D 画面，或者照导出的零件画（有圆角的按圆角裁）
+            if VPIMG.get(it['vp']):
+                src = Image.open(VPIMG[it['vp']]).convert('RGBA').resize((int(round(w)), int(round(h))), Image.LANCZOS)
+            else:
+                src = vp_layer(it['vpd'], w, h)
             if r > 0.5:
                 mk = Image.new('L', src.size, 0)
                 ImageDraw.Draw(mk).rounded_rectangle([0, 0, src.size[0] - 1, src.size[1] - 1], radius=min(r, src.size[0] / 2, src.size[1] / 2), fill=255)
@@ -741,6 +876,28 @@ def main():
                         cur.append((part,) + r[1:])
             lines.append(cur)
             lh = ts * 1.15
+            if it.get('wrap'):   # TextWrapped：按宽折行（汉字逐字、拉丁字母按词），超出高度的截掉
+                import re as _re
+                wls = []
+                for ln in lines:
+                    now, nw = [], 0.0
+                    for r in ln:
+                        for tok in _re.findall(r'[A-Za-z0-9.,\-+%°]+|\s+|.', r[0]):
+                            tw1 = runs_width(d, [(tok,) + r[1:]])
+                            if now and nw + tw1 > w + 0.5 and not tok.isspace():
+                                wls.append(now)
+                                now, nw = [], 0.0
+                            if not now and tok.isspace():
+                                continue
+                            now.append((tok,) + r[1:])
+                            nw += tw1
+                    wls.append(now)
+                mx = max(1, int((h + 1) // lh))
+                if len(wls) > mx:
+                    wls = wls[:mx]
+                    if it.get('trunc') and wls[-1]:
+                        wls[-1] = wls[-1][:-1] + [('…',) + wls[-1][-1][1:]]
+                lines = wls
             # 放不下截掉（TextTruncate.AtEnd：末尾「…」）
             if it.get('trunc') and len(lines) == 1 and lines[0] and runs_width(d, lines[0]) > w + 0.5:
                 ln = [list(r) for r in lines[0]]

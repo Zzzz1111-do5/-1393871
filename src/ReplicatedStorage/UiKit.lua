@@ -22,16 +22,17 @@ K.TX = {
 }
 
 ---------------------------------------------------------------- 钢板
--- 底色 + 从上到下的明暗（乘在底色上）+ 透明度
+-- 底色 + 从上到下的明暗（乘在底色上）+ 透明度。烤漆的几种（go / bad / main）不要拉丝纹：橙的、黄铜的带上横纹看着像木板
 K.PL = {
-  panel = { col = RGB(52, 56, 58), m = { 1, 0.7, 0.54 }, t = 0.05, grain = 0.952, hi = 0.66 },   -- 大面板
-  bar = { col = RGB(46, 49, 51), m = { 1, 0.76, 0.56 }, t = 0.03, grain = 0.95, hi = 0.74 },      -- 顶栏、底栏
-  btn = { col = RGB(70, 75, 78), m = { 1, 0.86, 0.7 }, t = 0.03, grain = 0.95, hi = 0.6 },        -- 按钮
+  panel = { col = RGB(52, 56, 58), m = { 1, 0.7, 0.54 }, t = 0.05, grain = 0.968, hi = 0.66 },   -- 大面板
+  bar = { col = RGB(46, 49, 51), m = { 1, 0.76, 0.56 }, t = 0.03, grain = 0.966, hi = 0.74 },      -- 顶栏、底栏
+  btn = { col = RGB(70, 75, 78), m = { 1, 0.86, 0.7 }, t = 0.03, grain = 0.97, hi = 0.6 },        -- 按钮
   tab = { col = RGB(70, 75, 78), m = { 1, 0.9, 0.78 }, t = 1, grain = 1, hi = 1 },                -- 页签、导航（平时只有字，放上去才显出底）
-  card = { col = RGB(48, 52, 54), m = { 1, 0.66, 0.46 }, t = 0.04, grain = 0.955, hi = 0.68 },    -- 车卡、物品格
+  card = { col = RGB(48, 52, 54), m = { 1, 0.66, 0.46 }, t = 0.04, grain = 0.972, hi = 0.68 },    -- 车卡、物品格
   well = { col = RGB(17, 19, 20), m = { 0.62, 1, 1 }, t = 0.1, grain = 1, hi = 1 },               -- 凹下去的槽（数值条、输入框、空位）
-  go = { col = RGB(222, 116, 34), m = { 1, 0.8, 0.56 }, t = 0, grain = 0.88, hi = 0.35 },         -- 全屏唯一的主按钮：橙色烤漆钢板
-  bad = { col = RGB(150, 52, 40), m = { 1, 0.8, 0.62 }, t = 0.02, grain = 0.92, hi = 0.55 },      -- 危险操作
+  go = { col = RGB(222, 116, 34), m = { 1, 0.8, 0.56 }, t = 0, grain = 1, hi = 0.35 },         -- 全屏唯一的主按钮：橙色烤漆钢板
+  bad = { col = RGB(150, 52, 40), m = { 1, 0.8, 0.62 }, t = 0.02, grain = 1, hi = 0.55 },      -- 危险操作
+  main = { col = RGB(128, 100, 50), m = { 1, 0.84, 0.62 }, t = 0, grain = 1, hi = 0.5 },       -- 窗口里这一步该点的那个（研究、购买、放进阵容）：黄铜色；全屏的主按钮另有 go
 }
 local function gray(k) return Color3.new(k, k, k) end
 local function multSeq(m)
@@ -122,7 +123,7 @@ function K.skin(o, kind, opt)
   if p.grain < 1 and opt.grain ~= false and not o:FindFirstChild("SkinGr") then
     local n = tex(o, K.TX.noise, "SkinGr", z, p.grain)
     n.ScaleType = Enum.ScaleType.Tile
-    n.TileSize = UDim2.fromOffset(420, 40)   -- 一个噪点拉成十几像素长、一像素多高：横向的拉丝
+    n.TileSize = UDim2.fromOffset(980, 34)   -- 一个噪点拉成三十像素长、一像素高：横向的拉丝
     Theme.corner(n, opt.r or Theme.R)
   end
   return o
@@ -197,7 +198,7 @@ K.IC = {
   sound = "speaker", mic = "microphone", chat = "speech-bubble-round", keys = "keyboard", screen = "computer-monitor", lang = "globe-simplified",
   next = "chevron-large-right", back = "chevron-large-left", up = "chevron-large-up", down = "chevron-large-down", ok = "check-large",
   warn = "triangle-exclamation", skin = "paint-brush", gfx = "image", code = "gift-box", search = "magnifying-glass", fire = "flame",
-  repair = "hexagon-dot", swap = "two-arrows-spin-clockwise", trash = "trash-can", fav = "star", alt = "arrow-large-up", fuel = "lightning-bolt",
+  repair = "hexagon-dot", swap = "two-arrows-spin-clockwise", trash = "trash-can", fav = "star", alt = "arrow-large-up", radar = "wifi-signal-good", tag = "tag", wallet = "wallet", coin = "circle-star", fuel = "lightning-bolt",
 }
 local state, family = nil, nil   -- nil 还在确认 / true 能用 / false 用不了
 local live = setmetatable({}, { __mode = "k" })
@@ -335,6 +336,7 @@ function K.button(parent, o)
   mark.AnchorPoint = Vector2.new(0, 0.5)
   mark.Size, mark.Position = UDim2.new(0, 2, 0, 0), UDim2.new(0, 0, 0.5, 0)
   mark.BackgroundColor3 = C.WARN
+  mark.Visible = o.mark ~= false   -- 横排的页签自己有下划线：不要左边这道
   local ih = o.iconSize or 18
   local center = o.align == "center" or (o.icon and not o.text)
   local tx = 12
@@ -518,7 +520,7 @@ function K.frameUp(panel, o)
   K.skin(head, "bar", { t = 0, edge = false, r = o.r or 3 })
   local under = K.line(head, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, 0), 0.35, Color3.new(0, 0, 0), 2, true)
   under.Name = "Under"
-  local x = 16
+  local x = o.x or 16   -- 标题从哪开始（左边要放车图的自己留）
   local ic = nil
   if o.icon then
     ic = K.icon(head, o.icon, 20, C.WARN, true)
@@ -570,6 +572,163 @@ function K.closeBtn(parent, fn, name, pos)
   b.Parent = parent
   if fn then b.MouseButton1Click:Connect(fn) end
   return b
+end
+
+-- 盖住下面一层的压暗（四周更暗）+ 居中的窗口：返回 整层, 窗口（窗口再用 K.frameUp 装框）
+function K.dialog(parent, name, w, h, z)
+  local d = mk("Frame", parent, name, z or 10)
+  d.Size, d.BackgroundColor3, d.BackgroundTransparency = UDim2.fromScale(1, 1), RGB(8, 9, 10), 0.42
+  d.Active, d.Visible = true, false
+  local v = tex(d, K.TX.vign, "Vign", 0, 0.25)
+  v.Size = UDim2.fromScale(1, 1)
+  local p = mk("Frame", d, "Card", 1)
+  p.AnchorPoint, p.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+  p.Size, p.BackgroundTransparency, p.Active = UDim2.fromOffset(w, h), 1, true
+  -- 打开时从下面滑上来一点
+  d:GetPropertyChangedSignal("Visible"):Connect(function() if d.Visible then K.enter(p, "down", 1, 18) end end)
+  return d, p
+end
+-- 一段的小标题：图标 + 字 + 后面一条淡线（right：右头再写几个淡字）。返回 那一行, 字
+function K.section(parent, icon, str, pos, size, z, right)
+  local r = mk("Frame", parent, "Section", z or 1)
+  r.Size, r.Position, r.BackgroundTransparency = size or UDim2.new(1, 0, 0, 22), pos or UDim2.new(), 1
+  local x = 0
+  if icon then
+    local ic = K.icon(r, icon, 15, C.WARN, true)
+    ic.AnchorPoint, ic.Position = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0)
+    x = 22
+  end
+  local t = K.text(r, str, S.small, C.TEXT, UDim2.new(1, -x, 1, 0), UDim2.fromOffset(x, 0))
+  t.Name = "T"
+  local ln = K.line(r, UDim2.new(1, -x, 0, 1), UDim2.new(0, x, 0.5, 0), 0.86, nil, 1, true)
+  local rw = 0
+  if right then
+    local rt = K.text(r, right, S.tiny, C.FAINT, UDim2.new(0, 160, 1, 0), UDim2.new(1, -166, 0, 0), Enum.TextXAlignment.Right)
+    rt.Name = "R"
+    pcall(function() rw = rt.TextBounds.X end)
+    rw += 16
+  else
+    local g = Instance.new("UIGradient")
+    g.Transparency = NumberSequence.new(0, 1)
+    g.Parent = ln
+  end
+  local function lay()
+    local w = 0
+    pcall(function() w = t.TextBounds.X end)
+    ln.Position, ln.Size = UDim2.new(0, x + w + 10, 0.5, 0), UDim2.new(1, -(x + w + 10 + rw), 0, 1)
+  end
+  lay()
+  pcall(function() t:GetPropertyChangedSignal("TextBounds"):Connect(lay) end)
+  return r, t
+end
+-- 自己占一层 ScreenGui 的窗口：按屏幕大小整体放大（1280 × 720 是 1 倍，最多 2.2），放不下就缩小；minH 给了就先压矮再缩小。
+--   返回 重算()；onFit(宽, 高, 倍数)：窗口自己的坐标里现在多宽多高
+function K.fit(card, w, h, minH, onFit)
+  local sc = card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+  sc.Parent = card
+  local st = { w = w, h = h }
+  local function go(w2, h2)
+    st.w, st.h = w2 or st.w, h2 or st.h
+    local c = workspace.CurrentCamera
+    local vp = c and c.ViewportSize or Vector2.new(1280, 720)
+    local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 1, 2.2)
+    local H = st.h
+    if minH then H = math.clamp((vp.Y - 24) / s, minH, st.h) end
+    local W = math.min(st.w, math.max((vp.X - 24) / s, st.w * 0.8))
+    s = math.min(s, (vp.X - 16) / W, (vp.Y - 12) / H)
+    sc.Scale = math.max(s, 0.3)
+    card.Size = UDim2.fromOffset(W, H)
+    if onFit then onFit(W, H, s) end
+  end
+  go()
+  local c = workspace.CurrentCamera
+  if c then
+    local cn
+    cn = c:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+      if not card.Parent then cn:Disconnect() return end
+      go()
+    end)
+  end
+  return go
+end
+-- 拖动条：凹槽 + 填充 + 一个小钢钮。返回 条, set(0～1)；onChange(0～1, 松手了没有)
+function K.slider(parent, size, pos, onChange, col, z)
+  local UIS = game:GetService("UserInputService")
+  local b = Instance.new("TextButton")
+  b.Name, b.Text, b.AutoButtonColor, b.BorderSizePixel, b.BackgroundTransparency = "Slider", "", false, 0, 1
+  b.Size, b.Position = size, pos or UDim2.new()
+  if z then b.ZIndex = z end
+  local _, _, fl = K.bar(b, UDim2.new(1, 0, 0, 4), UDim2.new(0, 0, 0.5, -2), col)
+  local knob = mk("Frame", b, "Knob", 3)
+  knob.AnchorPoint, knob.Size, knob.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(10, 18), UDim2.fromScale(0, 0.5)
+  K.skin(knob, "btn", { col = RGB(150, 156, 160), grain = false })
+  local cur = nil
+  local function set(k)
+    k = math.clamp(k or 0, 0, 1)
+    if k == cur then return end
+    cur = k
+    fl.Size, knob.Position = UDim2.fromScale(k, 1), UDim2.fromScale(k, 0.5)
+  end
+  local c1, c2 = nil, nil
+  local function at(x) return math.clamp((x - b.AbsolutePosition.X) / math.max(b.AbsoluteSize.X, 1), 0, 1) end
+  local function stop()
+    if c1 then c1:Disconnect() c1 = nil end
+    if c2 then c2:Disconnect() c2 = nil end
+  end
+  b.InputBegan:Connect(function(io)
+    local t = io.UserInputType
+    if t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch then return end
+    stop()
+    if b:GetAttribute("Off") then return end
+    onChange(at(io.Position.X), false)
+    c1 = UIS.InputChanged:Connect(function(i2)
+      if i2.UserInputType == Enum.UserInputType.MouseMovement or i2.UserInputType == Enum.UserInputType.Touch then onChange(at(i2.Position.X), false) end
+    end)
+    c2 = UIS.InputEnded:Connect(function(i2)
+      if i2.UserInputType == t then
+        stop()
+        onChange(at(i2.Position.X), true)
+      end
+    end)
+  end)
+  b.MouseEnter:Connect(function() Theme.tween(knob, { BackgroundColor3 = RGB(196, 200, 202) }, "hover", "hover") end)
+  b.MouseLeave:Connect(function() Theme.tween(knob, { BackgroundColor3 = RGB(150, 156, 160) }, "hover", "hover") end)
+  b.Destroying:Connect(stop)
+  b.Parent = parent
+  return b, set, knob
+end
+-- 锁 + 一行字（这一级还差几辆 / 几项）：底下垫一小块深色，不被后面的连线穿过去
+function K.lockNote(parent, name, str, pos, z)
+  local f = mk("Frame", parent, name, z or 4)
+  f.BackgroundColor3, f.BackgroundTransparency = RGB(26, 28, 30), 0.08
+  f.Position, f.Size = pos, UDim2.fromOffset(200, 18)
+  Theme.corner(f, 2)
+  local li = K.icon(f, "lock", 12, C.MUTE, true, 2)
+  li.AnchorPoint, li.Position = Vector2.new(0, 0.5), UDim2.new(0, 5, 0.5, 0)
+  local t = K.text(f, str, S.tiny, C.MUTE, UDim2.new(0, 400, 1, 0), UDim2.fromOffset(23, 0))
+  t.ZIndex = 2
+  local function lay()
+    local w = 0
+    pcall(function() w = t.TextBounds.X end)
+    f.Size = UDim2.fromOffset(((w > 0) and w or 160) + 31, 18)
+  end
+  lay()
+  pcall(function() t:GetPropertyChangedSignal("TextBounds"):Connect(lay) end)
+  return f
+end
+-- 上下滚的一块：细细的滚动条
+function K.scroll(parent, name, size, pos)
+  local f = Instance.new("ScrollingFrame")
+  f.Name = name or "Scroll"
+  f.Size, f.Position = size, pos or UDim2.new()
+  f.BackgroundTransparency, f.BorderSizePixel = 1, 0
+  f.ScrollBarThickness = 4
+  f.ScrollBarImageColor3, f.ScrollBarImageTransparency = C.MUTE, 0.35
+  f.CanvasSize = UDim2.new()
+  f.ScrollingDirection = Enum.ScrollingDirection.Y
+  f.ClipsDescendants = true
+  f.Parent = parent
+  return f
 end
 
 ---------------------------------------------------------------- 进场

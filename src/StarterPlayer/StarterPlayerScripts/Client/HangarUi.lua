@@ -222,7 +222,7 @@ function HangarUi.build(G, H, A)
   coin.Size, coin.Position = UDim2.fromOffset(CWd, mobile and 28 or 34), UDim2.new(1, -M0 + 6 - 2 * IB - 14, 0, 0)
   K.skin(coin, "well", { hi = false, line = Color3.new(1, 1, 1), lineT = 0.84 })
   barItem(coin)
-  local disc = K.icon(coin, "circle-dashed", mobile and 17 or 19, C.WARN, true)
+  local disc = K.icon(coin, "coin", mobile and 17 or 19, C.WARN, true)
   disc.AnchorPoint, disc.Position = Vector2.new(0, 0.5), UDim2.new(0, 9, 0.5, 0)
   H.coinT = K.text(coin, "", S.sub - 1, HEAD, UDim2.new(1, -70, 1, 0), UDim2.fromOffset(mobile and 32 or 36, 0), nil, "num")
   local plus = K.button(coin, { name = "CoinShopBtn", icon = "add", iconSize = 16, size = UDim2.new(0, mobile and 26 or 30, 1, -4), pos = UDim2.new(1, -2, 0, 2), anchor = Vector2.new(1, 0),

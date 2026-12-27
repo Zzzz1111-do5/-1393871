@@ -237,6 +237,17 @@ function TechUI.init(G)
       end
       if H.layout then H.layout() end
       if H.refit then H.refit() end
+      -- 乘员、资料卡这些小窗口：整套缩小了（矮窗口）就把它们放大回接近真实字号，放得下为止
+      for _, q in ipairs(H.dialogs or {}) do
+        q[1].Scale = math.clamp(1 / math.max(s, 0.01), 1, math.max(1, math.min(1.45, H.vw / (q[2] + 40), H.vh / (q[3] + 20))))
+      end
+    end
+    H.addDialog = function(card, w, h)
+      local sc = Instance.new("UIScale")
+      sc.Parent = card
+      H.dialogs = H.dialogs or {}
+      table.insert(H.dialogs, { sc, w, h })
+      sc.Scale = math.clamp(1 / math.max(H.scale or 1, 0.01), 1, math.max(1, math.min(1.45, H.vw / (w + 40), H.vh / (h + 20))))
     end
     fit()
     G.uiRefit = G.uiRefit or {}
@@ -249,7 +260,6 @@ function TechUI.init(G)
   hangar.Visible = false
   G.hangarGui = hangar   -- 测试用
   local M0 = mobile and 14 or 24
-  local FLAG_W = mobile and 46 or 64
   local AMBER = TH.C.WARN
   local function fmtNum(n)
     local s = tostring(math.floor(n or 0))
@@ -307,43 +317,6 @@ function TechUI.init(G)
       bar(0, 0, 1, 1 / 3, RGB(255, 255, 255))
       bar(0, 1 / 3, 1, 1 / 3, RGB(0, 57, 166))
       bar(0, 2 / 3, 1, 1 / 3 + 0.01, RGB(213, 43, 30))
-    end
-  end
-  -- 一列国旗按钮（机库左边、研究窗口左边共用）：选中的整面亮、带括号角，别的压暗；按钮名 Nat_<系>
-  local function flagStrip(parent, cur, onPick, w)
-    clear(parent)
-    local lay = parent:FindFirstChildOfClass("UIListLayout")
-    if not lay then
-      lay = Instance.new("UIListLayout")
-      lay.Padding = UDim.new(0, mobile and 6 or 10)
-      lay.SortOrder = Enum.SortOrder.LayoutOrder
-      lay.Parent = parent
-    end
-    local fh = math.floor(w * 0.62)
-    for i, nat in ipairs(TT.NATIONS) do
-      local N = TT.NAT[nat]
-      local on = nat == cur
-      local b = Instance.new("TextButton")
-      b.Name = "Nat_" .. nat
-      b.LayoutOrder = i
-      b.Text = ""
-      b.AutoButtonColor = false
-      b.BackgroundTransparency = 1
-      b.Size = UDim2.new(0, w, 0, fh + 18)
-      b.Parent = parent
-      local fl = frame(b, UDim2.new(1, 0, 0, fh), nil, TH.C.BG, 0)
-      fl.Name = "Flag"
-      drawFlag(fl, nat)
-      local dim = frame(fl, UDim2.fromScale(1, 1), nil, TH.C.BG, on and 1 or 0.5)   -- 没选中的压暗
-      dim.ZIndex = 3
-      if on then
-        local br = frame(b, UDim2.new(1, 0, 0, fh), nil, nil, 1)   -- 选中：旗子下面一道白线（原来四角括号）
-        br.Name = "Sel"
-        frame(br, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, 1), TH.C.TEXT, 0)
-      end
-      local nt = text(b, G.L(N.name, N.en), UDim2.new(1, 0, 0, 16), UDim2.new(0, 0, 0, fh + 2), TH.S.tiny, on and TH.C.TEXT or TH.C.MUTE, Enum.TextXAlignment.Center)
-      nt.TextStrokeTransparency = 0.6
-      b.MouseButton1Click:Connect(function() onPick(nat) end)
     end
   end
 
@@ -784,64 +757,9 @@ function TechUI.init(G)
     return rb, rb + ((Config.Wt or {}).brUp or 1.0)
   end
   ---------------------------------------------------------------- 乘员（WtCrew）：阵容每一位一组乘员，升级给技能点，点技能
-  local crewP = frame(root, UDim2.fromScale(1, 1), nil, RGB(2, 3, 4), 0.35)
-  crewP.Name = "Crew"
-  crewP.Visible = false
-  crewP.ZIndex = 10
-  G.crewGui = crewP   -- 测试用
-  local cCard = frame(crewP, UDim2.new(0, 520, 0, 420), UDim2.fromScale(0.5, 0.5), RGB(12, 14, 17), 0.03)
-  cCard.AnchorPoint = Vector2.new(0.5, 0.5)
-  local cFit = Instance.new("UISizeConstraint")
-  cFit.MaxSize = Vector2.new(520, 420)
-  cFit.Parent = cCard
-  if mobile then cCard.Size = UDim2.fromScale(0.94, 0.9) end
-  local cSt = Instance.new("UIStroke")
-  cSt.Color, cSt.Transparency = RGB(90, 96, 100), 0.5
-  cSt.Parent = cCard
-  local cTitle = text(cCard, "", UDim2.new(1, -140, 0, 28), UDim2.new(0, 18, 0, 14), 19)
-  cTitle.Font = Enum.Font.Roboto
-  local cClose = button(cCard, L("关闭", "Close"), UDim2.new(0, 100, 0, 32), UDim2.new(1, -118, 0, 12))
-  cClose.MouseButton1Click:Connect(function() crewP.Visible = false end)
-  local cLv = text(cCard, "", UDim2.new(1, -36, 0, 18), UDim2.new(0, 18, 0, 50), 13, DIM)
-  local cBarBg = frame(cCard, UDim2.new(1, -36, 0, 4), UDim2.new(0, 18, 0, 72), RGB(40, 44, 48), 0)
-  local cBar = frame(cBarBg, UDim2.new(0, 0, 1, 0), nil, GOLD, 0)
-  local cRows = frame(cCard, UDim2.new(1, -36, 1, -100), UDim2.new(0, 18, 0, 88), nil, 1)
-  local crewAt = nil   -- { nat, slot, key }
-  local function refreshCrew()
-    if not crewAt or not crewP.Visible then return end
-    clear(cRows)
-    local cs = tree.crew and tree.crew[crewAt.nat] and tree.crew[crewAt.nat][tostring(crewAt.slot)] or { xp = 0, sk = {} }
-    local it = TT.get(crewAt.key)
-    local lv = WC.level(cs.xp)
-    local free = WC.free(cs)
-    cTitle.Text = L("乘员", "Crew") .. "    " .. (it and nm(it) or (L("第 ", "Slot ") .. crewAt.slot .. L(" 位", "")))
-    local a, b = WC.xpFor(lv), WC.xpFor(lv + 1)
-    cLv.Text = L("等级 ", "Level ") .. lv .. "      " .. L("经验 ", "XP ") .. math.floor(cs.xp or 0) .. " / " .. b .. "      " .. L("技能点 ", "Points ") .. free
-    cBar.Size = UDim2.new(math.clamp(((cs.xp or 0) - a) / math.max(b - a, 1), 0, 1), 0, 1, 0)
-    for i, s in ipairs(WC.SKILLS) do
-      local y = (i - 1) * 58
-      local r = frame(cRows, UDim2.new(1, 0, 0, 52), UDim2.new(0, 0, 0, y), RGB(20, 23, 26), 0.1)
-      r.Name = "Sk_" .. s.key
-      text(r, G.L(s.zh, s.en), UDim2.new(0, 120, 0, 20), UDim2.new(0, 10, 0, 6), 14, WHITE)
-      text(r, G.L(s.dz, s.de), UDim2.new(0, 200, 0, 16), UDim2.new(0, 10, 0, 28), 11, DIM)
-      local cur = (cs.sk and cs.sk[s.key]) or 0
-      for p = 1, WC.MAXLV do   -- 5 格：点了的亮
-        local pip = frame(r, UDim2.new(0, 18, 0, 8), UDim2.new(1, -230 + (p - 1) * 24, 0.5, -4), (p <= cur) and GOLD or RGB(50, 54, 58), 0)
-        pip.Name = "Pip"
-      end
-      local cost = WC.stepCost(cur + 1)
-      local can = cur < WC.MAXLV and free >= cost
-      local up = button(r, (cur >= WC.MAXLV) and L("满级", "Max") or ("+ " .. cost), UDim2.new(0, 84, 0, 32), UDim2.new(1, -94, 0.5, -16), can)
-      up.Name = "Up"
-      if not can then up.TextColor3 = FAINT end
-      up.MouseButton1Click:Connect(function() if can then act("crewUp", crewAt.nat, crewAt.slot, s.key) end end)
-    end
-  end
-  local function openCrew(nat, slot, key)
-    crewAt = { nat = nat, slot = slot, key = key }
-    crewP.Visible = true
-    refreshCrew()
-  end
+  local K = G.Kit
+  local openCrew, refreshCrew = require(script.Parent:WaitForChild("CrewUi")).build(G, H, {
+    root = root, mobile = mobile, nm = nm, act = act, tree = function() return tree end })
   G.openCrew = openCrew
 
   -- 卡片上的车：HudIcons 里这一型的侧面剪影；没有就用通用的（飞机、直升机的符号），地面车没有就空着（写了车种、名字）
@@ -904,6 +822,43 @@ function TechUI.init(G)
     if r and r ~= "arole." .. tostring(a.role) then return r end
     if it.branch == "heli" then return (it.col == 1) and L("攻击直升机", "Attack helicopter") or L("多用途直升机", "Utility helicopter") end
     return (it.col == 3) and L("攻击机", "Attack aircraft") or L("战斗机", "Fighter")
+  end
+
+  -- 几行看家的性能：{ 图标, 名字, 值, 0～1 的条（没有就不画） }
+  local function perfRows(it)
+    local rows, num = {}, fmtNum
+    local d = VD.get(it.play)
+    if d then
+      local v = math.floor((d.speed or 0) / 2.8 * 3.6 + 0.5)
+      table.insert(rows, { "speed", L("公路极速", "Top speed"), v .. " km/h", v / 80 })
+      local okP, prof = pcall(WD.prof, d)
+      local tf = okP and prof and prof.tur and prof.tur.f
+      local hf = okP and prof and prof.hull and prof.hull.f
+      if tf or hf then
+        local a1, a2 = tf and tf[1], hf and hf[1]
+        table.insert(rows, { "armor", L("炮塔 / 车体正面", "Turret / hull front"), ((a1 and num(a1)) or "—") .. " / " .. ((a2 and num(a2)) or "—") .. " mm", (math.max(tonumber(a1) or 0, tonumber(a2) or 0) / 900) ^ 0.6 })
+      end
+      local w1 = d.weapons and d.weapons[1]
+      if w1 then
+        local best = 0
+        for _, k in ipairs(BAL.gunList(w1, d.id) or {}) do
+          local pa = WD.AMMO[k]
+          if pa and pa.p0 and pa.p0 > best then best = pa.p0 end
+        end
+        if best > 0 then table.insert(rows, { "pen", L("最大穿深", "Penetration"), num(best) .. " mm", (best / 900) ^ 0.7 }) end
+        table.insert(rows, { "gun", L("主炮", "Main gun"), (G.T and G.T("vw." .. w1)) or w1 })
+      end
+    else
+      local a = AD.get(it.play, it.key)
+      if a then
+        local k = 3.6 / (AD.M or 2.8)
+        if a.vMax then table.insert(rows, { "speed", L("最大速度", "Max speed"), num(a.vMax * k + 0.5) .. " km/h", a.vMax * k / ((it.branch == "heli") and 380 or 2700) }) end
+        if a.vMil then table.insert(rows, { "alt", L("军推速度", "Military thrust"), num(a.vMil * k + 0.5) .. " km/h", a.vMil * k / 1700 }) end
+        if a.stall then table.insert(rows, { "down", L("失速速度", "Stall speed"), num(a.stall * k + 0.5) .. " km/h", a.stall * k / 420 }) end
+        if a.st then table.insert(rows, { "ammo", L("挂点", "Pylons"), tostring(#a.st), #a.st / 14 }) end
+      end
+    end
+    return rows
   end
 
   local function refreshHangar()
@@ -989,39 +944,7 @@ function TechUI.init(G)
       local cs = crews[tostring(selSlot)] or { xp = 0 }
       local md = tree.mods and tree.mods[key]
       local nDone, nAll = WM.count(it, md and md.done)
-      local rows = {}
-      local function num(v) return fmtNum(v) end
-      local d = VD.get(it.play)
-      if d then
-        local v = math.floor((d.speed or 0) / 2.8 * 3.6 + 0.5)
-        table.insert(rows, { "speed", L("公路极速", "Top speed"), v .. " km/h", v / 80 })
-        local okP, prof = pcall(WD.prof, d)
-        local tf = okP and prof and prof.tur and prof.tur.f
-        local hf = okP and prof and prof.hull and prof.hull.f
-        if tf or hf then
-          local a1, a2 = tf and tf[1], hf and hf[1]
-          table.insert(rows, { "armor", L("炮塔 / 车体正面", "Turret / hull front"), ((a1 and num(a1)) or "—") .. " / " .. ((a2 and num(a2)) or "—") .. " mm", (math.max(tonumber(a1) or 0, tonumber(a2) or 0) / 900) ^ 0.6 })
-        end
-        local w1 = d.weapons and d.weapons[1]
-        if w1 then
-          local best = 0
-          for _, k in ipairs(BAL.gunList(w1, d.id) or {}) do
-            local pa = WD.AMMO[k]
-            if pa and pa.p0 and pa.p0 > best then best = pa.p0 end
-          end
-          if best > 0 then table.insert(rows, { "pen", L("最大穿深", "Penetration"), num(best) .. " mm", (best / 900) ^ 0.7 }) end
-          table.insert(rows, { "gun", L("主炮", "Main gun"), (G.T and G.T("vw." .. w1)) or w1 })
-        end
-      else
-        local a = AD.get(it.play, it.key)
-        if a then
-          local k = 3.6 / (AD.M or 2.8)
-          if a.vMax then table.insert(rows, { "speed", L("最大速度", "Max speed"), num(a.vMax * k + 0.5) .. " km/h", a.vMax * k / ((it.branch == "heli") and 380 or 2700) }) end
-          if a.vMil then table.insert(rows, { "alt", L("军推速度", "Military thrust"), num(a.vMil * k + 0.5) .. " km/h", a.vMil * k / 1700 }) end
-          if a.stall then table.insert(rows, { "down", L("失速速度", "Stall speed"), num(a.stall * k + 0.5) .. " km/h", a.stall * k / 420 }) end
-          if a.st then table.insert(rows, { "ammo", L("挂点", "Pylons"), tostring(#a.st), #a.st / 14 }) end
-        end
-      end
+      local rows = perfRows(it)
       H.showSel({ key = key, name = nm(it), nat = it.nat, natName = G.L(N.name, N.en), rank = it.rank, roman = TT.RANKS[it.rank].roman, br = TT.brText(it.br),
         cls = G.unitClass and G.unitClass(it.play or it.veh or it.base or "") or "mt", clsName = clsName(it), rows = rows })
       H.showMenu({ modDone = nDone, modAll = nAll, crewLv = WC.level(cs.xp), crewFree = WC.free(cs) })
@@ -1293,53 +1216,57 @@ function TechUI.init(G)
   --   中间按等级横着排（I 到 VII 一列一列往右），每列里按车种一行一行（主战坦克、第二条线、轻型 / 歼击车、步兵战车、自行防空），同一行前后连线（前置）；
   --   还没开的等级整列盖一层：一把锁 +「再研究 N 辆 X 级车」+ 进度；卡片：车种、战斗等级、车的侧面剪影、名字、研究进度；
   --   点一张卡片：右边出详情（研究 / 购买 / 放进阵容 / 试驾 / 资料卡）
-  local WIN_TOP = H.TY + H.TH + 12
-  -- 窗口下沿到出击阵容卡片的上沿（盖住阵容上面那行字，卡片还看得见）：720 高的屏幕上坦克树五行不用上下滚
-  local panel = frame(root, UDim2.new(1, -2 * M0, 1, -(WIN_TOP + H.winBottom)), UDim2.new(0, M0, 0, WIN_TOP), TH.C.PANEL, 0)
+  -- 12-27：窗口框、图标、钢板换成 UiKit；放在主页那一层（ui：矮窗口整体放大），同一列同一级的车上下排、不用左右滚
+  local panel = frame(ui, UDim2.new(1, -2 * M0, 1, -300), UDim2.fromOffset(M0, 74), nil, 1)
   panel.Name = "TechTree"
   panel.Visible = false
   panel.ZIndex = 5
   panel.Active = true   -- 挡住底下的拖动（转车）
-  TH.corner(panel)
-  TH.stroke(panel, true)
   G.treeGui = panel   -- 测试用
-  TH.grad(panel, RGB(34, 39, 44), RGB(12, 14, 17))   -- 11-25「科技树没有设计感」：上亮下暗的一层
+  local HEAD_H = 46
   local view = { nat = tree.nat, branch = "ground", sel = nil }
-  local HEAD_H = 44
-  local top = frame(panel, UDim2.new(1, 0, 0, HEAD_H), nil, TH.C.BG, 0.45)
-  frame(top, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1), TH.C.LINE, 0.8)
-  local tFlag = frame(top, UDim2.new(0, 30, 0, 19), UDim2.new(0, 16, 0.5, -9), TH.C.BG, 0)
-  tFlag.Name = "TreeFlag"
-  local tTitle = text(top, "", UDim2.new(0, 220, 1, 0), UDim2.new(0, 56, 0, 0), TH.S.sub, TH.C.TEXT)   -- 12-04：17 号中等粗细（原来 21 号最粗）
-  tTitle.Font = TH.F.bold
-  local tBr = frame(top, UDim2.new(0, 360, 1, 0), UDim2.new(0, 286, 0, 0), nil, 1)   -- 坦克 / 战机 / 直升机三棵树（字 + 下划线的页签）
-  local bl = Instance.new("UIListLayout")
-  bl.FillDirection = Enum.FillDirection.Horizontal
-  bl.SortOrder = Enum.SortOrder.LayoutOrder
-  bl.Padding = UDim.new(0, 6)
-  bl.Parent = tBr
-  local freeT = text(top, "", UDim2.new(0, 260, 1, 0), UDim2.new(1, -320, 0, 0), TH.S.small, DIM, Enum.TextXAlignment.Right)
-  freeT.Font = TH.F.mono
-  local closeB = button(top, "×", UDim2.new(0, 36, 0, 30), UDim2.new(1, -46, 0, 7))
-  closeB.Name = "Close"
-  closeB.TextSize = 20
-  local tFlags = frame(panel, UDim2.new(0, FLAG_W, 1, -(HEAD_H + 16)), UDim2.new(0, 12, 0, HEAD_H + 10), nil, 1)
-  tFlags.Name = "TreeFlags"
-  tFlags.Visible = false   -- 11-25 照战雷：国家页签在底下那一条（机库的 Dock）上，这一列不画（按钮还在，测试点得到）
-  local DETAIL_W = mobile and 210 or 280
-  local scroll = Instance.new("ScrollingFrame")
-  scroll.Name = "Grid"
-  scroll.Size = UDim2.new(1, -(12 + DETAIL_W + 14), 1, -(HEAD_H + 8))
-  scroll.Position = UDim2.new(0, 12, 0, HEAD_H + 4)
-  scroll.BackgroundTransparency, scroll.BorderSizePixel = 1, 0
-  scroll.ScrollBarThickness = 6
-  scroll.ScrollBarImageColor3 = TH.C.MUTE
-  scroll.CanvasSize = UDim2.new()
-  scroll.ClipsDescendants = true   -- 卷出去的卡片不画到面板外面（Roblox 里卷动框本来就裁，写明白）
-  scroll.Parent = panel
-  local detail = frame(panel, UDim2.new(0, DETAIL_W, 1, -(HEAD_H + 12)), UDim2.new(1, -DETAIL_W - 6, 0, HEAD_H + 6), TH.C.BG, 0.25)
+  local fu = K.frameUp(panel, { title = "", close = function() closeTree() end, h = HEAD_H })
+  local tFlag = frame(fu.head, UDim2.fromOffset(32, 21), UDim2.new(0, 14, 0.5, -10), TH.C.BG, 0)
+  tFlag.Name, tFlag.ZIndex = "TreeFlag", 2
+  local tTitle = fu.title
+  tTitle.Position, tTitle.Size = UDim2.fromOffset(58, 0), UDim2.new(0, 130, 1, 0)
+  -- 坦克 / 战机 / 直升机三棵树：兵种图标 + 字，下面一道琥珀线滑过去
+  local tBr = frame(fu.head, UDim2.new(0, 420, 1, 0), UDim2.fromOffset(mobile and 150 or 196, 0), nil, 1)
+  tBr.ZIndex = 2
+  local TABW = mobile and 104 or 128
+  local tabs, tabLine = {}, frame(tBr, UDim2.fromOffset(TABW - 20, 2), UDim2.new(0, 10, 1, -2), AMBER, 0)
+  tabLine.ZIndex = 4
+  local refreshTree, pickSel
+  for i, br in ipairs(TT.BRANCHES) do
+    local B0 = TT.BRANCH[br]
+    local b, bp = K.button(tBr, { name = "Br_" .. br, text = G.L(B0.name, B0.en), ts = TH.S.body, align = "center", kind = "tab", size = UDim2.new(0, TABW, 1, -2), pos = UDim2.fromOffset((i - 1) * TABW, 0), skin = { r = 0 }, mark = false,
+      onClick = function()
+        if view.branch == br then return end
+        view.branch, view.sel = br, nil
+        pickSel()
+        refreshTree(true)
+      end })
+    tabs[br] = { b = b, set = bp.set, i = i }
+  end
+  -- 自由研究点
+  local freeIc = K.icon(fu.head, "research", 16, DIM, true, 2)
+  freeIc.AnchorPoint = Vector2.new(1, 0.5)
+  local freeT = K.text(fu.head, "", TH.S.small, DIM, UDim2.new(0, 260, 1, 0), UDim2.new(1, -314, 0, 0), Enum.TextXAlignment.Right, "num")
+  freeT.Name = "FreeRp"
+  local DETAIL_W = mobile and 220 or 300
+  -- 列头（车种）：不跟着滚
+  local heads = frame(panel, UDim2.new(1, -(DETAIL_W + 28), 0, 28), UDim2.fromOffset(12, HEAD_H + 2), nil, 1)
+  heads.Name = "Heads"
+  local scroll = K.scroll(panel, "Grid", UDim2.new(1, -(DETAIL_W + 28), 1, -(HEAD_H + 40)), UDim2.fromOffset(12, HEAD_H + 32))
+  local detail = frame(panel, UDim2.new(0, DETAIL_W, 1, -(HEAD_H + 16)), UDim2.new(1, -DETAIL_W - 8, 0, HEAD_H + 8), nil, 1)
   detail.Name = "Detail"
-  TH.corner(detail)
+  K.skin(detail, "well", { hi = false, t = 0.18, line = Color3.new(1, 1, 1), lineT = 0.9 })
+  local dBody = frame(detail, UDim2.fromScale(1, 1), nil, nil, 1)   -- 里面的东西（换车时整个重画）
+  -- 窗口放哪：顶栏下面、底下「科技树」那一条上面（窗口大小变了、顶栏高度变了都重算）
+  local function treeHome()
+    local topY = H.TY + H.TH + 12
+    return UDim2.fromOffset(M0, topY), UDim2.new(1, -2 * M0, 1, -(topY + H.winBottom)), (H.uvh or 720) - topY - H.winBottom
+  end
   local function treeShown(on)   -- 开着科技树：底下的「科技树」把手亮着、箭头朝下，机库中间那一层（乘员、选中的车）让开（整备开着时也让开）
     H.mid.Visible = not on and not H.wsOn
     if H.match and not H.wsOn then H.match.Visible = not on end   -- 「这一局」那块正好在科技树抬头后面：开着时收起
@@ -1352,7 +1279,7 @@ function TechUI.init(G)
   --   开、关都滑出屏幕（原来只挪 520，16:10 的屏上还剩一两百像素的面板盖着阵容卡，到头「啪」一下没了）
   local TSc = game:GetService("TweenService")
   local SLIDE_OUT = TweenInfo.new((TH.T and TH.T.out) or 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-  local function offScreen() return UDim2.fromOffset(0, (H.vh or 720) - WIN_TOP + 8) end
+  local function offScreen() return UDim2.fromOffset(0, (H.uvh or 720) - (H.TY + H.TH + 12) + 8) end
   local closing, closeTok, panelHome = false, 0, nil
   H.treeClosing = function() return closing end
   closeTree = function()
@@ -1375,10 +1302,7 @@ function TechUI.init(G)
     end)
   end
   H.closeTree = closeTree
-  closeB.MouseButton1Click:Connect(closeTree)
 
-  local CW, CH, GAP, HH = mobile and 150 or 184, mobile and 50 or 58, 8, mobile and 24 or 28   -- 卡宽、卡高、间距、列头高（11-25：左图右字的横条，同战雷）
-  local refreshTree
   local function status(it)
     if TT.owned(tree, it.key) then return "own" end
     if TT.researched(tree, it.key) then return "res" end
@@ -1386,32 +1310,6 @@ function TechUI.init(G)
     if TT.canResearch(tree, it.key) then return "can" end
     return "lock"
   end
-  -- 科技树格子：已拥有深绿、研究完没买灰绿、正在研究深琥珀、能研究灰、没解锁更暗（不用蓝：用户 11-21）
-  local COL = { own = RGB(40, 80, 52), res = RGB(52, 66, 58), cur = RGB(110, 86, 34), can = RGB(40, 44, 48), lock = RGB(20, 22, 25) }
-  -- 一把锁（没开的等级）：弯梁一个圆环、锁身圆角方块、锁眼
-  local function drawLock(parent, z)
-    local box = frame(parent, UDim2.new(0, 46, 0, 56), UDim2.new(0.5, -23, 0.5, -40), nil, 1)
-    box.ZIndex = z
-    local sh = frame(box, UDim2.new(0, 30, 0, 36), UDim2.new(0.5, -15, 0, 0), nil, 1)
-    sh.ZIndex = z
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0.5, 0)
-    c.Parent = sh
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness = TH.C.MUTE, 5
-    s.Parent = sh
-    local body = frame(box, UDim2.new(1, 0, 0, 32), UDim2.new(0, 0, 1, -32), TH.C.MUTE, 0)
-    body.ZIndex = z + 1
-    TH.corner(body, 4)
-    local kh = frame(body, UDim2.new(0, 9, 0, 9), UDim2.new(0.5, -4, 0, 8), TH.C.BG, 0)
-    kh.ZIndex = z + 2
-    local kc = Instance.new("UICorner")
-    kc.CornerRadius = UDim.new(0.5, 0)
-    kc.Parent = kh
-    local ks = frame(body, UDim2.new(0, 4, 0, 10), UDim2.new(0.5, -2, 0, 14), TH.C.BG, 0)
-    ks.ZIndex = z + 2
-  end
-
   ---------------------------------------------------------------- 改装：每辆车自己的一棵改装树（12-04，ModTree.lua：画法同下面的载具科技树）
   local function openMods(it)
     if G.openMods then G.openMods(it) end
@@ -1419,57 +1317,47 @@ function TechUI.init(G)
 
   ---------------------------------------------------------------- 资料卡、装甲查看器（详情里「资料卡」）：左边 3D 车模按装甲厚度上色（拖动转、滚轮缩放），
   --   右边性能：极速、炮塔转速 / 俯仰、各处装甲（动能 / 破甲毫米）、主炮每种弹的初速和 0 / 500 / 1000 / 2000 米穿深；飞机写速度、挂载
-  local infoP = frame(root, UDim2.fromScale(1, 1), nil, RGB(2, 3, 4), 0.35)
-  infoP.Name = "Info"
-  infoP.Visible = false
-  infoP.ZIndex = 10
+  local IW, IH = mobile and 940 or 1120, mobile and 470 or 632
+  local infoP, iCard = K.dialog(root, "Info", IW, IH)
   G.infoGui = infoP   -- 测试用
-  local iCard = frame(infoP, UDim2.fromScale(0.96, 0.9), UDim2.fromScale(0.5, 0.5), RGB(12, 14, 17), 0.03)
-  iCard.AnchorPoint = Vector2.new(0.5, 0.5)
-  local iFit = Instance.new("UISizeConstraint")
-  iFit.MaxSize = Vector2.new(1060, 640)
-  iFit.Parent = iCard
-  local iSt = Instance.new("UIStroke")
-  iSt.Color, iSt.Transparency = RGB(90, 96, 100), 0.5
-  iSt.Parent = iCard
-  local iTitle = text(iCard, "", UDim2.new(1, -140, 0, 30), UDim2.new(0, 18, 0, 14), 20)
-  iTitle.Font = Enum.Font.Roboto
-  local iSub = text(iCard, "", UDim2.new(1, -150, 0, 18), UDim2.new(0, 18, 0, 46), 12, DIM)
-  local iClose = button(iCard, L("关闭", "Close"), UDim2.new(0, 100, 0, 32), UDim2.new(1, -118, 0, 14))
-  iClose.MouseButton1Click:Connect(function() infoP.Visible = false end)
+  H.addDialog(iCard, IW, IH)
+  local iFu = K.frameUp(iCard, { icon = "info", title = "", sub = "", close = function() infoP.Visible = false end })
+  local iTitle, iSub = iFu.title, iFu.sub
+  local _, iRank = K.chip(iFu.head, "", UDim2.fromOffset(42, 22), UDim2.new(1, -108, 0.5, 0), nil, Vector2.new(1, 0.5))
+  local _, iBr = K.chip(iFu.head, "", UDim2.fromOffset(48, 22), UDim2.new(1, -56, 0.5, 0), nil, Vector2.new(1, 0.5))
+  local iBay = frame(iCard, UDim2.new(0.56, -24, 1, -128), UDim2.fromOffset(16, 60), nil, 1)
+  iBay.ClipsDescendants = true
+  K.skin(iBay, "well", { hi = false, t = 0.05, line = Color3.new(1, 1, 1), lineT = 0.9 })
+  K.pool(iBay, UDim2.fromScale(1.05, 1.2), UDim2.fromScale(0.5, 0.56), RGB(206, 214, 216), 0.78, 0)
   local vp = Instance.new("ViewportFrame")
   vp.Name = "ArmorView"
-  vp.Size, vp.Position = UDim2.new(0.56, -24, 1, -138), UDim2.new(0, 18, 0, 74)
-  vp.BackgroundColor3, vp.BorderSizePixel = RGB(16, 18, 21), 0
-  vp.Ambient, vp.LightColor, vp.LightDirection = RGB(128, 132, 138), RGB(255, 250, 240), Vector3.new(-0.45, -1, -0.55)
-  vp.Parent = iCard
+  vp.Size, vp.Position = UDim2.fromScale(1, 1), UDim2.new()
+  vp.BackgroundTransparency, vp.BorderSizePixel = 1, 0
+  vp.Ambient, vp.LightColor, vp.LightDirection = RGB(106, 109, 112), RGB(150, 147, 140), Vector3.new(-0.45, -1, -0.55)
+  vp.Parent = iBay
   local vcam = Instance.new("Camera")
   vcam.FieldOfView = 38
   vcam.Parent = vp
   vp.CurrentCamera = vcam
-  local vpNote = text(vp, "", UDim2.new(1, -20, 0, 18), UDim2.new(0, 10, 1, -26), 12, FAINT)
   -- 图例：装甲厚度 → 颜色
   --   12-04：最薄的两档原来是蓝、青（界面不用蓝：docs/style.md），最厚一档是品红——换成灰绿、淡绿……深红，一条由浅到深的色带
-  local RAMP = { { 15, RGB(142, 152, 146) }, { 40, RGB(126, 178, 132) }, { 80, RGB(92, 190, 92) }, { 150, RGB(206, 200, 72) },
-    { 300, RGB(232, 150, 52) }, { 600, RGB(222, 72, 52) }, { 1e9, RGB(146, 34, 42) } }
+  --   12-27：整条压暗、去荧光（像涂在钢板上的标色）
+  local RAMP = { { 15, RGB(122, 126, 124) }, { 40, RGB(112, 134, 112) }, { 80, RGB(104, 136, 78) }, { 150, RGB(168, 152, 70) },
+    { 300, RGB(190, 118, 52) }, { 600, RGB(168, 66, 46) }, { 1e9, RGB(112, 34, 34) } }
   local function rampCol(mm)
     for _, r in ipairs(RAMP) do if mm <= r[1] then return r[2] end end
     return RAMP[#RAMP][2]
   end
-  local legend = frame(iCard, UDim2.new(0.56, -24, 0, 26), UDim2.new(0, 18, 1, -58), nil, 1)
+  local legend = frame(iCard, UDim2.new(0.56, -24, 0, 44), UDim2.new(0, 16, 1, -56), nil, 1)
+  K.text(legend, L("装甲厚度  毫米", "Armor thickness  mm"), TH.S.tiny, DIM, UDim2.new(1, 0, 0, 16), UDim2.fromOffset(0, 0))
   for i, r in ipairs(RAMP) do
-    frame(legend, UDim2.new(1 / #RAMP, -4, 0, 8), UDim2.new((i - 1) / #RAMP, 0, 0, 0), r[2], 0)
-    text(legend, (i < #RAMP) and ("≤ " .. r[1]) or "> 600", UDim2.new(1 / #RAMP, -4, 0, 14), UDim2.new((i - 1) / #RAMP, 0, 0, 11), 10, DIM, Enum.TextXAlignment.Center)
+    frame(legend, UDim2.new(1 / #RAMP, -1, 0, 7), UDim2.new((i - 1) / #RAMP, 0, 0, 19), r[2], 0)
+    K.text(legend, (i < #RAMP) and ("≤ " .. r[1]) or "> 600", TH.S.tiny, DIM, UDim2.new(1 / #RAMP, -1, 0, 16), UDim2.new((i - 1) / #RAMP, 0, 0, 28), nil, "num")
   end
-  local keBtn = button(iCard, L("对动能弹", "vs KE"), UDim2.new(0, 96, 0, 26), UDim2.new(0, 18, 1, -30), true)
-  local ceBtn = button(iCard, L("对破甲弹", "vs HEAT"), UDim2.new(0, 96, 0, 26), UDim2.new(0, 120, 1, -30))
-  keBtn.Name, ceBtn.Name = "KE", "CE"
-  local stats = Instance.new("ScrollingFrame")
-  stats.Name = "Stats"
-  stats.Size, stats.Position = UDim2.new(0.44, -18, 1, -90), UDim2.new(0.56, 0, 0, 74)
-  stats.BackgroundTransparency, stats.BorderSizePixel, stats.ScrollBarThickness = 1, 0, 5
-  stats.CanvasSize = UDim2.new()
-  stats.Parent = iCard
+  -- 按哪一种弹看：车模左上角两个连着的键
+  local keBtn, keP = K.button(iBay, { name = "KE", text = L("对动能弹", "vs KE"), ts = TH.S.small, align = "center", kind = "btn", size = UDim2.fromOffset(104, 28), pos = UDim2.fromOffset(10, 10), z = 3 })
+  local ceBtn, ceP = K.button(iBay, { name = "CE", text = L("对破甲弹", "vs HEAT"), ts = TH.S.small, align = "center", kind = "btn", size = UDim2.fromOffset(104, 28), pos = UDim2.fromOffset(116, 10), z = 3 })
+  local stats = K.scroll(iCard, "Stats", UDim2.new(0.44, -24, 1, -74), UDim2.new(0.56, 8, 0, 60))
   local av = { yaw = math.pi - 0.75, pitch = 0.32, dist = 40, ce = false, it = nil, drag = false }
   -- 一块零件在哪一区：炮塔 / 炮的按炮塔的长宽分正面、侧面（前半截 sf）、后面、顶上；车体按车长车宽分；底下的悬挂、轮子不算
   local function zoneOf(d, tp, grp, pos)
@@ -1492,15 +1380,13 @@ function TechUI.init(G)
     return f and f[ce and 2 or 1] or nil
   end
   local function clearView()
-    for _, c in ipairs(vp:GetChildren()) do if c ~= vcam and c ~= vpNote then c:Destroy() end end
+    for _, c in ipairs(vp:GetChildren()) do if c ~= vcam then c:Destroy() end end
   end
   local function buildView(it)
     clearView()
-    vpNote.Text = ""
     av.wm, av.hl = nil, nil
     local d = VD.get(it.play)
     if not d then   -- 飞机：只看外形
-      vpNote.Text = L("飞机没有分区装甲：这里只看外形", "Aircraft: no armor zones, shape only")
       local AD2 = AD.get(it.play)
       local okA, AM = pcall(function() return require(script.Parent:WaitForChild("AirModels", 2)) end)
       if AD2 and okA and AM then
@@ -1544,24 +1430,20 @@ function TechUI.init(G)
     av.hl = nil
     av.d = d
     av.dist = math.max(d.L or 20, d.W or 10) * 1.75
-    vpNote.Text = L("颜色表示装甲厚度", "Colour shows armour thickness")
   end
   -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 炮塔座圈……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
   --   从这个角度打过去的入射角、等效厚度——同实战判定（WtDamage.where / armor / effective：服务器 Wt.lua、准星穿深指示一样的算法）
-  local tip = frame(iCard, UDim2.fromOffset(270, 68), nil, RGB(8, 10, 12), 0.06)
+  local tip = frame(iCard, UDim2.fromOffset(270, 74), nil, nil, 1)
   tip.Name = "ArmorTip"
   tip.Visible = false
   tip.ZIndex = 20
-  local tipSt = Instance.new("UIStroke")
-  tipSt.Color, tipSt.Transparency = RGB(200, 204, 204), 0.6
-  tipSt.Parent = tip
-  local tip1 = text(tip, "", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 5), 14, WHITE)
-  tip1.Name, tip1.Font = "Plate", TH.F.bold
-  local tip2 = text(tip, "", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 25), 14, GOLD)
-  tip2.Name, tip2.Font = "Mm", TH.F.mono
-  local tip3 = text(tip, "", UDim2.new(1, -16, 0, 16), UDim2.fromOffset(8, 46), 12, DIM)
+  K.back(tip, "panel", { t = 0, spread = 18 })
+  local tip1 = K.text(tip, "", TH.S.body, WHITE, UDim2.new(1, -20, 0, 20), UDim2.fromOffset(10, 6))
+  tip1.Name = "Plate"
+  local tip2 = K.text(tip, "", TH.S.body, GOLD, UDim2.new(1, -20, 0, 20), UDim2.fromOffset(10, 27), nil, "num")
+  tip2.Name = "Mm"
+  local tip3 = K.text(tip, "", TH.S.small, DIM, UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 49), nil, "num")
   tip3.Name = "Eff"
-  for _, x in ipairs({ tip1, tip2, tip3 }) do x.ZIndex = 21 end
   -- 12-01（真外形，WtDamage.hitPlate）：板的名字按打着的那块真板子（Lang 的 wt.pl.<名>：首上 / 首下 / 炮塔正面 / 炮盾 / 座圈 / 车长塔 / 侧面（履带）……）
   local function plateName(label)
     local k = "wt.pl." .. tostring(label)
@@ -1601,8 +1483,9 @@ function TechUI.init(G)
       .. (H.trk and ((G.T and G.T("wt.plTrk")) or "") or "") .. est
     av.tip = { zone = H.zone, face = H.face, weak = H.weak, mm = mm, ang = ang, eff = eff, label = H.label, theta = H.theta, trk = H.trk }   -- 测试用
     local cp = iCard.AbsolutePosition
-    local x = math.clamp(m.X - cp.X + 16, 0, iCard.AbsoluteSize.X - 270)
-    local y = math.clamp(m.Y - cp.Y + 14, 0, iCard.AbsoluteSize.Y - 68)
+    local k = math.max((iCard.AbsoluteSize.X) / IW, 0.05)   -- 屏幕像素 ÷ 它 = 窗口自己的坐标（整套界面有缩放）
+    local x = math.clamp((m.X - cp.X) / k + 16, 0, IW - 276)
+    local y = math.clamp((m.Y - cp.Y) / k + 14, 0, IH - 80)
     tip.Position = UDim2.fromOffset(x, y)
     tip.Visible = true
     if not part then
@@ -1646,70 +1529,76 @@ function TechUI.init(G)
     placeCam()
     hoverArmor()
   end)
+  -- 资料卡右边写什么：一行一项 { 种类, … }：
+  --   h 小标题（图标、字）· s 带条的一行（图标、名字、值、0～1）· kv 名字……值 · a3 装甲表（部位、动能、破甲）· w 武器名 · am 弹（名字、初速、四个距离的穿深）· t 一行字
   local function statRows(it)
     local rows = {}
-    local function add(s, col, ts) table.insert(rows, { s, col or DIM, ts or 13 }) end
+    local function add(...) table.insert(rows, { ... }) end
     local function T2(k) return G.T and G.T(k) or k end
     -- 12-06：原来这里写「还没有自己的模型：…暂用 …」「模型暂用同族的 …（性能是本车的）」——开发备注，不写
     local d = VD.get(it.play)
     if d then
-      add(L("机动", "Mobility"), WHITE, 15)
-      add(L("公路极速 ", "Top speed ") .. math.floor((d.speed or 0) / 2.8 * 3.6 + 0.5) .. " km/h")
+      add("h", "speed", L("机动", "Mobility"))
+      local v = math.floor((d.speed or 0) / 2.8 * 3.6 + 0.5)
+      add("s", nil, L("公路极速", "Top speed"), v .. " km/h", v / 80)
       if d.turret then
         local el = d.turret.elev
         local arc = d.turret.arc   -- 没有炮塔的车（SU-100 这类）：写炮的方向射界
-        add((arc and (L("方向射界 ", "Traverse ") .. "−" .. -arc[1] .. "° / +" .. arc[2] .. "°") or (L("炮塔转速 ", "Turret traverse ") .. (d.turret.trav or 0) .. " °/s"))
-          .. "      " .. L("俯仰 ", "Elevation ") .. (el and (el[1] .. "° / +" .. el[2] .. "°") or "—"))
+        if arc then add("kv", L("方向射界", "Traverse"), "−" .. -arc[1] .. "° / +" .. arc[2] .. "°") else add("kv", L("炮塔转速", "Turret traverse"), (d.turret.trav or 0) .. " °/s") end
+        if el then add("kv", L("俯仰", "Elevation"), el[1] .. "° / +" .. el[2] .. "°") end
       end
       local prof = WD.prof(d)
-      add(L("装甲  动能 / 破甲  毫米", "Armor  KE / HEAT  mm"), WHITE, 15)
+      add("h", "armor", L("装甲  毫米", "Armor  mm"))
+      add("a3", "", L("动能弹", "KE"), L("破甲弹", "HEAT"), true)
       for _, f in ipairs({ { "tur", "f", L("炮塔正面", "Turret front") }, { "tur", "s", L("炮塔侧面", "Turret side") }, { "tur", "r", L("炮塔后面", "Turret rear") },
         { "hull", "f", L("车体正面", "Hull front") }, { "hull", "s", L("车体侧面", "Hull side") }, { "hull", "r", L("车体后面", "Hull rear") }, { "hull", "t", L("顶上", "Roof") } }) do
         local z = prof[f[1]]
         local a = z and z[f[2]]
-        if a then add(f[3] .. "   " .. a[1] .. " / " .. a[2]) end
+        if a then add("a3", f[3], tostring(a[1]), tostring(a[2])) end
       end
-      add(L("武器", "Weapons"), WHITE, 15)
       for _, wid in ipairs(d.weapons or {}) do
-        add(T2("vw." .. wid), WHITE, 13)
+        table.insert(rows, { "w", T2("vw." .. wid), nil })
+        local head = rows[#rows]
+        local first = true
         for _, k in ipairs(BAL.gunList(wid, d.id) or {}) do
           local a, pa = BAL.AMMO[k], WD.AMMO[k]
           if a then
+            if first then
+              first = false
+              head[3] = L("穿深  毫米", "Penetration  mm")
+              add("am", L("弹种", "Round"), L("初速", "Velocity"), { "10 m", "500 m", "1000 m", "2000 m" }, true)
+            end
             local pens = {}
             for _, m in ipairs({ 10, 500, 1000, 2000 }) do
-              table.insert(pens, pa and math.floor(WD.pen({ ammo = k }, m) + 0.5) or 0)
+              table.insert(pens, tostring(pa and math.floor(WD.pen({ ammo = k }, m) + 0.5) or 0))
             end
             local kd = BAL.kindOf and BAL.kindOf(k)   -- 弹种按语言写（用户 11-28）
-            local nm = ((BAL.desig and BAL.desig(k)) or a.name or k) .. (kd and (" " .. T2("ammo.t." .. kd)) or "")
-            add("   " .. nm .. "    " .. (a.v0 or 0) .. " m/s    " .. L("穿深 ", "pen ") .. table.concat(pens, " / ") .. " mm", DIM, 12)
+            add("am", ((BAL.desig and BAL.desig(k)) or a.name or k) .. (kd and (" " .. T2("ammo.t." .. kd)) or ""), tostring(a.v0 or 0), pens)
           end
         end
       end
-      add(L("穿深  10 / 500 / 1000 / 2000 米", "Pen.  10 / 500 / 1000 / 2000 m"), FAINT, 11)
     else
       local a = AD.get(it.play, it.key)
       if a then
         local k = 3.6 / (AD.M or 2.8)
-        add(L("性能", "Performance"), WHITE, 15)
-        if a.vMax then add(L("最大速度（加力）", "Max speed (AB) ") .. math.floor(a.vMax * k + 0.5) .. " km/h") end
-        if a.vMil then add(L("最大速度（军推）", "Max speed (mil) ") .. math.floor(a.vMil * k + 0.5) .. " km/h") end
-        if a.stall then add(L("失速速度 ", "Stall speed ") .. math.floor(a.stall * k + 0.5) .. " km/h") end
+        add("h", "speed", L("性能", "Performance"))
+        local heli = it.branch == "heli"
+        if a.vMax then add("s", nil, L("最大速度", "Max speed"), fmtNum(a.vMax * k + 0.5) .. " km/h", a.vMax * k / (heli and 380 or 2700)) end
+        if a.vMil then add("s", nil, L("军推速度", "Military thrust"), fmtNum(a.vMil * k + 0.5) .. " km/h", a.vMil * k / 1700) end
+        if a.stall then add("kv", L("失速速度", "Stall speed"), math.floor(a.stall * k + 0.5) .. " km/h") end
         -- 飞行物理（用户 11-26 晚「每个飞机要有不同的参数」）：这一型（科技树的版本）自己的重量、推力、翼面积、升力、阻力、过载、失速迎角、
         --   转动惯量、静稳定、操纵方式；下面的转弯是按这些量用能量机动公式算的（1000 米、一半内油 + 两枚中距弹）
         local D = FM and a.kind == "jet" and (FM.get(a.id, it.key) or FM.get(a.like or ""))
         if D then
           local c = FM.card(D)
           local dg = 180 / math.pi
-          local fcsName = ({ fbw = L("数字 / 模拟电传", "fly-by-wire"), cas = L("机械 + 控制增强", "mechanical + CAS"), mech = L("机械操纵", "mechanical") })[D.fcs] or D.fcs
           -- 12-06 用户「现在的文字和ui ai感强」：原来这里列一整页气动参数（升力 / 阻力系数、转动惯量、静稳定裕度……）——战雷的资料卡只写玩家用得上的几项
-          add(L("飞行性能", "Flight performance"), WHITE, 15)
-          add(L("最大速度  ", "Top speed  ") .. math.floor(FM.vTop(D, c.m, (D.Ta > D.Tm) and 130 or 100) * 3.6 + 0.5) .. " km/h", DIM, 12)
-          add(L("推重比  ", "Thrust-to-weight  ") .. string.format("%.2f", c.tw), DIM, 12)
-          add(L("持续转弯  ", "Sustained turn  ") .. string.format("%.1f°/s", c.str * dg), DIM, 12)
-          add(L("瞬时转弯  ", "Instant turn  ") .. string.format("%.1f°/s", c.itr * dg), DIM, 12)
-          add(L("最大过载  ", "Max G  ") .. "+" .. D.nzP .. " g", DIM, 12)
-          add(L("最大滚转  ", "Roll rate  ") .. D.pmax .. "°/s", DIM, 12)
-          local _ = fcsName
+          add("h", "swap", L("飞行性能", "Flight performance"))
+          add("s", nil, L("推重比", "Thrust-to-weight"), string.format("%.2f", c.tw), c.tw / 1.4)
+          add("s", nil, L("持续转弯", "Sustained turn"), string.format("%.1f °/s", c.str * dg), c.str * dg / 24)
+          add("s", nil, L("瞬时转弯", "Instant turn"), string.format("%.1f °/s", c.itr * dg), c.itr * dg / 34)
+          add("kv", L("最大过载", "Max G"), "+" .. D.nzP .. " g")
+          add("kv", L("最大滚转", "Roll rate"), D.pmax .. " °/s")
         end
         -- 当前挂载（整备里存的那套，没存过是第一套预设）：武器、内油；外挂重量、阻力增量用飞行物理同一套算（FlightModel.loadout）
         local cl, cpk, cf = airLoad(it)
@@ -1726,24 +1615,51 @@ function TechUI.init(G)
           end)
           rc = okR and sm or nil
         end
-        for _, r in ipairs(AD.Radars and AD.Radars.card(AD.radarOf(a.id, it.key), G.T, not zh, rc) or {}) do add(r[1], r[2] and WHITE or DIM, r[2] and 15 or 12) end
+        do
+          local r = AD.radarOf(a.id, it.key)
+          add("h", "radar", L("雷达", "Radar"))
+          if r then
+            local function km(g) return string.format("%.0f", g / AD.Radars.M / 1000) end
+            local rn = zh and r.name or (r.en or r.name)
+            add("kv", L("型号", "Type"), (rn:gsub("（[^）]*）", ""):gsub(" ?%([^%)]*%)", "")))
+            add("kv", L("天线", "Antenna"), T2("rd.arr." .. r.arr))
+            add("kv", L("搜索距离", "Search range"), km(r.range) .. " km")
+            add("kv", L("锁定距离", "Lock range"), km(r.lock) .. " km")
+            add("kv", L("扫描方位", "Azimuth"), "±" .. r.az .. "°")
+            add("kv", L("扫描俯仰", "Elevation"), "−" .. math.abs(r.elD) .. "° / +" .. r.elU .. "°")
+            if (r.tws or 0) > 0 then add("kv", L("同时跟踪 / 攻击", "Tracks / engages"), r.tws .. " / " .. (r.eng or 1)) end
+            add("kv", L("敌我识别", "IFF"), r.iff and L("有", "Yes") or L("无", "No"))
+          else
+            add("t", T2("tech.radar.none"))
+          end
+          if rc and rc.front then
+            local f = AD.Radars.fmtSig
+            add("h", "eye", L("雷达反射截面  m²", "Radar cross-section  m²"))
+            add("kv", L("迎头", "Front"), f(rc.front))
+            if rc.side then add("kv", L("侧面", "Side"), f(rc.side)) end
+            if rc.rear then add("kv", L("尾后", "Rear"), f(rc.rear)) end
+            if rc.load and math.abs(rc.load - rc.front) > rc.front * 0.05 then add("kv", L("带挂载迎头", "Front, loaded"), f(rc.load)) end
+          end
+        end
         local pName = cpk and T2("preset." .. cpk) or nil
-        add(L("当前挂载", "Current loadout") .. ((pName and pName ~= "preset." .. cpk) and ("    " .. pName) or ""), WHITE, 15)
+        add("h", "ammo", L("当前挂载", "Current loadout") .. ((pName and pName ~= "preset." .. cpk) and ("    " .. pName) or ""))
         local okG, list = pcall(AD.groups, a, cl or AD.presetLoad(a))
-        for _, wid in ipairs(okG and list or {}) do add("   " .. T2("aw." .. wid), DIM, 12) end
+        for _, wid in ipairs(okG and list or {}) do add("t", T2("aw." .. wid)) end
         if FM and FM.loadout and cl then
           local okL, Lo = pcall(FM.loadout, a, cl, cf, { key = it.key, AD = AD })
           if okL and Lo then
-            add(L("内油 ", "Internal fuel ") .. math.floor(cf * 100 + 0.5) .. "%" .. L("    外挂 ", "    stores ") .. math.floor(Lo.ext + 0.5) .. " kg", DIM, 12)
+            add("kv", L("内油", "Internal fuel"), math.floor(cf * 100 + 0.5) .. "%")
+            add("kv", L("外挂重量", "Stores weight"), fmtNum(Lo.ext + 0.5) .. " kg")
           end
         end
       end
     end
-    -- 这辆车现在的改装、乘员（买下了才有）
+    -- 这辆车现在的改装（买下了才有）
     local md = tree.mods and tree.mods[it.key]
     if TT.owned(tree, it.key) then
       local nDone, nAll = WM.count(it, md and md.done)
-      add(L("改装 ", "Modifications ") .. nDone .. " / " .. nAll .. L("", ""), GOOD, 12)
+      add("h", "mods", L("改装", "Modifications"))
+      add("s", nil, L("已装", "Installed"), nDone .. " / " .. nAll, nDone / math.max(nAll, 1))
     end
     return rows
   end
@@ -1751,19 +1667,62 @@ function TechUI.init(G)
     local it = av.it
     if not it then return end
     iTitle.Text = nm(it)
-    iSub.Text = TT.NAT[it.nat].name .. "    " .. TT.RANKS[it.rank].roman .. "    BR " .. TT.brText(it.br)
-    -- 12-04（去卡通感）：选中的那个底色亮一档、白字（原来白底黑字）
-    keBtn.BackgroundColor3, ceBtn.BackgroundColor3 = av.ce and TH.C.RAISE or TH.C.SEL, av.ce and TH.C.SEL or TH.C.RAISE
-    keBtn.BackgroundTransparency, ceBtn.BackgroundTransparency = av.ce and 0.45 or 0, av.ce and 0 or 0.45
-    keBtn.TextColor3, ceBtn.TextColor3 = av.ce and TH.C.MUTE or WHITE, av.ce and WHITE or TH.C.MUTE
+    iSub.Text = clsName(it) .. "    " .. G.L(TT.NAT[it.nat].name, TT.NAT[it.nat].en)
+    iRank.Text, iBr.Text = TT.RANKS[it.rank].roman, TT.brText(it.br)
+    local gnd = VD.get(it.play) ~= nil
+    keBtn.Visible, ceBtn.Visible, legend.Visible = gnd, gnd, gnd   -- 飞机没有分区装甲：只看外形
+    iBay.Size = UDim2.new(0.56, -24, 1, gnd and -128 or -76)
+    keP.set(not av.ce)
+    ceP.set(av.ce)
     buildView(it)
     clear(stats)
-    local y = 0
+    local y, W = 0, math.floor(IW * 0.44) - 24 - 12
+    local R, CN = Enum.TextXAlignment.Right, "num"
     for _, r in ipairs(statRows(it)) do
-      local h = r[3] + 8
-      local t = text(stats, r[1], UDim2.new(1, -10, 0, h), UDim2.new(0, 0, 0, y), r[3], r[2])
-      t.TextWrapped, t.TextTruncate = true, Enum.TextTruncate.None
-      y += h + 2
+      local k = r[1]
+      if k == "h" then
+        y += (y > 0) and 10 or 0
+        K.section(stats, r[2], r[3], UDim2.fromOffset(0, y), UDim2.fromOffset(W, 22))
+        y += 27
+      elseif k == "s" then
+        local row, set = K.stat(stats, r[2], r[3], y, 0)
+        row.Size = UDim2.fromOffset(W, 30)
+        set(r[4], r[5], true)
+        y += 33
+      elseif k == "kv" then
+        K.text(stats, r[2], TH.S.small, DIM, UDim2.fromOffset(W * 0.6, 20), UDim2.fromOffset(0, y))
+        K.text(stats, r[3], TH.S.body, TH.C.TEXT, UDim2.fromOffset(W * 0.5, 20), UDim2.fromOffset(W * 0.5, y), R, CN)
+        y += 24
+      elseif k == "a3" then
+        local hd = r[5]
+        if not hd and (math.floor(y / 22) % 2 == 0) then frame(stats, UDim2.fromOffset(W, 22), UDim2.fromOffset(0, y), Color3.new(1, 1, 1), 0.97) end
+        K.text(stats, r[2], TH.S.small, DIM, UDim2.fromOffset(W - 170, 22), UDim2.fromOffset(6, y))
+        K.text(stats, r[3], hd and TH.S.tiny or TH.S.body, hd and FAINT or TH.C.TEXT, UDim2.fromOffset(80, 22), UDim2.fromOffset(W - 172, y), R, CN)
+        K.text(stats, r[4], hd and TH.S.tiny or TH.S.body, hd and FAINT or TH.C.TEXT, UDim2.fromOffset(80, 22), UDim2.fromOffset(W - 86, y), R, CN)
+        y += hd and 18 or 22
+      elseif k == "w" then
+        y += 10
+        K.section(stats, "gun", r[2], UDim2.fromOffset(0, y), UDim2.fromOffset(W, 22), nil, r[3])
+        y += 25
+      elseif k == "am" then
+        local hd = r[5]
+        local cw = 46
+        local x0 = W - 4 * cw - 6
+        if not hd and (math.floor(y / 22) % 2 == 0) then frame(stats, UDim2.fromOffset(W, 22), UDim2.fromOffset(0, y), Color3.new(1, 1, 1), 0.97) end
+        K.text(stats, r[2], TH.S.tiny, hd and FAINT or TH.C.TEXT, UDim2.fromOffset(x0 - 62, 22), UDim2.fromOffset(6, y))
+        K.text(stats, r[3], hd and TH.S.tiny or TH.S.small, hd and FAINT or DIM, UDim2.fromOffset(52, 22), UDim2.fromOffset(x0 - 54, y), R, CN)
+        for i, v in ipairs(r[4]) do
+          K.text(stats, v, hd and TH.S.tiny or TH.S.small, hd and FAINT or TH.C.TEXT, UDim2.fromOffset(cw, 22), UDim2.fromOffset(x0 + (i - 1) * cw, y), R, CN)
+        end
+        y += hd and 18 or 22
+      else
+        local t = K.text(stats, r[2], TH.S.small, DIM, UDim2.fromOffset(W - 6, 20), UDim2.fromOffset(6, y))
+        t.TextWrapped, t.TextTruncate, t.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
+        local hh = 20
+        pcall(function() hh = math.max(20, t.TextBounds.Y + 4) end)
+        t.Size = UDim2.fromOffset(W - 6, hh)
+        y += hh + 2
+      end
     end
     stats.CanvasSize = UDim2.new(0, 0, 0, y + 10)
   end
@@ -1812,105 +1771,77 @@ function TechUI.init(G)
     return table.concat(parts, "      ")
   end
 
+  -- 状态：图标、颜色、字
+  local ST = {
+    own = { "ok", GOOD, L("已买下", "Owned") }, res = { "tag", TH.C.TEXT, L("已研究", "Researched") }, cur = { "research", GOLD, L("正在研究", "Researching") },
+    can = { "research", TH.C.TEXT, L("可以研究", "Can research") }, lock = { "lock", FAINT, L("未解锁", "Locked") },
+  }
+  -- 没解锁：先研究哪一辆，或者上一级还差几辆
+  local function lockWhy(it)
+    if it.prev and not TT.researched(tree, it.prev) then
+      local p = TT.get(it.prev)
+      return L("先研究 ", "Research first: ") .. (p and nm(p) or "")
+    end
+    if it.rank > 1 and not TT.rankOpen(tree, it.nat, it.branch, it.rank) then
+      local have, need, pr = TT.rankNeed(tree, it.nat, it.branch, it.rank)
+      return L("需研究 ", "Requires rank ") .. TT.RANKS[pr].roman .. L(" 级载具  ", " vehicles  ") .. have .. " / " .. need
+    end
+    return nil
+  end
   local function showDetail(it)
-    clear(detail)
+    clear(dBody)
     if not it then
-      local t = text(detail, L("选择载具查看详情", "Select a vehicle for details"),
-        UDim2.new(1, -24, 0, 60), UDim2.new(0, 12, 0, 12), TH.S.small, FAINT)
-      t.TextWrapped, t.TextTruncate = true, Enum.TextTruncate.None
-      t.TextYAlignment = Enum.TextYAlignment.Top
+      local t = K.text(dBody, L("选择载具查看详情", "Select a vehicle for details"), TH.S.small, FAINT, UDim2.new(1, -24, 0, 60), UDim2.new(0, 12, 0, 12))
+      t.TextWrapped, t.TextTruncate, t.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
       return
     end
-    -- 上面一块大车图（同卡片的渐变底板）
-    local bay = frame(detail, UDim2.new(1, -16, 0, 130), UDim2.new(0, 8, 0, 8), RGB(255, 255, 255), 0.42)
-    bay.Name = "DetailBay"
-    TH.corner(bay, 2)
-    TH.rankGrad(bay, it.rank)
-    local big = Instance.new("ImageLabel")
-    big.Name = "DetailPic"
-    big.BackgroundTransparency = 1
-    big.ScaleType = Enum.ScaleType.Fit
-    big.Size, big.Position = UDim2.new(1, -8, 1, -8), UDim2.new(0, 4, 0, 4)
-    big.Parent = bay
-    picOn(big, it)
-    local y = 146
-    local function line(str, ts, col, h)
-      local t = text(detail, str, UDim2.new(1, -24, 0, h or 20), UDim2.new(0, 12, 0, y), ts or TH.S.small, col or DIM)
-      t.TextWrapped = true
-      y += (h or 20) + 4
-      return t
-    end
-    line(nm(it), TH.S.title, WHITE, 26).Font = TH.F.title
-    -- 第二行：中文界面写英文名、英文界面写中文名（原样）；别的语言写英文名（车名不翻译）
-    line(((zh and it.en) or ((G.lang == "en") and it.name) or it.en), 13, DIM)
-    line(L("等级 ", "Rank ") .. TT.RANKS[it.rank].roman .. "    " .. L("战斗等级 ", "BR ") .. TT.brText(it.br), 13, DIM)
     local stt = status(it)
-    local stName = ({ own = L("已买下", "Owned"), res = L("已研究，可以买", "Researched"), cur = L("正在研究", "Researching"),
-      can = L("可以研究", "Can research"), lock = L("未解锁：先研究前置载具", "Locked: research the previous vehicle first") })[stt]
-    line(stName, 14, WHITE)
-    if stt ~= "own" and stt ~= "res" then
-      line(L("研究点 ", "RP ") .. tostring(tree.rp[it.key] or 0) .. " / " .. it.rp, 13, DIM)
-    end
-    if stt ~= "own" then line(L("价钱 ", "Cost ") .. it.cost .. L(" 金币", " coins"), 13, DIM) end
-    if it.stand then
-      local base = it.base and (VD.get(it.base) or AD.get(it.base)) and it.base or "?"
-      line(L("还没有自己的模型：暂用 ", "No model yet: uses ") .. vname(base) .. L(" 的模型和性能", "'s model & stats"), 12, RGB(200, 170, 90), 34)
-    elseif it.model then
-      line(L("模型暂用同族的 ", "Model from ") .. vname(it.model) .. L("；炮、弹、装甲、机动按本车", "; gun, ammo, armour and mobility are its own"), 12, RGB(170, 185, 150), 34)
-    end
-    y += 8
-    local function btn(str, primary, f)
-      local b = button(detail, str, UDim2.new(1, -24, 0, 38), UDim2.new(0, 12, 0, y), primary)
-      b.MouseButton1Click:Connect(f)
-      y += 46
-      return b
-    end
-    btn(L("资料卡", "Stats"), false, function() openInfo(it) end).Name = "InfoBtn"
+    -- 先定底下有哪几个键：最要紧的一个（研究 / 购买 / 放进阵容）占一整行，其余两个一行
+    local prim, secs, note = nil, {}, nil
+    local isAirIt = it.branch == "air" or it.branch == "heli"
+    table.insert(secs, { "InfoBtn", "info", L("资料卡", "Stats card"), function() openInfo(it) end })
     -- 试驾：随便哪一辆都能试（服务器 Tech.lua testDrive：东边单独一块场地、三辆靶车、改装全装；下车回机库）
-    btn(L("试驾", "Test drive"), false, function()
+    table.insert(secs, { "TestBtn", "drive", L("试驾", "Test drive"), function()
       closeTree()
       H.testDrive(it.key)
-    end).Name = "TestBtn"
+    end })
     if stt == "can" then
-      btn(L("研究这一辆", "Research"), true, function() act("treeResearch", it.key) end).Name = "Research"
+      prim = { "Research", "research", L("研究这一辆", "Research"), function() act("treeResearch", it.key) end }
     elseif stt == "res" then
-      -- 金币不够（用户 11-26「金币不要设置成无限」）：按钮写还差多少、不是主按钮（点了服务器也会说差多少）
+      -- 金币不够（用户 11-26「金币不要设置成无限」）：不是主按钮，点了打开金币充值（CoinShop.lua；用户 11-28「你做个金币充值界面好了收robux」）
       local coins = me:GetAttribute("Coins")
       local short = (me:GetAttribute("CoinsInf") ~= true and type(coins) == "number") and (it.cost - coins) or 0
-      -- 金币不够：点了打开金币充值（CoinShop.lua；用户 11-28「你做个金币充值界面好了收robux」）
-      local bb = btn(short > 0 and L("金币不足", "Not enough coins") or (L("购买  ", "Buy  ") .. fmtNum(it.cost)),
-        short <= 0, function()
-          if short > 0 and G.openCoinShop then G.openCoinShop() else act("treeBuy", it.key) end
-        end)
-      bb.Name = "Buy"
-      if short > 0 then bb:SetAttribute("Short", short) end
+      prim = { "Buy", "tag", short > 0 and L("金币不足", "Not enough coins") or (L("购买  ", "Buy  ") .. fmtNum(it.cost)), function()
+        if short > 0 and G.openCoinShop then G.openCoinShop() else act("treeBuy", it.key) end
+      end, short > 0 and "btn" or nil, short > 0 and short or nil }
+    elseif stt == "lock" then
+      note = lockWhy(it)
     elseif stt == "own" then
       local md = tree.mods and tree.mods[it.key]
       local nDone, nAll = WM.count(it, md and md.done)
-      btn(L("改装  ", "Modifications  ") .. nDone .. "/" .. nAll, false, function() openMods(it) end).Name = "ModsBtn"
+      table.insert(secs, { "ModsBtn", "mods", L("改装  ", "Modifications  ") .. nDone .. "/" .. nAll, function() openMods(it) end })
       local L0 = table.clone(lineupOf(it.nat))
       local idx = table.find(L0, it.key)
-      local isAirIt = it.branch == "air" or it.branch == "heli"
       local na, ng = lineupCount(L0)
       if idx then
         if not isAirIt and ng <= 1 then   -- 最后一辆地面车（第一辆只能出地面车）：先放进别的地面车，或者在别的地面车上点「换下」
-          line(L("出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup"), 12, DIM)
+          note = L("出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup")
         else
-          btn(L("移出出击阵容", "Remove from lineup"), false, function()
+          table.insert(secs, { "LineupOut", "close", L("移出阵容", "Remove"), function()
             table.remove(L0, idx)
             if it.nat == tree.nat and selSlot > #L0 then selSlot = math.max(1, #L0) end
             setLineup(it.nat, L0)
             if G.refreshLineup then G.refreshLineup() end
             showDetail(it)
-          end).Name = "LineupOut"
+          end })
         end
       elseif #L0 < 5 and not (isAirIt and na >= 2) then
-        btn(L("放进出击阵容", "Add to lineup"), true, function()
+        prim = { "LineupIn", "add", L("放进出击阵容", "Add to lineup"), function()
           table.insert(L0, it.key)
           setLineup(it.nat, L0)
           if G.refreshLineup then G.refreshLineup() end
           showDetail(it)
-        end).Name = "LineupIn"
+        end }
       else
         -- 满了 / 飞行单位已经两个（用户 11-25「最多两个飞行单位」）：换下机库里选中的那一位（12-18；同战雷——车放进那一组乘员，
         --   原来那辆下来）。选中的那一位换不了（换完飞行单位超了、或者换走的是最后一辆地面车）就挑第一个能换的位置
@@ -1925,273 +1856,333 @@ function TechUI.init(G)
           slot = nil
           for i = 1, #L0 do if swapOk(i) then slot = i break end end
         end
-        line((isAirIt and na >= 2) and L("出击阵容里最多带两个飞行单位", "At most two aircraft in the lineup") or L("出击阵容已满", "Lineup is full"), 12, DIM)
+        note = (isAirIt and na >= 2) and L("出击阵容里最多带两个飞行单位", "At most two aircraft in the lineup") or L("出击阵容已满", "Lineup is full")
         local out = slot and TT.get(L0[slot])
         if out then
-          btn(L("换下第 ", "Swap out #") .. slot .. L(" 位：", ": ") .. nm(out), true, function()
+          prim = { "LineupSwap", "swap", L("换下第 ", "Swap out #") .. slot .. L(" 位：", ": ") .. nm(out), function()
             L0[slot] = it.key
             if it.nat == tree.nat then selSlot = slot end
             setLineup(it.nat, L0)
             if G.refreshLineup then G.refreshLineup() end
             showDetail(it)
-          end).Name = "LineupSwap"
-          line(L("换别的位置：在下面的阵容里先选中那一辆", "To swap another slot, select it in the lineup below"), 11, FAINT)
+          end }
         end
       end
+    end
+    local BH, SB = mobile and 32 or 40, mobile and 28 or 34
+    local by = 10   -- 从底边往上摆
+    local nr = math.ceil(#secs / 2)
+    for i, b in ipairs(secs) do
+      local r, c = math.floor((i - 1) / 2), (i - 1) % 2
+      local alone = i == #secs and c == 0
+      K.button(dBody, { name = b[1], icon = b[2], iconSize = 15, text = b[3], ts = TH.S.small, kind = "btn", size = UDim2.new(alone and 1 or 0.5, alone and -24 or -15, 0, SB),
+        pos = UDim2.new(c * 0.5, (c == 0) and 12 or 3, 1, -(by + (nr - r) * (SB + 6) - 6)), onClick = b[4] })
+    end
+    by += nr * (SB + 6) + 2
+    if prim then
+      local pb = K.button(dBody, { name = prim[1], icon = prim[2], iconSize = 17, text = prim[3], align = "center", kind = prim[5] or "main", size = UDim2.new(1, -24, 0, BH), pos = UDim2.new(0, 12, 1, -(by + BH)), onClick = prim[4] })
+      if prim[6] then pb:SetAttribute("Short", prim[6]) end
+      pb:SetAttribute("Text", prim[3])   -- 测试用（按钮自己的 Text 是空的，字在 Label 上）
+      by += BH + 8
+    end
+    if note then
+      local n = K.text(dBody, note, TH.S.tiny, (stt == "lock") and GOLD or DIM, UDim2.new(1, -24, 0, 16), UDim2.new(0, 12, 1, -(by + 16)))
+      n.Name = "Note"
+      by += 20
+    end
+    -- 上面：图、名字、车种、等级、几行性能（放得下几行放几行）；窗口矮（只剩两百多）：图缩成左上角一张小的，名字、等级放在它右边
+    local _, _, winH = treeHome()
+    local HT = winH - HEAD_H - 16
+    local rows = perfRows(it)
+    local need = stt ~= "own" and 24 or 0
+    local tight = HT - by - 8 - 92 - need < 84
+    local infoH = tight and 70 or 92   -- 名字、车种、等级这几行（紧凑时跟图并排）
+    local nRow = math.min(#rows, math.max(0, math.floor((HT - by - 8 - (tight and 0 or 84) - infoH - need) / 33)))
+    local PH = tight and 64 or math.clamp(HT - by - 8 - 92 - need - nRow * 33, 60, mobile and 96 or 190)
+    local PW = 104
+    local bay = frame(dBody, tight and UDim2.fromOffset(PW, PH) or UDim2.new(1, -16, 0, PH), UDim2.fromOffset(8, 8), Color3.new(1, 1, 1), 0.1)
+    bay.Name = "DetailBay"
+    bay.ClipsDescendants = true
+    TH.corner(bay, 2)
+    TH.rankGrad(bay, it.rank)
+    K.pool(bay, UDim2.new(1, 0, 1.3, 0), UDim2.fromScale(0.5, 0.52), RGB(255, 232, 200), 0.62, 0)
+    local big = Instance.new("ImageLabel")
+    big.Name = "DetailPic"
+    big.BackgroundTransparency = 1
+    big.ScaleType = Enum.ScaleType.Fit
+    big.AnchorPoint = Vector2.new(0.5, 0.5)
+    big.Size, big.Position = UDim2.fromScale(1.12, 1.3), UDim2.fromScale(0.5, 0.5)
+    big.Parent = bay
+    picOn(big, it)
+    local x0 = tight and (PW + 18) or 12
+    local y = tight and 6 or (PH + 14)
+    K.text(dBody, nm(it), tight and TH.S.sub or TH.S.title, WHITE, UDim2.new(1, -x0 - 12, 0, tight and 22 or 28), UDim2.fromOffset(x0, y)).Name = "DetailName"
+    y += tight and 21 or 28
+    local cls = G.unitClass and G.unitClass(it.play or it.veh or it.base or "") or "mt"
+    if G.unitGlyph then
+      local gl = G.unitGlyph(dBody, cls, 15, DIM, "ClassGlyph")
+      gl.AnchorPoint, gl.Position = Vector2.new(0, 0.5), UDim2.fromOffset(x0 + 1, y + 10)
+    end
+    K.text(dBody, clsName(it), TH.S.small, DIM, UDim2.new(1, -x0 - 48, 0, 20), UDim2.fromOffset(x0 + 24, y))
+    y += tight and 22 or 25
+    K.chip(dBody, TT.RANKS[it.rank].roman, UDim2.fromOffset(38, 22), UDim2.fromOffset(x0, y))
+    K.chip(dBody, TT.brText(it.br), UDim2.fromOffset(46, 22), UDim2.fromOffset(x0 + 42, y))
+    local sd = ST[stt]
+    local si = K.icon(dBody, sd[1], 16, sd[2], true)
+    si.AnchorPoint, si.Position = Vector2.new(1, 0.5), UDim2.new(1, -12, 0, y + 11)
+    K.text(dBody, sd[3], TH.S.small, sd[2], UDim2.new(1, -(x0 + 134), 0, 22), UDim2.fromOffset(x0 + 100, y), Enum.TextXAlignment.Right).Name = "DetailState"
+    y = tight and 80 or (y + 30)
+    if stt ~= "own" then   -- 研究点、价钱：一行，图标 + 数
+      local function item(ic, col, str, x, w)
+        local q = K.icon(dBody, ic, 14, col, true)
+        q.AnchorPoint, q.Position = Vector2.new(0, 0.5), UDim2.fromOffset(x, y + 9)
+        K.text(dBody, str, TH.S.small, TH.C.TEXT, UDim2.fromOffset(w, 18), UDim2.fromOffset(x + 21, y), nil, "num")
+      end
+      item("research", DIM, fmtNum(tree.rp[it.key] or 0) .. " / " .. fmtNum(it.rp), 12, 130)
+      item("coin", GOLD, fmtNum(it.cost), math.floor(DETAIL_W * 0.6), 100)
+      y += 24
+    end
+    for i = 1, nRow do
+      local r = rows[i]
+      local row, set = K.stat(dBody, r[1], r[2], y, -24)
+      row.Position = UDim2.fromOffset(12, y)
+      set(r[3], r[4])
+      y += 33
     end
   end
   treeDetailAgain = function()
     if panel.Visible and view.sel then showDetail(TT.get(view.sel)) end
   end
-  refreshTree = function()
+  -- 打开、换系、换树的时候先选中一辆：机库里选着的那辆在这棵树上就是它，不然是正在研究的、已经有的、第一辆
+  pickSel = function()
+    if view.sel then return end
+    local list = TT.list[view.nat][view.branch]
+    local cur = lineupOf(view.nat)[selSlot]
+    local ci = cur and TT.get(cur)
+    if ci and ci.nat == view.nat and ci.branch == view.branch then view.sel = cur return end
+    local q = tree.cur[view.nat .. ":" .. view.branch]
+    if q then view.sel = q return end
+    for _, it in ipairs(list) do if TT.owned(tree, it.key) then view.sel = it.key return end end
+    view.sel = list[1] and list[1].key or nil
+  end
+  local GUT = mobile and 58 or 84   -- 左边等级那一栏
+  local CH, VG = mobile and 52 or 66, mobile and 12 or 15   -- 卡高、上下两张之间（连线、箭头）
+  refreshTree = function(seek)
     local N = TT.NAT[view.nat]
-    tTitle.Text = L("科技树", "Tech tree") .. "    " .. (G.L(N.name, N.en))
+    tTitle.Text = G.L(N.name, N.en)
     clear(tFlag)
     drawFlag(tFlag, view.nat)
-    flagStrip(tFlags, view.nat, function(nat)
-      view.nat = nat
-      view.sel = nil
-      if nat ~= tree.nat then   -- 科技树里换系，机库也跟着换（机库里不再有国旗栏）
-        tree.nat = nat
-        selSlot = 1
-        act("treeNat", nat)
-      end
-      refreshTree()
-    end, FLAG_W)
-    clear(tBr)
-    for i, br in ipairs(TT.BRANCHES) do
-      local B0 = TT.BRANCH[br]
+    for br, t in pairs(tabs) do
       local on = br == view.branch
-      local b = Instance.new("TextButton")
-      b.Name = "Br_" .. br
-      b.LayoutOrder = i
-      b.AutoButtonColor, b.BackgroundTransparency = false, 1
-      b.Size = UDim2.new(0, 100, 1, 0)
-      b.Text, b.Font, b.TextSize = G.L(B0.name, B0.en), on and TH.F.bold or TH.F.body, TH.S.sub
-      b.TextColor3 = on and TH.C.TEXT or TH.C.MUTE
-      b.Parent = tBr
-      if on then frame(b, UDim2.new(1, -24, 0, 3), UDim2.new(0, 12, 1, -4), AMBER, 0) end
-      b.MouseEnter:Connect(function() if not on then b.TextColor3 = TH.C.TEXT end end)
-      b.MouseLeave:Connect(function() if not on then b.TextColor3 = TH.C.MUTE end end)
-      b.MouseButton1Click:Connect(function() view.branch = br view.sel = nil refreshTree() end)
+      if (t.on == true) ~= on then
+        t.on = on
+        t.set(on)
+      end
+      if on then TH.tween(tabLine, { Position = UDim2.new(0, (t.i - 1) * TABW + 10, 1, -2) }, "ui", "out") end
     end
-    freeT.Text = L("自由研究点 ", "Free RP ") .. tostring(tree.free[view.nat] or 0)
+    freeT.Text = L("自由研究点 ", "Free RP ") .. fmtNum(tree.free[view.nat] or 0)
+    do
+      local w = 0
+      pcall(function() w = freeT.TextBounds.X end)
+      freeIc.Position = UDim2.new(1, -54 - w - 8, 0.5, 0)
+    end
     clear(scroll)
+    clear(heads)
     local B = TT.BRANCH[view.branch]
     local list = TT.list[view.nat][view.branch]
-    -- 11-25 照战雷排（用户发的截图）：等级从上往下一行一行（I 级在最上），车种一列一列（主战坦克、第二条线……），
-    --   同一列里前后用竖线连着；一张卡片左边是写实车图、右边名字和战斗等级；还没开的等级整行盖一层锁
+    -- 等级从上往下一行一行，车种一列一列；同一级同一列有几辆就上下排（一列只有一张卡宽：整棵树不用左右滚），前后用竖线连着
     local nCols = #B.cols
-    local GUT = mobile and 52 or 64   -- 左边等级那一栏
-    local per = {}
+    local W = (H.uvw or 1280) - 2 * M0 - (DETAIL_W + 28) - 8
+    local colW = math.floor((W - GUT) / nCols)
+    local CW = math.min(colW - 12, 236)
+    local cnt, inRank, stack = {}, {}, {}
     for _, it in ipairs(list) do
-      per[it.col] = per[it.col] or {}
-      per[it.col][it.rank] = (per[it.col][it.rank] or 0) + 1
+      cnt[it.col] = cnt[it.col] or {}
+      cnt[it.col][it.rank] = (cnt[it.col][it.rank] or 0) + 1
+      inRank[it.rank] = (inRank[it.rank] or 0) + 1
+      stack[it.rank] = math.max(stack[it.rank] or 0, cnt[it.col][it.rank])
     end
-    local colX, colW, x = {}, {}, GUT
-    for c = 1, nCols do
-      local m = 1
-      for _, n in pairs(per[c] or {}) do if n > m then m = n end end
-      colX[c], colW[c] = x, m * (CW + GAP) + GAP
-      x += colW[c]
-    end
-    -- 行高：这一级这棵树没有车（没找到原模型的删掉了，11-25）收成一条窄的，不留一大片空白
-    local inRank = {}
-    for _, it in ipairs(list) do inRank[it.rank] = (inRank[it.rank] or 0) + 1 end
-    local rowY, rowHs, y = {}, {}, HH
-    local rowH = CH + 2 * GAP + (mobile and 8 or 12)
+    local rowY, rowHs, padT, y = {}, {}, {}, 0
     for r = 1, #TT.RANKS do
-      rowY[r], rowHs[r] = y, ((inRank[r] or 0) > 0 or #list == 0) and rowH or 30
+      local locked = r > 1 and (inRank[r] or 0) > 0 and not TT.rankOpen(tree, view.nat, view.branch, r)
+      padT[r] = locked and 26 or 12
+      rowY[r] = y
+      rowHs[r] = ((inRank[r] or 0) > 0) and (padT[r] + stack[r] * CH + (stack[r] - 1) * VG + 12) or 26   -- 这一级这棵树没有车：收成一条窄的
       y += rowHs[r]
     end
     local totalH = y
-    -- 列头：车种名
+    -- 列头：兵种图标 + 车种名
+    local GL = { ground = { "mt", "ht", "lt", "lt", "spaa" }, air = { "fighter", "fighter", "attacker" }, heli = { "heli", "heli" } }
     for c = 1, nCols do
       local cn = B.cols[c] or { "", "" }
-      local h = text(scroll, G.L(cn[1], cn[2]), UDim2.new(0, colW[c] - 8, 0, HH - 6), UDim2.new(0, colX[c] + 4, 0, 2), TH.S.body, TH.C.MUTE, Enum.TextXAlignment.Center)
-      h.Font = TH.F.bold
-      h.ZIndex = 2
-    end
-    -- 行：底色深浅交替，左边「I 级」+ 年代
-    for r = 1, #TT.RANKS do
-      -- 每一级一种底色（Theme.RANK），左边那一栏（等级数字）颜色更实，往右淡开
-      local band = frame(scroll, UDim2.new(0, x - 2, 0, rowHs[r] - 2), UDim2.new(0, 0, 0, rowY[r]), TH.rankColor(r), 0.72)
-      band.Name = "Rank_" .. r
-      band.ZIndex = 1
-      do
-        local g = Instance.new("UIGradient")
-        g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(math.min(0.3, GUT / math.max(x, 1) * 1.6), 0.35), NumberSequenceKeypoint.new(1, 0.6) })
-        g.Parent = band
+      local h = frame(heads, UDim2.fromOffset(colW, 28), UDim2.fromOffset(GUT + (c - 1) * colW, 0), nil, 1)
+      local t = K.text(h, G.L(cn[1], cn[2]), TH.S.small, TH.C.MUTE, UDim2.new(1, -24, 1, 0), UDim2.fromOffset(22, 0), Enum.TextXAlignment.Center)
+      t.Name = "Col_" .. c
+      if G.unitGlyph then
+        local w = 0
+        pcall(function() w = t.TextBounds.X end)
+        local gl = G.unitGlyph(h, (GL[view.branch] or {})[c] or "mt", 14, FAINT, "ClassGlyph")
+        gl.AnchorPoint, gl.Position = Vector2.new(1, 0.5), UDim2.new(0.5, 10 - math.min(w, colW - 24) / 2 - 7, 0.5, 0)
       end
-      frame(band, UDim2.new(1, 0, 0, 1), nil, TH.C.LINE, 0.88).ZIndex = 2   -- 每一级顶上一道细线
-      if rowHs[r] < rowH then   -- 窄条：一行写完
-        local h = text(band, TT.RANKS[r].roman .. "    " .. TT.RANKS[r].years, UDim2.new(1, -16, 1, 0), UDim2.new(0, 8, 0, 0), TH.S.small, FAINT)
-        h.Font = TH.F.cond
-        h.ZIndex = 2
+      if c > 1 then K.line(scroll, UDim2.new(0, 1, 0, totalH), UDim2.fromOffset(GUT + (c - 1) * colW, 0), 0.93, nil, 1, true) end   -- 列和列之间一条淡线
+    end
+    -- 行：左边等级那一块是这一级的颜色，右边一整条深色底
+    for r = 1, #TT.RANKS do
+      local thin = (inRank[r] or 0) == 0
+      local band = frame(scroll, UDim2.new(0, W, 0, rowHs[r] - 3), UDim2.fromOffset(0, rowY[r]), RGB(20, 22, 24), (r % 2 == 0) and 0.35 or 0.5)
+      band.Name = "Rank_" .. r
+      band.ZIndex = 0
+      K.line(band, UDim2.new(1, 0, 0, 1), nil, 0.9, nil, 1, true)
+      local tag = frame(band, UDim2.new(0, GUT - 10, 1, 0), nil, Color3.new(1, 1, 1), thin and 0.75 or 0.25)
+      TH.rankGrad(tag, r)
+      K.line(tag, UDim2.new(1, 0, 0, 1), nil, 0.7, nil, 1, true)
+      if thin then
+        K.text(tag, TT.RANKS[r].roman, TH.S.small, FAINT, UDim2.new(1, -20, 1, 0), UDim2.fromOffset(10, 0), nil, "num")
       else
-        -- 12-04（去卡通感）：等级用 17 号中等粗细的罗马数字（原来 29 号最粗），年份另起一行小字、写全不截断
-        local h = text(band, TT.RANKS[r].roman, UDim2.new(0, GUT - 8, 0, 20), UDim2.new(0, 8, 0, 8), TH.S.sub, TH.C.TEXT)
-        h.Font = TH.F.bold
-        h.TextTransparency = 0.15
-        h.ZIndex = 2
-        local yr = text(band, TT.RANKS[r].years, UDim2.new(0, GUT - 6, 0, 28), UDim2.new(0, 8, 0, 30), 11, FAINT)
-        yr.Font = TH.F.cond
-        yr.TextWrapped, yr.TextTruncate, yr.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
-        yr.ZIndex = 2
+        K.text(tag, TT.RANKS[r].roman, TH.S.title, TH.C.TEXT, UDim2.new(1, -14, 0, 24), UDim2.fromOffset(10, 8), nil, "num")
+        K.text(tag, TT.RANKS[r].years, TH.S.tiny, DIM, UDim2.new(1, -12, 0, 16), UDim2.fromOffset(10, 32), nil, "num")
       end
     end
     if #list == 0 then   -- 这棵树一项都没有（11-25 没有原模型的都删了，德国固定翼一架也没找到）
-      local e = text(scroll, L("这棵树还没有找到能用的原模型，找到了再加上", "No vehicles with original models in this tree yet"),
-        UDim2.new(0, 560, 0, 24), UDim2.new(0, GUT + 16, 0, HH + 16), TH.S.body, DIM)
+      local e = K.text(scroll, L("这一系还没有这类载具", "No vehicles of this type yet"), TH.S.body, DIM, UDim2.new(0, 560, 0, 24), UDim2.fromOffset(GUT + 16, 16))
       e.Name = "Empty"
-      e.ZIndex = 5
     end
     -- 卡片
     local used, pos = {}, {}
+    local white = Color3.new(1, 1, 1)
     for _, it in ipairs(list) do
       used[it.col] = used[it.col] or {}
       local k = used[it.col][it.rank] or 0
       used[it.col][it.rank] = k + 1
-      local cx, cy = (colX[it.col] or GUT) + GAP + k * (CW + GAP), (rowY[it.rank] or HH) + GAP + (mobile and 4 or 6)
+      local cx, cy = GUT + (it.col - 1) * colW + math.floor((colW - CW) / 2), rowY[it.rank] + padT[it.rank] + k * (CH + VG)
       pos[it.key] = { x = cx, y = cy }
       local stt = status(it)
       local lock = stt == "lock"
       local sel = view.sel == it.key
       local card = Instance.new("TextButton")
       card.Name = "Card_" .. it.key
-      card.AutoButtonColor = true
-      card.Text = ""
-      card.Size, card.Position = UDim2.new(0, CW, 0, CH), UDim2.new(0, cx, 0, cy)
-      -- 卡片（11-25「科技树没有设计感」）：深色底 + 左边一道状态色条（已拥有绿、研究完淡绿、正在研究琥珀、能研究白、没开灰），
-      --   车图放在一块上亮下暗的底板上；名字窄体粗字靠右、战斗等级等宽字在右下；选中琥珀描边，鼠标放上去底色亮一点
-      -- 用户 11-26「车辆那个跟等级挂钩的背景颜色改成覆盖整个车辆的方框」：整张卡的底色就是这一级的颜色（上亮下暗的渐变），
-      --   锁住的整张压暗；车图下面垫一块半透明的深色（车图、字都清楚）
-      -- 12-13：锁住的原来压到 120 灰（底色、车图、名字都看不清）；照战雷：锁住的只是灰一点，名字、车照样认得出
-      local BASE = lock and RGB(158, 158, 158) or Color3.new(1, 1, 1)
-      card.BackgroundColor3, card.BackgroundTransparency, card.BorderSizePixel = BASE, 0, 0
-      TH.rankGrad(card, it.rank)
-      card.AutoButtonColor = false
+      card.AutoButtonColor, card.Text = false, ""
+      card.Size, card.Position = UDim2.fromOffset(CW, CH), UDim2.fromOffset(cx, cy)
       card.ZIndex = 3
-      card.Parent = scroll
-      TH.corner(card, 2)
-      -- 12-04（去卡通感）：选中 = 1 像素琥珀细线 + 贴底 2 像素琥珀线（原来 2 像素发光描边）；左边那道状态色条去掉，
-      --   状态改成左上角一个 6 像素的小方点（已拥有绿、研究完淡绿、正在研究琥珀、能研究白、没开不画）
-      local cs = TH.stroke(card, false, sel and AMBER or TH.C.LINE)
-      cs.Transparency = sel and 0.15 or 0.86
-      if sel then frame(card, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, -2), AMBER, 0).ZIndex = 6 end
-      local STRIP = ({ own = TH.C.GOOD, res = RGB(120, 170, 126), cur = AMBER, can = TH.C.TEXT, lock = RGB(70, 74, 78) })[stt]
-      local strip = frame(card, UDim2.new(0, 6, 0, 6), UDim2.new(0, 5, 0, 5), STRIP, (stt == "can") and 0.45 or 0)
-      strip.Name = "State"
-      strip.Visible = stt ~= "lock"
-      strip.ZIndex = 5
-      local bay = frame(card, UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
-      bay.Name = "Bay"
-      bay.ZIndex = 3
-      TH.corner(bay, 2)
-      card.MouseEnter:Connect(function() card.BackgroundColor3 = lock and RGB(196, 196, 196) or RGB(255, 255, 255) end)
-      card.MouseLeave:Connect(function() card.BackgroundColor3 = BASE end)
-      local img = Instance.new("ImageLabel")   -- 左边：写实车图（没有才是白色剪影）
+      K.skin(card, "card", { t = lock and 0.3 or 0, line = sel and AMBER or RGB(6, 7, 8), lineT = sel and 0 or 0.3 })
+      -- 整张卡的底色是这一级的颜色（用户 11-26「车辆那个跟等级挂钩的背景颜色改成覆盖整个车辆的方框」）；没解锁的压淡
+      local bay = frame(card, UDim2.fromScale(1, 1), nil, white, lock and 0.78 or 0.22)
+      bay.Name, bay.ZIndex = "Bay", 0
+      TH.corner(bay, TH.R)
+      TH.rankGrad(bay, it.rank)
+      local pool = K.pool(card, UDim2.new(0.8, 0, 1.3, 0), UDim2.fromScale(0.64, 0.55), RGB(255, 236, 206), lock and 1 or (sel and 0.66 or 0.82), 0)
+      local clip = frame(card, UDim2.new(1, -2, 1, -2), UDim2.fromOffset(1, 1), nil, 1)
+      clip.Name, clip.ClipsDescendants, clip.ZIndex = "PicBox", true, 1
+      local img = Instance.new("ImageLabel")   -- 写实车图（没有才是白色剪影）
       img.Name = "Pic"
       img.BackgroundTransparency = 1
       img.ScaleType = Enum.ScaleType.Fit
-      img.Size, img.Position = UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3)
+      img.AnchorPoint = Vector2.new(0.5, 0.5)
+      local PS = UDim2.new(0, math.floor(math.min(CW * 0.92, CH * 2.5)), 0, math.floor(CH * 1.24))
+      img.Size, img.Position = PS, UDim2.new(1, -math.floor(math.min(CW * 0.4, CH * 0.98)), 0.5, 5)
       img.ImageColor3 = (stt == "own") and TH.C.TEXT or (lock and FAINT or DIM)
-      img.ImageTransparency = lock and 0.3 or 0.1
-      img.ZIndex = 4
-      img.Parent = card
+      img.ImageTransparency = lock and 0.4 or 0.1
+      img.Parent = clip
       picOn(img, it)
       if img:GetAttribute("Photo") then
-        img.ImageTransparency = lock and 0.2 or 0
-        img.ImageColor3 = lock and RGB(172, 172, 172) or Color3.new(1, 1, 1)
+        img.ImageTransparency = lock and 0.42 or 0
+        img.ImageColor3 = lock and RGB(150, 152, 154) or white
       end
-      -- 名字：13 号、靠右上、压着车图写全（战雷的卡片也是字压在图上；原来只占右边 44% 宽，「59式中…」截断）
-      local n1 = text(card, nm(it), UDim2.new(1, -20, 0, 16), UDim2.new(0, 14, 0, 4), TH.S.small, lock and DIM or TH.C.TEXT, Enum.TextXAlignment.Right)
-      n1.Name = "VehName"
-      n1.TextTruncate, n1.TextYAlignment = Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
-      n1.TextStrokeTransparency = 0.35
-      n1.ZIndex = 5
-      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.small, lock and DIM or TH.C.TEXT, Enum.TextXAlignment.Right)
-      brL.Font = TH.F.mono
-      local brTag = text(card, "BR", UDim2.new(0, 20, 0, 12), UDim2.new(1, -62, 1, -18), TH.S.tiny, FAINT, Enum.TextXAlignment.Right)
-      brTag.Font = TH.F.cond
-      brTag.ZIndex = 4
-      brL.ZIndex = 4
-      -- 兵种图标（战雷的科技树卡片：BR 左边一个兵种小图标；WtIcons.lua，同小地图、击杀栏）
+      local n1 = K.text(card, nm(it), TH.S.small, lock and DIM or TH.C.TEXT, UDim2.new(1, -14, 0, 18), UDim2.fromOffset(8, 3))
+      n1.Name, n1.TextStrokeTransparency, n1.ZIndex = "VehName", 0.5, 4
+      local gx = 8
       if G.unitGlyph and G.unitClass then
-        local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 14, lock and FAINT or DIM, "ClassGlyph")
-        gl.AnchorPoint = Vector2.new(1, 1)
-        gl.Position = UDim2.new(1, -84, 1, -4)
-        gl.ZIndex = 4
-        for _, f in ipairs(gl:GetChildren()) do if f:IsA("GuiObject") then f.ZIndex = 4 end end
+        local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 13, lock and FAINT or DIM, "ClassGlyph")
+        gl.AnchorPoint, gl.Position, gl.ZIndex = Vector2.new(0, 1), UDim2.new(0, 8, 1, -6), 4
+        gx = 27
       end
-      if stt == "cur" or (tree.rp[it.key] or 0) > 0 then   -- 研究进度：卡片底边一道琥珀
-        local bg = frame(card, UDim2.new(1, -4, 0, 3), UDim2.new(0, 2, 1, -4), RGB(30, 30, 30), 0)
-        bg.ZIndex = 5
-        local fill = frame(bg, UDim2.new(math.clamp((tree.rp[it.key] or 0) / it.rp, 0, 1), 0, 1, 0), nil, GOLD, 0)
-        fill.ZIndex = 6
+      local brL = K.text(card, TT.brText(it.br), TH.S.small, lock and DIM or TH.C.TEXT, UDim2.fromOffset(40, 16), UDim2.new(0, gx, 1, -20), nil, "num")
+      brL.Name, brL.ZIndex, brL.TextStrokeTransparency = "Br", 4, 0.6
+      local sd = ST[stt]
+      if stt ~= "can" then
+        local si = K.icon(card, sd[1], 14, sd[2], true, 5)
+        si.Name = "State"
+        si.AnchorPoint, si.Position = Vector2.new(1, 1), UDim2.new(1, -6, 1, -6)
       end
+      if stt == "cur" or ((tree.rp[it.key] or 0) > 0 and stt ~= "own" and stt ~= "res") then   -- 研究进度：卡片底边一道琥珀
+        local bg = K.bar(card, UDim2.new(1, -4, 0, 3), UDim2.new(0, 2, 1, -4), GOLD, 5)
+        local fl = bg:FindFirstChild("Fill")
+        if fl then fl.Size = UDim2.fromScale(math.clamp((tree.rp[it.key] or 0) / it.rp, 0, 1), 1) end
+      end
+      if sel then
+        local ln = frame(card, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, -2), AMBER, 0)
+        ln.ZIndex = 6
+      end
+      card.MouseEnter:Connect(function()
+        TH.tween(bay, { BackgroundTransparency = lock and 0.6 or 0 }, "hover", "hover")
+        TH.tween(img, { Size = UDim2.new(0, math.floor(PS.X.Offset * 1.06), 0, math.floor(PS.Y.Offset * 1.06)) }, "ui", "out")
+        if not lock then TH.tween(pool, { ImageTransparency = 0.6 }, "hover", "hover") end
+      end)
+      card.MouseLeave:Connect(function()
+        TH.tween(bay, { BackgroundTransparency = lock and 0.78 or 0.22 }, "hover", "hover")
+        TH.tween(img, { Size = PS }, "ui", "out")
+        if not lock then TH.tween(pool, { ImageTransparency = sel and 0.66 or 0.82 }, "hover", "hover") end
+      end)
       card.MouseButton1Click:Connect(function()
         view.sel = it.key
         refreshTree()
       end)
+      card.Parent = scroll
     end
     -- 同一列前后连线：前置的下沿 → 这一张的上沿（前置研究完的亮、没研究的暗）
     for _, it in ipairs(list) do
       local a, b = it.prev and pos[it.prev], pos[it.key]
       if a and b and b.y > a.y + CH then
-        local x0 = math.min(a.x, b.x) + CW / 2
-        local col = TT.researched(tree, it.prev) and DIM or RGB(56, 60, 64)
-        local arrow = text(scroll, "▼", UDim2.new(0, 14, 0, 10), UDim2.new(0, b.x + CW / 2 - 7, 0, b.y - 10), 10, col, Enum.TextXAlignment.Center)
-        arrow.ZIndex = 2
-        if math.abs(a.x - b.x) < 1 then
-          local ln = frame(scroll, UDim2.new(0, 2, 0, b.y - (a.y + CH) - 6), UDim2.new(0, a.x + CW / 2 - 1, 0, a.y + CH), col, 0)
-          ln.ZIndex = 2
-        else   -- 同一格里排在后面的：先往下再横过去
-          local my = a.y + CH + (b.y - a.y - CH) / 2
-          frame(scroll, UDim2.new(0, 2, 0, my - (a.y + CH)), UDim2.new(0, a.x + CW / 2 - 1, 0, a.y + CH), col, 0).ZIndex = 2
-          frame(scroll, UDim2.new(0, math.abs(b.x - a.x) + 2, 0, 2), UDim2.new(0, x0 - 1, 0, my - 1), col, 0).ZIndex = 2
-          frame(scroll, UDim2.new(0, 2, 0, b.y - my), UDim2.new(0, b.x + CW / 2 - 1, 0, my), col, 0).ZIndex = 2
-        end
+        local col = TT.researched(tree, it.prev) and DIM or RGB(64, 68, 71)
+        local ln = frame(scroll, UDim2.fromOffset(2, b.y - (a.y + CH) - 6), UDim2.fromOffset(a.x + CW // 2 - 1, a.y + CH), col, 0)
+        ln.ZIndex = 2
+        local arrow = K.text(scroll, "▼", 10, col, UDim2.fromOffset(14, 10), UDim2.fromOffset(b.x + CW // 2 - 7, b.y - 10), Enum.TextXAlignment.Center)
+        arrow.ZIndex, arrow.TextTruncate = 2, Enum.TextTruncate.None
       end
     end
-    -- 还没开的等级：整行盖一层，一把锁 +「再研究 N 辆 X 级车」+ 进度（上一级研究完几辆 / 要几辆）
+    -- 还没开的等级：这一行顶上写还差几辆
     for r = 2, #TT.RANKS do
       if (inRank[r] or 0) > 0 and not TT.rankOpen(tree, view.nat, view.branch, r) then
         -- 要几辆按服务器同一条规则（TT.rankNeed：上一级车不够数的按有几辆算，上一级没车再往上看）
         local have, need, pr = TT.rankNeed(tree, view.nat, view.branch, r)
-        -- 半透明的一层（车还看得见、压暗），右头写还差几辆（同战雷：没开的等级灰着）
-        --   12-13：0.45 → 0.62（锁住的卡片自己已经灰了一层，再盖 55% 的黑，车图、名字几乎看不见）
-        local cover = frame(scroll, UDim2.new(0, x - GUT - 2, 0, rowHs[r] - 2), UDim2.new(0, GUT, 0, rowY[r]), TH.C.BG, 0.62)
-        cover.Name = "Locked_" .. r
-        cover.ZIndex = 7
-        local t1 = text(cover, L("需研究 ", "Requires rank ") .. TT.RANKS[pr].roman .. L(" 级载具  ", " vehicles  ") .. have .. "/" .. need,
-          UDim2.new(0, 460, 0, 14), UDim2.new(0, 8, 1, -16), TH.S.tiny, TH.C.MUTE, Enum.TextXAlignment.Left)   -- 12-04：这一行的左下角（原来在左上角，压着卡片的上沿）
-        t1.ZIndex = 8
-        t1.TextStrokeTransparency = 0.5
+        K.lockNote(scroll, "Locked_" .. r, L("需研究 ", "Requires rank ") .. TT.RANKS[pr].roman .. L(" 级载具  ", " vehicles  ") .. have .. " / " .. need, UDim2.fromOffset(GUT + 6, rowY[r] + 5), 4)
       end
     end
-    scroll.CanvasSize = UDim2.new(0, x + 8, 0, totalH + 8)
-    G.treeLayout = { cols = colX, rows = rowY }   -- 测试用：等级是行、车种是列
+    scroll.CanvasSize = UDim2.new(0, 0, 0, totalH + 6)
+    if seek then   -- 刚打开、换了树：滚到选中的那一辆
+      local at = view.sel and pos[view.sel]
+      local _, _, winH = treeHome()
+      local viewH = winH - HEAD_H - 40
+      scroll.CanvasPosition = Vector2.new(0, at and math.clamp(at.y + CH / 2 - viewH / 2, 0, math.max(0, totalH + 6 - viewH)) or 0)
+    end
+    G.treeLayout = { cols = nCols, rows = rowY }   -- 测试用：等级是行、车种是列
     showDetail(view.sel and TT.get(view.sel))
   end
   -- 点底下的「科技树」：从下往上弹出来（同战雷），停在顶栏下面、底下那一条上面
   local TS = game:GetService("TweenService")
-  local panelPos = panel.Position
-  panelHome = panelPos
   openTree = function()
     -- 用户 11-26「那个局内选车的界面别弄科技树了」：局内选车（S.pick）不开——11-28 起局内选车是战雷式出击页（WtSpawn），
     --   机库那段按阶段刷新的不跑了，原来在那里「见到 S.pick 就关上」管不到，这里直接不开
     if G.S and G.S.pick then return end
-    view.nat = tree.nat
+    if view.nat ~= tree.nat then view.nat, view.sel = tree.nat, nil end
+    local panelPos, panelSize = treeHome()
+    panelHome = panelPos
+    panel.Size = panelSize
     local back = closing   -- 正在往下滑着关：从现在的位置滑回去
     if closing then
       closing = false
       closeTok += 1
     end
     local was = panel.Visible and not back
+    if not was then   -- 每次打开从机库里选着的那一辆看起
+      local cur = lineupOf(tree.nat)[selSlot]
+      local ci = cur and TT.get(cur)
+      if ci then view.branch, view.sel = ci.branch, cur else view.sel = nil end
+    end
+    pickSel()
     panel.Visible = true
     treeShown(true)
-    refreshTree()
+    refreshTree(not was)
     if not was then
       if G.reducedMotion and G.reducedMotion() then   -- 「减少动态效果」：跟关的时候一样直接出来
         panel.Position = panelPos
@@ -2205,7 +2196,15 @@ function TechUI.init(G)
   G.treeView = function(nat)
     view.nat = nat
     view.sel = nil
-    if panel.Visible then refreshTree() end
+    pickSel()
+    if panel.Visible then refreshTree(true) end
+  end
+  -- 窗口大小变了（TechUI 的 fit 调）：科技树开着就重排
+  H.refit = function()
+    if not panel.Visible or closing then return end
+    local p, z = treeHome()
+    panelHome, panel.Position, panel.Size = p, p, z
+    refreshTree()
   end
   G.openTechTree = openTree
   G.refreshTechTree = function() if panel.Visible then refreshTree() end end
@@ -2217,7 +2216,7 @@ function TechUI.init(G)
   me:GetAttributeChangedSignal("Tree"):Connect(function()
     readTree()
     if panel.Visible then refreshTree() end
-    if crewP.Visible then refreshCrew() end
+    refreshCrew()
     if hangar.Visible then refreshHangar() end
   end)
 end

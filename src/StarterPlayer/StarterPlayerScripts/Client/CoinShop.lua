@@ -1,7 +1,7 @@
 --!optimize 2
 -- 全面大战场（客户端）——金币充值（R 币买金币；用户 11-28「你做个金币充值界面好了收robux」，服务器 Shop.lua）
---   一个窗口：标题「金币充值」、现有多少金币；一排五档（Config.CoinPacks）：一摞金币、到账多少、「赠送 +N」、价钱（R$，优先显示 Roblox 查到的真价钱）、
---   「购买」——点了服务器弹 Roblox 的购买框（buyCoins），付完钱 Roblox 调服务器的 ProcessReceipt，金币到账、弹「已到账」
+--   一个窗口：标题「金币充值」、现有多少金币；一排五档（Config.CoinPacks）：到账多少、「赠送 +N」、价钱（R$，优先显示 Roblox 查到的真价钱）；
+--   点价钱：服务器弹 Roblox 的购买框（buyCoins），付完钱 Roblox 调服务器的 ProcessReceipt，金币到账、弹「已到账」
 --   还没在创作者后台上架的那一档（Config id = 0）：写「未上架」、点不了
 --   打开：G.openCoinShop()——机库右上金币旁边的「+」、科技树里「金币不够」那个键；Esc / ✕ 关
 local Players = game:GetService("Players")
@@ -18,8 +18,7 @@ function CoinShop.init(G)
   local me = Players.LocalPlayer
   local RGB, U2, V2 = Color3.fromRGB, UDim2, Vector2.new
   local function L(zh, en) return G.L(zh, en) end   -- 多语言（11-28）
-  local TEXT, MUTE, FAINT, GOOD, AMBER = TH.C.TEXT, TH.C.MUTE, TH.C.FAINT, TH.C.GOOD, TH.C.WARN
-  local GOLD, GOLD_D = RGB(236, 184, 64), RGB(150, 104, 22)
+  local TEXT, MUTE, FAINT, AMBER = TH.C.TEXT, TH.C.MUTE, TH.C.FAINT, TH.C.WARN
   local packs = Config.CoinPacks or {}
 
   local function fmt(n)
@@ -39,64 +38,116 @@ function CoinShop.init(G)
   gui.Parent = me:WaitForChild("PlayerGui")
   G.coinShopGui = gui   -- 测试用
 
-  local function frame(parent, size, pos, col, tr, name)
-    local f = Instance.new("Frame")
-    f.Size, f.Position = size, pos or U2.new()
-    f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel = col or TH.C.PANEL, tr or 0, 0
-    if name then f.Name = name end
-    f.Parent = parent
-    return f
-  end
-  local function text(parent, s, size, pos, ts, col, font, xa, name)
-    local t = Instance.new("TextLabel")
-    t.BackgroundTransparency = 1
-    t.Text, t.Size, t.Position = s or "", size, pos or U2.new()
-    t.TextSize, t.TextColor3, t.Font = ts or TH.S.body, col or TEXT, font or TH.F.body
-    t.TextXAlignment = xa or Enum.TextXAlignment.Center
-    if name then t.Name = name end
-    t.Parent = parent
-    return t
-  end
-  local function corner(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r or 3) c.Parent = o return c end
-  local function stroke(o, col, tr, th) local s = Instance.new("UIStroke") s.Color, s.Transparency, s.Thickness = col, tr or 0, th or 1 s.Parent = o return s end
+  -- 12-27：窗口框、钢板、图标换成 UiKit（G.Kit）那一套
+  local K = G.Kit
+  local W, H = 960, 396
+  local function closeShop() gui.Enabled = false end
+  local layer, win = K.dialog(gui, "Dim", W, H)
+  layer.Visible = true
+  local fu = K.frameUp(win, { icon = "wallet", title = L("金币充值", "Buy coins"), close = closeShop })
+  fu.title.Name = "Title"
+  -- 现有多少：标题栏右边一个凹槽
+  local balBox = K.mk("Frame", fu.head, "BalBox", 2)
+  balBox.AnchorPoint, balBox.Size, balBox.Position = V2(1, 0.5), U2.fromOffset(150, 30), U2.new(1, -58, 0.5, 0)
+  K.skin(balBox, "well", { hi = false, line = Color3.new(1, 1, 1), lineT = 0.86 })
+  local balI = K.icon(balBox, "coin", 17, AMBER, true, 2)
+  balI.AnchorPoint, balI.Position = V2(0, 0.5), U2.new(0, 10, 0.5, 0)
+  local bal = K.text(balBox, "", TH.S.body, TEXT, U2.new(1, -46, 1, 0), U2.fromOffset(36, 0), nil, "num")
+  bal.Name = "Balance"
+  local note = K.text(win, L("用 Robux 支付，付款后金币马上到账", "Paid with Robux, coins arrive right after the purchase"), TH.S.small, FAINT, U2.new(1, -36, 0, 20), U2.new(0, 18, 1, -34))
+  note.Name = "Note"
 
-  local dim = frame(gui, U2.fromScale(1, 1), nil, RGB(4, 6, 8), 0.35, "Dim")
-  dim.Active = true
-  local W, H = 980, 430
-  local box = frame(gui, U2.fromOffset(W, H), U2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, "Box")
-  box.AnchorPoint = V2(0.5, 0.5)
-  local fit = Instance.new("UIScale")
-  fit.Parent = box
-  local win = frame(box, U2.fromScale(1, 1), U2.fromScale(0.5, 0.5), RGB(18, 22, 26), 0.02, "Win")
-  win.AnchorPoint = V2(0.5, 0.5)
-  corner(win, 3)
-  stroke(win, TH.C.LINE or RGB(80, 86, 92), 0.6)
-  text(win, L("金币充值", "Buy coins"), U2.new(1, -80, 0, 34), U2.fromOffset(18, 8), TH.S.title, TEXT, TH.F.title, Enum.TextXAlignment.Left, "Title")
-  local bal = text(win, "", U2.fromOffset(360, 22), U2.new(1, -420, 0, 14), TH.S.body, GOLD, TH.F.mono or TH.F.bold, Enum.TextXAlignment.Right, "Balance")
-  local close = Instance.new("TextButton")
-  close.Name = "Close"
-  close.Text, close.Font, close.TextSize, close.TextColor3 = "✕", TH.F.bold, TH.S.body, TEXT
-  close.Size, close.Position = U2.fromOffset(34, 30), U2.new(1, -44, 0, 10)
-  close.BackgroundColor3, close.BackgroundTransparency, close.BorderSizePixel, close.AutoButtonColor = TH.C.RAISE or RGB(40, 46, 52), 0.1, 0, false
-  corner(close, 2)
-  close.Parent = win
-  frame(win, U2.new(1, -20, 0, 1), U2.fromOffset(10, 48), TH.C.LINE or RGB(80, 86, 92), 0.85)
-  local note = text(win, L("用 Roblox 的 R 币支付。付款成功后金币马上到账，可以买科技树里研究好的载具。",
-    "Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."),
-    U2.new(1, -36, 0, 36), U2.new(0, 18, 1, -46), TH.S.small, FAINT, TH.F.body, Enum.TextXAlignment.Left, "Note")
-  note.TextWrapped = true
-
-  -- 一摞金币（几片扁圆叠起来，越贵的档叠得越高）
-  --   12-04（去卡通感）：不画了——一摞摞扁圆的金币是手游商店的画法；卡片上只留数目和价钱（G.coinStacks = true 时照旧画）
-  local function stack(parent, n, cx, by)
-    if G.coinStacks ~= true then return end
-    for i = 1, n do
-      local c = frame(parent, U2.fromOffset(58, 16), U2.fromOffset(cx - 29 + ((i % 2 == 0) and 3 or -2), by - i * 7), GOLD, 0, "Disc")
-      corner(c, 8)
-      stroke(c, GOLD_D, 0, 1.5)
-      local hi = frame(c, U2.new(1, -16, 0, 3), U2.fromOffset(8, 3), RGB(255, 226, 140), 0.2)
-      corner(hi, 2)
+  -- 每一档的图：真的摞起来的金币（3D 小窗，只摆一次不动）。第 1 档一摞，越贵摞越多，最贵的一档是一只装满金币的弹药箱
+  local COIN_D, COIN_H = 2, 0.24
+  local function coinView(parent, lv)
+    local v = Instance.new("ViewportFrame")
+    v.Name = "Coins"
+    v.Size, v.BackgroundTransparency, v.BorderSizePixel, v.ZIndex = U2.fromScale(1, 1), 1, 0, 2
+    v.Ambient, v.LightColor, v.LightDirection = RGB(112, 111, 108), RGB(176, 173, 166), Vector3.new(-0.5, -1, -0.55)
+    local up = CFrame.Angles(0, 0, math.pi / 2)   -- 圆柱的轴竖起来
+    local rng = Random.new(40 + lv)
+    local function part(sz, cf, col, sh)
+      local p = Instance.new((sh == "W") and "WedgePart" or "Part")
+      p.Anchored, p.CanCollide, p.CastShadow = true, false, false
+      if sh ~= "W" then p.Shape = sh or Enum.PartType.Block end
+      p.Size, p.CFrame, p.Color, p.Material = sz, cf, col, Enum.Material.SmoothPlastic
+      p.Parent = v
+      return p
     end
+    local function coin(cf, k, face)
+      part(Vector3.new(COIN_H * 0.86, COIN_D, COIN_D), cf * up, RGB(198 * k, 158 * k, 78 * k), Enum.PartType.Cylinder)
+      part(Vector3.new(COIN_H, COIN_D * 0.95, COIN_D * 0.95), cf * up, RGB(150 * k, 114 * k, 50 * k), Enum.PartType.Cylinder)   -- 边上一道暗缝：一枚一枚分得开
+      if face then   -- 最上面那枚：凸起的边圈里一颗五角星
+        part(Vector3.new(COIN_H * 1.02, COIN_D * 0.76, COIN_D * 0.76), cf * up, RGB(184 * k, 143 * k, 66 * k), Enum.PartType.Cylinder)
+        -- 五角星：每个角两块直角楔 + 中间一片圆
+        local R, col, th = COIN_D * 0.335, RGB(224 * k, 188 * k, 108 * k), COIN_H * 1.1
+        local r0, hb = R * 0.309, R * 0.2245
+        part(Vector3.new(th, R * 0.66, R * 0.66), cf * up, col, Enum.PartType.Cylinder)
+        for i = 0, 4 do
+          local a = i * math.pi * 2 / 5
+          local dir = Vector3.new(math.sin(a), 0, -math.cos(a))
+          for s1 = -1, 1, 2 do
+            local x = Vector3.new(0, s1, 0)
+            local z = x:Cross(dir)
+            part(Vector3.new(th, R - r0, hb), cf * CFrame.fromMatrix(dir * (r0 + (R - r0) / 2) - z * (hb / 2), x, dir, z), col, "W")
+          end
+        end
+      end
+    end
+    local function stack(x, z, n, y0)
+      for i = 1, n do
+        coin(CFrame.new(x + rng:NextNumber(-0.05, 0.05), (y0 or 0) + (i - 0.5) * COIN_H, z + rng:NextNumber(-0.05, 0.05)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0),
+          0.94 + rng:NextNumber(0, 0.1), i == n)
+      end
+    end
+    local SETS = {
+      { { 0, 0, 5 } },
+      { { -1.1, 0.1, 8 }, { 1.1, 0.4, 5 } },
+      { { -1.9, 0.2, 9 }, { 0.2, -0.5, 13 }, { 1.7, 1, 6 } },
+      { { -2.7, 0.4, 9 }, { -0.8, -0.9, 14 }, { 1.4, -0.6, 17 }, { 0.2, 1.3, 7 }, { 2.7, 1, 10 } },
+    }
+    local tall, wide = 1.6, 4
+    if lv <= #SETS then
+      for _, q in ipairs(SETS[lv]) do
+        stack(q[1], q[2], q[3])
+        tall = math.max(tall, q[3] * COIN_H)
+        wide = math.max(wide, math.abs(q[1]) * 2 + 2.6)
+      end
+      coin(CFrame.new(-wide / 2 + 1.35, 0.7, 1.75) * CFrame.Angles(math.rad(58), 0.35, 0), 0.98, true)   -- 一枚靠着
+    else   -- 弹药箱：军绿铁皮，盖子掀到后面，里面冒尖的一箱
+      local G1, G2 = RGB(74, 82, 58), RGB(58, 65, 47)
+      local bw, bh, bd, t = 6.6, 3, 4, 0.18
+      part(Vector3.new(bw, t, bd), CFrame.new(0, t / 2, 0), G2)
+      part(Vector3.new(bw, bh, t), CFrame.new(0, bh / 2, bd / 2), G1)
+      part(Vector3.new(bw, bh, t), CFrame.new(0, bh / 2, -bd / 2), G2)
+      for sx = -1, 1, 2 do
+        part(Vector3.new(t, bh, bd), CFrame.new(sx * bw / 2, bh / 2, 0), G1)
+        part(Vector3.new(0.3, 0.24, 1.5), CFrame.new(sx * (bw / 2 + 0.2), bh * 0.66, 0), G2)   -- 提手
+      end
+      part(Vector3.new(bw + 0.1, 0.22, 0.26), CFrame.new(0, bh - 0.3, bd / 2 + 0.1), G2)   -- 口沿的加强筋
+      part(Vector3.new(0.7, 0.9, 0.16), CFrame.new(0, bh - 0.55, bd / 2 + 0.18), RGB(96, 100, 92))   -- 搭扣
+      part(Vector3.new(bw, 0.2, bd * 0.96), CFrame.new(0, bh + 1.5, -bd / 2 - 0.55) * CFrame.Angles(math.rad(72), 0, 0), G1)   -- 掀开的盖
+      part(Vector3.new(bw - 0.3, 0.2, bd - 0.3), CFrame.new(0, bh - 0.62, 0), RGB(150, 110, 46))
+      for i = 1, 46 do   -- 冒尖的一堆
+        local a, r = rng:NextNumber(0, 6.28), math.sqrt(rng:NextNumber(0, 1))
+        local x, z = math.cos(a) * r * (bw / 2 - 1.15), math.sin(a) * r * (bd / 2 - 1.1)
+        coin(CFrame.new(x, bh - 0.4 + (1 - r * r) * 1.25 + rng:NextNumber(-0.1, 0.12), z)
+          * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 6.28), rng:NextNumber(-0.5, 0.5)), 0.88 + rng:NextNumber(0, 0.18), i % 3 == 0)
+      end
+      stack(-2.3, bd / 2 + 1.5, 4)
+      coin(CFrame.new(2.2, 0.14, bd / 2 + 1.6), 1, true)
+      coin(CFrame.new(3.1, 0.5, bd / 2 + 0.75) * CFrame.Angles(math.rad(62), -0.4, 0), 0.97, true)
+      tall, wide = bh + 1.6, bw + 0.6
+    end
+    local cam = Instance.new("Camera")
+    cam.FieldOfView = 22
+    local at = Vector3.new(0, tall * 0.42, 0)
+    local dist = math.max(wide * 0.72, tall * 1.25) / math.tan(math.rad(11)) * 0.86
+    cam.CFrame = CFrame.lookAt(at + Vector3.new(0.12, 0.5, 1).Unit * dist, at)
+    cam.Parent = v
+    v.CurrentCamera = cam
+    v.Parent = parent
+    return v
   end
 
   local cards = {}
@@ -110,55 +161,49 @@ function CoinShop.init(G)
     pcall(function() G.R.Act:FireServer(table.unpack(args, 1, args.n)) end)
   end
 
-  local CW, GAP = 176, 13
+  local CW, GAP, CH = 176, 11, 280
   local x0 = (W - (#packs * CW + (#packs - 1) * GAP)) / 2
   for i, p in ipairs(packs) do
-    local c = frame(win, U2.fromOffset(CW, 300), U2.fromOffset(x0 + (i - 1) * (CW + GAP), 62), RGB(28, 33, 39), 0.05, "Pack_" .. p.key)
-    corner(c, 3)
-    local st = stroke(c, RGB(90, 96, 104), 0.5)
-    -- 顶上：赠送多少
+    local c = K.mk("Frame", win, "Pack_" .. p.key, 1)
+    c.Size, c.Position = U2.fromOffset(CW, CH), U2.fromOffset(x0 + (i - 1) * (CW + GAP), 62)
+    K.skin(c, "card")
+    local clip = K.mk("Frame", c, "Bay", 1)
+    clip.Size, clip.Position, clip.BackgroundTransparency, clip.ClipsDescendants = U2.new(1, -2, 0, 128), U2.fromOffset(1, 1), 1, true
+    local pool = K.pool(clip, U2.fromOffset(230, 230), U2.fromScale(0.5, 0.56), RGB(255, 214, 140), 0.78, 0)
+    local cv = coinView(clip, i)
+    cv.Size, cv.Position = U2.new(1, 0, 1, -((p.bonus or 0) > 0 and 22 or 0)), U2.fromOffset(0, (p.bonus or 0) > 0 and 22 or 0)
+    -- 赠送多少
     if (p.bonus or 0) > 0 then
-      local rib = frame(c, U2.new(1, -16, 0, 22), U2.fromOffset(8, 8), RGB(52, 98, 58), 0.1, "Bonus")
-      corner(rib, 2)
-      text(rib, L("赠送 +", "Bonus +") .. fmt(p.bonus), U2.fromScale(1, 1), nil, TH.S.small, RGB(206, 246, 196), TH.F.bold)
+      local rib = K.mk("Frame", c, "Bonus", 3)
+      rib.Size, rib.Position = U2.new(1, 0, 0, 22), U2.new()
+      rib.BackgroundColor3, rib.BackgroundTransparency = RGB(56, 92, 52), 0.15
+      K.text(rib, L("赠送 +", "Bonus +") .. fmt(p.bonus), TH.S.small, RGB(206, 232, 198), U2.fromScale(1, 1), nil, Enum.TextXAlignment.Center, "num")
     end
-    stack(c, 2 + i, CW / 2, 150)
-    text(c, fmt(p.coins), U2.new(1, 0, 0, 34), U2.fromOffset(0, 160), TH.S.title + 4, GOLD, TH.F.title, nil, "Amount")
-    text(c, L("金币", "coins"), U2.new(1, 0, 0, 18), U2.fromOffset(0, 194), TH.S.small, MUTE, TH.F.body)
+    K.line(c, U2.new(1, -24, 0, 1), U2.fromOffset(12, 134), 0.86)
+    K.text(c, fmt(p.coins), TH.S.big, TEXT, U2.new(1, 0, 0, 36), U2.fromOffset(0, 146), Enum.TextXAlignment.Center, "num").Name = "Amount"
+    K.text(c, L("金币", "coins"), TH.S.small, MUTE, U2.new(1, 0, 0, 18), U2.fromOffset(0, 182), Enum.TextXAlignment.Center)
     local function listed() return (p.id or 0) ~= 0 end   -- 现查（改了 Config 的编号马上算数）
-    local b = Instance.new("TextButton")
-    b.Name = "Buy"
-    b.AutoButtonColor = false
-    b.Size, b.Position = U2.new(1, -24, 0, 40), U2.new(0, 12, 1, -56)
-    b.Font, b.TextSize = TH.F.title, TH.S.body
-    b.BorderSizePixel = 0
-    b.Parent = c
-    corner(b, 2)
-    local function paint()
-      if listed() then
-        b.Text, b.TextColor3 = priceText(p), RGB(24, 18, 8)
-        b.BackgroundColor3, b.BackgroundTransparency = AMBER, 0
-      else
-        b.Text, b.TextColor3 = L("未上架", "Not on sale"), FAINT
-        b.BackgroundColor3, b.BackgroundTransparency = RGB(44, 48, 54), 0.2
-      end
-    end
-    paint()
-    b.MouseEnter:Connect(function() if listed() then st.Transparency, st.Color = 0, AMBER end end)
-    b.MouseLeave:Connect(function() st.Transparency, st.Color = 0.5, RGB(90, 96, 104) end)
-    b.MouseButton1Click:Connect(function()
+    local b, bp
+    b, bp = K.button(c, { name = "Buy", text = "", kind = "main", align = "center", mark = false, size = U2.new(1, -20, 0, 40), pos = U2.new(0, 10, 1, -50), z = 2, onClick = function()
       if not listed() then
         if G.toast then G.toast(L("暂未上架", "Not available yet"), "info") end
         return
       end
       act("buyCoins", p.key)
-    end)
+    end })
+    local function paint()
+      bp.label.Text = listed() and priceText(p) or L("未上架", "Not on sale")
+      bp.off(not listed())
+    end
+    paint()
+    c.MouseEnter:Connect(function() TH.tween(pool, { ImageTransparency = 0.6 }, "hover", "hover") end)
+    c.MouseLeave:Connect(function() TH.tween(pool, { ImageTransparency = 0.78 }, "hover", "hover") end)
     cards[#cards + 1] = { p = p, paint = paint }
   end
 
   local function refresh()
     local c = me:GetAttribute("Coins")
-    bal.Text = L("现有 ", "Balance ") .. ((type(c) == "number") and fmt(c) or "—") .. L(" 金币", " coins")
+    bal.Text = (type(c) == "number") and fmt(c) or "—"
     for _, cd in ipairs(cards) do cd.paint() end
   end
   me:GetAttributeChangedSignal("Coins"):Connect(function() if gui.Enabled then refresh() end end)
@@ -181,27 +226,21 @@ function CoinShop.init(G)
     end
   end
 
-  local function fitScale()
-    local vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or V2(1280, 720)
-    fit.Scale = math.clamp(math.min((vs.X - 40) / W, (vs.Y - 40) / H), 0.45, 1.4)
-  end
+  local fitScale = K.fit(win, W, H)
   function G.openCoinShop()
     fitScale()
     refresh()
     gui.Enabled = true
+    K.enter(win, "down", 1, 18)
     askPrices()
-    if G.uiPop and not (G.reducedMotion and G.reducedMotion()) then G.uiPop(win, 0.97, true) end
     if G.sfx then pcall(G.sfx, "uiClick") end
     return true
   end
-  function G.closeCoinShop() gui.Enabled = false end
+  G.closeCoinShop = closeShop
   G.coinShopOpen = function() return gui.Enabled end
-  close.MouseButton1Click:Connect(G.closeCoinShop)
   UIS.InputBegan:Connect(function(io)
-    if gui.Enabled and io.KeyCode == Enum.KeyCode.Escape then G.closeCoinShop() end
+    if gui.Enabled and io.KeyCode == Enum.KeyCode.Escape then closeShop() end
   end)
-  local cam = workspace.CurrentCamera
-  if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() if gui.Enabled then fitScale() end end) end
   -- 付完款：服务器发「已到账」（G.msg good shop.thanks）——窗口开着就把余额刷一下（Coins 属性会变，上面已经接着）
 end
 

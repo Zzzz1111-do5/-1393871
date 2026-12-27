@@ -17,6 +17,36 @@ local function cut(a, x, y, w, h, r)   -- 裁剪框（ClipsDescendants、CanvasG
   if not a then return b end
   return { math.max(a[1], b[1]), math.max(a[2], b[2]), math.min(a[3], b[3]), math.min(a[4], b[4]), (r and r > 0) and r or a[5] }
 end
+-- 3D 小窗（ViewportFrame）里的零件：镜头、光、每块的形状 / 大小 / 位置 / 颜色 / 透明度（hud_render.py 的 vp_layer 照着画，12-27）
+local vpDump
+local function cfN(cf) return { cf:GetComponents() } end
+function vpDump(c, rec)
+  local cam = c.CurrentCamera
+  if not cam then return end
+  local L = {}
+  for _, p in ipairs(c:GetDescendants()) do
+    if R.base.IsA(p, "BasePart") and (p.Transparency or 0) < 0.995 and #L < 6000 then
+      local k = p._cls
+      if k == "Part" then
+        local sh = p.Shape
+        k = sh and (sh.Name or tostring(sh)) or "Block"
+      end
+      local q = cfN(p.CFrame)
+      local col = c3(p.Color) or { 160, 160, 160 }
+      local r = { k, p.Size.X, p.Size.Y, p.Size.Z }
+      for i = 1, 12 do r[4 + i] = string.format("%.5f", q[i]) + 0 end
+      r[17], r[18], r[19], r[20] = col[1], col[2], col[3], p.Transparency or 0
+      r[21] = p.Material and p.Material.Name or ""
+      L[#L + 1] = r
+    end
+  end
+  local q = cfN(cam.CFrame)
+  local cq = {}
+  for i = 1, 12 do cq[i] = q[i] end
+  local ld = c.LightDirection
+  rec.vpd = { cam = cq, fov = cam.FieldOfView or 70, amb = c3(c.Ambient) or { 200, 200, 200 }, lc = c3(c.LightColor) or { 140, 140, 140 },
+    ld = ld and { ld.X, ld.Y, ld.Z } or { -1, -1, -1 }, ic = c3(c.ImageColor3), iT = c.ImageTransparency or 0, parts = L }
+end
 -- 排版（同 Roblox）：每个元素在父元素「没缩放」的坐标里按 Size / Position / AnchorPoint 排，再乘上祖先的 UIScale；
 --   元素自己的 UIScale 以它的锚点为中心放大它自己和子孙（ScreenGui 底下的 UIScale 当成每个顶层元素自己的）
 --   walk(o, ax, ay, uw, uh, s)：o 的框左上角在屏幕的 (ax, ay)，没缩放的大小 uw × uh，o 里面的坐标乘 s 才是屏幕像素
@@ -116,6 +146,7 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       rec.tsT = c.TextStrokeTransparency   -- 字的黑描边（战场上的字）：小于 1 才画   -- 字体（hud_render.py 照它挑字：等宽、窄体、粗细；中文退到文泉驿，粗的描一圈模拟）
       rec.rich = c.RichText or nil
       rec.trunc = (c.TextTruncate == Enum.TextTruncate.AtEnd) or nil
+      rec.wrap = (c.TextWrapped == true) or nil
       rec.ya = tostring(c.TextYAlignment)
       if c.FontFace then rec.ff, rec.fw = c.FontFace.Family, c.FontFace.Weight.Name end   -- 用 FontFace 设的（图标字体）
     end
@@ -141,7 +172,7 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       end
     end
     rec.clip, rec.ga = clip, ga
-    if c._cls == "ViewportFrame" then rec.vp = c._p.Name end
+    if c._cls == "ViewportFrame" then rec.vp = c._p.Name pcall(vpDump, c, rec) end
     local grad = c:FindFirstChildOfClass("UIGradient")
     if grad then
       pcall(function()
@@ -255,7 +286,7 @@ end
 if out then
   local function enc(v)
     local t = type(v)
-    if t == "number" then return (v ~= v or v == math.huge or v == -math.huge) and "0" or string.format("%.2f", v) end
+    if t == "number" then return (v ~= v or v == math.huge or v == -math.huge) and "0" or ((v == math.floor(v) and string.format("%d", v)) or string.format(math.abs(v) < 2 and "%.5f" or "%.2f", v)) end
     if t == "string" then return '"' .. v:gsub('[%c"\\]', function(ch) return string.format("\\u%04x", ch:byte()) end) .. '"' end
     if t == "boolean" then return tostring(v) end
     if t == "table" then
