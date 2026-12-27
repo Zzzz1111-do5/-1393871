@@ -543,12 +543,14 @@ function AM.importedFor(d)
   local list = {}
   -- 自己的原模型（alias / old）找不到就用同族那一型的（AirDefs 的 like：AH-64DJ 借 AH-64E、CH-47J 借 CH-47）
   for _, id in ipairs({ d.id, d.like }) do
-    if IA.alias and IA.alias[id] then table.insert(list, IA.alias[id]) end
+    if IA.alias and IA.alias[id] then table.insert(list, { IA.alias[id], id }) end
     local old = IA.old and IA.old[id]
-    if type(old) == "string" then table.insert(list, old)
-    elseif type(old) == "table" then for _, k in ipairs(old) do table.insert(list, k) end end
+    if type(old) == "string" then table.insert(list, { old, id })
+    elseif type(old) == "table" then for _, k in ipairs(old) do table.insert(list, { k, id }) end end
   end
-  for _, k in ipairs(list) do
+  local skins = imp:FindFirstChild("Skins")   -- 换涂装的那几套贴图（攻击-11、攻击-2、直-20）
+  for _, it in ipairs(list) do
+    local k = it[1]
     local plain = string.sub(k, -1) == "~"
     local key = plain and string.sub(k, 1, -2) or k
     local info = IA.m and IA.m[key]
@@ -556,7 +558,8 @@ function AM.importedFor(d)
     local f = air:FindFirstChild(key)
     if usable(info, f, key) then
       local lift = NOGEAR[key]
-      return { key = key, info = info, folder = f, plain = plain, O = V(0, -d.gearH + (lift or 0), 0), noGear = lift ~= nil }   -- 模型坐标的高度 0 是停在地上时的地面
+      local wear = plain and skins and skins:FindFirstChild(it[2]) or nil   -- 有自己那套贴图就换贴图，不刷成一个颜色
+      return { key = key, info = info, folder = f, plain = plain and not wear, wear = wear, O = V(0, -d.gearH + (lift or 0), 0), noGear = lift ~= nil }   -- 模型坐标的高度 0 是停在地上时的地面
     end
   end
   return nil
@@ -2145,7 +2148,13 @@ function AM.build(d, team, load)
         mp.Size = V(p.s[1], p.s[2], p.s[3])
         local okT, tid = pcall(function() return mp.TextureID end)   -- 不是 MeshPart 的没有这个属性
         local bare = not mp:FindFirstChildOfClass("SurfaceAppearance") and (not okT or (tid or "") == "")
-        if imp.plain then   -- 拿美军机代的：去掉原机涂装（国籍标志、舷号在底色贴图里），按我方蒙皮色
+        if imp.wear and not bare then   -- 借别的飞机外形的：换上自己的涂装贴图（同一份网格、同一套贴图坐标）
+          for _, sa in ipairs(mp:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
+          local sa = imp.wear:Clone()
+          sa.Name = "SurfaceAppearance"
+          sa.Parent = mp
+          mp.Material = SKINM
+        elseif imp.plain then   -- 拿美军机代的：去掉原机涂装（国籍标志、舷号在底色贴图里），按我方蒙皮色
           for _, sa in ipairs(mp:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
           pcall(function() mp.TextureID = "" end)
           if not p.a then mp.Color, mp.Material = skin, SKINM end

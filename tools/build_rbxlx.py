@@ -160,6 +160,61 @@ services.append(Item('Lighting', 'Lighting', props=[
     ('bool', 'GlobalShadows', 'true'), ('token', 'LightingStyle', '0'), ('bool', 'PrioritizeLightingQuality', 'false')]))
 # 新版（2022）材质（同 tools/build.luau 的说明：没写就是旧版材质，体素地形的自定义沙色发白、和外面零件拼的地形对不上）
 services.append(Item('MaterialService', 'MaterialService', props=[('bool', 'Use2022MaterialsXml', 'true')]))
+# 微电影质感的原模型（12-27 用户「以及你做的载具和飞机的质感」）：tools/models/filmtex.py 烘贴图、cloudup.py 传到用户自己的 Roblox 账号，编号记在 models/film_ids.json。
+#   这里照编号写成零件：ServerStorage.ImportedModels.V_<键> / A_<键> 里一块块的 MeshPart + SurfaceAppearance，名字和手动导入的一样——
+#   开服时 Main/Imports.lua 照旧收进 ReplicatedStorage.Imported，打开地点文件就有真模型，不用再「导入 3D」。
+#   换涂装的（攻击-11、攻击-2、直-20 借 X-47B、MQ-9、UH-60 的外形）只有一套贴图：ImportedModels.Skins.<型号>
+def film_models():
+    import json
+    path = os.path.join(ROOT, 'models', 'film_ids.json')
+    if not os.path.isfile(path):
+        return None
+    tab = json.load(open(path, encoding='utf-8'))['m']
+    url = lambda i: f'<url>rbxassetid://{i}</url>'
+    v3 = lambda v: ''.join(f'<{a}>{x}</{a}>' for a, x in zip('XYZ', v))
+    maps = (('c.jpg', 'ColorMap'), ('n.jpg', 'NormalMap'), ('r.jpg', 'RoughnessMap'), ('m.jpg', 'MetalnessMap'))
+
+    def skin(e, name='SurfaceAppearance'):
+        return Item('SurfaceAppearance', name, props=[('token', 'AlphaMode', '0')] + [('Content', n, url(e[f]['id'])) for f, n in maps])
+    top, skins, n = Item('Folder', 'ImportedModels'), Item('Folder', 'Skins'), 0
+    for k in sorted(tab):
+        e = tab[k]
+        if not all(f in e for f, _ in maps):
+            continue
+        kind, key = k.split('/')
+        if 'parts' not in e:
+            if 'model.glb' not in e:
+                skins.kids.append(skin(e, key))
+            continue
+        box = Item('Folder', ('V_' if kind == 'veh' else 'A_') + key)
+        for name in sorted(e['parts']):
+            q = e['parts'][name]
+            r, g, b = q['c']
+            far = q.get('k') or name.split('__')[1].startswith('W')   # 履带、车轮离远了让 Roblox 自己减面；车体、炮塔、机身一直用原网格（开镜放大也看得清）
+            it = Item('MeshPart', name, props=[
+                ('bool', 'Anchored', 'true'), ('bool', 'CanCollide', 'false'), ('bool', 'CanQuery', 'false'), ('bool', 'CanTouch', 'false'),
+                ('CoordinateFrame', 'CFrame', v3(q['cf']) + '<R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22>'),
+                ('Color3uint8', 'Color3uint8', str(0xFF000000 | r << 16 | g << 8 | b)), ('token', 'Material', '816'),
+                ('Content', 'MeshId', url(q['mesh'])), ('Vector3', 'InitialSize', v3(q['init'])), ('Vector3', 'size', v3(q['init'])),
+                ('token', 'RenderFidelity', '0' if far else '1'), ('token', 'CollisionFidelity', '2')])
+            if q.get('t'):
+                it.kids.append(skin(e))
+            box.kids.append(it)
+            n += 1
+        top.kids.append(box)
+    if skins.kids:
+        top.kids.append(skins)
+    print(f'微电影质感的原模型：{len(top.kids) - bool(skins.kids)} 种 {n} 块，换涂装 {len(skins.kids)} 套')
+    return top
+
+
+film = film_models()
+if film:
+    sst = by.get('ServerStorage')
+    if sst is None:
+        sst = Item('ServerStorage', 'ServerStorage')
+        services.append(sst)
+    sst.kids.append(film)
 # 导入过一次的原模型（models/imported/*.rbxm）：tools/build.luau 会塞进 ServerStorage.ImportedModels；这里读不了二进制 rbxm，有的话提示用 Lune 打包
 imp_dir = os.path.join(ROOT, 'models', 'imported')
 if os.path.isdir(imp_dir) and any(n.endswith(('.rbxm', '.rbxmx')) for n in os.listdir(imp_dir)):
