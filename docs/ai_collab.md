@@ -1575,6 +1575,15 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **G 第一百零七包（12-27）**：微电影的画质、开镜准心、车漆。构建标记 `12-27 10:13 8a999f7b`。
+  - **光**：`LightLooks` 的 `HOGGAR.day`、`RANGE.day` 照微电影重配（注释里写着受光 / 背阴落到什么颜色）；`Config.DayNight.lockDayMap` 按图各定钟点（阿哈加尔 16.6），`rangeClock` 16.6。
+    `lockDay` 照旧是别的图的 11 点。大厅三处的光（B 第一百零六包）没动。
+  - **沙色**：`HoggarTerrain.COLORS`、`MapHoggar.FAR.color`、`DuneTiles` / `HoggarFar` 的 `FAR_K` 一起换的，**改一个要一起改**——
+    体素和零件同一个颜色在 Roblox 里亮度差不多，零件只多一点天空的蓝；原来那组偏红的系数是照过曝的画面配的。设置版本 `pv` 5：老存档的 −20 归零。
+  - **热像**：`G.sightIr`（Drive）、`G.opticIr`（Interior）→ `DayNight` 把光压平，地面均匀的灰。
+  - **准心**：`SightDefs.style = "film"`（"wt"、"real" 还在），画在 `Client/FilmSight.lua`；目镜的暗角用 `GunSight` 的 `VIGP` 那十六块。
+  - **材质**：`VehModels.matte()`（Metal / SmoothPlastic / DiamondPlate → Concrete，深色 → Rubber）、`add()` 里落土；`AirModels.skinMat()`（Metal → Rubber）。
+    新加零件照旧写 `MAT.Metal` 就行，会自动换。`FarSee` 远处替身的光 `litNow()` 要跟着 `LightLooks` 配。
 - **B 第一百零六包（12-27）**：细节和观感（用户「把整个游戏各种细节跟观感全部拉满」，分几包，这是第一包）。构建标记 `12-27 09:18 ec1f4d08`。
   - **大厅的布景**：`Client/HangarSet.lua`（新）`Set.ground(m, at)` 机库、`Set.air(m, at)` 停机坪、`Set.sun(d)` 光束朝向；`HangarStage.lua` 只管镜头、转台、景深（`Stage.lens()`，`FarBlur` 读它）。
     两块面不许贴在一起（频闪）：改完跑 `hangarzfight.lua`。
