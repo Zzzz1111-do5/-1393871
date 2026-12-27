@@ -8,16 +8,21 @@ def ss(x, a, b): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
 
 # ---------------- 读写 / 色彩 ----------------
 def leaves(M):
-    """灌木叶子透光，距离那一层在叶子上全是噪点（好多正好是 0）：找出这些地方，换成它脚下那块地面的距离；衬着天空的另算透出多少天"""
+    """灌木叶子透光，距离那一层在叶子上全是噪点（好多正好是 0）：找出这些地方，前面算它脚下那块地面的距离，后面算同一行左右两边露出来的东西的距离，再估出每个像素有几成是后面"""
     k = cv2.boxFilter((M <= 1e-6).astype(np.float32), -1, (9, 9)) > 0.05
-    if not k.any(): return M, None, None
-    from scipy.ndimage import median_filter as mf; k = cv2.dilate(k.astype(np.uint8), np.ones((5, 5), np.uint8)); H, W = M.shape; n, lab, st, _ = cv2.connectedComponentsWithStats(k); k = k > 0; F = M.copy()
+    if not k.any(): return M, None, None, None, None
+    from scipy.ndimage import median_filter as mf; k = cv2.dilate(k.astype(np.uint8), np.ones((5, 5), np.uint8)); H, W = M.shape; n, lab, st, _ = cv2.connectedComponentsWithStats(k); k = k > 0; F = M.copy(); B = M.copy()
     for i in range(1, n):          # 一丛一丛来：每一列取脚下那处干净地面的距离，左右再取中位数
         x, y, w, h = st[i, :4]; L = lab[y:y+h, x:x+w] == i; b = y+h-L[::-1].argmax(0)+3; X = np.arange(x, x+w); ok = (b+7 < H) & ~k[np.minimum(b+7, H-1), X]
         if ok.any(): v = np.interp(X, X[ok], np.median(np.stack([M[b[ok]+r, X[ok]] for r in range(8)]), 0))
         else: g = np.flatnonzero(~k[y+h-1]); v = np.interp(X, g, M[y+h-1, g]) if len(g) else np.full(w, 0.005)          # 一直到画面底边的：同一行左右两边的地面接上
-        q = F[y:y+h, x:x+w]; q[L] = np.broadcast_to(mf(v, min(w, 41) | 1, mode="nearest"), L.shape)[L]
-    F = F.astype(np.float32); S = np.clip((cv2.blur(M, (7, 7))-F)/np.maximum(1-F, 0.02), 0, 1); return F, k, np.where(S < 0.12, 0, S).astype(np.float32)
+        q = F[y:y+h, x:x+w]; q[L] = np.broadcast_to(mf(v, min(w, 41) | 1, mode="nearest"), L.shape)[L]; o = np.full((h, 2), np.nan)
+        for r in range(h):
+            for z, a in enumerate((np.arange(max(0, x-9), x), np.arange(x+w, min(W, x+w+9)))): a = a[~k[y+r, a]]; o[r, z] = np.median(M[y+r, a]) if len(a) else np.nan
+        o = np.where(np.isnan(o), o[:, ::-1], o); g = np.flatnonzero(~np.isnan(o[:, 0]))
+        if not len(g): continue
+        o = np.stack([np.interp(np.arange(h), g, o[g, z]) for z in (0, 1)], 1); t = np.linspace(0, 1, w)[None]; B[y:y+h, x:x+w][L] = (o[:, :1]*(1-t)+o[:, 1:]*t)[L]
+    F = F.astype(np.float32); B = np.maximum(B, F).astype(np.float32); m = cv2.blur(M, (7, 7)); S = np.clip((m-F)/np.maximum(1-F, 0.02), 0, 1); Q = np.clip(np.minimum(m, B)/np.maximum(B, 1e-6), 0, 1); Q = cv2.GaussianBlur(np.where(k, Q, 1).astype(np.float32), (0, 0), 3.0); return F, k, np.where(S < 0.12, 0, S).astype(np.float32), Q, B
 def load(p, far=900.0):
     """底图、距离（米）、天空占比 S（抗锯齿边缘、履带缝、旋翼残影里透出多少天）。far：地形最远到哪（再远的“中间距离”只能是物体和天空混出来的）"""
     import OpenEXR; f = OpenEXR.File(p); C = M = None
@@ -25,34 +30,50 @@ def load(p, far=900.0):
         for k, c in part.channels.items():
             if "ombined" in k: C = c.pixels[..., :3]
             elif "Mist" in k: M = c.pixels
-    M = M.astype(np.float32); M, leaf, SL = leaves(M); K = np.ones((3, 3), np.uint8); n = cv2.erode(M, K); S = np.clip((M-n)/np.maximum(1-n, 0.02), 0, 1)*(cv2.dilate(M, K) > 0.97)
+    M = M.astype(np.float32); FL, leaf, SL, QL, BL = leaves(M); M = M if leaf is None else np.where(leaf, BL, M).astype(np.float32); K = np.ones((3, 3), np.uint8)
+    c = cv2.morphologyEx(M, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); nn, lab, st, _ = cv2.connectedComponentsWithStats((M < c*0.6).astype(np.uint8), connectivity=8); q = np.flatnonzero(st[1:, 4] < 30)+1      # 零星几个像素的距离坏点（远处的车被运动模糊抹开留下的）：不管的话雾里会冒出小黑点
+    if len(q): M = np.where(np.isin(lab, q), c, M).astype(np.float32)
+    n = cv2.erode(M, K); S = np.clip((M-n)/np.maximum(1-n, 0.02), 0, 1)*(cv2.dilate(M, K) > 0.97)
     if far: w = cv2.erode(M, np.ones((61, 61), np.uint8)); S = np.where(M*4000 > far, np.clip((M-w)/np.maximum(1-w, 0.02), 0, 1), S)
+    global EDGE; f_ = cv2.dilate(M, K); cv = np.where(f_ > n*1.25+0.0005, (M-n)/np.maximum(f_-n, 1e-6), 0).astype(np.float32); cv = np.clip(cv2.GaussianBlur(cv, (0, 0), 0.6), 0, 1); cv = np.where(cv > 0.03, cv, 0); EDGE = (np.where(leaf, QL, cv).astype(np.float32) if leaf is not None else cv.astype(np.float32), cv2.GaussianBlur((np.where(leaf, BL, f_) if leaf is not None else f_)*4000.0, (0, 0), 0.5).astype(np.float32))      # 轮廓上的像素：有几成是后面的东西、后面有多远（烟火按这个比例混，不出锯齿）
     if leaf is not None: S = np.where(leaf, SL, S)
-    S = np.where(M > 0.985, 1.0, S).astype(np.float32); M = cv2.morphologyEx(M, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))      # 灌木叶缝、天线边上的远处小亮点
+    S = np.where(M > 0.985, 1.0, S).astype(np.float32); M = np.where((EDGE[0] > 0.03) & (EDGE[0] < 0.97) & (~leaf if leaf is not None else True), n, M).astype(np.float32)      # 轮廓上混出来的「中间距离」：算前面那样东西的，后面那份按比例另外混
+    if leaf is not None: M = np.where(leaf & (QL <= 0.45), FL, M).astype(np.float32)      # 叶子稀的地方（还有被运动模糊抹开的）：雾和扬沙按后面的地面算，只有密实的那一团才算灌木
+    e = cv2.morphologyEx(M, cv2.MORPH_OPEN, np.ones((17, 17), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats((M > e+np.maximum(0.00012, 0.012*e)).astype(np.uint8), connectivity=8); q = np.flatnonzero(st[1:, 4] < 420)+1      # 履带缝、车缝里露出来的一小块远处：按旁边的车身算距离，不然爆炸的火光会从那儿漏成白方块
+    if len(q): M = np.where(np.isin(lab, q), e, M).astype(np.float32)
     return np.maximum(np.nan_to_num(C.astype(np.float32)), 0), M*4000.0, S
 _M = np.array([[0.842479062253094, 0.0784335999999992, 0.0792237451477643], [0.0423282422610123, 0.878468636469772, 0.0791661274605434], [0.0423756549057051, 0.0784336, 0.879142973793104]]); _I = np.linalg.inv(_M)
 def agx(x, sat=1.25, power=1.18, off=0.0):
     x = np.maximum(x@_M.T.astype(np.float32), 1e-10); x = np.clip((np.log2(x)+12.47393)/(4.026069+12.47393), 0, 1); x2 = x*x; x4 = x2*x2; x = 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+0.4298*x2+0.1191*x-0.00232
     x = np.maximum(x+off, 0)**power; l = (x@np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]; x = l+sat*(x-l); return np.clip(x@_I.T.astype(np.float32), 0, 1)
 
+EDGE = None
+@nb.njit(cache=True, fastmath=True, inline="always")
+def _pick(lo, dl, fx, fy, x0, y0, d, R):
+    """半分辨率烟雾里取一个点：附近的样本按距离远近、深度像不像加权"""
+    h, w, _ = lo.shape; hh, hw = dl.shape; i = int(np.floor(fx)); j = int(np.floor(fy)); a = 0.0; r = 0.0; g = 0.0; b = 0.0; ws = 1e-9; m = 99.0
+    for jj in range(j+1-R, j+1+R):
+        for ii in range(i+1-R, i+1+R):
+            wt = max(0.0, R-abs(ii-fx))*max(0.0, R-abs(jj-fy)); jy = min(max(jj+y0, 0), hh-1); ix = min(max(ii+x0, 0), hw-1); e = abs(np.log(max(dl[jy, ix], 0.05))-d); m = min(m, e if wt > 0 else 99.0); wt = wt/(0.004+e)+1e-7; ws += wt
+            if ii < 0 or jj < 0 or ii >= w or jj >= h: continue
+            r += wt*lo[jj, ii, 0]; g += wt*lo[jj, ii, 1]; b += wt*lo[jj, ii, 2]; a += wt*lo[jj, ii, 3]
+    return r/ws, g/ws, b/ws, a/ws, m
 @nb.njit(cache=True, fastmath=True, parallel=True)
-def _up(lo, dl, dh, x0, y0, H, W, s, C):
-    """半分辨率烟雾按深度相近度放大后叠到画面（预乘 over）"""
-    h, w, _ = lo.shape; hh, hw = dl.shape
+def _up(lo, dl, dh, x0, y0, H, W, s, C, cv, df):
+    """半分辨率烟雾按深度相近度放大后叠到画面（预乘 over）；轮廓上的像素按覆盖比例把「前面」「后面」两份混起来"""
+    h, w, _ = lo.shape
     for y in nb.prange(H):
         fy = (y+0.5)/s-0.5-y0
         if fy < -1 or fy > h: continue
-        j = int(np.floor(fy)); ty = fy-j
         for x in range(W):
             fx = (x+0.5)/s-0.5-x0
             if fx < -1 or fx > w: continue
-            i = int(np.floor(fx)); tx = fx-i; a = 0.0; r = 0.0; g = 0.0; b = 0.0; ws = 1e-6; d = np.log(max(dh[y, x], 0.05))
-            for q in range(4):
-                ii = i+(q & 1); jj = j+(q >> 1); wt = (tx if q & 1 else 1-tx)*(ty if q >> 1 else 1-ty)
-                jy = min(max(jj+y0, 0), hh-1); ix = min(max(ii+x0, 0), hw-1); wt = wt/(0.004+abs(np.log(max(dl[jy, ix], 0.05))-d))+1e-7; ws += wt
-                if ii < 0 or jj < 0 or ii >= w or jj >= h: continue
-                r += wt*lo[jj, ii, 0]; g += wt*lo[jj, ii, 1]; b += wt*lo[jj, ii, 2]; a += wt*lo[jj, ii, 3]
-            k = 1-a/ws; C[y, x, 0] = C[y, x, 0]*k+r/ws; C[y, x, 1] = C[y, x, 1]*k+g/ws; C[y, x, 2] = C[y, x, 2]*k+b/ws
+            d = np.log(max(dh[y, x], 0.05)); r, g, b, a, m = _pick(lo, dl, fx, fy, x0, y0, d, 1); q = cv[y, x]
+            if m > 0.08: r, g, b, a, m = _pick(lo, dl, fx, fy, x0, y0, d, 2)      # 紧挨着的四个样本全是另一层的：往外多找一圈，不然轮廓外面会留一道没有火光的方块边
+            if m > 0.08: r, g, b, a, m = _pick(lo, dl, fx, fy, x0, y0, d, 3)
+            if q > 0.0:
+                r2, g2, b2, a2, m = _pick(lo, dl, fx, fy, x0, y0, np.log(max(df[y, x], 0.05)), 3); r += (r2-r)*q; g += (g2-g)*q; b += (b2-b)*q; a += (a2-a)*q
+            k = 1-a; C[y, x, 0] = C[y, x, 0]*k+r; C[y, x, 1] = C[y, x, 1]*k+g; C[y, x, 2] = C[y, x, 2]*k+b
 
 @nb.njit(cache=True, fastmath=True, parallel=True)
 def _haze(C, dist, ro, right, up, fwd, tanx, tany, beta, hs, z0, hz, th0, sun, scol, g, amb, warm):
@@ -129,7 +150,7 @@ class Ctx:
         M = np.array(m["cam"]); s.C = C; s.dist = dist; s.m = m; s.t = t; s.W, s.H = W, H; s.ro = M[:3, 3].copy(); s.right = M[:3, 0].copy(); s.up = M[:3, 1].copy(); s.fwd = -M[:3, 2].copy(); s.tx = m["tanx"]; s.ty = m["tany"]; s.sun = np.array(m["sun"], float); K = SKY[sky]; s.K = K
         s.cam = dict(ro=s.ro, right=s.right, up=s.up, fwd=s.fwd, tanx=s.tx, tany=s.ty); s.sun_rgb = np.array(sun_c)*sun_e*0.30; s.sky_rgb = np.array(K["avg"])*np.array([0.82, 0.78, 0.70])+np.array([0.05, 0.034, 0.018])*sun_e*0.42; s.th0 = K["th"]-math.atan2(s.sun[1], s.sun[0]); s.q = []; s.post = []; s.k = W/1920.0
         el = rad(K["el"]); az = math.atan2(s.sun[1], s.sun[0]); s.sunv = np.array([math.cos(el)*math.cos(az), math.cos(el)*math.sin(az), math.sin(el)])     # 画面里看得见的太阳（天空图里的高度）
-        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 else 1; s.S = (dist > 3900).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None
+        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 else 1; s.S = (dist > 3900).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None; s.edge = EDGE if EDGE is not None and EDGE[0].shape == dist.shape else (np.zeros((H, W), np.float32), dist.astype(np.float32))
     def coc(s, D):
         """弥散圆直径（像素）"""
         N = s.m.get("fstop"); f = s.m["lens"]/1000
@@ -163,7 +184,7 @@ class Ctx:
             b = s.coc(D)/k*0.33
             if b > 0.8:
                 q = int(b*2.5)+1; X0, Y0, X1, Y1 = max(0, x0-q), max(0, y0-q), min(w, x0+ww+q), min(h, y0+hh+q); a = cv2.copyMakeBorder(a.astype(np.float32), y0-Y0, Y1-y0-hh, x0-X0, X1-x0-ww, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); a = cv2.GaussianBlur(a, (0, 0), b); x0, y0 = X0, Y0; hh, ww = a.shape[:2]; rgb = a[..., :3]; al = a[..., 3:]
-            T, I = s.haze_at(D, (x0+ww/2)*k, (y0+hh/2)*k); a[..., :3] = rgb*T+I*al; _up(a.astype(np.float32), dl.astype(np.float32), s.dist, x0, y0, s.H, s.W, float(s.half), s.C)
+            T, I = s.haze_at(D, (x0+ww/2)*k, (y0+hh/2)*k); a[..., :3] = rgb*T+I*al; _up(a.astype(np.float32), dl.astype(np.float32), s.dist, x0, y0, s.H, s.W, float(s.half), s.C, *s.edge)
     def haze_at(s, D, x, y):
         c = np.zeros((1, 1, 3), np.float32); u = (x/s.W*2-1)*s.tx; v = (1-y/s.H*2)*s.ty; f = s.fwd+s.right*u+s.up*v; b = np.ones((1, 1, 3), np.float32)
         for a in (c, b): _haze(a, np.array([[D]], np.float32), s.ro, s.right, s.up, f/np.linalg.norm(f), 1e-6, 1e-6, *s.hz_args)
