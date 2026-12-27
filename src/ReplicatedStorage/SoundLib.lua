@@ -176,4 +176,237 @@ return {
 	toneSine = { ids = { 87992832353391 }, vol = 1, s = { 1, 1 }, loop = true, len = 5, src = "dragonballz_1995：sine_1000hz" },
 	toneSquare = { ids = { 95787800165497 }, vol = 1, s = { 1, 1 }, loop = true, len = 5, src = "dragonballz_1995：square_no_alias_1000hz" },
 	toneSaw = { ids = { 122140586645742 }, vol = 1, s = { 1, 1 }, loop = true, len = 5, src = "dragonballz_1995：sawtooth_1000hz" },
+	-- 〔第一百零三包：全套真录音〕（用户 12-27「全面把这个游戏的特效和音效做到极致」）：界面、发动机、履带、炮塔电机、导弹 / 火箭点火、碰撞、倒树、塌房、火、环境声——
+	--   原来这些不是没有声音，就是拿 Roblox 自带的爆炸 / 风 / 咔哒叠出来的。全是 ProSoundEffects 的录音，下载下来量过才用：
+	--   · 音量按实测响度定（K 计权，同一类一样响；vol 是乘到目标响度的倍数，cuts 第五个数把几条录音拉平）；循环的 vol 都调到 −20 LUFS，EngineSnd / Ambience 里再乘比例
+	--   · cuts：{ 编号, 起, 止, 最后淡出几秒, 这一条的音量倍数, 起点到最响那一下几秒 }——一条录音可以截好几段，每次随机挑一段
+	--   · loop / loops：循环段的起止（按自相关对过，接缝不响）；f0：这一段的基频（赫兹），发动机按转速算要放多快
+	--   · late：1 开局晚一批再载，2 用到才载（发动机、环境这些长录音；G.needSound）
+	-- ── 界面（UiSnd.lua）：继电器、拨动开关、旋钮这些真的小开关——不用合成的「嘀」 ──
+	uiHover = { vol = 0.123, s = { 1, 1.08 }, len = 0.1,   -- 鼠标移到按钮上：继电器轻轻一跳
+		cuts = { { 9118138193, 0, 0.084, 0.03, 1.29, 0.013 }, { 9118138684, 0, 0.074, 0.03, 0.98, 0.025 }, { 9118138906, 0, 0.107, 0.04, 0.86, 0.025 } },
+		src = "ProSoundEffects：Relay Clicks 6、Relay Clicks 14、Relay Clicks 18" },
+	uiClick = { vol = 0.368, s = { 0.94, 1.02 }, len = 0,   -- 按一下：开关
+		cuts = { { 9119717523, 0, 0.045, 0.01, 1, 0.009 }, { 9119717529, 0, 0.045, 0.01, 1, 0.009 } },
+		src = "ProSoundEffects：Switch Click On Or Off Toggle Button 2、Switch Click On Or Off Toggle Button 1" },
+	uiTab = { vol = 0.554, s = { 0.96, 1.03 }, len = 0.1,   -- 换页、选中：金属拨杆
+		cuts = { { 9120091514, 0, 0.057, 0.02, 1.13, 0.007 }, { 9120091513, 0, 0.066, 0.02, 1.05, 0.007 }, { 9120101200, 0.004, 0.078, 0.02, 0.87, 0.011 } },
+		src = "ProSoundEffects：Toggle Switch Metal Industrial Equipment 6、Toggle Switch Metal Industrial Equipment 5、Toggle Switch Metal Industrial Equipment 1" },
+	uiBack = { vol = 0.64, s = { 0.94, 1 }, len = 0.1,   -- 返回、关窗：闷的一下
+		cuts = { { 9119717971, 0, 0.084, 0.03, 1, 0.01 }, { 9119717950, 0.018, 0.106, 0.03, 1, 0.01 } },
+		src = "ProSoundEffects：Switch Clicks Metallic Dull Pops 9、Switch Clicks Metallic Dull Pops 7" },
+	uiErr = { vol = 0.334, s = { 0.8, 0.86 }, len = 0.1,   -- 做不了：空气开关跳闸，沉、短
+		cuts = { { 9113807715, 0.349, 0.452, 0.03, 0.97, 0.012 }, { 9113807612, 0.251, 0.323, 0.02, 1.03, 0.013 } },
+		src = "ProSoundEffects：Circuit Breaker 3、Circuit Breaker 1" },
+	uiOpen = { vol = 0.292, s = { 1, 1.06 }, len = 0.2,   -- 面板拉开：很轻的一下布料滑动
+		cuts = { { 9120704940, 0.012, 0.247, 0.1, 1.3, 0.067 }, { 9120705181, 0.033, 0.244, 0.1, 0.84, 0.079 } },
+		src = "ProSoundEffects：Whooshes Fast Wipes Quick Airy Slices 1、Whooshes Fast Wipes Quick Airy Slices 5" },
+	uiOk = { vol = 0.674, s = { 0.9, 0.96 }, len = 0.1,   -- 装上、确认：金属卡扣到位
+		cuts = { { 9120101490, 0.037, 0.12, 0.03, 1.01, 0.012 }, { 9120101508, 0.007, 0.108, 0.03, 0.96, 0.037 }, { 9120101823, 0.027, 0.096, 0.02, 1.04, 0.011 } },
+		src = "ProSoundEffects：Toggle Switch Metal Industrial Equipment 4、Toggle Switch Metal Industrial Equipment 6、Toggle Switch Metal Industrial Equipment 7" },
+	uiDeploy = { vol = 0.417, s = { 0.96, 1 }, len = 0.7,   -- 加入战斗：一记低沉的冲击
+		cuts = { { 9125484743, 0.018, 0.723, 0.3, 0.94, 0.046 }, { 9125484871, 0.015, 0.616, 0.25, 1.01, 0.057 }, { 9125484526, 0.029, 0.552, 0.25, 1.06, 0.058 } },
+		src = "ProSoundEffects：Deep Hits Big Reverberant Booms Rumbling Tai" },
+	stinger = { vol = 0.781, s = { 0.94, 0.98 }, len = 1.1,   -- 开战：深的一记，尾巴长
+		cuts = { { 9125484367, 0.01, 1.127, 0.5, 1.12, 0.046 }, { 9125484511, 0.065, 0.863, 0.4, 0.91, 0.108 } },
+		src = "ProSoundEffects：Deep Hits Big Reverberant Booms Rumbling Tai" },
+	radioIn = { vol = 0.276, s = { 0.96, 1 }, len = 0.3, eq = { -20, 0, -4 }, late = 1,   -- 电台接通的一声
+		cuts = { { 9117060548, 0, 0.3, 0.05, 1, 0.003 } },
+		src = "ProSoundEffects：Nasa Transmission Beep 4" },
+	radioHiss = { vol = 0.079, s = { 0.96, 1.04 }, len = 0.5, eq = { -20, 0, -6 }, late = 1,   -- 电台底噪
+		cuts = { { 9118026602, 0.03, 0.5, 0.2, 1.05, 0.069 }, { 9118026930, 0.1, 0.55, 0.2, 0.96, 0.028 } },
+		src = "ProSoundEffects：Radio Static 1、Radio Static 5" },
+	-- ── 车辆的磕碰、机构 ──
+	hullHit = { vol = 0.473, s = { 0.86, 0.98 }, len = 0.9, late = 1,   -- 车体撞上东西：厚铁皮
+		cuts = { { 9116889113, 0.211, 0.748, 0.2, 0.89, 0.017 }, { 9116888605, 0.116, 0.411, 0.12, 0.91, 0.021 }, { 9114205987, 1.608, 2.512, 0.4, 1.4, 0.012 } },
+		src = "ProSoundEffects：Metal Tank Impact 1、Dumpster Impact 1" },
+	hullCrash = { vol = 0.603, s = { 0.86, 0.96 }, len = 1.4, late = 1,   -- 撞得狠
+		cuts = { { 9114206541, 2.518, 3.593, 0.4, 0.95, 0.06 }, { 9114205394, 2.906, 4.297, 0.6, 0.77, 0.034 }, { 9114206542, 2.799, 4.091, 0.5, 2.13, 0.036 } },
+		src = "ProSoundEffects：Dumpster Impact 1、Dumpster Impact 2" },
+	hullBoom = { vol = 1.773, s = { 0.84, 0.96 }, len = 0.8, late = 1,   -- 几十吨的车落地、撞击底下那一记
+		cuts = { { 9114204771, 0, 0.721, 0.3, 0.97, 0.016 }, { 9114204770, 0, 0.782, 0.3, 1.04, 0.015 } },
+		src = "ProSoundEffects：Dumpster Booms Hit Side 2、Dumpster Booms Hit Side 1" },
+	bottomOut = { vol = 1.232, s = { 0.84, 0.96 }, len = 0.7, late = 1,   -- 悬挂压到底
+		cuts = { { 9126155907, 0, 0.54, 0.2, 0.91, 0.004 }, { 9126155942, 0.128, 0.875, 0.3, 1.13, 0.265 } },
+		src = "ProSoundEffects：Vehicle Bottom Out Undercarriage Scrape Bump" },
+	gearClunk = { vol = 0.314, s = { 0.84, 0.94 }, len = 0.5, late = 1,   -- 换挡：传动里咯噔一下
+		cuts = { { 9125662444, 0.549, 1, 0.2, 1.07, 0.041 }, { 9125662144, 0.549, 1, 0.2, 0.94, 0.032 } },
+		src = "ProSoundEffects：Metal Bump Shaking Fuselage Rattling Impacts" },
+	airBrake = { vol = 0.619, s = { 0.98, 1.06 }, len = 2, late = 2,   -- 气刹放气
+		cuts = { { 9113052976, 0.442, 2.427, 0.9, 1, 0.044 } },
+		src = "ProSoundEffects：Air Burst Bus Brake 2" },
+	squeal = { vol = 0.11, s = { 0.62, 0.8 }, len = 0.7, eq = { -10, 0, -6 }, late = 2,   -- 履带销子、负重轮干磨的吱一声
+		cuts = { { 9116870200, 1.99, 2.27, 0.08, 1.17, 0.078 }, { 9116869811, 2.13, 2.4, 0.08, 1.17, 0.066 }, { 9116893799, 0.97, 1.7, 0.3, 1.01, 0.087 }, { 9116893519, 1.4, 1.6, 0.08, 0.81, 0.063 } },
+		src = "ProSoundEffects：Metal Squeak Creak Short Quick Rusty Valve 7、Metal Squeak Creak Short Quick Rusty Valve 2、Metal Tank Scrape 3、Metal Tank Scrape 1" },
+	groan = { vol = 0.406, s = { 0.9, 1.05 }, len = 0.8, late = 2,   -- 急刹：制动器低沉的一声哼
+		cuts = { { 9120367399, 0.8, 1.25, 0.15, 0.96, 0.181 }, { 9120367386, 0.5, 1.3, 0.25, 0.75, 0.422 }, { 9120367738, 0.5, 1.05, 0.2, 2.93, 0.125 } },
+		src = "ProSoundEffects：Vehicle Brake Squeaks Ronks 7、Vehicle Brake Squeaks Ronks 6、Vehicle Brake Squeaks Ronks 8" },
+	dieselStart = { vol = 0.516, s = { 0.86, 0.9 }, len = 5.2, eq = { 3, 0, -3 }, late = 2,   -- 柴油机起动：起动机带一下、着了、转速冲上去再落回来
+		cuts = { { 9125350177, 0, 5.2, 2.2, 1, 0.605 } },
+		src = "ProSoundEffects：2003 Dodge Ram Truck Start Med Cu Long Idle" },
+	turbStart = { vol = 0.22, s = { 0.9, 0.94 }, len = 7, eq = { 2, 0, -6 }, late = 2,   -- 燃气轮机起动：从低往上爬
+		cuts = { { 9116933389, 1.2, 8.2, 2.6, 1, 4.5 } },
+		src = "ProSoundEffects：Mini Jet Car 2" },
+	turbStop = { vol = 0.412, s = { 0.92, 0.96 }, len = 7.5, eq = { 2, 0, -6 }, late = 2,   -- 燃气轮机停车：一路往下掉
+		cuts = { { 9116936257, 0.7, 8.2, 3, 1, 1.333 } },
+		src = "ProSoundEffects：Mini Jet Car 11" },
+	extinguish = { vol = 0.36, s = { 0.92, 0.98 }, len = 1.6, late = 2,   -- 灭火瓶喷
+		cuts = { { 9114437277, 0.005, 1.614, 0.6, 1, 0.033 } },
+		src = "ProSoundEffects：Fire Extinguisher 2" },
+	pressure = { vol = 1.01, s = { 0.96, 1.04 }, len = 3.7, late = 2,   -- 泄压
+		cuts = { { 9116495722, 0.008, 3.681, 1.4, 1, 0.054 } },
+		src = "ProSoundEffects：Medium Pressure Air Release 2" },
+	fixRatchet = { vol = 0.262, s = { 0.92, 1.02 }, len = 1.3, late = 2,   -- 棘轮扳手
+		cuts = { { 9118047781, 0.24, 1.5, 0.1, 1, 0.043 } },
+		src = "ProSoundEffects：Ratchet Wrench Gear Winding 3" },
+	fixImpact = { vol = 0.143, s = { 0.9, 0.98 }, len = 0.9, late = 2,   -- 风炮
+		cuts = { { 9117707273, 0.12, 0.98, 0.1, 1, 0.323 } },
+		src = "ProSoundEffects：Pneumatic Impact Wrench Drill On Off 8" },
+	fixHammer = { vol = 0.142, s = { 0.8, 0.92 }, len = 0.6, late = 2,   -- 锤子敲履带销
+		cuts = { { 9116652339, 0.32, 0.95, 0.1, 2.59, 0.01 }, { 9114753087, 2.42, 2.8, 0.1, 0.74, 0.023 } },
+		src = "ProSoundEffects：Metal Hits 13、Hammer Hits Metal 3" },
+	breathIn = { vol = 0.349, s = { 0.96, 1.04 }, len = 0.7, late = 2,   -- 大过载：憋着吸一口
+		cuts = { { 9117407031, 0.25, 0.98, 0.15, 1, 0.182 } },
+		src = "ProSoundEffects：Plastic Bag Breathing 3" },
+	breathOut = { vol = 0.213, s = { 0.96, 1.04 }, len = 0.9, late = 2,   -- 大过载：用力吐气
+		cuts = { { 9117407031, 1.53, 2.4, 0.2, 1, 0.078 } },
+		src = "ProSoundEffects：Plastic Bag Breathing 3" },
+	tyreChirp = { vol = 0.929, s = { 1, 1.15 }, len = 0.5, late = 1,   -- 轮胎擦一下
+		cuts = { { 9126104015, 2.12, 2.62, 0.2, 1.16, 0.031 }, { 9126104015, 1.48, 1.75, 0.1, 0.89, 0.005 } },
+		src = "ProSoundEffects：Tire Chirp Engine Car In Short Punchy Skids" },
+	airframe = { vol = 0.763, s = { 0.9, 1 }, len = 0.8, late = 1,   -- 起落架压下去、机身一沉
+		cuts = { { 9125662149, 0.717, 1.473, 0.3, 0.76, 0.039 }, { 9125662444, 0.549, 1.204, 0.3, 0.99, 0.041 }, { 9125662114, 0.748, 1.382, 0.3, 2.04, 0.03 } },
+		src = "ProSoundEffects：Metal Bump Shaking Fuselage Rattling Impacts" },
+	-- ── 武器 ──
+	mslIgn = { vol = 1.024, s = { 0.94, 1.04 }, len = 3.4, late = 1,   -- 导弹点火离架
+		cuts = { { 9114554564, 0, 3.4, 1.6, 1.08, 0.008 }, { 9114554567, 0.802, 3.47, 1.2, 1.04, 0.003 }, { 9114554766, 0.947, 3.913, 1.4, 0.9, 0.02 } },
+		src = "ProSoundEffects：Gas Fire Explosion 2、Gas Fire Explosion 3、Gas Fire Explosion 4" },
+	mslBig = { vol = 7.407, s = { 0.94, 1 }, len = 4.9, late = 1,   -- 大弹（防空导弹、地地火箭）：发射那一声
+		cuts = { { 9125975411, 0.33, 5.2, 2.2, 1.16, 0.078 }, { 9125975400, 0.76, 5.4, 2.2, 0.94, 0.042 }, { 9125975391, 0.93, 5.8, 2.4, 0.94, 0.056 } },
+		src = "ProSoundEffects：Spaceship Blast Off Big Low End Blast And Aw" },
+	rktPuff = { vol = 0.66, s = { 0.72, 0.8 }, len = 0.3, eq = { 4, 0, 0 }, late = 1,   -- 火箭弹出管那一下
+		cuts = { { 9114443964, 0.385, 0.544, 0.05, 1.99, 0.036 }, { 9114443884, 0.264, 0.405, 0.05, 2.5, 0.027 }, { 9114442751, 0.248, 0.502, 0.1, 0.62, 0.035 } },
+		src = "ProSoundEffects：Fire Whoosh 2、Fire Whoosh 1" },
+	rktTail = { vol = 0.687, s = { 1.05, 1.18 }, len = 1.5, late = 1,   -- 火箭弹呼的一声走了
+		cuts = { { 9114431341, 0.143, 1.6, 0.9, 0.98, 0.074 }, { 9114429164, 1.785, 3.2, 0.9, 0.87, 0.072 }, { 9114431677, 0.878, 2.3, 0.9, 1.25, 0.265 } },
+		src = "ProSoundEffects：Fire Burst 1、Fire Burst 4、Fire Burst 2" },
+	tubeThump = { vol = 0.431, s = { 0.86, 0.94 }, len = 0.2, eq = { 6, 0, -4 }, late = 1,   -- 发射筒抛出来那一记闷响
+		cuts = { { 9114361763, 1.385, 1.559, 0.06, 1, 0.009 } },
+		src = "ProSoundEffects：Explosion Oxyacetylene Gas 1" },
+	flareHiss = { vol = 0.566, s = { 0.94, 1.06 }, len = 0.7, late = 1,   -- 热诱弹烧着
+		cuts = { { 9114439262, 0.974, 1.311, 0.15, 1.12, 0.059 }, { 9114443405, 0.34, 1.018, 0.35, 1.03, 0.098 }, { 9114444845, 0.376, 0.757, 0.18, 0.97, 0.024 }, { 9114441876, 0.554, 1.156, 0.3, 0.92, 0.134 } },
+		src = "ProSoundEffects：Fire Whoosh 1" },
+	rackClunk = { vol = 0.888, s = { 0.9, 1 }, len = 0.5, late = 1,   -- 挂架弹钩打开
+		cuts = { { 9125662149, 0.717, 1.2, 0.2, 0.73, 0.039 }, { 9116545827, 1.36, 1.75, 0.2, 2.71, 0.058 } },
+		src = "ProSoundEffects：Metal Bump Shaking Fuselage Rattling Impacts、?" },
+	mslPass = { vol = 0.637, s = { 0.96, 1.06 }, len = 2.5, late = 1,   -- 导弹从旁边窜过去
+		cuts = { { 9125445871, 0.692, 2.419, 0.7, 0.97, 0.162 }, { 9125445790, 0.682, 2.572, 0.8, 1.06, 0.114 }, { 9125445726, 0.525, 3, 1.1, 0.98, 0.173 } },
+		src = "ProSoundEffects：Comet Pass By Intense Fiery Whoosh By Sizzli" },
+	bombWhistle = { vol = 0.285, s = { 0.52, 0.56 }, len = 5.5, eq = { -20, 0, -8 }, late = 2,   -- 炸弹落下来的哨音
+		cuts = { { 9114447096, 0.3, 5.8, 0.5, 1, 0.058 } },
+		src = "ProSoundEffects：Fireworks Fast 1" },
+	tankRing = { vol = 0.698, s = { 0.92, 1.02 }, len = 0.4, late = 1,   -- 弹打在车体上：里面听到的一记空响
+		cuts = { { 9119915230, 0, 0.372, 0.12, 1, 0.002 } },
+		src = "ProSoundEffects：Tank Impact 1" },
+	ricMetal = { vol = 0.77, s = { 0.92, 1.06 }, len = 0.5, late = 1,   -- 打在钢板上弹开
+		cuts = { { 9118168612, 0.181, 0.623, 0.15, 0.95, 0.01 }, { 9118168610, 0.18, 0.703, 0.2, 1.12, 0.023 }, { 9118168949, 0.18, 0.626, 0.15, 1.25, 0.01 }, { 9118168943, 0.18, 0.693, 0.2, 0.81, 0.011 }, { 9118168962, 0.18, 0.478, 0.1, 1.03, 0.01 } },
+		src = "ProSoundEffects：Ricochet Metal 1、Ricochet Metal 2、Ricochet Metal 3、Ricochet Metal 4、Ricochet Metal 5" },
+	casing = { vol = 0.367, s = { 0.8, 0.95 }, len = 0.1, late = 1,   -- 弹壳落地
+		cuts = { { 9113630796, 0.274, 0.424, 0.05, 1.22, 0.01 }, { 9113630797, 1.436, 1.521, 0.03, 1.05, 0.009 }, { 9113630658, 0.79, 0.883, 0.03, 0.93, 0.012 }, { 9113630931, 0.638, 0.712, 0.03, 0.89, 0.009 } },
+		src = "ProSoundEffects：Bullet Casings Drop 3、Bullet Casings Drop 2、Bullet Casings Drop 1、Bullet Casings Drop 5" },
+	-- ── 树、石头、房子、水 ──
+	woodCrack = { vol = 0.898, s = { 0.7, 0.84 }, len = 0.3, eq = { 3, 0, -3 }, late = 1,   -- 树干断
+		cuts = { { 9126239555, 1.169, 1.443, 0.1, 0.69, 0.074 }, { 9120259134, 1.603, 1.7, 0.03, 1.56, 0.013 }, { 9120258937, 0.927, 1.079, 0.05, 0.94, 0.011 }, { 9120258942, 1.784, 1.91, 0.04, 1.73, 0.011 } },
+		src = "ProSoundEffects：Wood Crack Thick Splintering Bursts Creaking、Tree Branches Breaking Snapping Cracking 5、Tree Branches Breaking Snapping Cracking 2、Tree Branches Breaking Snapping Cracking 4" },
+	leaves = { vol = 4.619, s = { 0.92, 1 }, len = 2.1, late = 1,   -- 树冠扫下来
+		cuts = { { 9114518577, 0.37, 2.5, 1.1, 1, 0.376 } },
+		src = "ProSoundEffects：Foliage Rustle 2" },
+	woodLand = { vol = 1.021, s = { 0.72, 0.84 }, len = 0.7, eq = { 6, 0, -3 }, late = 1,   -- 树砸在地上
+		cuts = { { 9114516625, 1.3, 2, 0.3, 0.75, 0.03 }, { 9114516775, 1.11, 1.5, 0.15, 2.03, 0.022 } },
+		src = "ProSoundEffects：Foliage Drop 11、Foliage Drop 15" },
+	pulp = { vol = 0.986, s = { 0.66, 0.8 }, len = 0.5, eq = { 2, 2, -4 }, late = 1,   -- 仙人掌压碎
+		cuts = { { 9116334009, 0.38, 0.62, 0.1, 0.8, 0.025 }, { 9116334157, 3.9, 4.3, 0.15, 1.15, 0.036 }, { 9116333375, 0.63, 1.12, 0.2, 1.23, 0.026 } },
+		src = "ProSoundEffects：Machete Cutting Cactus 202、Machete Cutting Cactus 302、Machete Cutting Cactus 201" },
+	collapse = { vol = 0.858, s = { 0.84, 0.94 }, len = 2.7, late = 1,   -- 墙、顶塌下来
+		cuts = { { 9120479801, 0.304, 2.988, 1.2, 0.72, 0.042 }, { 9120479831, 2.129, 3.255, 0.5, 0.98, 0.002 }, { 9114221131, 0.75, 2.92, 0.9, 4.18, 0.263 } },
+		src = "ProSoundEffects：Wall Crash 1、Wall Crash 2、Earthquake Debris 1" },
+	rubble = { vol = 0.507, s = { 0.9, 1 }, len = 2.7, late = 1,   -- 碎块哗啦啦落一地
+		cuts = { { 9114221729, 0.55, 3.2, 1, 0.87, 0.294 }, { 9114220496, 2.05, 4.3, 1, 1.22, 0.066 } },
+		src = "ProSoundEffects：Earthquake Debris 1" },
+	stone = { vol = 2.375, s = { 0.8, 0.95 }, len = 0.2, late = 1,   -- 石头磕碰
+		cuts = { { 9118632847, 0.8, 0.983, 0.06, 1.08, 0.032 }, { 9118633288, 0, 0.234, 0.08, 0.94, 0.014 } },
+		src = "ProSoundEffects：Rock Impacts Deep Crunchy Hits 2、Rock Impacts Deep Crunchy Hits 7" },
+	splashS = { vol = 1.21, s = { 0.92, 1.02 }, len = 1.6, late = 1,   -- 掉进水里
+		cuts = { { 9120585252, 0.133, 1.707, 0.7, 0.83, 0.023 }, { 9116326030, 0.157, 1.739, 0.7, 1.33, 0.011 } },
+		src = "ProSoundEffects：Water Splash Big Water Splash Dive In 1、Logs And Boards Splash Thrown In Water 1" },
+	splashL = { vol = 3.168, s = { 0.86, 0.96 }, len = 3.5, late = 1,   -- 水柱
+		cuts = { { 9120548819, 0.12, 3.6, 1.6, 0.74, 0.49 }, { 9118707475, 0.85, 3, 1, 2.49, 0.795 } },
+		src = "ProSoundEffects：Water Explosion Bubbling Surf 1、Rolling Water Explosion Soft Long Airy 2" },
+	farBoom = { vol = 0.613, s = { 0.72, 0.9 }, len = 1.9, eq = { 0, -6, -20 }, late = 1,   -- 几公里外的爆炸：只剩一记低的
+		cuts = { { 9114362114, 0, 1.3, 0.4, 1.39, 0.063 }, { 9114361853, 0, 1.4, 0.4, 1.84, 0.027 }, { 9114362625, 0, 1.9, 0.6, 1.64, 0.038 }, { 9113169264, 0.57, 1.9, 0.7, 0.6, 0.042 } },
+		src = "ProSoundEffects：Explosions 8、Explosions 2、Artillery Distant 1" },
+	-- ── 循环：发动机 ──
+	engLo = { ids = { 9112736299 }, vol = 0.575, s = { 1, 1 }, loop = { 5.78996, 12.55596 }, f0 = 96.5, late = 2,   -- 柴油机低转（基频 96 赫兹）
+		src = "ProSoundEffects：1995 Peterbilt Semi Truck 1" },
+	engHi = { ids = { 9112736261 }, vol = 0.41, s = { 1, 1 }, loop = { 47.3891, 58.01535 }, f0 = 196, late = 2,   -- 同一台高转（196 赫兹）
+		src = "ProSoundEffects：1995 Peterbilt Semi Truck 2" },
+	engSub = { ids = { 9112768762 }, vol = 1.987, s = { 1, 1 }, loop = { 14.237, 20.23194 }, f0 = 79, late = 2,   -- 机车柴油机怠速（79 赫兹）：垫在底下的低频
+		src = "ProSoundEffects：Diesel Train 1" },
+	cabLo = { ids = { 9112735637 }, vol = 0.886, s = { 1, 1 }, loop = { 9.8384, 17.61031 }, f0 = 80.5, late = 2,   -- 驾驶室里听的柴油机低转（80 赫兹）
+		src = "ProSoundEffects：1982 Diesel Dump Truck 2" },
+	cabHi = { ids = { 9112735637 }, vol = 0.373, s = { 1, 1 }, loop = { 59.23987, 61.34258 }, f0 = 171, late = 2,   -- 驾驶室里听的高转（170 赫兹）
+		src = "ProSoundEffects：1982 Diesel Dump Truck 2" },
+	engGas = { ids = { 9112919271 }, vol = 1.914, s = { 1, 1 }, loop = { 4.53988, 18.74979 }, f0 = 94, late = 2,   -- 老汽油机（94 赫兹）：二战坦克
+		src = "ProSoundEffects：1934 Rolls- Royce 1" },
+	turbine = { ids = { 9116930984 }, vol = 0.611, s = { 1, 1 }, loop = { 11.58994, 21.70154 }, late = 2,   -- 小型燃气轮机恒速：尖啸 + 气流
+		src = "ProSoundEffects：Mini Jet Car 1" },
+	trkRattle = { ids = { 9112778413 }, vol = 1.314, s = { 1, 1 }, loop = { 5.09079, 15.36281 }, late = 2,   -- 铁轮、铁件的哗啦：履带板
+		src = "ProSoundEffects：Ferguson Wagon 1" },
+	trkRoll = { ids = { 9114206844 }, vol = 0.786, s = { 1, 1 }, loop = { 4.09, 6.92975 }, late = 2,   -- 空心铁箱滚动的低隆隆：负重轮压履带
+		src = "ProSoundEffects：Dumpster Rumble Recorded From Inside 1" },
+	trkSqueak = { ids = { 9114168641 }, vol = 1.614, s = { 1, 1 }, loop = { 8.58977, 13.8131 }, late = 2,   -- 滚轮吱呀
+		src = "ProSoundEffects：Drawbridge Bounce Bridge Metal 4" },
+	tyreRoad = { ids = { 9112886486 }, vol = 0.486, s = { 1, 1 }, loop = { 1.54117, 17.92579 }, late = 2,   -- 轮胎滚动
+		src = "ProSoundEffects：Tire Constant 2" },
+	tyreDirt = { ids = { 9126157444 }, vol = 1.711, s = { 1, 1 }, loop = { 2.442, 12.67896 }, late = 2,   -- 轮胎压碎石、土路
+		src = "ProSoundEffects：Vehicle Gravel Tires Crunch Constant Over Ro" },
+	dirtSlide = { ids = { 9119186275 }, vol = 0.922, s = { 1, 1 }, loop = { 3.53985, 5.37052 }, late = 2,   -- 在土上横着滑
+		src = "ProSoundEffects：Skids Tire Screeches On Dirt Pavement 4" },
+	turretMot = { ids = { 9114841206 }, vol = 0.913, s = { 1, 1 }, loop = { 9.84035, 11.04412 }, late = 2,   -- 炮塔方向机
+		src = "ProSoundEffects：Howitzer Tank 4" },
+	servo = { ids = { 9113391927 }, vol = 2.208, s = { 1, 1 }, loop = { 2.14038, 6.87219 }, late = 2,   -- 襟翼、起落架的电动机构
+		src = "ProSoundEffects：Beechcraft Debonair Prop Plane Flaps 3" },
+	hueyLoop = { ids = { 9113417082, 9113417561 }, vol = 1.193, s = { 1, 1 }, loops = { [9113417082] = { 7.64106, 9.48604 }, [9113417561] = { 9.3916, 11.23652 } }, f0 = 10.84, late = 2,   -- 直升机近处悬停，1.845 秒正好 20 下桨叶
+		src = "ProSoundEffects：Bell Huey Helicopter Hover Away To Distant 1、Bell Huey Helicopter Hover Hovering Fly By 3" },
+	jetBody = { ids = { 9126142726 }, vol = 0.437, s = { 1, 1 }, loop = { 4.13983, 13.4986 }, late = 2,   -- 空腔里的轰鸣（170 赫兹上下）：喷流的主体
+		src = "ProSoundEffects：Tubular Whoosh Explosion Long Constant Roar" },
+	jetLow = { ids = { 9112774088 }, vol = 0.286, s = { 1, 1 }, loop = { 6.68652, 10.45667 }, late = 2,   -- 大推力起飞的低吼（50～135 赫兹）：加力
+		src = "ProSoundEffects：Douglas DC- 8 Jet 1" },
+	jetRumble = { ids = { 9119413402 }, vol = 2.948, s = { 1, 1 }, loop = { 6.14, 22.89404 }, late = 2,   -- 火箭发动机的隆隆声：远处的喷气机
+		src = "ProSoundEffects：Spaceship Interior Rocket Engine Constant 2" },
+	mslMotor = { ids = { 9119414082 }, vol = 1.518, s = { 1, 1 }, loop = { 2.09021, 10.47967 }, late = 2,   -- 火箭发动机恒定燃烧
+		src = "ProSoundEffects：Spaceship Interior Rocket Engine Constant 2" },
+	cockpitAir = { ids = { 9112812185 }, vol = 0.751, s = { 1, 1 }, loop = { 5.33594, 15.96652 }, late = 2,   -- 座舱里的风和空调
+		src = "ProSoundEffects：Landing Craft Interior 1" },
+	-- ── 循环：火、环境 ──
+	fireBig = { ids = { 9112906846 }, vol = 7.263, s = { 1, 1 }, loop = { 1.74, 14.85163 }, late = 2,   -- 大火烧着、风扯着火
+		src = "ProSoundEffects：Wind Whipped Fire 1" },
+	fireCrk = { ids = { 9112780462 }, vol = 8.643, s = { 1, 1 }, loop = { 2.04137, 24.4805 }, eq = { -24, 0, 2 }, late = 2,   -- 火里噼啪
+		src = "ProSoundEffects：Fireplace Constant Burning Flame 4" },
+	ambHangar = { ids = { 9112890492 }, vol = 0.577, s = { 1, 1 }, loop = { 9.23965, 30.62065 }, late = 2,   -- 机库：厂房的底噪
+		src = "ProSoundEffects：Ups Sorting Facility 2" },
+	ambVent = { ids = { 9120407189 }, vol = 0.654, s = { 1, 1 }, loop = { 5.33913, 24.42158 }, late = 2,   -- 机库：通风机
+		src = "ProSoundEffects：Ventilator Deep Rumble Airy Churn And Tone 2" },
+	ambDesert = { ids = { 9114057128 }, vol = 8.256, s = { 1, 1 }, loop = { 3.83958, 66.71535 }, late = 2,   -- 沙漠风
+		src = "ProSoundEffects：Desert Wind Whistley Light Gusts 2" },
+	ambMount = { ids = { 9112832297 }, vol = 3.683, s = { 1, 1 }, loop = { 4.04027, 16.61512 }, late = 2,   -- 山谷、鸟
+		src = "ProSoundEffects：Mountain Birds 2" },
+	ambJungle = { ids = { 9114892930 }, vol = 8.61, s = { 1, 1 }, loop = { 4.0401, 21.79727 }, late = 2,   -- 雨林、虫鸟
+		src = "ProSoundEffects：Jungle Birds Ambience 3" },
+	ambNight = { ids = { 9112764573 }, vol = 5.383, s = { 1, 1 }, loop = { 2.09042, 28.48523 }, late = 2,   -- 夜里的虫
+		src = "ProSoundEffects：Crickets Night 3" },
+	ambGust = { vol = 0.22, s = { 0.86, 1 }, len = 4, late = 2,   -- 一阵风
+		cuts = { { 9120698415, 0.45, 4.4, 1.6, 1, 0.695 } },
+		src = "ProSoundEffects：Whoosh By Howling Wind Light Rumbling 12" },
+	-- 〔第一百零三包完〕
 }

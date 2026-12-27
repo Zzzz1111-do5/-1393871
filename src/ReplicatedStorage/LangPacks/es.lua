@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（1982 / 2882 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1984 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -723,7 +723,6 @@ return {
     ["place.city"] = "Ciudad de Acero",
     ["place.fail"] = "Teletransporte fallido: te quedas en este servidor",
     ["place.going"] = "Yendo al servidor {1}…",
-    ["place.here.range"] = "Servidor del campo de tiro · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "campo de tiro",
     ["place.rangeHere"] = "Prueba en el campo de tiro de este servidor",
@@ -875,9 +874,11 @@ return {
     ["sight.nv"] = "NV",
     ["sight.whot"] = "TÉRMICA · BLANCO",
     ["spawn.af2"] = "Base aérea de la isla",
+    ["spawn.af2@mistfall"] = "Aparición aérea oeste",
     ["spawn.af2@snow"] = "Aeródromo de la base principal (cazas)",
     ["spawn.af2@vermilion"] = "Aparición aérea oeste",
     ["spawn.af3"] = "Aeródromo de la base principal (cazas)",
+    ["spawn.af3@mistfall"] = "Aparición aérea este",
     ["spawn.af3@vermilion"] = "Aparición aérea este",
     ["spawn.afield"] = "Base aérea (cazas)",
     ["spawn.barge"] = "Plataforma de desembarco",
@@ -949,6 +950,8 @@ return {
     ["stage.sawmill.def@snow"] = "Defiende el aserradero A y no los dejes entrar en el valle",
     ["stage.sawmill.short@snow"] = "ASERRADERO",
     ["stage.sawmill@snow"] = "TOMAR EL ASERRADERO",
+    ["stage.valley.atk@mistfall"] = "Captura A, B y C",
+    ["stage.valley.def@mistfall"] = "Captura A, B y C",
     ["stage.village.atk@snow"] = "Cruza el puente de piedra y toma el pueblo C (cuidado con las emboscadas en las ruinas)",
     ["stage.village.def@snow"] = "Defiende el pueblo C entre las ruinas",
     ["stage.village.short@snow"] = "PUEBLO",
@@ -1914,6 +1917,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Sensibilidad del ratón (avión)",
     ["Aircraft: no armor zones, shape only"] = "Aeronave: sin zonas de blindaje, solo forma",
     ["Airframe HP +5%"] = "Salud del fuselaje +5%",
+    ["Ambience volume"] = "Volumen ambiental",
     ["Ammo"] = "Munición",
     ["Ammo detonation"] = "Detonación de munición",
     ["Ammo loadout"] = "Carga de munición",
@@ -1995,6 +1999,7 @@ return {
     ["Enemy tickets"] = "Ref. enemigos",
     ["Enemy zones"] = "Zonas rivales",
     ["Engine"] = "Motor",
+    ["Engine volume"] = "Volumen de los motores",
     ["Enter a code first"] = "Introduce antes un código",
     ["Enter code"] = "Introducir código",
     ["Explosions, gunfire, rough ground"] = "Explosiones, disparos, terreno irregular",
@@ -2060,6 +2065,7 @@ return {
     ["Installed"] = "Instalado",
     ["Installed "] = "Instalado ",
     ["Interface scale"] = "Escala de la interfaz",
+    ["Interface volume"] = "Volumen de la interfaz",
     ["Internal fuel "] = "Combustible interno ",
     ["Invalid code"] = "Código no válido",
     ["Invert mouse Y"] = "Invertir eje Y del ratón",

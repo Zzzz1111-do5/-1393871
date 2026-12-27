@@ -1471,13 +1471,14 @@ function Fly.init(G)
       if st.windSnd then st.windSnd.Volume = 0 end
     end
     -- 发动机声（用户 11-21：声音要真，SoundLib 的真录音；没载上就没有这一层）：固定翼喷气发动机、直升机休伊的旋翼，坐后面的也听得到
-    if G.realLoop then st.engSnd = G.realLoop((d.kind == "jet") and "jetEngine" or "heliRotor", game:GetService("SoundService")) end
+    st.engOwn = G.airOwnStart ~= nil and G.airOwnStart(d)   -- 第一百零三包：按机型分的真录音（EngineSnd.lua）；没载上先用下面这条，载好了每帧那里换过来
+    if G.realLoop and not st.engOwn then st.engSnd = G.realLoop((d.kind == "jet") and "jetEngine" or "heliRotor", game:GetService("SoundService")) end
     if st.engSnd then   -- 12-03「飞机发动机太吵」：除了音量小一截，刺耳的高频也压下去（喷气的尖啸、旋翼的哗哗声）
       local eq = Instance.new("EqualizerSoundEffect")
       eq.LowGain, eq.MidGain, eq.HighGain = 0, -2, -8
       eq.Parent = st.engSnd
     end
-    if G.playSound then G.playSound("capture") end
+    if G.sfx and G.mixHas and G.realSound and G.realSound("airframe") then G.sfx("mountAir") elseif G.playSound then G.playSound("capture") end
   end
 
   local function stop()
@@ -1514,6 +1515,7 @@ function Fly.init(G)
     if old and old.buffetSnd then old.buffetSnd:Destroy() end
     if old and old.windSnd then old.windSnd:Destroy() end
     if old and old.engSnd then old.engSnd:Destroy() end
+    if old and old.engOwn and G.airOwnStop then G.airOwnStop() end
     if G.vehCamReset then G.vehCamReset("heli") end
   end
 
@@ -2630,7 +2632,7 @@ function Fly.init(G)
       end
     end
     -- 开火声按武器（Fx.lua 的 G.sfx）：导弹低沉的点火 + 呼啸、火箭弹「噗」一声 + 呼的一下、炸弹挂架弹开「咣」一声
-    if G.sfx then G.sfx((w.kind == "rkt") and "rkt" or ((w.kind == "bomb") and "bombRel" or "msl"), nil, { vol = (w.kind == "rkt") and 0.7 or 0.8 }) end
+    if G.sfx then G.sfx((w.kind == "rkt") and "rkt" or ((w.kind == "bomb") and "bombRel" or (G.launchKind and G.launchKind(w)) or "msl"), nil, { vol = (w.kind == "rkt") and 0.7 or 0.8 }) end
     return true
   end
   -- 弹舱里的弹（12-08）：门开到位了吗（主弹舱门 ≥ 0.9；侧弹舱：歼-20 的挂架转出去 ≥ 0.75，别的门开到 0.9）；不在弹舱里的总是 true
@@ -3092,7 +3094,8 @@ function Fly.init(G)
           local lat = (rel - dir * along).Magnitude
           if math.abs(along) < 12 and lat < 7 and look0:Dot(dir) > math.cos(rad(25)) then
             st.cat = { i = i, state = "hooked" }
-            if G.playSound then G.playSound("capture", pos) end   -- 卡上：咔一声，不出字
+            if G.sfx and G.mixHas then G.sfx("skidLand", nil, { vol = 1.2 }) end
+            if G.playSound and not G.mixHas then G.playSound("capture", pos) end   -- 卡上：咔一声，不出字
             break
           end
         end
@@ -4602,6 +4605,21 @@ function Fly.init(G)
       st.cf = st.em.Root.CFrame   -- 坐在后面：跟着服务器
     end
     -- 发动机声跟着油门（固定翼：加力更尖更响）、总距（直升机：拉得越狠越沉）
+    if not st.engOwn and G.airOwnReady and (st.engOwnT or 0) < os.clock() then   -- 录音刚载好：换过去
+      st.engOwnT = os.clock() + 0.5
+      if G.airOwnReady(d) and G.airOwnStart(d) then
+        st.engOwn = true
+        if st.engSnd then st.engSnd:Destroy() st.engSnd = nil end
+      end
+    end
+    if st.engOwn then
+      local wae = G.wtaFlight and G.wtaFlight(st.em)
+      local dead = st.out == true or st.crashed == true or (wae ~= nil and wae.eng <= 0)
+      st.engDie = approach(st.engDie or 0, dead and 1 or 0, dt / ((st.crashed and 0.35) or (dead and 3.5) or 1.5))
+      G.airOwnStep(dt, st, math.clamp((st.thrE or st.thr or 0) / 100, 0, 1.3), st.engDie, (wae and wae.eng < 1 and wae.eng > 0) and (1 - wae.eng) or 0,
+        math.clamp(st.tq or math.abs((st.c and st.c.col) or 0), 0, 1.1), st.crashed and (1 - st.engDie) or math.clamp((st.rpm or 100) / 100, 0, 1.1),
+        G.interiorOn ~= nil and G.interiorOn())
+    end
     if st.engSnd then
       -- 发动机打坏了 / 油烧干（用户 11-25「发动机各种状态 冒烟什么的都要做出来」）：转速慢慢掉下去、声音没了，只剩风声；受伤的转得发涩（音高低一点、一抖一抖）
       local wae = G.wtaFlight and G.wtaFlight(st.em)

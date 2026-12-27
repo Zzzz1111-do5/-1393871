@@ -35,7 +35,7 @@ function Settings.init(G)
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   -- sand：交战区沙色（见下面 sandTone）。12-02 默认 −20（用户第二次说「沙漠地图交战区发白」）：Roblox 体素地形的沙子贴图比零件的亮，
   --   同一个色值写到地形上要亮一截，交战区正好是体素那一块；默认把本机体素的沙色压深、压黄一档（外面的零件 / 网格不动），还不对在设置里拖
-  local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
+  local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, volEng = 1, volUi = 1, volAmb = 1, voice = true, ui = 1, gamma = 0, lang = "",
     airAim = "mouse", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 4, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
@@ -167,6 +167,9 @@ function Settings.init(G)
     G.noShake = P.shake == false
     G.voiceOff = P.voice == false
     if master and (not key or key == "vol") then pcall(function() master.Volume = P.vol end) end
+    if G.setVolK and (not key or key == "volEng" or key == "volUi" or key == "volAmb") then   -- 分开调的三组（SfxMix.lua）
+      G.setVolK("eng", P.volEng) G.setVolK("ui", P.volUi) G.setVolK("amb", P.volAmb)
+    end
     -- 灰度是 0（默认）就把这层调色关掉（11-27 M3 丝滑：亮度、对比都是 0 也开着是白画一遍全屏后期）
     if gammaCC and (not key or key == "gamma") then
       gammaCC.Brightness = P.gamma
@@ -469,6 +472,9 @@ function Settings.init(G)
     { cat = "heli", key = "hkYawL", kind = "key", zh = "机头往左", en = "Nose left" },
     { cat = "heli", key = "hkYawR", kind = "key", zh = "机头往右", en = "Nose right" },
     { cat = "snd", key = "vol", kind = "slider", zh = "总音量", en = "Master volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
+    { cat = "snd", key = "volEng", kind = "slider", zh = "发动机音量", en = "Engine volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
+    { cat = "snd", key = "volAmb", kind = "slider", zh = "环境音量", en = "Ambience volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
+    { cat = "snd", key = "volUi", kind = "slider", zh = "界面音量", en = "Interface volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
     { cat = "snd", key = "voice", kind = "check", zh = "车组语音", en = "Crew voice", note = L("装填完毕、发现敌人、被击中……", "Loaded, enemy spotted, hit…") },
     { cat = "code", key = "code", kind = "code", zh = "兑换码", en = "Redeem code" },
   }

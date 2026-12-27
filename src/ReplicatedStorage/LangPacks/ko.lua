@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2057 / 2882 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2059 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -741,7 +741,6 @@ return {
     ["place.city"] = "강철 도시",
     ["place.fail"] = "이동 실패 — 이 서버에 남습니다",
     ["place.going"] = "{1} 서버로 이동 중…",
-    ["place.here.range"] = "훈련장 서버 · 아하가르",
     ["place.hoggar"] = "아하가르",
     ["place.range"] = "훈련장",
     ["place.rangeHere"] = "이 서버의 훈련장에서 시승합니다",
@@ -894,9 +893,11 @@ return {
     ["sight.nv"] = "야간",
     ["sight.whot"] = "열상 · 백열",
     ["spawn.af2"] = "섬 공군 기지",
+    ["spawn.af2@mistfall"] = "서쪽 공중 출격 지점",
     ["spawn.af2@snow"] = "본진 비행장(제트기)",
     ["spawn.af2@vermilion"] = "서쪽 공중 출격 지점",
     ["spawn.af3"] = "본진 비행장(제트기)",
+    ["spawn.af3@mistfall"] = "동쪽 공중 출격 지점",
     ["spawn.af3@vermilion"] = "동쪽 공중 출격 지점",
     ["spawn.afield"] = "공군 기지(제트기)",
     ["spawn.barge"] = "상륙 플랫폼",
@@ -968,6 +969,8 @@ return {
     ["stage.sawmill.def@snow"] = "제재소 A를 지켜 적을 계곡에 들이지 마라",
     ["stage.sawmill.short@snow"] = "제재소",
     ["stage.sawmill@snow"] = "제재소 점령",
+    ["stage.valley.atk@mistfall"] = "A, B, C 점령",
+    ["stage.valley.def@mistfall"] = "A, B, C 점령",
     ["stage.village.atk@snow"] = "돌다리를 건너 산촌 C를 점령하라(폐허의 매복 주의)",
     ["stage.village.def@snow"] = "폐허 속에서 산촌 C를 지켜라",
     ["stage.village.short@snow"] = "산촌",
@@ -1996,6 +1999,7 @@ return {
     ["Aircraft mouse sensitivity"] = "항공기 마우스 감도",
     ["Aircraft: no armor zones, shape only"] = "항공기: 장갑 구역 없음, 형태만",
     ["Airframe HP +5%"] = "기체 체력 +5%",
+    ["Ambience volume"] = "환경 음량",
     ["Ammo"] = "탄약",
     ["Ammo detonation"] = "탄약 유폭",
     ["Ammo loadout"] = "탄약 구성",
@@ -2078,6 +2082,7 @@ return {
     ["Enemy tickets"] = "적 전력",
     ["Enemy zones"] = "적 거점",
     ["Engine"] = "엔진",
+    ["Engine volume"] = "엔진 음량",
     ["Enter a code first"] = "먼저 코드를 입력하세요",
     ["Enter code"] = "코드 입력",
     ["Explosions, gunfire, rough ground"] = "폭발, 포격, 거친 노면",
@@ -2144,6 +2149,7 @@ return {
     ["Installed"] = "장착됨",
     ["Installed "] = "장착됨 ",
     ["Interface scale"] = "인터페이스 크기",
+    ["Interface volume"] = "인터페이스 음량",
     ["Internal fuel "] = "내부 연료 ",
     ["Invalid code"] = "잘못된 코드",
     ["Invert mouse Y"] = "마우스 상하 반전",

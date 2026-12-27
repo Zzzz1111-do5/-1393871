@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1983 / 2882 条）
+-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1985 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -724,7 +724,6 @@ return {
     ["place.city"] = "Cidade de Aço",
     ["place.fail"] = "Falha no teletransporte — você continua neste servidor",
     ["place.going"] = "Indo para o servidor {1}…",
-    ["place.here.range"] = "Servidor do campo de treino · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "campo de treino",
     ["place.rangeHere"] = "Teste no campo de treino deste servidor",
@@ -876,9 +875,11 @@ return {
     ["sight.nv"] = "VN",
     ["sight.whot"] = "TÉRMICA · BRANCO",
     ["spawn.af2"] = "Base aérea da ilha",
+    ["spawn.af2@mistfall"] = "Entrada aérea oeste",
     ["spawn.af2@snow"] = "Aeródromo da base principal (jatos)",
     ["spawn.af2@vermilion"] = "Entrada aérea oeste",
     ["spawn.af3"] = "Aeródromo da base principal (jatos)",
+    ["spawn.af3@mistfall"] = "Entrada aérea leste",
     ["spawn.af3@vermilion"] = "Entrada aérea leste",
     ["spawn.afield"] = "Base aérea (jatos)",
     ["spawn.barge"] = "Plataforma de desembarque",
@@ -950,6 +951,8 @@ return {
     ["stage.sawmill.def@snow"] = "Segure a serraria A e não deixe entrarem no vale",
     ["stage.sawmill.short@snow"] = "SERRARIA",
     ["stage.sawmill@snow"] = "TOMAR A SERRARIA",
+    ["stage.valley.atk@mistfall"] = "Captura A, B e C",
+    ["stage.valley.def@mistfall"] = "Captura A, B e C",
     ["stage.village.atk@snow"] = "Atravesse a ponte de pedra e tome a aldeia C (cuidado com emboscadas nas ruínas)",
     ["stage.village.def@snow"] = "Segure a aldeia C entre as ruínas",
     ["stage.village.short@snow"] = "ALDEIA",
@@ -1915,6 +1918,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Sensibilidade do mouse (avião)",
     ["Aircraft: no armor zones, shape only"] = "Aeronave: sem zonas de blindagem, só a forma",
     ["Airframe HP +5%"] = "Vida da fuselagem +5%",
+    ["Ambience volume"] = "Volume do ambiente",
     ["Ammo"] = "Munição",
     ["Ammo detonation"] = "Detonação da munição",
     ["Ammo loadout"] = "Carga de munição",
@@ -1996,6 +2000,7 @@ return {
     ["Enemy tickets"] = "Reforços rivais",
     ["Enemy zones"] = "Zonas rivais",
     ["Engine"] = "Motor",
+    ["Engine volume"] = "Volume dos motores",
     ["Enter a code first"] = "Digite antes um código",
     ["Enter code"] = "Digitar código",
     ["Explosions, gunfire, rough ground"] = "Explosões, disparos, terreno irregular",
@@ -2062,6 +2067,7 @@ return {
     ["Installed"] = "Instalado",
     ["Installed "] = "Instalado",
     ["Interface scale"] = "Escala da interface",
+    ["Interface volume"] = "Volume da interface",
     ["Internal fuel "] = "Combustível interno",
     ["Invalid code"] = "Código inválido",
     ["Invert mouse Y"] = "Inverter eixo Y do mouse",

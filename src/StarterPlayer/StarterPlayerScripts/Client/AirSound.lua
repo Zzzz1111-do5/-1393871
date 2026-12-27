@@ -30,6 +30,14 @@ function AirSound.init(G)
     heli = { key = "heliRotor", min = 170, max = 7000, on = 7000, off = 7700, vol = 1.1, pitch = 1 },
     prop = { key = "jetEngine", min = 120, max = 5000, on = 5000, off = 5600, vol = 0.75, pitch = 0.55 },
   }
+  -- 第一百零三包（12-27「音效做到极致」）：载上了 EngineSnd 那套就按层来——主层（r.snd）+ 两三条副层（r.sub）：
+  --   喷气机：屁股后面是低沉的轰鸣（jetBody + 加力的 jetLow），冲着你来的时候是压气机的尖啸（turbine）、轰鸣小一截，飞过头顶那一下由尖转沉（真的喷气机就是这样）；
+  --     一公里半外只剩一团隆隆声（jetRumble）；直升机：按桨叶片数 × 转速放的拍打声（多片桨叠两份）+ 近处的涡轮声；螺旋桨的：活塞机的嗡嗡声
+  --   主层还是照下面那套算声速延迟、多普勒、远处削高音；副层跟着它走
+  local MAIN = { jet = "jetBody", heli = "hueyLoop", prop = "engGas" }
+  local SUB = { jet = { "turbine", "jetRumble", "jetLow" }, heli = { "turbine" }, prop = {} }
+  local LV = { jet = -14.5, heli = -15, prop = -20 }   -- 主层在 min 距离以内的响度
+  local function layered(kind) return G.engHas ~= nil and G.engHas(MAIN[kind]) end
 
   local recs = {}   -- [飞机的 view] = 记录
   local folder = nil
@@ -47,7 +55,7 @@ function AirSound.init(G)
   end
   local function dropSound(r)
     if r.part then r.part:Destroy() end
-    r.part, r.snd, r.eq = nil, nil, nil
+    r.part, r.snd, r.eq, r.sub, r.rot, r.lay, r.main, r.eq2 = nil, nil, nil, nil, nil, nil, nil, nil
   end
 
   -- 每架别人的飞机每帧（Fly.lua viewKind.air.step）：记位置（0.05 秒一个）、油门、转速、发动机死没死
@@ -194,7 +202,9 @@ function AirSound.init(G)
       if i > MAXN then
         if r.snd then dropSound(r) end
       else
-        if not r.snd and (r.retryT or 0) <= now and G.realLoop and not (G.realSound and G.realSound(K.key)) then
+        if r.snd and not r.lay and layered(r.kind) then dropSound(r) end   -- 新录音载上了：换过来
+        local lay = not r.snd and layered(r.kind)
+        if not r.snd and (r.retryT or 0) <= now and G.realLoop and not lay and not (G.realSound and G.realSound(K.key)) then
           r.retryT = now + 2   -- 录音还没载上（开局在后台下）：两秒后再看
         elseif not r.snd and (r.retryT or 0) <= now and G.realLoop then
           local part = Instance.new("Part")
@@ -203,16 +213,46 @@ function AirSound.init(G)
           part.Transparency, part.Size = 1, Vector3.new(1, 1, 1)
           part.CFrame = CFrame.new(r.pe or r.cur)
           part.Parent = holder()
-          local snd = G.realLoop(K.key, part)
+          local snd = nil
+          if lay then
+            if r.kind == "heli" then
+              r.rot = {}
+              if G.rotorLayers(r.rot, part, nil, r.v.def or {}, function(a)
+                a.s.RollOffMode = Enum.RollOffMode.InverseTapered
+                a.s.RollOffMinDistance, a.s.RollOffMaxDistance = K.min, K.max
+              end) then snd = r.rot.hu.s end
+            else
+              r.main = G.engLoop(MAIN[r.kind], part, nil, math.random() * 0.7)
+              snd = r.main and r.main.s
+            end
+            if snd then
+              r.lay, r.sub = true, {}
+              for _, k in ipairs(SUB[r.kind]) do
+                local l = G.engLoop(k, part, nil, math.random() * 0.7)
+                if l then
+                  l.s.RollOffMode = Enum.RollOffMode.InverseTapered
+                  l.s.RollOffMinDistance, l.s.RollOffMaxDistance = (k == "jetRumble") and K.min * 1.5 or K.min, (k == "turbine") and 2600 or K.max
+                  r.sub[k] = l
+                end
+              end
+            end
+          else
+            snd = G.realLoop(K.key, part)
+          end
           if snd then
             snd.Volume = 0
             snd.RollOffMode = Enum.RollOffMode.InverseTapered
             snd.RollOffMinDistance, snd.RollOffMaxDistance = K.min, K.max
-            pcall(function() snd.TimePosition = math.random() * 2 end)   -- 几架同型号的别齐着响
+            if not lay then pcall(function() snd.TimePosition = math.random() * 2 end) end   -- 几架同型号的别齐着响
             local eq = Instance.new("EqualizerSoundEffect")
             eq.LowGain, eq.MidGain, eq.HighGain = 0, -2, -8
             eq.Parent = snd
             r.part, r.snd, r.eq = part, snd, eq
+            r.eq2 = nil
+            if r.rot and r.rot.hu2 then   -- 多片桨叠的第二份：一样削高音
+              r.eq2 = eq:Clone()
+              r.eq2.Parent = r.rot.hu2.s
+            end
             r.pitchS = nil
           else
             part:Destroy()
@@ -236,13 +276,38 @@ function AirSound.init(G)
             r.dop = dop
             local want = r.pitch0 * K.pitch * dop
             r.pitchS = r.pitchS and (r.pitchS + (want - r.pitchS) * math.min(1, dt * 8)) or want
+            local dM = d / AD.M
+            if r.lay then
+              local lv = G.engLv
+              local dk = G.duckK and G.duckK() or 1
+              local vm = r.vel.Magnitude
+              local front = (d > 1 and vm > 30) and r.vel:Dot(u) / vm or 0   -- 1 冲着我来、−1 屁股对着我
+              local n1 = clamp(r.vol0, 0, 1.25) * r.fade * dk
+              if r.kind == "heli" then
+                G.rotorSet(r.rot, lv(LV.heli) * (0.55 + 0.55 * n1) * r.fade * dk, clamp(r.pitchS, 0.3, 1.7), now)
+                local tb = r.sub.turbine
+                if tb then tb.set(lv(-27) * n1, 0.9 * r.pitchS) end
+              else
+                local ab = r.kind == "jet" and clamp((r.vol0 - 0.9) / 0.3, 0, 1) or 0
+                local rear = clamp(0.5 - 0.5 * front, 0, 1)
+                r.main.set(lv(LV[r.kind]) * n1 * (0.42 + 0.72 * rear) * (1 + 0.35 * ab), (r.kind == "jet" and 0.86 or 0.8) * r.pitchS)
+                local tb, rb, lw = r.sub.turbine, r.sub.jetRumble, r.sub.jetLow
+                if tb then tb.set(lv(-20) * n1 * clamp(0.25 + 0.75 * front, 0.12, 1), 0.82 * r.pitchS) end
+                if rb then rb.set(lv(-17) * n1 * clamp((dM - 300) / 1200, 0.12, 1) * (0.6 + 0.4 * rear), 0.95 * r.pitchS) end
+                if lw then lw.set(lv(-12) * r.fade * dk * ab * (0.35 + 0.65 * rear), 0.95 * r.pitchS) end
+              end
+            else
             r.snd.PlaybackSpeed = r.pitchS
             r.snd.Volume = r.vol0 * K.vol * r.fade * GAIN
-            local dM = d / AD.M
+            end
             r.eq.HighGain = -8 - math.min(22, dM / 130)   -- 一公里削到 −16 分贝，三公里到底（−30）
             r.eq.MidGain = -2 - math.min(9, dM / 380)
+            if r.eq2 then r.eq2.HighGain, r.eq2.MidGain = r.eq.HighGain, r.eq.MidGain end
           else
             r.snd.Volume = 0   -- 超音速冲过来的：声音还没到
+            if r.main then r.main.v = 0 end
+            if r.sub then for _, l in pairs(r.sub) do l.set(0) end end
+            if r.rot and r.rot.hu2 then r.rot.hu2.s.Volume = 0 r.rot.hu.v = 0 end
           end
         end
       end

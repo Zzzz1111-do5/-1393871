@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2055 / 2882 条）
+-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2057 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -737,7 +737,6 @@ return {
     ["place.city"] = "Стальной город",
     ["place.fail"] = "Не удалось перейти — остаёмся на этом сервере",
     ["place.going"] = "Переход на сервер «{1}»…",
-    ["place.here.range"] = "Сервер полигона · Ахаггар",
     ["place.hoggar"] = "Ахаггар",
     ["place.range"] = "полигон",
     ["place.rangeHere"] = "Тест-драйв на полигоне этого сервера",
@@ -890,9 +889,11 @@ return {
     ["sight.nv"] = "ПНВ",
     ["sight.whot"] = "ТЕПЛОВИЗОР · БЕЛ",
     ["spawn.af2"] = "Островная авиабаза",
+    ["spawn.af2@mistfall"] = "Западная точка появления в воздухе",
     ["spawn.af2@snow"] = "Аэродром главной базы (самолёты)",
     ["spawn.af2@vermilion"] = "Западная точка появления в воздухе",
     ["spawn.af3"] = "Аэродром главной базы (самолёты)",
+    ["spawn.af3@mistfall"] = "Восточная точка появления в воздухе",
     ["spawn.af3@vermilion"] = "Восточная точка появления в воздухе",
     ["spawn.afield"] = "Авиабаза (реактивные)",
     ["spawn.barge"] = "Десантная платформа",
@@ -964,6 +965,8 @@ return {
     ["stage.sawmill.def@snow"] = "Удержите лесопилку A, не пускайте врага в долину",
     ["stage.sawmill.short@snow"] = "ЛЕСОПИЛКА",
     ["stage.sawmill@snow"] = "ЗАХВАТ ЛЕСОПИЛКИ",
+    ["stage.valley.atk@mistfall"] = "Захватите A, B и C",
+    ["stage.valley.def@mistfall"] = "Захватите A, B и C",
     ["stage.village.atk@snow"] = "Перейдите каменный мост и возьмите деревню C (берегитесь засад в руинах)",
     ["stage.village.def@snow"] = "Удержите деревню C среди руин",
     ["stage.village.short@snow"] = "ДЕРЕВНЯ",
@@ -1992,6 +1995,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Чувствительность мыши (самолёт)",
     ["Aircraft: no armor zones, shape only"] = "Самолёт: зон брони нет, только форма",
     ["Airframe HP +5%"] = "Прочность планера +5%",
+    ["Ambience volume"] = "Громкость окружения",
     ["Ammo"] = "Боеприпасы",
     ["Ammo detonation"] = "Детонация БК",
     ["Ammo loadout"] = "Боекомплект",
@@ -2074,6 +2078,7 @@ return {
     ["Enemy tickets"] = "Очки врага",
     ["Enemy zones"] = "Точки врага",
     ["Engine"] = "Двигатель",
+    ["Engine volume"] = "Громкость двигателей",
     ["Enter a code first"] = "Сначала введите код",
     ["Enter code"] = "Введите код",
     ["Explosions, gunfire, rough ground"] = "Взрывы, стрельба, неровности",
@@ -2140,6 +2145,7 @@ return {
     ["Installed"] = "Установлено",
     ["Installed "] = "Установлено ",
     ["Interface scale"] = "Масштаб интерфейса",
+    ["Interface volume"] = "Громкость интерфейса",
     ["Internal fuel "] = "Внутреннее топливо ",
     ["Invalid code"] = "Неверный код",
     ["Invert mouse Y"] = "Инверсия мыши по Y",

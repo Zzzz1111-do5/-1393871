@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（1968 / 2882 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1970 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -725,7 +725,6 @@ return {
     ["place.city"] = "Stahlstadt",
     ["place.fail"] = "Teleport fehlgeschlagen – du bleibst auf diesem Server",
     ["place.going"] = "Wechsel zum Server {1} …",
-    ["place.here.range"] = "Übungsplatz-Server · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "Übungsplatz",
     ["place.rangeHere"] = "Probefahrt auf dem Übungsplatz dieses Servers",
@@ -877,9 +876,11 @@ return {
     ["sight.nv"] = "NACHT",
     ["sight.whot"] = "WÄRMEBILD · WEISS",
     ["spawn.af2"] = "Inselfliegerhorst",
+    ["spawn.af2@mistfall"] = "Luftstart West",
     ["spawn.af2@snow"] = "Flugplatz der Hauptbasis (Jets)",
     ["spawn.af2@vermilion"] = "Luftstart West",
     ["spawn.af3"] = "Flugplatz der Hauptbasis (Jets)",
+    ["spawn.af3@mistfall"] = "Luftstart Ost",
     ["spawn.af3@vermilion"] = "Luftstart Ost",
     ["spawn.afield"] = "Fliegerhorst (Jets)",
     ["spawn.barge"] = "Landeplattform",
@@ -951,6 +952,8 @@ return {
     ["stage.sawmill.def@snow"] = "Haltet Sägewerk A, lasst sie nicht ins Tal",
     ["stage.sawmill.short@snow"] = "SÄGEWERK",
     ["stage.sawmill@snow"] = "DAS SÄGEWERK NEHMEN",
+    ["stage.valley.atk@mistfall"] = "Erobere A, B und C",
+    ["stage.valley.def@mistfall"] = "Erobere A, B und C",
     ["stage.village.atk@snow"] = "Überquert die Steinbrücke und nehmt das Dorf C (Vorsicht vor Hinterhalten in den Ruinen)",
     ["stage.village.def@snow"] = "Haltet das Dorf C in den Ruinen",
     ["stage.village.short@snow"] = "DORF",
@@ -1892,6 +1895,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Mausempfindlichkeit (Flugzeug)",
     ["Aircraft: no armor zones, shape only"] = "Flugzeug: keine Panzerzonen, nur Form",
     ["Airframe HP +5%"] = "Zellen-HP +5 %",
+    ["Ambience volume"] = "Umgebungslautstärke",
     ["Ammo"] = "Munition",
     ["Ammo detonation"] = "Munitionsexplosion",
     ["Ammo loadout"] = "Munitionsbeladung",
@@ -1973,6 +1977,7 @@ return {
     ["Enemy tickets"] = "Feind-Tickets",
     ["Enemy zones"] = "Feindzonen",
     ["Engine"] = "Motor",
+    ["Engine volume"] = "Motorlautstärke",
     ["Enter a code first"] = "Gib zuerst einen Code ein",
     ["Enter code"] = "Code eingeben",
     ["Explosions, gunfire, rough ground"] = "Explosionen, Schüsse, unebener Boden",
@@ -2038,6 +2043,7 @@ return {
     ["Installed"] = "Eingebaut",
     ["Installed "] = "Eingebaut ",
     ["Interface scale"] = "Oberflächenskalierung",
+    ["Interface volume"] = "Oberflächenlautstärke",
     ["Internal fuel "] = "Interner Kraftstoff ",
     ["Invalid code"] = "Ungültiger Code",
     ["Invert mouse Y"] = "Maus-Y invertieren",

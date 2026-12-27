@@ -84,42 +84,71 @@ function Fx.init(G)
   local SL = {}
   pcall(function() SL = require(game:GetService("ReplicatedStorage"):WaitForChild("SoundLib", 5)) or {} end)
   local REAL, REALLEN = {}, {}   -- [键] = { 载上了的 SoundId… }；[SoundId] = 秒
-  task.spawn(function()
-    local list, byId = {}, {}   -- byId[SoundId] = { 键… }：同一条录音可以给好几个键用（巴雷特单发：rifle、bmg50），一条只预载一次
-    for key, cfg in pairs(SL) do
-      for _, id in ipairs(cfg.ids or {}) do
-        local sid = "rbxassetid://" .. tostring(id)
-        if not byId[sid] then
-          local s = Instance.new("Sound")
-          s.SoundId = sid
-          table.insert(list, s)
-          byId[sid] = {}
-          REALLEN[sid] = cfg.len or 3
-        end
-        table.insert(byId[sid], key)
-      end
-    end
-    if #list == 0 then return end
-    local ok = pcall(function()
-      game:GetService("ContentProvider"):PreloadAsync(list, function(cid, status)
-        if byId[cid] and status == Enum.AssetFetchStatus.Success then
-          for _, key in ipairs(byId[cid]) do
-            REAL[key] = REAL[key] or {}
-            if not table.find(REAL[key], cid) then table.insert(REAL[key], cid) end
+  -- 第一百零三包（用户 12-27「全面把这个游戏的特效和音效做到极致」）：录音多了四倍，分三批载——没写 late 的开局就载，late = 1 的接着载，
+  --   late = 2 的（发动机、环境这些长录音）用到才载：G.needSound(键) 要一次，载好以前返回 false（EngineSnd / Ambience 每隔一会儿再问）
+  do
+    local asked = {}
+    local function load(keys)
+      local list, byId = {}, {}   -- byId[SoundId] = { 键… }：同一条录音可以给好几个键用（巴雷特单发：rifle、bmg50），一条只预载一次
+      for _, key in ipairs(keys) do
+        local cfg = SL[key]
+        if cfg and not asked[key] then
+          asked[key] = true
+          for _, id in ipairs(cfg.ids or {}) do
+            local sid = "rbxassetid://" .. tostring(id)
+            if not byId[sid] then
+              local s = Instance.new("Sound")
+              s.SoundId = sid
+              table.insert(list, s)
+              byId[sid] = {}
+              REALLEN[sid] = REALLEN[sid] or cfg.len or 3
+            end
+            table.insert(byId[sid], key)
           end
         end
+      end
+      if #list == 0 then return true end
+      local ok = pcall(function()
+        game:GetService("ContentProvider"):PreloadAsync(list, function(cid, status)
+          if byId[cid] and status == Enum.AssetFetchStatus.Success then
+            for _, key in ipairs(byId[cid]) do
+              REAL[key] = REAL[key] or {}
+              if not table.find(REAL[key], cid) then table.insert(REAL[key], cid) end
+            end
+          end
+        end)
       end)
-    end)
-    for _, s in ipairs(list) do
-      local okL, tl = pcall(function() return s.TimeLength end)
-      if okL and tl and tl > 0 then REALLEN[s.SoundId] = tl end
-      s:Destroy()
+      for _, s in ipairs(list) do
+        local okL, tl = pcall(function() return s.TimeLength end)
+        if okL and tl and tl > 0 then REALLEN[s.SoundId] = tl end
+        s:Destroy()
+      end
+      return ok
     end
-    G.realLoaded = ok
-  end)
+    local first, second = {}, {}
+    for key, cfg in pairs(SL) do
+      if cfg.cuts and not cfg.ids then   -- cuts 里写的编号就是要载的
+        cfg.ids = {}
+        for _, c in ipairs(cfg.cuts) do if not table.find(cfg.ids, c[1]) then table.insert(cfg.ids, c[1]) end end
+      end
+      if not cfg.late then table.insert(first, key) elseif cfg.late == 1 then table.insert(second, key) end
+    end
+    task.spawn(function()
+      G.realLoaded = load(first)
+      load(second)
+    end)
+    function G.needSound(key)
+      if REAL[key] and #REAL[key] > 0 then return true end
+      if SL[key] and not asked[key] then task.spawn(load, { key }) end
+      return false
+    end
+  end
   local function real(key)   -- 这个声音载上了的真录音（随机挑一个）和它的设置；没有就 nil
     local l = REAL[key]
-    if not l or #l == 0 then return nil end
+    if not l or #l == 0 then
+      if SL[key] and SL[key].late == 2 then G.needSound(key) end   -- 用到才载的：这次先没有，下次就有了
+      return nil
+    end
     return l[math.random(#l)], SL[key]
   end
   G.realSound = real
@@ -162,6 +191,7 @@ function Fx.init(G)
   -- 几处声音「一秒最多响几下」的计数（RT.xxT 那一秒从哪开始、RT.xxN 这一秒响了几下）：并成一张表——Fx.init 的局部变量快 200 个了（Lua / Luau 的上限）
   local RT = { soundT = 0, soundN = 0, sfxT = 0, sfxN = 0, impSndT = 0, impSndN = 0, ricT = 0, ricN = 0, boomT = 0, boomN = 0, kinT = 0, kinN = 0 }
   function G.playSound(name, pos, speed)
+    if G.mixPlay and G.mixPlay(name, pos, speed) then return end   -- SfxMix.lua：这几个名字也换成真录音
     local def = SND[name]
     if not def then return end
     local t = os.clock()
@@ -256,6 +286,21 @@ function Fx.init(G)
     sp = sp or 1
     local L = { id = id, vol = (cfg.vol or 1) * (vol or 1), s = { cfg.s[1] * sp, cfg.s[2] * sp } }
     local n = tonumber(string.match(id, "%d+$"))
+    if cfg.cuts then   -- 一条录音截了好几段的：随机挑一段（{ 编号, 起, 止, 淡出, 这条的音量倍数, 到最响那一下几秒 }）
+      local c, m = nil, 0
+      for _, x in ipairs(cfg.cuts) do
+        if x[1] == n then
+          m += 1
+          if math.random(m) == 1 then c = x end
+        end
+      end
+      if c then
+        L.reg, L.fade, L.hit = { c[2], c[3] }, (c[4] or 0) >= 0.05 and c[4] or nil, c[6] or 0
+        L.vol = L.vol * (c[5] or 1)
+        L.eq, L.echo = cfg.eq, cfg.echo
+        return L
+      end
+    end
     local r = cfg.reg and n and cfg.reg[n]
     if r then L.reg = { r[1], r[2] } L.fade = r[3] end   -- 第三个数：截到最后淡出几秒（截在一记的尾巴上不咔一下）
     L.hit = (cfg.hit and n and cfg.hit[n]) or 0   -- 截取起点到最响那一下多少秒（装填声按它对时间）
@@ -272,9 +317,17 @@ function Fx.init(G)
     snd.SoundId = id
     snd.Volume = cfg.vol or 1
     snd.Looped = true
-    if type(cfg.loop) == "table" then
+    local lp = cfg.loops and cfg.loops[tonumber(string.match(id, "%d+$"))] or cfg.loop
+    if type(lp) == "table" then
       snd.PlaybackRegionsEnabled = true
-      snd.LoopRegion = NumberRange.new(cfg.loop[1], cfg.loop[2])
+      snd.LoopRegion = NumberRange.new(lp[1], lp[2])
+      if cfg.late then snd.TimePosition = lp[1] end   -- 从循环段开头放起（前面那截是起动、加速，不要）
+    end
+    if cfg.eq then
+      local e = Instance.new("EqualizerSoundEffect")
+      e.Name = "Tone"
+      e.LowGain, e.MidGain, e.HighGain = cfg.eq[1], cfg.eq[2], cfg.eq[3]
+      e.Parent = snd
     end
     if parent and parent ~= SoundService and (parent:IsA("BasePart") or parent:IsA("Attachment")) then outside(snd) end
     snd.Parent = parent
@@ -400,6 +453,7 @@ function Fx.init(G)
       e.Parent = snd
     end
     if parent ~= SoundService and not o.dry and not o.inside then outside(snd) end
+    if o.group then snd.SoundGroup = o.group end
     snd.Parent = parent
     snd:Play()
     local len = L.loop and math.huge or ((L.reg and (L.reg[2] - L.reg[1]) or LEN[L.id] or 3) / sp + (L.echo and L.echo[1] * 8 or 0))
@@ -412,6 +466,7 @@ function Fx.init(G)
 
   -- 放一个叠层的声音：def 是 SFX 的名字或层表；pos 是世界坐标（nil：耳边）；o：vol 音量倍数、speed、delay 晚几秒、hiCut 高音衰减、rmax 传多远
   function G.sfx(def, pos, o)
+    if type(def) == "string" and G.mixOf then def = G.mixOf(def, pos, o) or G.mixFall[def] or def end   -- 真录音叠的混音（SfxMix.lua）；没载上照旧
     if type(def) == "string" then
       local rm = SFXREAL[def]
       local L = rm and realLayer(rm[1], rm[2], rm[3])
@@ -484,6 +539,7 @@ function Fx.init(G)
       add(realCut("gunTail", sp, (0.4 + 0.6 * far) * vk), { hc = hc * 0.5, delay = 0.15 + 0.25 * math.random() + dd / 6000, rmin = 260, rmax = 9000 })
     end
     if #L == 0 then L = SFX.tankGun end
+    if dd < 260 and G.duck then G.duck((1 - dd / 260) * k, dd / 960) end   -- 炮一响，发动机、环境声让半秒（SfxMix.lua）
     G.lastTankGun = L   -- 测试用
     G.sfx(L, M, { must = true, delay = dd / 960, rmax = 4000, inside = inside or nil })
   end
@@ -1720,6 +1776,14 @@ function Fx.init(G)
         end
       end
     end
+    if water and G.realCut then   -- 掉水里：真的水柱声（SoundLib splashL / splashS）
+      local W = realCut((r >= 9) and "splashL" or "splashS", 1, math.clamp(r / 18, 0.5, 1.3))
+      if W then W.delay = 0.06 L[2] = W end
+    end
+    if c ~= "gun" and G.duck then
+      local reach = 60 + r * 9
+      if d < reach then G.duck((1 - d / reach) * math.clamp(r / 16, 0.4, 1), math.max(0, d - 250) / 960) end
+    end
     local far = math.clamp((d - 300) / 2500, 0, 1)
     G.sfx(L, p, { delay = math.max(0, d - 250) / 960, hiCut = -16 * far, rmin = 40 + r * 6, rmax = (c == "bomb") and 9000 or 4500, must = r >= 18 })
   end
@@ -2797,7 +2861,8 @@ function Fx.init(G)
   local function addRoar(s, holder, p, k)
     if roars >= 4 or (p - cam.CFrame.Position).Magnitude > 2500 then return end
     roars += 1
-    s.roar = makeSound(ROAR, holder, { vol = k or 1, rmin = 50, rmax = 2600 })
+    local ML = G.motorLayer and G.motorLayer(s)   -- 真的火箭发动机录音（SfxMix.lua）；没载上照旧是风声加失真
+    s.roar = makeSound(ML or ROAR, holder, { vol = k or 1, rmin = ML and 60 or 50, rmax = ML and 3200 or 2600 })
   end
   local function stopRoar(s)
     if not s.roar then return end
@@ -2989,7 +3054,7 @@ function Fx.init(G)
     if not s.ejUntil then return end
     s.ejDur, s.ejUntil, s.ejg = s.t, nil, nil
     if s.glow and not s.roar then addRoar(s, s.glow, s.p) end
-    if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
+    if not s.my then G.sfx("mslDrop", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过；抛出去才点火的：没有挂架那一声
     FL.ignite(s)
   end
   -- 远处也看得见的导弹（12-03 用户「吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」）：尾焰、尾烟都是粒子，离镜头一千格上下引擎就不画了
@@ -3196,7 +3261,7 @@ function Fx.init(G)
       end
       -- 大弹（爱国者 GEM-T，900 公斤）：发射那一声放慢、放响——更沉的轰鸣（12-09 第七十四包）
       local heavySnd = kind == "missile" and aw.wt and (aw.wt.kg or 0) >= 400
-      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or aw.snd) end   -- aw.snd：按型号的发射声（GMLRS 放慢放响）   -- 抛射的：先是挂架弹开的一声
+      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and ((G.launchKind and G.launchKind(aw, heavySnd)) or "msl") or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or aw.snd) end   -- aw.snd：按型号的发射声（GMLRS 放慢放响）   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
         -- 自转按真弹（AirDefs.FLIGHT，12-03 用户「我需要完美还原」；原来所有导弹一律转）：滚转弹体的（突击、攻击、旋风、短号、竞技、婴儿、
@@ -3338,7 +3403,7 @@ function Fx.init(G)
     flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, t = 0, kind = kind, trailT = 0, half = body.Size.X / 2 + 0.1, w = e.w,
       tm = e.tm, tg = e.tg, rk = (kind == "rocket" and aw and aw.rk) or nil }   -- rk：机载火箭弹的飞法（AirDefs.RKT，12-05）   -- tm：导弹 / 炸弹 / 火箭弹是哪一队的、tg：在追谁（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）
     if (kind == "rocket" or kind == "missile") and not mine(e) then
-      G.sfx((kind == "missile" and (e.w == "asm" or e.w == "sam")) and "msl" or "rkt", e.p, { vol = aw and 1 or 0.85 })
+      G.sfx((kind == "missile" and ((e.w == "asm" or e.w == "sam") and "msl" or "mslTube")) or "rkt", e.p, { vol = aw and 1 or 0.85 })
     end
     if kind == "missile" and (e.w == "asm" or e.w == "sam") then
       local g = body:FindFirstChild("Glow")
@@ -3534,10 +3599,12 @@ function Fx.init(G)
             Debris:AddItem(sm, sp.life + 0.1)
           end
         end
+        if not s.fbDone and G.mslFlyby then G.mslFlyby(s, camP) end   -- 别人的导弹、火箭弹从旁边飞过去（VehSnd.lua）
       elseif s.kind == "grenade" then
         s.body.CFrame = CFrame.new(s.p)
       elseif s.kind == "shell" or s.kind == "bomb" then
         if s.kind == "shell" and not s.npDone then shellPass(s, camP) end
+        if s.kind == "bomb" and not s.bwDone and G.bombFall then G.bombFall(s, camP) end   -- 炸弹落下来的呼啸（VehSnd.lua）
         s.body.CFrame = CFrame.lookAt(s.p, s.p + s.v) * CFrame.Angles(0, math.pi / 2, 0)
         local aw = s.acW
         if aw then   -- 机关炮 / 航炮的曳光（12-02 晚用户「机炮弹道效果不明显」）：离镜头远了按像素加粗、拉长，至少 2 个像素粗
@@ -3755,7 +3822,7 @@ function Fx.init(G)
       tween(ch, 2.4, { CFrame = CFrame.new(q + v0 * 0.25 - V(0, 14, 0)), Size = V(16, 12, 16), Transparency = 1 })
       Debris:AddItem(ch, 2.45)
     end
-    G.playSound("quiet", e.p, 1.6)
+    if not (G.mixPlay and G.mixPlay("flare", e.p)) then G.playSound("quiet", e.p, 1.6) end
   end
   -- 弹射座椅：座舱盖飞走、座椅带着一道火冲上去
   local function eject(e)
@@ -3765,7 +3832,7 @@ function Fx.init(G)
     local fl = part(BALL, V(2, 2, 2), CFrame.new(e.p), RGB(255, 190, 90), Enum.Material.Neon, 0)
     tween(fl, 0.5, { CFrame = CFrame.new(e.p + V(0, 30, 0)), Transparency = 1, Size = V(4, 4, 4) })
     Debris:AddItem(fl, 0.55)
-    G.playSound("rocket", e.p, 1.2)
+    if not (G.mixPlay and G.mixPlay("eject", e.p)) then G.playSound("rocket", e.p, 1.2) end
   end
 
   -- 一组新建的粒子（别的模块用：ShipView 垂发的箱口火、箱尾燃气）：o 的 tex、life、speed、spread、drag、acc、size {起, 止}、tr、color、glow、n、dir；
@@ -4391,7 +4458,7 @@ function Fx.init(G)
       local body = part(CYL, V(0.7, 0.32, 0.32), CFrame.new(a), RGB(70, 80, 64), Enum.Material.Metal, 0)
       flying["sm" .. smokeN] = { body = body, p = a, v = v, g = true, gs = 1, t = 0, kind = "smoke", trailT = 0, life = T0 }
     end
-    G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4)
+    if not (G.mixPlay and G.mixPlay("smokeShot", e.list and e.list[1] and e.list[1].a)) then G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4) end
   end
   end
   -- 烟幕挡热像（12-02 晚，测试员对照战雷、用户转来：「热像：烟幕挡不住」——热像里车是一层高亮，粒子挡不住它）：
@@ -4477,7 +4544,7 @@ function Fx.init(G)
       pe:Emit(18)
       task.delay(math.max(1, life - 8), function() pe.Rate = 0 end)
     end
-    G.playSound("splash", e.p, 1.6)
+    if not (G.mixPlay and G.mixPlay("smokePop", e.p)) then G.playSound("splash", e.p, 1.6) end
     if G.pipSmoke then G.pipSmoke(e.p, e.r or 20, life + 6) end   -- 瞄准镜画中画里补几团灰球（不然开镜能看穿烟）
     Debris:AddItem(holder, life + 12)
   end
@@ -4493,7 +4560,7 @@ function Fx.init(G)
     Debris:AddItem(fl, 0.35)
     flash(e.p + V(0, 3, 0), RGB(255, 196, 120), 50 * s, 8, 0.5)
     VL.emit("vlsCloud", s, CFrame.new(e.p + V(0, 2 * s, 0)), 9)   -- 往上翻的一大团白烟（12-11：柔边烟团，原来六颗实心白球）
-    G.playSound("rocket", e.p, 0.9)
+    if not (G.mixPlay and G.mixPlay("vls", e.p)) then G.playSound("rocket", e.p, 0.9) end
     local d = (e.p - cam.CFrame.Position).Magnitude
     if d < 200 then G.shake(0.25 * (1 - d / 200)) end
   end
@@ -4501,7 +4568,7 @@ function Fx.init(G)
   -- 炮弹：落地前一秒多传来呼啸声
   local function shell(e)
     local t = e.t or 3
-    task.delay(math.max(0, t - 1.3), function() G.playSound("rocket", e.p, 0.6) end)
+    task.delay(math.max(0, t - 1.3), function() if not (G.mixPlay and G.mixPlay("incoming", e.p)) then G.playSound("rocket", e.p, 0.6) end end)
   end
 
   ---------------------------------------------------------------- 被标记的敌人
@@ -4748,7 +4815,7 @@ function Fx.init(G)
         end
         if typeof(e.d) == "Vector3" then
           local at = e.d
-          task.delay(math.max(0, tf - 1.3), function() G.playSound("rocket", at, 0.6) end)
+          task.delay(math.max(0, tf - 1.3), function() if not (G.mixPlay and G.mixPlay("incoming", at)) then G.playSound("rocket", at, 0.6) end end)
         end
       elseif k == "nuke" or k == "nukeWarn" or k == "nukeDive" or k == "nukeBomber" then
         if G.nukeEvent then (G.try_ or pcall)(G.nukeEvent, e) end

@@ -704,6 +704,7 @@ function Drive.init(G)
     return s
   end
   local function engineStop()
+    if G.engOwnStop then G.engOwnStop(st and st.em and (st.em:GetAttribute("Hp") or 1) <= 0) end   -- 真录音按动力分的那套（EngineSnd.lua）：音调往下掉着熄火
     if engine then
       for _, snd in pairs(engine.s) do if snd then snd:Destroy() end end
       if engine.layered and not engine.layered.turb then realOnce("tankStop", 0.9) end   -- 柴油机熄火一声
@@ -713,6 +714,10 @@ function Drive.init(G)
   local function engineStart(d)
     engineStop()
     if not G.makeSound then return end
+    if G.engOwnStart and G.engOwnStart(d) then   -- 第一百零三包：按动力分的真录音（EngineSnd.lua）；还没载上先用下面这套，载好了 engineStep 里换过来
+      engine = { s = {}, own = true, heavy = d.arch ~= "wheeled", rpm = 0.2 }
+      return
+    end
     local SS = game:GetService("SoundService")
     local heavy = d.arch ~= "wheeled"
     local realEng = heavy and G.realLoop and G.realLoop("tankEngine", SS)   -- 真录音的坦克发动机（SoundLib；没载上照旧叠出来的）
@@ -783,6 +788,14 @@ function Drive.init(G)
     end
     engine.rpm += (want - engine.rpm) * math.min(1, dt * (shifting and 9 or 3.5))
     local r = engine.rpm
+    if not engine.own and st and G.engOwnReady and (engine.ownT or 0) < os.clock() then   -- 录音刚载好：换过去（不再放一遍起动）
+      engine.ownT = os.clock() + 0.5
+      if G.engOwnReady(st.d) and G.engOwnStart(st.d, true) then
+        for _, snd in pairs(engine.s) do if snd then snd:Destroy() end end
+        engine = { s = {}, own = true, heavy = engine.heavy, rpm = r }
+      end
+    end
+    if engine.own then G.engOwnStep(dt, r, math.abs(thr), spd, st) return end
     local L = engine.layered
     if L then
       local function smooth(a, b, x)
@@ -1096,7 +1109,7 @@ function Drive.init(G)
     local m = workspace:FindFirstChild("Map")
     mapParams.FilterDescendantsInstances = m and { m } or {}
     camParams.FilterDescendantsInstances = m and { m, workspace.Terrain } or { workspace.Terrain }
-    if G.playSound then G.playSound("capture") end
+    if G.sfx and G.mixHas and G.realSound and G.realSound("relClose") then G.sfx("mountVeh") elseif G.playSound then G.playSound("capture") end
     engineStart(d)
   end
 

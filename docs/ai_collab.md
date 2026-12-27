@@ -1575,6 +1575,24 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零三包（12-27）**：全面大战场，用户「看最新提交 全面把这个游戏的特效和音效做到极致 以及部分交互逻辑」——分三包：103 音效、
+  104 特效、105 交互。构建标记 `@@MARK@@`。
+  - **录音从哪来**：`SoundLib.lua` 两行标记「第一百零三包」之间 88 条，全是 Roblox 创作者商店里公开的 ProSoundEffects 录音（匿名能下载、说明里写着公开）。
+    选材、切头尾、找循环点、量响度（EBU R128）、出表的脚本没进仓库；格式：一次性的 `cuts = { { id, 起, 止, 淡出, 增益, 响点秒 } … }`；
+    循环的 `loops[id] = { a, b }` + `f0`（基频 Hz）；`late = 1` 第二批预载、`late = 2` 第一次用到才载。循环的 `vol` 都归到 −20 LUFS。
+    以前的 tankEngine / jetEngine / heliRotor / missile 这些 id 匿名取是 401（来路不明、别的账号可能放不出来）：只留作退路。
+  - **`SfxMix.lua`**：名字 → 几层 `{ 键, 速度, 音量, { delay, eq, hc, rmin, rmax, near, far, lo, p } }`；`sos = true` 120 格以外按音速晚到；
+    远了削高频。第一层没载上返回 nil → 老声音照放（`G.mixFall` 管新名字退回哪个老名字）。`G.duck(k)` 近爆压低自己的发动机。
+    声音组：`OutEngine`（挂在 Outside 下）、`Ui`、`Ambience`、`OwnEngine`、`OwnCab`；`G.setVolK("eng"|"ui"|"amb", 0～1)` ← 设置里新的三条滑块
+    （Settings `volEng / volUi / volAmb`，Store.lua 的白名单一起加了）。
+  - **`EngineSnd.lua`**：`G.engineClass(def)` 分燃气轮机 / 汽油机 / 柴油机 / 轮式（没有的车型按重量猜）；每层播放速度 = 发火频率 ÷ 录音基频，
+    低转、高转两套录音按转速等功率换。自己的（车外 + 车内两组）、别人的（880 格内最多 8 辆）、自己的飞机（−34～−25 LUFS：用户说过两次飞机发动机太吵）。
+  - **`VehSnd.lua`**：方向机、高低机、履带吱声、气刹、起落架、维修、着火、过载憋气、机身嘎吱、导弹擦身、炸弹下落。
+  - **`UiSnd.lua`**：不用给每个按钮接线——`PlayerGui:GetGuiObjectsAtPosition` 20 Hz 看鼠标底下是什么，按文字（多语言键）和属性 `Snd` / `NoSnd` 分类；
+    环境声：机库、三张图、夜里、阵风。没有配乐。
+  - **模拟器放不出真录音**（`PreloadAsync` 的回调给的状态是 nil）：测试跑的都是退路。查新那套用 `C.realSoundState()` 把 id 塞进去（键 → `{ "rbxassetid://…" }`），
+    再看 `C.engOwnState() / engOtherState() / airOwnState() / vehSndState() / uiSndState() / mixState()`。
+  - 没做：无线电（`radio` 已经配好层，车组语音那边没接）；别人的转塔马达。
 - **B 第一百零二包（12-21）**：全面大战场。用户「看最新提交 新版本然后完善」——codex 12-20 / 12-21 提交了两样（都在它自己的分支上、
   都基于 11-27 的老代码 `a88e2cb6`）：新地图 `maps/Mistfall/Mistfall_Rainforest.zip`（分支 `claude/keen-heisenberg-6zzaoc` 提交 `20a83b27`）、
   飞机动画 `releases/FleetMotion/`（分支 `codex/aircraft-motion` 提交 `c94dd9aa`）。两样都接进了现在的代码；用户还说了「你自己弄不要开 agent」，这一包没有开代理。

@@ -116,6 +116,12 @@ function Warfx.init(G)
 
   local function popSound(p, d)
     if not G.sfx or d > 3200 then return end
+    local RP, RH = G.realCut and G.realCut("rktPuff", 0.9, 0.8), G.realCut and G.realCut("flareHiss", 0.8, 0.8)
+    if RP then   -- 真录音：伞抛出来「噗」一声、药柱点着
+      if RH then RH.delay = 0.05 end
+      G.sfx(RH and { RP, RH } or { RP }, p, { delay = d / 960, rmin = 120, rmax = 3200, hiCut = -10 * math.clamp((d - 400) / 2000, 0, 1) })
+      return
+    end
     G.sfx({ { id = EXP, vol = 0.55, s = { 1.9, 2.15 }, reg = { 0.02, 0.28 }, eq = { -6, 0, 0 } },
       { id = EXP, vol = 0.25, s = { 0.9, 1 }, reg = { 0.04, 0.6 }, eq = { 6, -4, -14 }, delay = 0.03 } },
       p, { delay = d / 960, rmin = 120, rmax = 3200, hiCut = -10 * math.clamp((d - 400) / 2000, 0, 1) })
@@ -415,8 +421,13 @@ function Warfx.init(G)
     local p = camPos() + V(math.cos(a), 0, math.sin(a)) * (3200 + math.random() * 1800)
     local n = (math.random() < 0.35) and math.random(2, 3) or 1
     for i = 1, n do
-      G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = (i - 1) * (0.5 + math.random() * 0.6) } },
-        p, { rmin = 2500, rmax = 9000 })
+      local FB = G.realCut and G.realCut("farBoom", 0.95, 1)   -- 真的远处炮声（SoundLib farBoom）；没载上照旧放慢的爆炸
+      if FB then
+        FB.delay = (i - 1) * (0.5 + math.random() * 0.6)
+        FB.echo = { 0.42, 0.3, -12 }
+        G.sfx({ FB }, p, { rmin = 2500, rmax = 9000 })
+      else G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = (i - 1) * (0.5 + math.random() * 0.6) } },
+        p, { rmin = 2500, rmax = 9000 }) end
     end
     rumbles += 1
   end
@@ -561,7 +572,9 @@ function Warfx.init(G)
     local gy = (typeof(e.cf) == "CFrame") and e.cf.Position.Y or (p.Y - s.Y / 2)
     local cp = camPos()
     local d = (p - cp).Magnitude
-    if G.sfx and d < 5000 then
+    local CL = G.mixOf and G.mixOf("collapse", p, nil)   -- 真录音（SfxMix.lua）：低的一记、墙和顶砸下来、碎块哗啦啦
+    if CL and d < 5000 then G.sfx(CL, p, { must = true })
+    elseif G.sfx and d < 5000 then
       G.sfx({ { id = EXP, vol = 1.3, s = { 0.36, 0.42 }, reg = { 0, 2.4 }, eq = { 10, -2, -16 }, echo = { 0.3, 0.35, -8 } },
         { id = THUD, vol = 1.2, s = { 0.32, 0.36 }, eq = { 8, 0, -12 }, delay = 0.25 },
         { id = THUD, vol = 0.9, s = { 0.4, 0.45 }, eq = { 6, 0, -10 }, delay = 0.6 } },

@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1983 / 2882 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1985 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -721,7 +721,6 @@ return {
     ["place.city"] = "Cité d'acier",
     ["place.fail"] = "Échec de la téléportation — vous restez sur ce serveur",
     ["place.going"] = "Direction le serveur {1}…",
-    ["place.here.range"] = "Serveur du champ de tir · Ahaggar",
     ["place.hoggar"] = "Ahaggar",
     ["place.range"] = "champ de tir",
     ["place.rangeHere"] = "Essai sur le champ de tir de ce serveur",
@@ -873,9 +872,11 @@ return {
     ["sight.nv"] = "VN",
     ["sight.whot"] = "THERMIQUE · BLANC",
     ["spawn.af2"] = "Base aérienne insulaire",
+    ["spawn.af2@mistfall"] = "Apparition aérienne ouest",
     ["spawn.af2@snow"] = "Aérodrome de la base principale (jets)",
     ["spawn.af2@vermilion"] = "Apparition aérienne ouest",
     ["spawn.af3"] = "Aérodrome de la base principale (jets)",
+    ["spawn.af3@mistfall"] = "Apparition aérienne est",
     ["spawn.af3@vermilion"] = "Apparition aérienne est",
     ["spawn.afield"] = "Base aérienne (jets)",
     ["spawn.barge"] = "Plateforme de débarquement",
@@ -947,6 +948,8 @@ return {
     ["stage.sawmill.def@snow"] = "Tenez la scierie A, gardez-les hors de la vallée",
     ["stage.sawmill.short@snow"] = "SCIERIE",
     ["stage.sawmill@snow"] = "PRENDRE LA SCIERIE",
+    ["stage.valley.atk@mistfall"] = "Capturez A, B et C",
+    ["stage.valley.def@mistfall"] = "Capturez A, B et C",
     ["stage.village.atk@snow"] = "Franchissez le pont de pierre et prenez le village C (attention aux embuscades dans les ruines)",
     ["stage.village.def@snow"] = "Tenez le village C au milieu des ruines",
     ["stage.village.short@snow"] = "VILLAGE",
@@ -1915,6 +1918,7 @@ return {
     ["Aircraft mouse sensitivity"] = "Sensibilité souris (avion)",
     ["Aircraft: no armor zones, shape only"] = "Aéronef : pas de zones de blindage, forme seulement",
     ["Airframe HP +5%"] = "PV de la cellule +5 %",
+    ["Ambience volume"] = "Volume ambiant",
     ["Ammo"] = "Munitions",
     ["Ammo detonation"] = "Explosion des munitions",
     ["Ammo loadout"] = "Chargement de munitions",
@@ -1996,6 +2000,7 @@ return {
     ["Enemy tickets"] = "Tickets ennemis",
     ["Enemy zones"] = "Zones ennemies",
     ["Engine"] = "Moteur",
+    ["Engine volume"] = "Volume des moteurs",
     ["Enter a code first"] = "Saisissez d'abord un code",
     ["Enter code"] = "Saisir un code",
     ["Explosions, gunfire, rough ground"] = "Explosions, tirs, terrain accidenté",
@@ -2061,6 +2066,7 @@ return {
     ["Installed"] = "Installé",
     ["Installed "] = "Installé ",
     ["Interface scale"] = "Échelle de l'interface",
+    ["Interface volume"] = "Volume de l’interface",
     ["Internal fuel "] = "Carburant interne ",
     ["Invalid code"] = "Code invalide",
     ["Invert mouse Y"] = "Inverser l'axe Y de la souris",

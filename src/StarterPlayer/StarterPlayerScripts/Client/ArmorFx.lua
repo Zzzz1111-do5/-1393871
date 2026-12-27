@@ -33,6 +33,8 @@ function ArmorFx.init(G)
     apsBoom = { { id = EXP, vol = 0.9, s = { 1.15, 1.3 }, reg = { 0.02, 0.9 }, eq = { 3, 2, 0 } } },
   }
 
+  local function mixOr(name) return (G.mixHas and G.mixHas(name) and G.realSound and G.realSound("tubeThump") and G.realSound("boomS")) and name or SND[name] end   -- 真录音叠的（SfxMix.lua）；没载上用上面的
+
   -- 一个地方冒一团烟（粒子一次喷出来，烟自己慢慢散）
   local function smokeAt(p, n, color, size, life, count)
     local holder = part(nil, V(0.2, 0.2, 0.2), CF(p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
@@ -252,7 +254,7 @@ function ArmorFx.init(G)
         VLe.emit("eraSoot", 0.6, CFrame.lookAt(p + n * 0.6, p + n * 2 + V(0, 1, 0)), 4)
       end
       debris(p + n * 0.2, n, 7, RGB(58, 56, 52), 0.3)
-      if G.sfx then G.sfx(SND.era, p, { must = true }) end
+      if G.sfx then G.sfx(mixOr("era"), p, { must = true }) end
       if G.sfx then G.sfx("clang", p, { vol = 1.2, rmin = 12, rmax = 400 }) end
       if G.shake and nearMe(p, 40) then G.shake((G.drive and G.drive.id == e.id) and 0.35 or 0.12) end
     else
@@ -300,7 +302,7 @@ function ArmorFx.init(G)
       end
       debris(p + n * 0.2, n, 5, RGB(64, 62, 54), 0.4)
     end
-    if G.sfx then G.sfx(SND.era, p, { must = true }) end
+    if G.sfx then G.sfx(mixOr("era"), p, { must = true }) end
     if G.shake and nearMe(p, 70) then
       local mine = G.drive and G.drive.id == e.id
       G.shake(mine and 0.5 or 0.22)
@@ -402,7 +404,7 @@ function ArmorFx.init(G)
       if G.flash then G.flash(lp, RGB(255, 214, 150), 22, 5, 0.18) end
       emit("apsFlash", CF(lp), 1)
       emit("apsPuff", CFrame.lookAt(lp, lp + dir), 6)
-      if G.sfx then G.sfx(SND.apsPop, lp, { must = true }) end
+      if G.sfx then G.sfx(mixOr("apsPop"), lp, { must = true }) end
       local hitAt = p
       if sys == "trophy" then   -- 一锥白热的爆炸成形弹丸射向来袭弹
         emit("apsFrag", CFrame.lookAt(lp, p), 14)
@@ -423,7 +425,7 @@ function ArmorFx.init(G)
         local fd = (sys == "arenam") and V(0, -1, 0) or dir
         emit("apsSpark", CFrame.lookAt(hitAt, hitAt + fd), 18)
         debris(hitAt, tv, 6, RGB(80, 80, 76), 0.35)
-        if G.sfx then G.sfx(SND.apsBoom, hitAt, { must = true }) end
+        if G.sfx then G.sfx(mixOr("apsBoom"), hitAt, { must = true }) end
         if G.shake and nearMe(hitAt, 70) then G.shake((G.drive and G.drive.id == e.id) and 0.3 or 0.12) end
       end)
     end)

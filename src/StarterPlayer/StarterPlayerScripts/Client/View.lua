@@ -522,6 +522,7 @@ function View.init(G)
   -- 实体没了：被打死的步兵倒地几秒、被打沉的艇往下沉，其余直接删
   local dying = {}
   local function engSndOff(v)   -- 别人的车的发动机、履带声（stepVeh 里挂的）
+    if v.sndO and G.engOtherOff then G.engOtherOff(v) end
     if v.engS then
       for _, s in pairs(v.engS) do s:Destroy() end
       v.engS = nil
@@ -647,7 +648,8 @@ function View.init(G)
   local function landFx(p)
     -- 贴地一圈冲击波、一圈土、一把火星（审查 5：走池，WreckFx.lua 的 G.wreckLandFx；原来每次新建 3 个发射器）
     if G.wreckLandFx then G.try_(G.wreckLandFx, p) end
-    if G.playSound then G.playSound("splash", p, 0.35) G.playSound("boom", p, 1.6) end
+    if G.mixHas and G.mixHas("turretLand") and G.realSound and G.realSound("hullCrash") then G.sfx("turretLand", p, { must = true })   -- 几吨重的铁砸在地上（SfxMix.lua）
+    elseif G.playSound then G.playSound("splash", p, 0.35) G.playSound("boom", p, 1.6) end
   end
   G.tossCount = 0   -- 测试用
   local function startToss(v)
@@ -1427,7 +1429,13 @@ function View.init(G)
     end
     -- 别人的车的发动机、履带声（用户 11-24：坦克的发动机声音做成战雷那样）：3D 的，挂在车的根部件上；380 格以内、有人开、没被毁才响；
     --   车速越快越尖越响、往前加速时更响（像在踩油门），履带车还有履带的哗啦声
-    if not own then
+    if own and v.sndO then G.engOtherOff(v) end   -- 自己刚坐上这辆：别人听的那套拆掉
+    if not own and G.engOther and G.engOther(v, d, (pos - camPos).Magnitude, lit, dt) then   -- 按动力分的真录音（EngineSnd.lua）
+      if v.engS then
+        for _, s in pairs(v.engS) do s:Destroy() end
+        v.engS = nil
+      end
+    elseif not own then
       local dist = (pos - camPos).Magnitude
       -- 回差（A 挑的刺）：进 360 格才挂、出 400 格才拆——车在 380 格上下来回开时别每过一次线就拆了又建两个 Sound
       local running = lit and dist < (v.engS and 400 or 360) and v.root ~= nil and v.root.Parent ~= nil

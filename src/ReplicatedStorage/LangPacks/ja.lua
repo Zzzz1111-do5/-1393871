@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2057 / 2882 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2059 / 2903 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -741,7 +741,6 @@ return {
     ["place.city"] = "スチールシティ",
     ["place.fail"] = "移動に失敗しました。このサーバーに残ります",
     ["place.going"] = "{1}サーバーへ移動中…",
-    ["place.here.range"] = "訓練場サーバー · アハガル",
     ["place.hoggar"] = "アハガル",
     ["place.range"] = "訓練場",
     ["place.rangeHere"] = "このサーバーの訓練場で試乗します",
@@ -894,9 +893,11 @@ return {
     ["sight.nv"] = "暗視",
     ["sight.whot"] = "熱線 · 白熱",
     ["spawn.af2"] = "島の航空基地",
+    ["spawn.af2@mistfall"] = "西側の空中出撃点",
     ["spawn.af2@snow"] = "本拠地の飛行場（ジェット）",
     ["spawn.af2@vermilion"] = "西側の空中出撃点",
     ["spawn.af3"] = "本拠地の飛行場（ジェット）",
+    ["spawn.af3@mistfall"] = "東側の空中出撃点",
     ["spawn.af3@vermilion"] = "東側の空中出撃点",
     ["spawn.afield"] = "航空基地（ジェット）",
     ["spawn.barge"] = "上陸プラットフォーム",
@@ -968,6 +969,8 @@ return {
     ["stage.sawmill.def@snow"] = "製材所 A を守り、敵を谷に入れるな",
     ["stage.sawmill.short@snow"] = "製材所",
     ["stage.sawmill@snow"] = "製材所の奪取",
+    ["stage.valley.atk@mistfall"] = "A・B・C を占領",
+    ["stage.valley.def@mistfall"] = "A・B・C を占領",
     ["stage.village.atk@snow"] = "石橋を渡って山村 C を奪え（廃墟の待ち伏せに注意）",
     ["stage.village.def@snow"] = "廃墟の中で山村 C を守り抜け",
     ["stage.village.short@snow"] = "山村",
@@ -1996,6 +1999,7 @@ return {
     ["Aircraft mouse sensitivity"] = "航空機のマウス感度",
     ["Aircraft: no armor zones, shape only"] = "航空機：装甲区分なし、形状のみ",
     ["Airframe HP +5%"] = "機体 HP +5%",
+    ["Ambience volume"] = "環境音量",
     ["Ammo"] = "弾薬",
     ["Ammo detonation"] = "弾薬誘爆",
     ["Ammo loadout"] = "弾薬構成",
@@ -2078,6 +2082,7 @@ return {
     ["Enemy tickets"] = "敵戦力",
     ["Enemy zones"] = "敵拠点",
     ["Engine"] = "エンジン",
+    ["Engine volume"] = "エンジン音量",
     ["Enter a code first"] = "先にコードを入力",
     ["Enter code"] = "コードを入力",
     ["Explosions, gunfire, rough ground"] = "爆発、砲撃、荒れた路面",
@@ -2144,6 +2149,7 @@ return {
     ["Installed"] = "装着済み",
     ["Installed "] = "装着済み ",
     ["Interface scale"] = "UI の大きさ",
+    ["Interface volume"] = "インターフェース音量",
     ["Internal fuel "] = "機内燃料 ",
     ["Invalid code"] = "無効なコード",
     ["Invert mouse Y"] = "マウス上下反転",

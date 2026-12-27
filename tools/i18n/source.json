@@ -2007,8 +2007,8 @@
 },
 {
 "key": "place.here.range",
-"zh": "训练场服务器 · 阿哈加尔",
-"en": "Test range server · Ahaggar"
+"zh": "训练场服务器 · 赤桥雪谷",
+"en": "Test range server · Vermilion Pass"
 },
 {
 "key": "map.goto",
@@ -7269,6 +7269,116 @@
 "key": "vp.ford",
 "zh": "浅滩",
 "en": "Ford"
+},
+{
+"key": "map.mistfall.name",
+"zh": "雾冠河谷",
+"en": "MISTFALL VALLEY"
+},
+{
+"key": "map.mistfall.mode",
+"zh": "雨林近战",
+"en": "JUNGLE CLOSE COMBAT"
+},
+{
+"key": "map.mistfall.desc",
+"zh": "雨林里的一条河谷，能开车的一块只有 800 × 550 米：北边是瀑布和五百格高的山，东、西、南三面是海。河从北往南流，水浅的地方车能直接蹚过去（水深 1.7 米以内），中间那个据点就在河心的沙洲上。林子密、石头多，交火距离近，直升机贴着树梢飞。",
+"en": "A river valley in the rainforest with only 800 × 550 m of drivable ground: waterfalls and 500-stud peaks to the north, sea on the other three sides. The river runs north to south and vehicles can ford it wherever it is shallow (up to 1.7 m); the middle zone sits on a sandbar in midstream. Dense jungle and limestone make for short-range fights, with helicopters skimming the canopy."
+},
+{
+"key": "faction.sub@mistfall",
+"zh": "雾冠河谷 · 雨林装甲战",
+"en": "MISTFALL VALLEY · JUNGLE ARMOR"
+},
+{
+"key": "faction.atk.role@mistfall",
+"zh": "西岸  ·  从河谷西头出发",
+"en": "WEST BANK  ·  ROLL OUT FROM THE WEST END"
+},
+{
+"key": "faction.def.role@mistfall",
+"zh": "东岸  ·  从河谷东头出发",
+"en": "EAST BANK  ·  ROLL OUT FROM THE EAST END"
+},
+{
+"key": "faction.atk.desc@mistfall",
+"zh": "从河谷西头的出生区出发（北边的车位离瀑布近，南边的离海湾近），抢三个据点：A 双帘瀑布、B 榕心洲、C 白沙湾。占得多的一边让对面掉兵力。河水浅的地方能直接蹚过去，深水绕开。",
+"en": "Deploy from the west end (north pads are closer to the falls, south pads to the bay) and fight for three zones: A Twin Falls, B Banyan Isle, C White Sand Bay. Whoever holds more zones drains the enemy's tickets. Ford the river where it is shallow and go around the deep pools."
+},
+{
+"key": "faction.def.desc@mistfall",
+"zh": "从河谷东头的出生区出发（北边的车位离瀑布近，南边的离海湾近），抢三个据点：A 双帘瀑布、B 榕心洲、C 白沙湾。占得多的一边让对面掉兵力。河水浅的地方能直接蹚过去，深水绕开。",
+"en": "Deploy from the east end (north pads are closer to the falls, south pads to the bay) and fight for three zones: A Twin Falls, B Banyan Isle, C White Sand Bay. Whoever holds more zones drains the enemy's tickets. Ford the river where it is shallow and go around the deep pools."
+},
+{
+"key": "point.A@mistfall",
+"zh": "A 双帘瀑布",
+"en": "A Twin Falls"
+},
+{
+"key": "point.B@mistfall",
+"zh": "B 榕心洲",
+"en": "B Banyan Isle"
+},
+{
+"key": "point.C@mistfall",
+"zh": "C 白沙湾",
+"en": "C White Sand Bay"
+},
+{
+"key": "spawn.base@mistfall",
+"zh": "本方出生区",
+"en": "Home pads"
+},
+{
+"key": "spawn.redbase@mistfall",
+"zh": "西头出生区",
+"en": "West pads"
+},
+{
+"key": "spawn.af2@mistfall",
+"zh": "西侧空中出生点",
+"en": "West air spawn"
+},
+{
+"key": "spawn.camp@mistfall",
+"zh": "东头出生区",
+"en": "East pads"
+},
+{
+"key": "spawn.af3@mistfall",
+"zh": "东侧空中出生点",
+"en": "East air spawn"
+},
+{
+"key": "operation.day@mistfall",
+"zh": "雾冠河谷",
+"en": "MISTFALL VALLEY"
+},
+{
+"key": "stage.valley@mistfall",
+"zh": "控制河谷",
+"en": "HOLD THE VALLEY"
+},
+{
+"key": "stage.valley.atk@mistfall",
+"zh": "占领 A、B、C",
+"en": "Capture A, B and C"
+},
+{
+"key": "stage.valley.def@mistfall",
+"zh": "占领 A、B、C",
+"en": "Capture A, B and C"
+},
+{
+"key": "stage.valley.short@mistfall",
+"zh": "河谷",
+"en": "VALLEY"
+},
+{
+"key": "place.mistfall",
+"zh": "雾冠河谷",
+"en": "Mistfall Valley"
 },
 {
 "key": "spawn.af3",
@@ -16081,6 +16191,13 @@
 ]
 },
 {
+"zh": "河谷的草木",
+"en": "mistfall",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "模型",
 "en": "models",
 "files": [
@@ -16375,6 +16492,13 @@
 ]
 },
 {
+"zh": "环境音量",
+"en": "Ambience volume",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "自动（按帧率调）",
 "en": "Auto (follows frame rate)",
 "files": [
@@ -16490,6 +16614,13 @@
 {
 "zh": "发射前自动开启激光照射器",
 "en": "Enable laser designator before launch",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "发动机音量",
+"en": "Engine volume",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16630,6 +16761,13 @@
 {
 "zh": "界面比例",
 "en": "Interface scale",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "界面音量",
+"en": "Interface volume",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -18546,7 +18684,7 @@
 "Steel City",
 "Snow Peaks",
 "Sea of Sand",
-"Test range server · Ahaggar",
+"Test range server · Vermilion Pass",
 "Go to",
 "Click to travel to this map",
 "PREPARATION",
@@ -19508,6 +19646,23 @@
 "Red bridge",
 "Causeway",
 "Ford",
+"MISTFALL VALLEY",
+"JUNGLE CLOSE COMBAT",
+"A river valley in the rainforest with only 800 × 550 m of drivable ground: waterfalls and 500-stud peaks to the north, sea on the other three sides. The river runs north to south and vehicles can ford it wherever it is shallow (up to 1.7 m); the middle zone sits on a sandbar in midstream. Dense jungle and limestone make for short-range fights, with helicopters skimming the canopy.",
+"MISTFALL VALLEY · JUNGLE ARMOR",
+"WEST BANK  ·  ROLL OUT FROM THE WEST END",
+"EAST BANK  ·  ROLL OUT FROM THE EAST END",
+"Deploy from the west end (north pads are closer to the falls, south pads to the bay) and fight for three zones: A Twin Falls, B Banyan Isle, C White Sand Bay. Whoever holds more zones drains the enemy's tickets. Ford the river where it is shallow and go around the deep pools.",
+"Deploy from the east end (north pads are closer to the falls, south pads to the bay) and fight for three zones: A Twin Falls, B Banyan Isle, C White Sand Bay. Whoever holds more zones drains the enemy's tickets. Ford the river where it is shallow and go around the deep pools.",
+"A Twin Falls",
+"B Banyan Isle",
+"C White Sand Bay",
+"Home pads",
+"West pads",
+"East pads",
+"HOLD THE VALLEY",
+"VALLEY",
+"Mistfall Valley",
 "DAWN ASSAULT",
 "DAYLIGHT ASSAULT",
 "DUSK ASSAULT",
@@ -20802,6 +20957,7 @@
 "map",
 "memory (MB) ",
 "menu",
+"mistfall",
 "models",
 "mslcam",
 "network in %s KB/s · out %s KB/s",
@@ -20839,6 +20995,7 @@
 "Air battles",
 "Aircraft controls",
 "Aircraft mouse sensitivity",
+"Ambience volume",
 "Auto (follows frame rate)",
 "Auto-retract landing gear after takeoff",
 "Battle-zone sand tone",
@@ -20855,6 +21012,7 @@
 "Cursor speed in mouse aim",
 "Draw distance of distant forests",
 "Enable laser designator before launch",
+"Engine volume",
 "Enter a code first",
 "Enter a redeem code here (not case-sensitive)",
 "Enter code",
@@ -20874,6 +21032,7 @@
 "Hover: descend",
 "Hover: forward",
 "Interface scale",
+"Interface volume",
 "Invert mouse Y",
 "Keyboard",
 "Language",
