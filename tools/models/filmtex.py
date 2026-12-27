@@ -195,8 +195,9 @@ def air_paint(col, O, bev, ao, rough=0.42, metal=0.15, line=0.6, px=0.01):
 RX = dict(glass=re.compile(r"glass|glsaa|lens|optic|window|mirror|visor|canopy|Color_J13|Corrogated_Shiny", re.I), light=re.compile(r"light(?!_?gr[ae]y)|lamp", re.I), rubber=re.compile(r"rubber|tire|tyre", re.I), track=re.compile(r"track|chain|gusen", re.I), metal=re.compile(r"chrome|steel|barrel|noz|exhaust", re.I))
 CAR = dict(ztz99a2=[(r"sdsd", dict(rough=0.78, dust=0.62, wear=0.75)), (r"Type-99tank", dict(rgb=(0.075, 0.085, 0.045), rough=0.78, dust=0.6)), (r"133009", dict(rgb=(0.05, 0.055, 0.035), rough=0.6, dust=0.65)), (r"A07", dict(rgb=(0.35, 0.012, 0.01), rough=0.25, dust=0.35, wear=0)), (r"D0", dict(rgb=(0.45, 0.40, 0.22), rough=0.25, dust=0.35, wear=0))],
            t90m=[(r".", dict(rough=0.68, dust=0.70, wear=0.6))],
+           # F-16 的风挡和机身同一张贴图：按位置（|x|、最低 y、z 前后）加深浅认
            # 座舱盖：这些原模型是实心的浅色塑料，换成深色玻璃（座舱盖那几块里只有这种材质是玻璃，别的是边框）
-           f15=[(r"PaletteMaterial003", dict(glass="Body"))], a10_v4=[(r"AlternateRWing", dict(glass="Body"))], f16_v3=[(r"Material\.001$", dict(glass="Body", box=(1.15, 6.3, -12.1, -9.3), dark=0.151))],      # F-16 的风挡和机身同一张贴图：按位置（|x|、最低 y、z 前后）加深浅认 f35_v4=[(r"Whitish_grey", dict(glass="Canopy"))], j10m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], j11m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], su35m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], j16m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))],
+           f15=[(r"PaletteMaterial003", dict(glass="Body"))], a10_v4=[(r"AlternateRWing", dict(glass="Body"))], f16_v3=[(r"Material\.001$", dict(glass="Body", box=(1.15, 6.3, -12.1, -9.3), dark=0.151))], f35_v4=[(r"Whitish_grey", dict(glass="Canopy"))], j10m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], j11m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], su35m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], j16m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))],
            j6m_v2=[(r"PaletteMaterial003", dict(glass="Canopy"))], j8m_v2=[(r"PaletteMaterial003", dict(glass="Canopy"))], mig29m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))], su57m_v2=[(r"PaletteMaterial002", dict(glass="Canopy"))],
            b2_v4=[(r"material_2|White", dict(rgb=(0.085, 0.088, 0.086), front=-12.0))])      # 原模型这两种材质是纯白的：机头那几块是风挡，其余是后缘舵面
 SAME = dict(gj11=("x47b_v4", (118, 124, 130)), gj2=("mq9_v5", (178, 182, 184)), z20=("uh60", (100, 110, 104)))      # 借外形换涂装的：只出贴图，网格用原来那份
@@ -312,6 +313,13 @@ def inner_flip(P, n, inn):
             R = Rays(P[(C[:, c] > 0.5) & ~inn])
             for q in range(4): p = (P[i[z]] * W[q][None, :, None]).sum(1); hit[z, q] = ~R.free(p - n[i[z]] * 0.02, n[i[z]], 0.04)
     fl[i] = hit.sum(1) >= 2; return fl
+WIN = dict(ah1s=[(-0.5, 6.1, -11.0), (1.5, 6.1, -11.0), (-0.5, 5.3, -14.3), (1.5, 5.3, -14.3), (0.5, 6.5, -13.7), (0.5, 7.0, -11.3), (0.5, 5.3, -15.6)])      # 整架一个颜色、风挡只是凹进去的一块：按那块平滑面片的中心认
+def windows(P, n, A, pts, ang=12):
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+    W, i = weld(P.reshape(-1, 3), 0.004); F = i.reshape(-1, 3); E = np.sort(np.stack([F, F[:, [1, 2, 0]]], -1).reshape(-1, 2), 1); hk = E[:, 0].astype(np.int64) * len(W) + E[:, 1]; hf = np.repeat(np.arange(len(F)), 3); o = np.argsort(hk, kind="stable"); hk, hf = hk[o], hf[o]; a = np.where(hk[1:] == hk[:-1])[0]; f0, f1 = hf[a], hf[a + 1]; m = (n[f0] * n[f1]).sum(1) > np.cos(np.radians(ang)); nc, l = cc(coo_matrix((np.ones(m.sum()), (f0[m], f1[m])), shape=(len(F),) * 2), directed=False)
+    ar = np.bincount(l, A); c = P.mean(1); ce = np.stack([np.bincount(l, A * c[:, j]) for j in range(3)], 1) / ar[:, None]; g = np.zeros(len(P), bool)
+    for q in pts: d = np.where(ar > 1.5, np.linalg.norm(ce - np.array(q), axis=1), 9); j = int(d.argmin()); assert d[j] < 0.4, (q, d[j]); g |= l == j
+    return g
 INNER = dict(mi24=r"kabina")      # 座舱内壁的材质
 def bake(kind, key, size=2048, log=print, skin=None):
     """skin：整机换成这个颜色（sRGB，桨叶除外）——攻击-11、攻击-2、直-20 借的外形"""
@@ -443,6 +451,7 @@ def bake(kind, key, size=2048, log=print, skin=None):
         z_ = gid == q_; f_ = z_ & (cen[:, 2] < np.percentile(cen[z_, 2], 1) * 0.5 + np.percentile(cen[z_, 2], 99) * 0.5); w_ = np.ptp(P[f_].reshape(-1, 3), 0) if f_.any() else np.ones(3) * 9
         if max(w_[0], w_[1]) < 2.4 and w_[2] > 4.5: gunq[z_] = GUNQ.get(key, 0.36)
     gunq = gunq[t]
+    win = windows(P, n, A, WIN[key])[t] if key in WIN else None
     def jobs():
         for i in np.unique(mi):
             k = np.where(mi == i)[0]; m = mats[i]; tx = m["tex"]; a = rt = None
@@ -462,11 +471,13 @@ def bake(kind, key, size=2048, log=print, skin=None):
             else: src = sample(a, u0[k])
             src = src * m["rgb"]
         else: src = np.tile(m["rgb"], (len(k), 1)).astype(np.float32)
-        if not veh and tx is None and float(m["rgb"].mean()) > 0.10:      # 整架一个颜色的模型（AH-1S）：桨叶换成深灰
+        if not veh and (key in WIN or (tx is None and float(m["rgb"].mean()) > 0.10)):      # 整架一个颜色的模型（AH-1S）：桨叶换成深灰
             z_ = np.array([bool(re.match(r"^T?Rotor", x)) for x in gu])[gid[t[k]]]; src[z_] = (0.034, 0.035, 0.037)
         if skin is not None:
             pr = np.array([bool(re.match(r"^(Prop|Rotor|TRotor)", x)) for x in gu])[gid[t[k]]]; l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); dk = np.clip(l_ / 0.03, 0, 1) if tx is None else np.ones(len(k), np.float32); ge = np.array([x.startswith("Gear") for x in gu])[gid[t[k]]]; src = np.where(ge[:, None], src, np.where(pr[:, None], srgb2lin(np.array([58, 60, 62]) / 255.), srgb2lin(np.array(skin) / 255.) * (0.35 + 0.65 * dk)[:, None])).astype(np.float32)
         tk = trk[t[k]]; wk = wheel[k]
+        if win is not None and win[k].any():
+            z_ = win[k]; g_ = k[z_]; col[g_] = (0.014, 0.019, 0.022); rg[g_] = 0.07; mt[g_] = 0.0; k, src, tk, wk = k[~z_], src[~z_], tk[~z_], wk[~z_]
         if gz:
             z_ = np.array([x.startswith(gz) for x in gu])[gid[t[k]]]
             if "box" in gm: bx = gm["box"]; z_ = z_ & (np.abs(p[k, 0]) < bx[0]) & (p[k, 1] > bx[1]) & (p[k, 2] > bx[2]) & (p[k, 2] < bx[3]) & (src.mean(1) < gm["dark"])
