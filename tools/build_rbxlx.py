@@ -175,12 +175,12 @@ def film_models():
     maps = (('c.jpg', 'ColorMap'), ('n.jpg', 'NormalMap'), ('r.jpg', 'RoughnessMap'), ('m.jpg', 'MetalnessMap'))
 
     def skin(e, name='SurfaceAppearance'):
-        return Item('SurfaceAppearance', name, props=[('token', 'AlphaMode', '0')] + [('Content', n, url(e[f]['id'])) for f, n in maps])
+        return Item('SurfaceAppearance', name, props=[('token', 'AlphaMode', '0')] + [('Content', n, url(e[f]['id'])) for f, n in maps if f in e])
     top, skins, n = Item('Folder', 'ImportedModels'), Item('Folder', 'Skins'), 0
     for k in sorted(tab):
         e = tab[k]
-        if not all(f in e for f, _ in maps):
-            continue
+        if 'c.jpg' not in e and any(q.get('t') for q in (e.get('parts') or {'': {'t': 1}}).values()):
+            continue      # 贴图还没传好
         kind, key = k.split('/')
         if 'parts' not in e:
             if 'model.glb' not in e:
@@ -194,7 +194,7 @@ def film_models():
             it = Item('MeshPart', name, props=[
                 ('bool', 'Anchored', 'true'), ('bool', 'CanCollide', 'false'), ('bool', 'CanQuery', 'false'), ('bool', 'CanTouch', 'false'),
                 ('CoordinateFrame', 'CFrame', v3(q['cf']) + '<R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22>'),
-                ('Color3uint8', 'Color3uint8', str(0xFF000000 | r << 16 | g << 8 | b)), ('token', 'Material', '816'),
+                ('Color3uint8', 'Color3uint8', str(0xFF000000 | r << 16 | g << 8 | b)), ('token', 'Material', str(q.get('mat', 816))),
                 ('Content', 'MeshId', url(q['mesh'])), ('Vector3', 'InitialSize', v3(q['init'])), ('Vector3', 'size', v3(q['init'])),
                 ('token', 'RenderFidelity', '0' if far else '1'), ('token', 'CollisionFidelity', '2')])
             if q.get('t'):

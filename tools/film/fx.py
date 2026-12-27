@@ -317,7 +317,15 @@ def fx_s07b(c, geo):
         g = c.ro+np.array([[-6.0, 0, 7.0], [9.0, 0, 9.0], [-11.0, 0, 5.0]][{2: 0, 3: 1, 1: 2}[k]])-P[k]; g = g/np.linalg.norm(g); gunfire(c, t0, P[k], g, 1.8, seed=k+30, sig=0.75, tr=True, dust=0.55, zf=1.1)
     boom(c, 1.16, np.array(c.m["imp"]), 5.5, 0.9, 41, n=60); c.after.append(lambda: (blow(c, a0=0.45, near=4, far=300), spindrift(c, 0.45, 0.8, 6, seed=6, line=crestline(c, win=0.12))))
 def post_s07b(c, C): return post_heat(c, C, 25, 100, 1.7)
+def even(c, P, rx, ry, k=0.92, sig=110):
+    """沙坡上一块不自然的暗斑：按周围的明暗找平（只动大块明暗，沙纹和颗粒留着；车和车影子不碰）。P 世界坐标中心，rx、ry 米"""
+    W_, _ = world(c); m = np.exp(-(((W_[..., 0]-P[0])/rx)**2+((W_[..., 1]-P[1])/ry)**2)**1.6)*(c.dist < 2000)*(c.S < 0.05)
+    for q in [q for q in c.m if q.startswith("rig")]: h = np.array(c.m[q]["hull"])[:3, 3]; m = m*ss(np.linalg.norm(W_-h, axis=-1), 6.5, 11.0)
+    m = m.astype(np.float32)
+    if m.max() < 0.02: return
+    L = (c.C@np.array([.2126, .7152, .0722], np.float32)).astype(np.float32); f = c.k; w = ((m < 0.12)*(np.abs(c.dist-np.linalg.norm(np.array(P)-c.ro)) < 45)*(L > 1e-4)).astype(np.float32); B = lambda x, s_: cv2.GaussianBlur(x, (0, 0), s_*f); big = B(L*w, sig)/np.maximum(B(w, sig), 1e-3); loc = np.maximum(B(L, 4), 1e-4); c.C *= (1+m*k*(np.clip(big/loc, 0.6, 2.6)-1))[..., None]
 def fx_s08b(c, geo):
+    even(c, (9.4, 58.0, 11.0), 8.5, 15.0)
     motes(c, 90, 2.4, seed=18)
     for k in range(8): trail(c, geo, k, 0.55, k*19, wid=8, back=26, h=0.34, shadow=0.45, step=1.1)
     M2 = np.array(c.m["hull2"]); lingering(c, hpt(M2, -1.6, 3.9, 0.3), 4.2+0.5*c.t, 7.0, 0.22); p = np.array(c.m["hull"])[:3, 3]+np.array([-3.0, 17.0, 0.0]); lingering(c, p, 0.7+c.t, 6.0, 0.45)

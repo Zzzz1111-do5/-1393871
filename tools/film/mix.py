@@ -207,21 +207,21 @@ def action():
     put("fx", fade(rn(rec("R18-23", 2, 6, 1, 500, 3200), -36), .3, .6), 41.95, 0, -.1, .3)
 def air():
     # --- 歼-20 从头顶压过去：先是远处的尖啸，压低，再是整个天空裂开
-    x = nz(rec("G09-23", 17.4, 27.5, .92, 40, 14000)); t = np.arange(len(x))/SR; k = int(np.argmax(mav(np.abs(x), 4800)))/SR; put("fx", fade(x, .8, 1.5), 48.70-k, -5, np.interp(t, [0, k-.6, k+.6, t[-1]], [.05, .05, -.1, -.1]), .5)
-    y = nz(rec("R03-01", 4, 9, .85, 30, 9000)); k = int(np.argmax(mav(np.abs(y), 9600)))/SR; put("fx", fade(y, .4, 1.4), 48.78-k, -6, .1, .8, 7)
-    n = noise(4.6, 101); t = tt(4.6); r = np.random.RandomState(6); cr = np.maximum(0, flt(noise(4.6, 102), 60, 700)); cr = nz(cr**2.2); e = np.interp(t, [0, 1.9, 2.25, 2.5, 3.2, 4.6], [0, .05, .5, 1, .45, .02]); put("fx", nz((flt(n, 30, 420)*.8+flt(cr, 90, 5200)*.9)*e), 46.35, -3.5, 0, .9, 8)      # 加力的撕裂声
+    x = nz(rec("G09-23", 17.4, 27.5, .92, 40, 14000)); t = np.arange(len(x))/SR; k = int(np.argmax(mav(np.abs(x), 4800)))/SR; put("fx", fade(x, .8, 1.5), 48.70-k, 0, np.interp(t, [0, k-.6, k+.6, t[-1]], [.05, .05, -.1, -.1]), .5)
+    y = nz(rec("R03-01", 4, 9, .85, 30, 9000)); k = int(np.argmax(mav(np.abs(y), 9600)))/SR; put("fx", fade(y, .4, 1.4), 48.78-k, -1, .1, .8, 7)
+    n = noise(4.6, 101); t = tt(4.6); r = np.random.RandomState(6); cr = np.maximum(0, flt(noise(4.6, 102), 60, 700)); cr = nz(cr**2.2); e = np.interp(t, [0, 1.9, 2.25, 2.5, 3.2, 4.6], [0, .05, .5, 1, .45, .02]); put("fx", nz((flt(n, 30, 420)*.8+flt(cr, 90, 5200)*.9)*e), 46.35, 1.0, 0, .9, 8)      # 加力的撕裂声
     t = tt(2.45); put("fx", (np.sin(2*math.pi*np.cumsum(np.interp(t, [0, 2.1, 2.45], [2350, 2500, 1750]))/SR)*np.interp(t, [0, 1.6, 2.2, 2.45], [0, .3, 1, 0])**1.5).astype(np.float32)*.6+flt(noise(2.45, 104), 2100, 2900)[:len(t)]*np.interp(t, [0, 2.2, 2.45], [0, .5, 0]).astype(np.float32), 46.35, -31, 0, .5)
     put("fx", thump(70, 24, 1.8, .55, .12), 48.72, -3); put("fx", wet(nz(flt(noise(.9, 105), 40, 900)*np.exp(-tt(.9)/.25)), "desert", -9), 48.8); put("fx", fade(grains(2.0, 240, 106, 1800, 9000, [(0, 0), (.4, 1), (2, 0)]), .1, .6), 48.95, -20, 0, 1)
     # --- 弹舱：跟着飞机走，风声和发动机，四声脱钩
     x = loop(rec("G10-05", 3, 41, .78, 40, 3600), 2.6); put("fx", fade(rn(x, -17), .03, .05), 50.40, 0, 0, .8); x = loop(rec("R02-20", 4, 18, .8, 40, 2200), 2.6); put("fx", fade(rn(x, -22), .03, .05), 50.40, 0, 0, .8, 3); put("fx", fade(flt(noise(2.6, 107), 700, 6000)*db(-30), .03, .05), 50.40, 0, 0, 1)
     for i, q in enumerate((51.32, 51.56, 51.80, 52.04)): p = (-.12, .12)[i % 2]; clank(q, -9, p, 2, .62, 7000); clank(q+.012, -13, p, 8, .7, 5000); put("fx", thump(120, 50, .3, .07, .03), q, -11, p); put("fx", fade(nz(rec("R17-01", 1+i, 1.5+i, 1, 900, 9000)), .004, .3), q+.02, -21, p, .4); whoosh(q+.10, .9, 420, 160, -23, p, p*3, 50+i, .25)
     # --- 武直-10
-    x = loop(rec("G36-20", 30, 39, .86, 35, 7500), 2.7); y = loop(rec("G36-22", 7, 50, .80, 35, 6000), 2.7); e = np.interp(tt(2.7), [0, .1, 1.3, 2.7], [.0, .55, 1, 1]).astype(np.float32); t = tt(2.7); ph = 2*math.pi*np.cumsum(np.full(len(t), 13.6))/SR; ch = (np.maximum(0, np.sin(ph))**6).astype(np.float32); put("fx", rn(x, 0)*e, 52.88, -13, .25, .6, 5); put("fx", rn(y, 0)*e, 52.88, -16, -.45, .6, 6); put("fx", nz(flt(noise(2.7, 111), 45, 520)*ch)*e, 52.88, -10, .15, .5, 7)      # 桨叶一下一下拍空气
+    x = loop(rec("G36-20", 30, 39, .86, 35, 7500), 2.7); y = loop(rec("G36-22", 7, 50, .80, 35, 6000), 2.7); e = np.interp(tt(2.7), [0, .1, 1.3, 2.7], [.0, .55, 1, 1]).astype(np.float32); t = tt(2.7); ph = 2*math.pi*np.cumsum(np.full(len(t), 13.6))/SR; ch = (np.maximum(0, np.sin(ph))**6).astype(np.float32); put("fx", rn(x, 0)*e, 52.88, -10, .25, .6, 5); put("fx", rn(y, 0)*e, 52.88, -13, -.45, .6, 6); put("fx", nz(flt(noise(2.7, 111), 45, 520)*ch)*e, 52.88, -6, .15, .5, 7)      # 桨叶一下一下拍空气
     for h in (0, 1):
         for i in range(8):
             q = 54.42+.06*h+.12*i; p = (.34, -.38)[h]
             if q > 55.42: break
-            s = 120+h*20+i; put("fx", crack(.09, s, 900, .007), q, -12-3*h, p, .3, s); d = .9; tm = tt(d); w_ = flt(noise(d, s+300), 240, 7000)*np.interp(tm, [0, .015, .12, d], [0, 1, .55, 0])**1.3; put("fx", nz(w_), q, -11-3*h, p*np.interp(tm, [0, d], [1, 2.2]), .5, s); put("fx", thump(140, 60, .3, .06, .04), q, -13-3*h, p)
+            s = 120+h*20+i; put("fx", crack(.09, s, 900, .007), q, -8-3*h, p, .3, s); d = .9; tm = tt(d); w_ = flt(noise(d, s+300), 240, 7000)*np.interp(tm, [0, .015, .12, d], [0, 1, .55, 0])**1.3; put("fx", nz(w_), q, -7-3*h, p*np.interp(tm, [0, d], [1, 2.2]), .5, s); put("fx", thump(140, 60, .3, .06, .04), q, -9-3*h, p)
     put("fx", fade(nz(rec("FRWKComr", 15, 17.2, .8, 300, 9000)), .02, .6), 54.45, -17, .1, .9)
     # --- 沙脊连环爆炸
     for i, (q, p) in enumerate(HITS): boom(q, 1.15+.25*(i % 3 == 0), .16+.05*(i % 3), p, i+7, -.5+(1.2 if i in (0, 7) else 0))
@@ -232,13 +232,13 @@ def air():
     x = loop(rec("G36-12", 30, 38, .82, 40, 1500), 6.4); put("fx", rn(x, 0)*np.interp(tt(6.4), [0, .6, 3.0, 5.0, 6.4], [0, .35, 1, .6, 0]).astype(np.float32), 61.5, -29, np.interp(tt(6.4), [0, 6.4], [-.5, .6]), .7)
     # --- 片名
     put("fx", thump(64, 27, 2.6, .8, .2), 68.12, -5); put("fx", wet(nz(flt(noise(.5, 131), 60, 1500)*np.exp(-tt(.5)/.07)), "hall", -9), 68.12); whoosh(67.35, .85, 160, 1400, -20, 0, 0, 55, .93); put("fx", thump(52, 30, 1.4, .4, .08), 69.35, -13); put("fx", thump(48, 32, 1.0, .25, .06), 70.10, -17)
-VO = dict(cz01="cz01_1", cz03="cz03_0", ly01="ly01_0", pz01="pz01_0", cz04="cz04_0", cz05="cz05_0", eh01="eh01_r1", cz06="cz06_r3", pz02="pz02_0", cz07="cz07k_r1", pz03="pz03_0", pz04="pz04_r1", cz08="cz08_0", cz09="cz09_0", pz05="pz05_r2", ly02="ly02_r1", cz10="cz10_0", cz11="cz11_0", cz12="cz12_0")
+VO = dict(cz01="cz01_1", cz03="cz03_0", ly01="ly01_0", pz01="pz01_0", cz04="cz04_0", cz05="cz05_0", eh01="eh01_r3", cz06="cz06_r3", pz02="pz02_0", cz07="cz07k_r3", pz03="pz03_0", pz04="pz04_r3", cz08="cz08_0", cz09="cz09_0", pz05="pz05_r2", ly02="ly02_r5", cz10="cz10_0", cz11="cz11_0", cz12="cz12_0")
 def voice():
     """返回每句的起止（字幕用）"""
     S = {}
     def go(k, t, **o): f = o.pop("f", VO[k]); S[k] = (round(t, 2), round(say(f, t, **o), 2))
     go("cz01", 1.25, kind="vo", g=1); go("cz03", 8.95, kind="tank", p=-.05, g=0); go("ly01", 12.15, kind="radio", p=.12, g=-1); go("pz01", 14.72, kind="tank", p=.22, g=.5); go("cz04", 17.12, kind="tank", p=-.12, g=3)
-    go("cz05", 19.30, kind="tank", p=-.08, g=2.5, gap=[(.66, .96, .16), (1.60, 1.87, .16)]); go("eh01", 21.30, kind="radio", p=.25, g=1, gap=[(1.56, 2.08, .12)]); go("cz06", 23.78, kind="tank", p=-.08, g=2, gap=[(.82, 1.17, .14), (1.64, 1.81, .10)]); go("pz02", 25.86, kind="tank", p=.2, g=1.5, cut=(.09, .50)); go("cz07", 26.10, kind="tank", p=-.08, g=4, cut=(.07, .72))
+    go("cz05", 19.30, kind="tank", p=-.08, g=2.5, gap=[(.66, .96, .16), (1.60, 1.87, .16)]); go("eh01", 21.42, kind="radio", p=.25, g=1); go("cz06", 23.78, kind="tank", p=-.08, g=2, gap=[(.82, 1.17, .14), (1.64, 1.81, .10)]); go("pz02", 25.86, kind="tank", p=.2, g=1.5, cut=(.09, .50)); go("cz07", 26.12, kind="tank", p=-.08, g=4, cut=(.07, .66))
     go("pz03", 32.20, kind="tank", p=.2, g=.5); go("pz04", 33.95, kind="tank", p=.2, g=1); go("cz08", 36.30, kind="tank", p=-.08, g=2, gap=[(.54, 1.0, .34)]); go("cz09", 38.75, kind="tank", p=-.05, g=2.5, gap=[(1.40, 1.77, .22)]); go("pz05", 42.85, kind="tank", p=.2, g=-3); go("ly02", 44.95, kind="radio", p=.05, g=1)
     go("cz10", 58.42, kind="tank", p=-.05, g=3.5, gap=[(.92, 1.19, .12)]); go("cz11", 61.95, kind="vo", g=1); go("cz12", 65.35, kind="vo", g=1); return S
 MUS = dict(dawn=("dawn_s1", 0.0), fight=("fight_s1", 0.0), hero=("hero_s1", 0.0), dusk=("dusk_s1", 0.0))      # 用哪一版、从它的第几秒开始

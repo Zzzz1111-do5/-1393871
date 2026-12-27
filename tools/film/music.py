@@ -11,7 +11,7 @@ CUE = {      # 名字: (描述, BPM, 调, 秒)
  "dusk": ("Emotional film score finale at sunset after battle, warm legato strings, gentle felt piano, solo cello melody, soft horn, relief, bittersweet, hopeful, tender, slow, ends on a long resolved final chord, orchestral, instrumental, no drums", 60, "D major", 30),
 }
 def gen(names, n, s0):
-    import torch, torch.nn.functional as F; from transformers import AutoTokenizer, AutoModel; torch.set_num_threads(int(os.environ.get("TH", "4"))); torch.set_grad_enabled(False)
+    import torch, torch.nn.functional as F; from transformers import AutoTokenizer, AutoModel; torch.set_num_threads(int(os.environ.get("TH", "2"))); torch.set_grad_enabled(False)
     tk = AutoTokenizer.from_pretrained(M+"/Qwen3-Embedding-0.6B"); te = AutoModel.from_pretrained(M+"/Qwen3-Embedding-0.6B", dtype=torch.float32).eval(); C = {}
     for k in names:
         cap, bpm, key, sec = CUE[k]; txt = f"# Instruction\nFill the audio semantic mask based on the given conditions:\n\n# Caption\n{cap}\n\n# Metas\n- bpm: {bpm}\n- timesignature: 4\n- keyscale: {key}\n- duration: {sec} seconds\n<|endoftext|>\n"; ly = "# Languages\nunknown\n\n# Lyric\n[Instrumental]<|endoftext|>"
@@ -32,7 +32,7 @@ def gen(names, n, s0):
             t = time.time(); L = CUE[k][3]*25; h, hm, l, lm = C[k]; r = m.generate_audio(text_hidden_states=h, text_attention_mask=hm, lyric_hidden_states=l, lyric_attention_mask=lm, refer_audio_acoustic_hidden_states_packed=sil[:, :750], refer_audio_order_mask=torch.zeros(1, dtype=torch.long), src_latents=sil[:, :L], chunk_masks=torch.ones(1, L, 64), is_covers=torch.zeros(1), silence_latent=sil, seed=s, shift=3.0)
             np.save(f, r["target_latents"][0].float().numpy()); print(k, s, round(time.time()-t, 1), "秒", flush=True)
 def dec():
-    import torch, soundfile as sf; from diffusers import AutoencoderOobleck; torch.set_num_threads(int(os.environ.get("TH", "4"))); torch.set_grad_enabled(False); v = AutoencoderOobleck.from_pretrained(M+"/vae").eval()
+    import torch, soundfile as sf; from diffusers import AutoencoderOobleck; torch.set_num_threads(int(os.environ.get("TH", "2"))); torch.set_grad_enabled(False); v = AutoencoderOobleck.from_pretrained(M+"/vae").eval()
     for f in sorted(glob.glob(O+"/*.npy")):
         w = f[:-4]+".wav"
         if os.path.exists(w): continue
