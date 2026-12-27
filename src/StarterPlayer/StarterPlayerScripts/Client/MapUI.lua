@@ -74,6 +74,22 @@ function MapUI.init(G)
 
   -- 陆地：按高度分几档颜色
   local function band(y)
+    if Map.VERMILION then   -- 赤桥雪谷：河（不画，露底色）、谷底的草场、山脚的林子、灰岩、雪线以上
+      if y <= 0.3 then return nil end
+      if y < 260 then return 1 end
+      if y < 900 then return 2 end
+      if y < 2200 then return 3 end
+      if y < 3400 then return 4 end
+      return 5
+    end
+    if Map.MISTFALL then   -- 雾冠河谷（12-21）：水（不画，露底色；蹚得过去的浅水也算水）、沙滩和河滩、谷底的林子、山坡、石灰岩山、山顶
+      if y <= 0.3 then return nil end
+      if y < 6 then return 1 end
+      if y < 60 then return 2 end
+      if y < 160 then return 3 end
+      if y < 320 then return 4 end
+      return 5
+    end
     if Map.SNOW or Map.HOGGAR then   -- 雪山 / 阿哈加尔（没有海）：谷底、谷边、山麓、高处、山尖
       if y < 30 then return 1 end
       if y < 120 then return 2 end
@@ -97,7 +113,23 @@ function MapUI.init(G)
   local SEA = { map = RGB(14, 24, 32), radar = RGB(3, 14, 8), mini = RGB(22, 36, 50) }
   -- 雪山（MapSnow）的色块（用户 11-29「小地图为什么是绿色的」：原来照草地配色画成了暗绿）：雪白、往高处偏灰蓝，雪峰灰白；
   --   谷外的雪原（原来是海）是底色
+  local BAND0, MINI0, SEA0 = BAND, MINI, { map = SEA.map, mini = SEA.mini }
   local function snowPalette()
+    BAND, MINI, SEA.map, SEA.mini = BAND0, MINI0, SEA0.map, SEA0.mini   -- 换回别的图：先还原
+    if Map.VERMILION then   -- 赤桥雪谷（12-19）：秋天的草场、深绿的林坡、灰岩、雪峰；底色是河水的青绿
+      BAND = { RGB(122, 124, 78), RGB(62, 74, 50), RGB(104, 100, 92), RGB(150, 150, 150), RGB(206, 212, 218), RGB(62, 74, 50) }
+      MINI = { RGB(136, 138, 84), RGB(70, 84, 56), RGB(116, 112, 104), RGB(164, 164, 164), RGB(222, 228, 234), RGB(70, 84, 56) }
+      SEA.map, SEA.mini = RGB(40, 92, 100), RGB(44, 104, 112)
+      root.BackgroundColor3 = SEA.map
+      return
+    end
+    if Map.MISTFALL then   -- 雾冠河谷（12-21）：白沙滩、深绿的雨林、往高处的灰绿石灰岩；底色是 codex 调的河水
+      BAND = { RGB(188, 176, 138), RGB(52, 84, 46), RGB(66, 92, 56), RGB(112, 120, 100), RGB(150, 152, 136), RGB(52, 84, 46) }
+      MINI = { RGB(204, 192, 152), RGB(60, 96, 52), RGB(76, 104, 64), RGB(124, 132, 110), RGB(164, 166, 150), RGB(60, 96, 52) }
+      SEA.map, SEA.mini = RGB(26, 92, 92), RGB(30, 106, 104)
+      root.BackgroundColor3 = SEA.map
+      return
+    end
     if Map.HOGGAR then   -- 阿哈加尔：赭黄的沙原、红褐的谷底、往高处越来越深的玄武岩（12-01）
       BAND = { RGB(150, 116, 80), RGB(138, 104, 74), RGB(118, 90, 66), RGB(86, 70, 60), RGB(66, 56, 52), RGB(138, 104, 74) }
       MINI = { RGB(184, 146, 102), RGB(170, 132, 94), RGB(146, 114, 84), RGB(108, 90, 76), RGB(84, 72, 66), RGB(170, 132, 94) }
@@ -193,19 +225,30 @@ function MapUI.init(G)
     f.BackgroundColor3 = color
     f.BorderSizePixel = 0
     f.Text = text or ""
-    f.TextColor3 = Color3.new(1, 1, 1)
-    f.TextScaled = true
-    f.Font = Enum.Font.BuilderSansBold
     f.ZIndex = z or 4
     f.Parent = parent
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0.5, 0)
     c.Parent = f
     local s = Instance.new("UIStroke")
-    s.Thickness = 1.5
-    s.Color = Color3.new(0, 0, 0)
-    s.Transparency = 0.3
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = f
+    -- 12-04 用户「目前游戏ui ai感卡通感很强」：据点原来是实心的队色圆 + 白色最粗的字（像玩具按钮）——
+    --   改成一个细圈、里面淡淡一层队色、字和圈同色（战雷地图上的据点也是圈里一个字母）。
+    --   别处照旧只改 BackgroundColor3（G.mapRefresh 按归属换色）：圈和字跟着它走
+    f.BackgroundTransparency = 0.78
+    f.TextScaled = false
+    f.TextSize = math.max(9, math.floor(size * 0.66))
+    f.Font = Enum.Font.Roboto
+    f.TextStrokeTransparency, f.TextStrokeColor3 = 0.55, Color3.new(0, 0, 0)
+    s.Thickness, s.Transparency = 1.5, 0.05
+    local function paint()
+      local col = f.BackgroundColor3
+      s.Color = col
+      f.TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35)
+    end
+    paint()
+    f:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
     return f
   end
   G.mapDot = dot
@@ -213,6 +256,31 @@ function MapUI.init(G)
   -- 据点、舰队、海滩（换地图时 drawMarks 重摆）
   local pointDots = {}
   local mapMarks = {}
+  local bridgeMarks = {}   -- [桥的编号] = 那一道（赤桥雪谷）
+  local function syncBridges()
+    if next(bridgeMarks) == nil then return end
+    local down, hp = {}, {}
+    local sd, sh = workspace:GetAttribute("VpBridgeDown"), workspace:GetAttribute("VpBridgeHp")
+    if type(sd) == "string" then for n in string.gmatch(sd, "%d+") do down[tonumber(n)] = true end end
+    if type(sh) == "string" then
+      local i = 0
+      for n in string.gmatch(sh, "%d+") do i += 1 hp[i] = tonumber(n) end
+    end
+    for i, f in pairs(bridgeMarks) do
+      local gap = f:FindFirstChild("Gap")
+      if down[i] then
+        f.BackgroundColor3 = RGB(226, 54, 40)
+        if gap then gap.Visible = true end
+      else
+        local k = math.clamp((hp[i] or 100) / 100, 0, 1)   -- 挨了炸：从白往橙黄偏
+        f.BackgroundColor3 = RGB(236, 236, 230):Lerp(RGB(240, 150, 60), 1 - k)
+        if gap then gap.Visible = false end
+      end
+    end
+  end
+  workspace:GetAttributeChangedSignal("VpBridgeDown"):Connect(syncBridges)
+  workspace:GetAttributeChangedSignal("VpBridgeHp"):Connect(syncBridges)
+  G.mapBridgeMarks = bridgeMarks   -- 测试用
   local function drawMarks()
   for _, f in ipairs(mapMarks) do f:Destroy() end
   table.clear(mapMarks)
@@ -238,6 +306,76 @@ function MapUI.init(G)
     table.insert(fleetMarks, f)
     table.insert(mapMarks, f)
   end
+  -- 赤桥雪谷（12-19）：三座桥（白色的一道；被炸断了变红、中间断开——workspace 属性 VpBridgeDown / VpBridgeHp，服务器 VermilionBuild）、
+  --   两处浅滩（沙色的虚线）、两边各两处出生区（队色的小方框）
+  table.clear(bridgeMarks)
+  for _, b in ipairs(Map.BRIDGES or {}) do
+    local u0, v = toUV(b.x - b.hx, b.z)
+    local u1 = toUV(b.x + b.hx, b.z)
+    local f = Instance.new("Frame")
+    f.Name = "Bridge_" .. b.id
+    f.AnchorPoint = Vector2.new(0, 0.5)
+    f.Position = UDim2.fromScale(u0, v)
+    f.Size = UDim2.new(u1 - u0, 0, 0, 3)
+    f.BackgroundColor3 = RGB(236, 236, 230)
+    f.BorderSizePixel = 0
+    f.ZIndex = 3
+    f.Parent = marks
+    local gap = Instance.new("Frame")   -- 断了：中间一截露出河
+    gap.Name = "Gap"
+    gap.AnchorPoint = Vector2.new(0.5, 0.5)
+    gap.Position = UDim2.fromScale(0.5, 0.5)
+    gap.Size = UDim2.new(0.34, 0, 1, 2)
+    gap.BackgroundColor3 = RGB(40, 92, 100)
+    gap.BorderSizePixel = 0
+    gap.Visible = false
+    gap.ZIndex = 3
+    gap.Parent = f
+    bridgeMarks[b.i] = f
+    table.insert(mapMarks, f)
+  end
+  for _, fd in ipairs(Map.FORDS or {}) do
+    local u0, v = toUV(fd.x - fd.hx, fd.z)
+    local u1 = toUV(fd.x + fd.hx, fd.z)
+    for k = 0, 2 do
+      local f = Instance.new("Frame")
+      f.Name = "Ford"
+      f.AnchorPoint = Vector2.new(0, 0.5)
+      f.Position = UDim2.fromScale(u0 + (u1 - u0) * (k * 0.36 + 0.04), v)
+      f.Size = UDim2.new((u1 - u0) * 0.22, 0, 0, 2)
+      f.BackgroundColor3 = RGB(222, 204, 160)
+      f.BorderSizePixel = 0
+      f.ZIndex = 3
+      f.Parent = marks
+      table.insert(mapMarks, f)
+    end
+  end
+  if Map.PADS and Map.BASES then
+    for _, side in ipairs({ "atk", "def" }) do
+      local B = Map.BASES[side]
+      for _, Zn in ipairs(B and B.zones or {}) do
+        local r = Zn.rect
+        if r then
+          local u0, v0 = toUV(r.x0, r.z0)
+          local u1, v1 = toUV(r.x1, r.z1)
+          local f = Instance.new("Frame")
+          f.Name = "Zone_" .. side .. "_" .. tostring(Zn.id)
+          f.Position = UDim2.fromScale(u0, v0)
+          f.Size = UDim2.fromScale(u1 - u0, v1 - v0)
+          f.BackgroundColor3 = Config.Teams[side].color
+          f.BackgroundTransparency = 0.72
+          f.BorderSizePixel = 0
+          f.ZIndex = 3
+          f.Parent = marks
+          local st = Instance.new("UIStroke")
+          st.Color, st.Thickness, st.Transparency = Config.Teams[side].color, 1.5, 0.1
+          st.Parent = f
+          table.insert(mapMarks, f)
+        end
+      end
+    end
+  end
+  syncBridges()
   -- 海滩：彩色短线
   for _, b in ipairs(Map.BEACHES) do
     local u0, v = toUV(b.x0, b.z)
@@ -315,7 +453,10 @@ function MapUI.init(G)
   --   每像素约 4.5 格，比现画的细节块还细），Studio「导入 3D」时上传成普通图片（块叫 N_msat<行><列>__Body，Imports.lua 收进 Imported.Scenery）；
   --   这里读出贴图编号，用普通 ImageLabel 显示，不用 EditableImage。导入了就一直用它（Studio 里也是）；
   --   没导入：Studio 照旧现画（EditableImage），上线的游戏里只用色块（不再冒出紫黑块），输出窗口提示去导入 minimap.glb
-  local BAKED = { snow = { prefix = "msat", n = 4 } }
+  --   12-19《赤桥雪谷》（用户「小地图你直接用这个就行」）：codex 那张 4096² 的地表图切成 4 × 4 张（tools/vermilion/build.py minimap →
+  --   models/vermilion/vermilion_map.glb，块叫 N_vpsat<行><列>__Body），正好盖谷地 ±5600（box：这张图盖的那一块；开飞机时地图范围
+  --   是整片雪山，图只铺在中间那一块，四周照高度分档的色块）
+  local BAKED = { snow = { prefix = "msat", n = 4 }, vermilion = { prefix = "vpsat", n = 4, box = { x0 = -5600, z0 = -5600, x1 = 5600, z1 = 5600 } } }
   local tiles, nTiles = {}, 0   -- 细节块（现画的）：[键] = { img, lab, used, sea }
   local queue = {}              -- [键] = { tx, tz }
   local baked = nil   -- 用着烘好的图时：{ labs = { ImageLabel… } }
@@ -345,6 +486,47 @@ function MapUI.init(G)
     for _, l in ipairs(baked.labs) do l:Destroy() end
     baked = nil
   end
+  -- 12-19 晚：赤桥雪谷用 codex 的工程时（单个地点文件，打开就能玩、不导入模型），那张地表图存在 ReplicatedStorage.VP_Source.Minimap 里
+  --   （Base64 + Zstd，存法同 codex 别的内嵌数据；tools/vermilion/codex_place.py 放进去的：4 × 4 张 256² 的 RGBA）。
+  --   没导入 vermilion_map.glb 时，Studio 里解出来现做 16 张 EditableImage 铺上——同导入的那 16 张图一个摆法。
+  --   上线的游戏里不这么做（EditableImage 在那边画出来是紫黑块，见上）：那边照旧要导入 vermilion_map.glb
+  local emb = { tried = false, list = nil }
+  local function embedded(B)
+    if Map.id ~= "vermilion" or not isStudio then return nil end
+    if emb.tried then return emb.list end
+    emb.tried = true
+    local ok, list = pcall(function()
+      local src = RS:FindFirstChild("VP_Source")
+      local v = src and src:FindFirstChild("Minimap")
+      if not v then return nil end
+      local enc
+      if v:IsA("StringValue") then
+        enc = v.Value
+      else
+        local segs = {}
+        for _, p in ipairs(v:GetChildren()) do segs[tonumber(p.Name)] = p.Value end
+        enc = table.concat(segs)
+      end
+      local ES = game:GetService("EncodingService")
+      local raw = ES:DecompressBuffer(ES:Base64Decode(buffer.fromstring(enc)), Enum.CompressionAlgorithm.Zstd)
+      if buffer.readstring(raw, 0, 4) ~= "VPMM" then error("VP_Source.Minimap 的开头不对") end
+      local n, px = buffer.readu16(raw, 4), buffer.readu16(raw, 6)
+      if n ~= B.n or buffer.len(raw) ~= 8 + n * n * px * px * 4 then error("VP_Source.Minimap 的大小不对") end
+      local out = {}
+      for r = 0, n - 1 do
+        for c = 0, n - 1 do
+          local img = AS:CreateEditableImage({ Size = Vector2.new(px, px) })
+          local b = buffer.create(px * px * 4)
+          buffer.copy(b, 0, raw, 8 + (r * n + c) * px * px * 4, px * px * 4)
+          img:WritePixelsBuffer(Vector2.zero, Vector2.new(px, px), b)
+          out[#out + 1] = { r = r, c = c, img = img }
+        end
+      end
+      return out
+    end)
+    emb.list = (ok and list) or nil
+    return emb.list
+  end
   -- 这张图有没有烘好的、导入了没有：全齐了就铺上（返回 true），少一张都不用
   local function useBaked()
     local B = BAKED[Map.id or ""]
@@ -352,26 +534,40 @@ function MapUI.init(G)
     local ids = {}
     for r = 0, B.n - 1 do
       for c = 0, B.n - 1 do
-        local id = bakedTex(B.prefix .. r .. c)
-        if not id then return false end
+        local id = ids and bakedTex(B.prefix .. r .. c)
+        if not id then ids = nil break end
         ids[#ids + 1] = { r = r, c = c, id = id }
       end
+      if not ids then break end
+    end
+    if not ids then   -- 没导入：内嵌的那一份（只有赤桥雪谷用 codex 的工程时有）
+      ids = embedded(B)
+      if not ids then return false end
     end
     clearBaked()
     baked = { labs = {} }
-    local k = 1 / B.n
+    -- 图盖的那一块在现在的地图范围里占哪（没写 box 的：整张地图）
+    local u0, v0, du, dv = 0, 0, 1 / B.n, 1 / B.n
+    local whole = true
+    if B.box then
+      local a0, b0 = toUV(B.box.x0, B.box.z0)
+      local a1, b1 = toUV(B.box.x1, B.box.z1)
+      u0, v0, du, dv = a0, b0, (a1 - a0) / B.n, (b1 - b0) / B.n
+      whole = a0 <= 0.001 and b0 <= 0.001 and a1 >= 0.999 and b1 >= 0.999
+    end
     for _, t in ipairs(ids) do
       local l = Instance.new("ImageLabel")
       l.Name = "SatBaked"
       l.BackgroundTransparency = 1
       l.BorderSizePixel = 0
-      l.Image = t.id
-      l.Position = UDim2.fromScale(t.c * k, t.r * k)
-      l.Size = UDim2.fromScale(k, k)
+      if t.id then l.Image = t.id else pcall(function() l.ImageContent = Content.fromObject(t.img) end) end
+      l.Position = UDim2.fromScale(u0 + t.c * du, v0 + t.r * dv)
+      l.Size = UDim2.fromScale(du * 1.002, dv * 1.002)   -- 多出一丝：块和块之间不露缝
       l.ZIndex = 1
       l.Parent = land
       table.insert(baked.labs, l)
     end
+    baked.whole = whole
     -- 现画的（Studio 里先画上的底图、细节块）收起来
     if baseLab then baseLab:Destroy() baseLab = nil end
     for k, e in pairs(baseCache) do   -- 现画过、留着的底图也不要了
@@ -388,10 +584,11 @@ function MapUI.init(G)
     nTiles = 0
     table.clear(queue)
     satReady = true
-    bands.Visible = false
+    bands.Visible = not baked.whole   -- 图没盖满（开飞机看整片雪山）：四周的色块留着
     return true
   end
   G.mapSatBaked = function() return baked ~= nil end   -- 测试用
+  G.mapSatEmbedded = function() return emb.list ~= nil end
   local warnedBaked = false
   local function startSat(delay)
     satGen += 1
@@ -446,7 +643,8 @@ function MapUI.init(G)
         end
         if not baked and BAKED[Map.id or ""] and not warnedBaked then
           warnedBaked = true
-          warn("[全面大战场] 小地图的卫星图还没导入：Studio「导入 3D」导入 models/snow/minimap.glb（16 张图），上线的游戏里才有卫星图（没导入只有色块）")
+          warn("[全面大战场] 小地图的卫星图还没导入：Studio「导入 3D」导入 " .. ((Map.id == "vermilion") and "models/vermilion/vermilion_map.glb" or "models/snow/minimap.glb")
+            .. "（16 张图），上线的游戏里才有卫星图（没导入只有色块）")
         end
       end)
       if not isStudio then return end   -- 上线的游戏不现画（EditableImage 画不出来就是紫黑块）
@@ -629,6 +827,89 @@ function MapUI.init(G)
     end
   end
 
+  -- 交战区的界（12-06，用户「交战区有点小 衔接有点不自然」，照战雷）：边上没有墙了，界只画在地图上——界外盖一层淡红、
+  --   画一道道红色斜线（战雷小地图上的「红区」），界线一道红线。坦克看坦克的界（Map.ZONE）；开飞机看飞机的作战区（Map.PLAY），
+  --   坦克那一块只描一圈细红框（看得出地面在哪打）
+  local bounds = Instance.new("Frame")
+  bounds.Name = "Bounds"
+  bounds.BackgroundTransparency = 1
+  bounds.Size = UDim2.fromScale(1, 1)
+  bounds.ZIndex = 2
+  bounds.Parent = root
+  local OOB_FILL, OOB_LINE = RGB(150, 24, 18), RGB(226, 54, 40)
+  local HATCH = 0.022   -- 斜线间隔（地图宽的几分之一）
+  local function boxUV(A)
+    local u0, v0 = toUV(-A, -A)
+    local u1, v1 = toUV(A, A)
+    return u0, v0, u1, v1
+  end
+  local function band(u0, v0, u1, v1)
+    local bw, bh = u1 - u0, v1 - v0
+    if bw <= 1e-4 or bh <= 1e-4 then return end
+    local f = Instance.new("Frame")
+    f.Name = "OobBand"
+    f.BorderSizePixel = 0
+    f.BackgroundColor3 = OOB_FILL
+    f.BackgroundTransparency = 0.74
+    f.ClipsDescendants = true
+    f.Position = UDim2.fromScale(u0, v0)
+    f.Size = UDim2.fromScale(bw, bh)
+    f.ZIndex = 2
+    f.Parent = bounds
+    -- 45° 的斜线（x + y = c，c 每隔 HATCH 一条）：竖着的一根细条转 45°，长度够斜着穿过这一条
+    local len = (bw + bh) * 1.5
+    local c = HATCH * 0.5
+    while c < bw + bh do
+      local cx, cy = c - bh / 2, bh / 2
+      local l = Instance.new("Frame")
+      l.Name = "Hatch"
+      l.BorderSizePixel = 0
+      l.BackgroundColor3 = OOB_LINE
+      l.BackgroundTransparency = 0.45
+      l.AnchorPoint = Vector2.new(0.5, 0.5)
+      l.Position = UDim2.fromScale(cx / bw, cy / bh)
+      l.Size = UDim2.new(0, 1, len / bh, 0)
+      l.Rotation = 45
+      l.ZIndex = 2
+      l.Parent = f
+      c += HATCH
+    end
+  end
+  local function outline(u0, v0, u1, v1, px, tr, name)
+    for _, e in ipairs({ { u0, v0, u1 - u0, 0 }, { u0, v1, u1 - u0, 0 }, { u0, v0, 0, v1 - v0 }, { u1, v0, 0, v1 - v0 } }) do
+      local l = Instance.new("Frame")
+      l.Name = name or "OobEdge"
+      l.BorderSizePixel = 0
+      l.BackgroundColor3 = OOB_LINE
+      l.BackgroundTransparency = tr
+      l.AnchorPoint = Vector2.new(e[3] == 0 and 0.5 or 0, e[4] == 0 and 0.5 or 0)
+      l.Position = UDim2.fromScale(e[1], e[2])
+      l.Size = UDim2.new(e[3], (e[3] == 0) and px or 0, e[4], (e[4] == 0) and px or 0)
+      l.ZIndex = 2
+      l.Parent = bounds
+    end
+  end
+  local function drawBounds()
+    bounds:ClearAllChildren()
+    local A = airView and Map.PLAY or Map.ZONE
+    if not A then return end
+    local u0, v0, u1, v1 = boxUV(A)
+    if u0 > 0 or v0 > 0 or u1 < 1 or v1 < 1 then
+      u0, v0, u1, v1 = math.max(0, u0), math.max(0, v0), math.min(1, u1), math.min(1, v1)
+      band(0, 0, 1, v0)
+      band(0, v1, 1, 1)
+      band(0, v0, u0, v1)
+      band(u1, v0, 1, v1)
+      outline(u0, v0, u1, v1, 2, 0.05)
+    end
+    if airView and Map.ZONE then   -- 开飞机：坦克打的那一块描一圈细框
+      local a0, b0, a1, b1 = boxUV(Map.ZONE)
+      outline(a0, b0, a1, b1, 1, 0.3, "ZoneEdge")
+    end
+  end
+  drawBounds()
+  G.mapBounds = bounds   -- 测试用
+
   -- 放到某个界面里：size 是 UDim2，pos 位置
   function G.mapMount(parent, size, pos, anchor)
     root.Parent = parent
@@ -668,6 +949,7 @@ function MapUI.init(G)
     table.clear(queue)
     drawBase()
     drawMarks()
+    drawBounds()
     startSat(0.2)
   end
   if G.onMap then G.onMap(rebuildAll) end

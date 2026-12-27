@@ -22,6 +22,7 @@ function Tech.init(G)
   local VD = require(RS:WaitForChild("VehDefs"))
   local AD = require(RS:WaitForChild("AirDefs"))
   local WM = require(RS:WaitForChild("WtMods"))   -- 每辆车的改装（研究点逐项研究，效果真的生效）
+  local BALt = require(RS:WaitForChild("Ballistics"))
   local WC = require(RS:WaitForChild("WtCrew"))   -- 乘员（阵容每个位置一组，攒经验、点技能）
   local BAL = require(RS:WaitForChild("Ballistics"))   -- 弹种（存档里的配弹只认认得的弹）
   local SKS = require(RS:WaitForChild("WtSkins"))      -- 涂装（存档里的涂装只认认得的）
@@ -39,7 +40,8 @@ function Tech.init(G)
   --   load[车] = { p = 预设, l = { 每个挂点的武器或 false }, f = 内油 }、ammo[车] = { 弹种 = 几发 }、skin[车] = { c, n, e }（见文件头「整备」）
   --   sets[车] = { ["1"～"3"] = { l, f } }：整备挂载页的三个「我的方案」（键写成字符串：JSON 不认有空洞的数组）
   --   fav[车] = { [预设键 或 "c1"～"c3"] = true }：挂载表里加了收藏标记的方案（12-01，战雷挂载窗口的「添加收藏标记」；出击页的挂载方案收藏的排前面）
-  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {}, fav = {} } end
+  --   ww：12-16 起的档（科技树前面有二战两级）——新建的档一开始就记上，读档时没有它又研究过 / 买过东西的才当老档补起步车（见 econFromSave）
+  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {}, fav = {}, ww = true } end
   local function T(P)
     local d = P.data
     if not d then return nil end
@@ -256,6 +258,23 @@ function Tech.init(G)
         end
       end
     end
+    -- 12-16 科技树前面加了二战两级（用户「你把坦克从2战开始吧 每个系」）：白送的起步车换成了各系一级的二战坦克。
+    --   白送的车档里不记（TT.owned 按 it.free 算）——老档里原来白送的那辆（TT.OLD_START：59 式、豹 1、M60、74 式、BMP-1）
+    --   补记成研究完、买下，不然在阵容里的那辆车没了；新档（res / own / lineup 都空）不补。补过记 ww = true，只补一次
+    if src.ww ~= true then
+      local function any(x) return type(x) == "table" and next(x) ~= nil end
+      if any(src.res) or any(src.own) or any(src.lineup) then
+        t.wwOld = true   -- 老档：原来的一级（现在的 III 级）照旧直接开着（TT.rankOpen）
+        for _, k in ipairs(TT.OLD_START or {}) do
+          if TT.byKey[k] then
+            t.res[k] = true
+            t.own[k] = true
+          end
+        end
+      end
+    end
+    t.ww = true
+    if src.wwOld == true then t.wwOld = true end
     local codes = {}
     for id, v in pairs(type(d) == "table" and type(d.codes) == "table" and d.codes or {}) do
       if type(id) == "string" and #id <= 32 and (v == true or type(v) == "number") then codes[id] = v end
@@ -353,9 +372,12 @@ function Tech.init(G)
     for k, m in pairs(type(src.mods) == "table" and src.mods or {}) do   -- 改装：只留认得的车、认得的改装
       local it = TT.byKey[k]
       if it and type(m) == "table" then
-        local o = { done = {}, rp = 0 }
-        for mk, v in pairs(type(m.done) == "table" and m.done or {}) do if v == true and WM.get(it, mk) then o.done[mk] = true end end
-        if type(m.cur) == "string" and WM.canResearch(it, o.done, m.cur) then o.cur = m.cur end
+        local o = { done = {}, res = {}, rp = 0 }
+        -- 12-04：地面车的改装换成照战雷每辆车各自的一棵树——老存档里那套通用的十几项对到现在这辆车的对应项（WtMods.migrate），对不上的不要
+        local old = WM.migrate(it, type(m.done) == "table" and m.done or {})
+        for mk, v in pairs(old) do if v == true and WM.get(it, mk) then o.done[mk] = true end end
+        for mk, v in pairs(type(m.res) == "table" and m.res or {}) do if v == true and WM.get(it, mk) and not o.done[mk] then o.res[mk] = true end end
+        if type(m.cur) == "string" and WM.canResearch(it, o.done, m.cur, o.res) then o.cur = m.cur end
         if type(m.rp) == "number" and m.rp > 0 then o.rp = math.floor(m.rp) end
         t.mods[k] = o
       end
@@ -405,9 +427,10 @@ function Tech.init(G)
     t.mods = t.mods or {}
     local m = t.mods[key]
     if not m then
-      m = { done = {}, rp = 0 }
+      m = { done = {}, res = {}, rp = 0 }
       t.mods[key] = m
     end
+    m.res = m.res or {}
     return m
   end
   local function addModRp(P, key, n)
@@ -417,7 +440,7 @@ function Tech.init(G)
     local m = modsOf(t, key)
     local used = 0
     for _ = 1, 20 do
-      if not (m.cur and WM.canResearch(it, m.done, m.cur)) then m.cur = WM.nextKey(it, m.done) m.rp = 0 end
+      if not (m.cur and WM.canResearch(it, m.done, m.cur, m.res)) then m.cur = WM.nextKey(it, m.done, m.res) m.rp = 0 end
       if not m.cur or n <= 0 then break end
       local need = WM.cost(it, WM.get(it, m.cur)) - (m.rp or 0)
       if n < need then
@@ -427,9 +450,15 @@ function Tech.init(G)
       else
         n -= need
         used += need
-        m.done[m.cur] = true
         local mm = WM.get(it, m.cur)
-        if P.pl and mm then G.msg(P.pl, "good", "tree.modDone", it.name, mm.zh) end
+        -- 战雷：研究完还要用银狮买下才装上（地面车照战雷那辆车的改装表：WtMods.price > 0）；不要钱的（飞机那套通用改装）直接装上
+        if mm and WM.price(it, mm) > 0 then
+          m.res[m.cur] = true
+          if P.pl then G.msg(P.pl, "good", "tree.modRes", it.name, mm.zh) end
+        else
+          m.done[m.cur] = true
+          if P.pl and mm then G.msg(P.pl, "good", "tree.modDone", it.name, mm.zh) end
+        end
         P.treeModFin = P.treeModFin or {}   -- 结算页（t.last）写这一局研究完了哪几项
         P.treeModFin[key] = P.treeModFin[key] or {}
         table.insert(P.treeModFin[key], m.cur)
@@ -444,11 +473,33 @@ function Tech.init(G)
     local it = type(key) == "string" and TT.byKey[key]
     if not t or not it or type(mk) ~= "string" or not TT.owned(t, key) then return end
     local m = modsOf(t, key)
-    if not WM.canResearch(it, m.done, mk) then G.msg(P.pl, "bad", "tree.modLocked") return end
+    if not WM.canResearch(it, m.done, mk, m.res) then G.msg(P.pl, "bad", "tree.modLocked") return end
     if m.cur ~= mk then m.cur, m.rp = mk, 0 end
     publish(P)
     save(P)
   end
+  -- 买下研究完了的改装（战雷：研究完用银狮买）：金币够就装上
+  G.ACT.treeModBuy = function(P, key, mk)
+    local t = T(P)
+    local it = type(key) == "string" and TT.byKey[key]
+    if not t or not it or type(mk) ~= "string" or not TT.owned(t, key) then return end
+    local m = modsOf(t, key)
+    local mm = WM.get(it, mk)
+    if not mm or m.done[mk] or not m.res[mk] then return end
+    local price = WM.price(it, mm)
+    local E = Config.Economy or {}
+    if price > 0 and not E.infinite then
+      local d = P.data
+      if (d.coins or 0) < price then G.msg(P.pl, "bad", "eco.poor", price - (d.coins or 0)) return end
+      if G.addCoins then G.addCoins(P, -price) else d.coins -= price end
+    end
+    m.res[mk] = nil
+    m.done[mk] = true
+    G.msg(P.pl, "good", "tree.modDone", it.name, mm.zh)
+    publish(P)
+    save(P)
+  end
+  G.treeModsOf = modsOf   -- 测试用
   -- 乘员：这辆车在阵容第几位，用那一位的乘员
   local function crewOf(t, nat, slot)
     t.crew = t.crew or {}
@@ -536,7 +587,36 @@ function Tech.init(G)
     publish(P)
     save(P)
   end
-  -- 出击阵容：一个系最多 LINEUP 辆，买下的才行
+  -- 出击阵容：一个系最多 LINEUP 辆，买下的才行；至少留一辆地面车（第一辆只能出地面车，同下面读档时补起步坦克那条）
+  --   12-18 用户「已经装了的载具没法卸下」：机库阵容卡加了移出键、科技树能换下选中的那一位（TechUI.lua）。
+  --   乘员按位置记（crew[系]["1"～"5"]）——原来移出一辆，后面的车往前挪一位、换成了前一位的乘员；现在乘员跟着车走，
+  --   被移出的车的乘员挪到空着的位置上（经验、技能不丢：以后放进那一位的车用它；同读档时那段）
+  local function crewFollow(t, nat, old, new)
+    local cs = t.crew and t.crew[nat]
+    if type(cs) ~= "table" then return end
+    local out, used, frees = {}, {}, {}
+    for ni, k in ipairs(new) do
+      local oi = table.find(old, k)
+      if oi and cs[tostring(oi)] then
+        out[tostring(ni)] = cs[tostring(oi)]
+        used[oi] = true
+      end
+    end
+    -- 剩下的乘员（被移出的车的、原来空位上的）按原来的顺序排进：新放进来的车的位置、空位（从前往后；换下一辆时新车接原来那组乘员，同战雷）
+    for i = 1, LINEUP do
+      local stayed = new[i] ~= nil and table.find(old, new[i]) ~= nil
+      if not out[tostring(i)] and not stayed then table.insert(frees, i) end
+    end
+    for oi = 1, LINEUP do
+      local c = cs[tostring(oi)]
+      if c and not used[oi] then
+        local slot = table.remove(frees, 1)
+        if slot then out[tostring(slot)] = c end
+      end
+    end
+    t.crew[nat] = out
+  end
+  G.treeCrewFollow = crewFollow   -- 测试用
   G.ACT.treeLineup = function(P, nat, keys)
     local t = T(P)
     if not t or not TT.NAT[nat] or type(keys) ~= "table" then return end
@@ -552,6 +632,15 @@ function Tech.init(G)
         end
       end
     end
+    local hasGround = false
+    for _, k in ipairs(out) do if TT.byKey[k].branch == "ground" then hasGround = true end end
+    if not hasGround then
+      G.msg(P.pl, "bad", "tree.needGround")
+      publish(P)   -- 客户端先改了自己那份（移出键点了马上没）：发回原样
+      return
+    end
+    local old = t.lineup[nat] or {}
+    crewFollow(t, nat, old, out)
     t.lineup[nat] = out
     publish(P)
     save(P)
@@ -740,26 +829,55 @@ function Tech.init(G)
     end
     if #nats == 0 then nats = TEAM_NAT[team] or TEAM_NAT.atk end
     -- 先挑跟本局战斗等级差不多的（BR − 0.4 ～ BR，用户 11-26「人机的车辆要符合我匹配时带的最高权重的载具」），没有再放宽到 brUp、2、不限
-    for _, span in ipairs({ 0.4, W.brUp or 1.0, 2.0, 99 }) do
-      for _, c in ipairs(alt and { cat, alt } or { cat }) do
-        local cand = {}
-        for _, nat in ipairs(nats) do
-          for _, it in ipairs(TT.list[nat].ground) do
-            local d = VD.get(it.play)
-            if d and d.cat == c and (not ok or ok(it.play)) and it.br <= br + 0.05 and it.br >= br - span - 0.05 then table.insert(cand, it) end
+    local function within(list)
+      for _, span in ipairs({ 0.4, W.brUp or 1.0, 2.0, 99 }) do
+        for _, c in ipairs(alt and { cat, alt } or { cat }) do
+          local cand = {}
+          for _, nat in ipairs(list) do
+            for _, it in ipairs(TT.list[nat].ground) do
+              local d = VD.get(it.play)
+              if d and d.cat == c and (not ok or ok(it.play)) and it.br <= br + 0.05 and it.br >= br - span - 0.05 then table.insert(cand, it) end
+            end
+          end
+          if #cand > 0 then return cand[math.random(#cand)] end
+        end
+      end
+      return nil
+    end
+    -- 12-16 科技树前面加了二战两级：本局 BR 可以低到这几个系一辆都没有（T-26 是 1.0，美、德、日最低的在 1.3 以上）——
+    --   原来这里返回 nil，AIVeh 退回 Config.Vehicles 的现代车（T-26 对上 M1A1）。先在别的系里挑不超过本局 BR 的（战斗等级比系要紧），
+    --   哪个系都没有才挑 BR 最接近的那几辆（同样接近的先挑这一类）
+    local pick = within(nats) or within(TT.NATIONS)
+    if pick then return pick end
+    local bestD, near = math.huge, {}
+    for ci, c in ipairs(alt and { cat, alt } or { cat }) do
+      for _, nat in ipairs(TT.NATIONS) do
+        for _, it in ipairs(TT.list[nat].ground) do
+          local d = VD.get(it.play)
+          if d and d.cat == c and (not ok or ok(it.play)) then
+            local dd = math.abs(it.br - br) + (ci - 1) * 0.01   -- 一样接近：这一类优先
+            if dd < bestD - 0.05 then bestD, near = dd, { it }
+            elseif dd <= bestD + 0.05 then table.insert(near, it) end
           end
         end
-        if #cand > 0 then return cand[math.random(#cand)] end
       end
     end
+    if #near > 0 then return near[math.random(#near)] end
     return nil
   end
 
   ---------------------------------------------------------------- 出击：直接坐进车里 / 飞机里
 
   -- 本队这一类（地面 / 固定翼 / 直升机）的出车位：在自己基地里、开着的、空着的先（直升机停直升机坪，用户 11-25「直升机也做一下各个国家的」）
-  local function padFor(team, air, heli)
+  -- zone：赤桥雪谷一边两处车场，出击页上选的是第几处（1 北 2 南）——先在那一处里挑；那一处的位都占着再照老办法全队里挑
+  local function padFor(team, air, heli, zone)
     local best, free
+    if zone then
+      for _, p in ipairs(G.pads or {}) do
+        local okKind = (heli and p.kind == "air" and p.heli) or (air and not heli and p.kind == "air" and not p.heli) or (not air and p.kind == "veh")
+        if okKind and p.team == team and p.zone == zone and (not G.padOpen or G.padOpen(p, team)) and not (G.padBusy and G.padBusy(p)) then return p end
+      end
+    end
     for _, p in ipairs(G.pads or {}) do
       local okKind = (heli and p.kind == "air" and p.heli) or (air and not heli and p.kind == "air" and not p.heli) or (not air and p.kind == "veh")
       if okKind and p.team == team and (not G.padOpen or G.padOpen(p, team)) then
@@ -803,8 +921,12 @@ function Tech.init(G)
     return true
   end
 
-  -- 改装（WtMods）、乘员（WtCrew）的效果写到车上——机动、炮塔按倍率（客户端 Drive / Fly 乘）；零件、灭火器、工具箱给 Wt.lua 查；
-  --   烟幕弹、热焰弹没研究就没有；弹种只认前 ModAmmo 种；飞机血量按倍率；装填、乘员血量按乘员技能
+  -- 改装（WtMods）、乘员（WtCrew）的效果写到车上——机动、炮塔按倍率（客户端 Drive / Fly 乘）；修车 / 灭火给 Wt.lua 查；
+  --   飞机：推力、血量按倍率，热焰弹没研究就没有。
+  --   地面车（12-04 照战雷那辆车的改装表，WtMods.fx）：原厂的功率 / 炮塔转速 / 俯仰速度比资料卡低，装满回到 1；
+  --     烟幕弹、发动机烟幕、夜视 / 热像、激光测距、激光告警、炮火支援、乘员补充——在这辆车的改装表里的，研究了才有；
+  --     弹：研究了哪几种（ModShells「弹,弹」，客户端 Drive / WtTank 按它列能换的弹；服务器 Armor.lua 按 e.wtFx.shells 认）；
+  --     防护套件：装甲加在这辆车自己的那份装甲表上（e.wtArmor，WtDamage.armor 认）；装填、乘员血量按乘员技能
   local function applyFx(e, air, fx, cf)
     if not fx then return end
     cf = cf or WC.fx({})
@@ -828,13 +950,40 @@ function Tech.init(G)
       m:SetAttribute("ModAcc", fx.accel * cf.drive)
       m:SetAttribute("ModTurn", fx.turn * cf.drive)
       m:SetAttribute("ModTrav", fx.trav * cf.trav)
-      m:SetAttribute("ModAmmo", fx.ammo)
-      m:SetAttribute("ModAtgm", fx.atgm)   -- BMPT「攻击-T」能打前几种（WtMods.EXTRA：9M120-1F 单独研究）
-      m:SetAttribute("FcsGen", fx.gen)   -- 火控（WtMods.FCS）：原厂是哪一代、升级了几级——客户端 Drive.lua 开镜瞄准按它
+      m:SetAttribute("ModElev", fx.elev)
+      m:SetAttribute("ModBrake", fx.brake)
+      m:SetAttribute("ModDisp", fx.disp)
+      m:SetAttribute("ModSusp", fx.susp and 1 or 0)
+      m:SetAttribute("ModNvd", fx.nvd)
+      m:SetAttribute("ModLrf", fx.lrf and 1 or 0)
+      m:SetAttribute("ModArty", fx.arty and 1 or 0)
+      m:SetAttribute("ModEss", fx.ess and 1 or 0)
+      m:SetAttribute("ModSmoke", fx.smoke and 1 or 0)
+      m:SetAttribute("ExtN", fx.extN)
+      if fx.shells then   -- 研究了的弹（没有这张表的：飞机那套 / 没有改装表的车，不写 = 不限）
+        local ks = {}
+        for k in pairs(fx.shells) do table.insert(ks, k) end
+        table.sort(ks)
+        m:SetAttribute("ModShells", table.concat(ks, ","))
+      end
+      if fx.shells and e.def and e.def.weapons then   -- 地空导弹换了型（FB-10A、FIM-92K）：射程是原厂那型的几倍（客户端防空火控的射程圈按它）
+        for _, wid in ipairs(e.def.weapons) do
+          local sv = BALt.samVar(wid, e.def.id, fx.shells)
+          if sv then m:SetAttribute("SamRk", sv.rng) end
+        end
+      end
+      m:SetAttribute("FcsGen", fx.gen)   -- 火控（WtMods.FCS）：是哪一代——客户端 Drive.lua 开镜瞄准按它（没研究激光测距的按光学算）
       m:SetAttribute("ModFcs", fx.gen and fx.fcs or nil)
       m:SetAttribute("CrewRel", cf.rel)   -- 装填（服务器 Armor.lua、客户端 Drive.lua 都乘）
       e.crewRel = cf.rel
       if not fx.smoke then e.smokeLeft = 0 end
+      if not fx.ess then e.essOff = true end
+      if fx.lws == false and e.def and e.def.lws then   -- 激光告警要研究（LWS/LR）：没研究的不响
+        e.lwsOff = true
+        m:SetAttribute("LwsOff", true)
+      end
+      e.extLeft = fx.extN   -- 灭火器几次（Wt.lua wtExt）
+      if G.wtKitArmor then G.wtKitArmor(e, fx.kits) end   -- 防护套件（Wt.lua）
       if e.wt and cf.vital ~= 1 then   -- 耐力：车里每个乘员的血（Wt.lua）
         for _, c in ipairs(e.wt.crew or {}) do
           c.max = c.max * cf.vital
@@ -887,12 +1036,16 @@ function Tech.init(G)
     local R0 = G.round
     return not (R0 and (R0.phase == "prep" or R0.phase == "battle"))
   end
-  -- 战场是不是雪山图（开服时图还没定：只剩雪山这一张就算是——马上就定成它）
+  -- 战场这张图上能不能直接试驾（开服时图还没定：只剩一张就算是——马上就定成它）。
+  --   原来只认 Config.RangeMap 那一张（那时候只有雪山图有靶道的算法）。12-19 训练场服务器的图换成赤桥雪谷（Config.RangeMap = "vermilion"）
+  --   以后，照原来的写法主地点（阿哈加尔）就不算了：开服改去建老的训练场区块（11-28 嫌卡才不建的）、试驾落到那块平地上——
+  --   阿哈加尔、赤桥雪谷都有基地和按地形挑靶道的算法（SnowRange.lua），两张都算；Config.RangeMap 只管训练场服务器开哪张
+  local ON_MAP = { hoggar = true, vermilion = true }
   local function battleSnow()
     if G.placeRole == "range" then return false end
     local id = G.mapId
     if not id and G.Map.ids and #G.Map.ids == 1 then id = G.Map.ids[1] end
-    return id ~= nil and id == (Config.RangeMap or "hoggar")
+    return id ~= nil and (ON_MAP[id] == true or id == (Config.RangeMap or "hoggar"))
   end
   G.testBattleSnow = battleSnow
   local function chooseRM()   -- 靶场、哪一种（"range" 训练场服务器 / "battle" 战场的雪山图 / "zone" 训练场区块）、好了没有
@@ -1107,9 +1260,13 @@ function Tech.init(G)
     P.preSeen, P.preReady = nil, nil
     local info = { tok = tok, cf = (typeof(opt.cf) == "CFrame") and opt.cf or CFrame.new(at), spd = tonumber(opt.spd) or 0, where = opt.where or "test" }
     local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key, info) end
-    local function gone() return G.P[pl] ~= P or P.alive end
+    local function gone()
+      return G.P[pl] ~= P or P.alive or (opt.round and (P.match ~= opt.round or G.round.n ~= opt.round
+        or (G.round.phase ~= "prep" and G.round.phase ~= "battle")))
+    end
     local function hold()
-      P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等的这几秒里再点一下不算
+      -- 进局也复用预加载，只有试驾才需要续期。普通出击不能留下试驾中的标记。
+      if P.testBusy then P.testBusy = now() end
       if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
       if opt.hold then opt.hold() end
     end
@@ -1187,6 +1344,7 @@ function Tech.init(G)
     return CFrame.lookAt(pos - flat * 36 + Vector3.new(0, 14, 0), pos + flat * 80 + Vector3.new(0, 4, 0))
   end
   local function testDriveNow(P, key)
+    if P.queued then return end   -- 包括训练场加载完的延迟回调，不能和匹配出击重叠
     local it = type(key) == "string" and TT.byKey[key]
     if not it or P.alive or not G.ACT.deploy then return end
     -- 局内（这一局算他的、准备 / 战斗阶段：机库是局内选车页，Round.lua G.inMatch）不能试驾，同战雷的出击页：TechUI 在局内选车页藏了「试驾」、
@@ -1407,8 +1565,12 @@ function Tech.init(G)
     G.msg(P.pl, "bad", "tree.notInLineup")
     return false
   end
-  G.ACT.deployVeh = function(P, key)
+  G.ACT.deployVeh = function(P, key, zone)
+    if zone ~= 1 and zone ~= 2 then zone = P.spawnZone end   -- 出击页上选的车场（客户端发来的只认 1 / 2；没发就照上回选的）
+    if zone ~= 1 and zone ~= 2 then zone = nil end
+    P.spawnZone = zone
     local R0 = G.round
+    if not R0 or R0.phase == "end" then return end
     if R0 and R0.phase == "queue" and G.matchOn and G.matchOn() and not P.testDeploy then   -- 还在匹配：先排上（用户 11-26「点开战先匹配」）
       if G.ACT.matchJoin then G.ACT.matchJoin(P, key) end
       return
@@ -1427,7 +1589,7 @@ function Tech.init(G)
       G.msg(P.pl, "bad", "tree.brHigh", TT.brText(it.br), TT.brText(G.treeRoundBr()), TT.brText(G.treeBrCap()))
       return
     end
-    local p = padFor(P.team, air, heli)
+    local p = padFor(P.team, air, heli, zone)
     if not p then G.msg(P.pl, "bad", "ui.padLocked") return end
     local vid = it.play
     local kind = air and "air" or "veh"
@@ -1435,7 +1597,9 @@ function Tech.init(G)
     local okSp = not G.wtSpawnOk or G.wtSpawnOk(P, vid, kind)
     P.wtKey = nil
     if not okSp then return end
-    if R0 and (R0.phase == "prep" or R0.phase == "battle") then P.match = R0.n end   -- 这一局真打的人（AIVeh 按每队的人数补电脑车）
+    if R0.phase ~= "prep" and R0.phase ~= "battle" then return end
+    local roundId = R0.n
+    P.match = roundId
     -- 进图前先加载好（12-01 深夜用户「你改成 我进地图前 先让地图预加载好再进去」）：人还在机库 / 局内选车页（没出生）的时候点了出击——
     --   先走一遍试驾那套 prepArea（上面）：客户端盖上加载画面、镜头先到出车的地方把那一带铺好，这边把那一片的体素写出来、送过去，
     --   客户端说好了才出人出车（下面 covered = 盖着加载画面：出没出成都要告诉客户端一声，不然一直盖着）
@@ -1443,9 +1607,31 @@ function Tech.init(G)
     local function sayFail()
       if covered and G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
     end
-    local function go()
+    -- 12-13：出车没成、人是这一趟刚生出来的——收回去、回出击页重新点（不算阵亡）。原来人留在基地里、没车，
+    --   出击页又只在「没活着」的时候开：卡死在那里（开局自动出击撞上电脑车正占着召唤台就是这样）
+    local function backToPick()
+      local char = P.char
+      P.char, P.alive = nil, false
+      P.canDeployAt = now()
+      if char and char.Parent then char:Destroy() end
+      pcall(function() P.pl.Character = nil end)
+      if G.pushOne then G.pushOne(P) end
+    end
+    local function go(fresh)
       went = true
       if not P.alive or not P.char or P.vehicle then sayFail() return end
+      -- 12-13：台是点出击那一下挑的，等加载画面那几秒电脑车从这个台出来了（召唤台上停着车 = 占着）：换一个空着的台；
+      --   都占着：等一会儿（电脑车开走），每半秒再挑一次，最多四秒
+      if G.padBusy and G.padBusy(p) then
+        local tries = 0
+        repeat
+          local p2 = padFor(P.team, air, heli, zone)
+          if p2 and not G.padBusy(p2) then p = p2 break end
+          tries += 1
+          task.wait(0.5)
+          if not P.alive or not P.char or P.vehicle or G.P[P.pl] ~= P then sayFail() return end
+        until tries >= 8 or not G.padBusy(p)
+      end
       -- 人挪到召唤台边上（召唤台按「人在终端旁边」查），再按召唤台生成、坐进去
       local hrp = P.char:FindFirstChild("HumanoidRootPart")
       if hrp then P.char:PivotTo(CFrame.new(p.term + Vector3.new(0, 3, 0))) end
@@ -1460,7 +1646,11 @@ function Tech.init(G)
       okS, e = pcall(function() return G.padSpawnAt and G.padSpawnAt(P, p, tl, vid, tf) end)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
-      if not e then sayFail() return end
+      if not e then
+        sayFail()
+        if fresh then backToPick() end
+        return
+      end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
       if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
@@ -1492,12 +1682,14 @@ function Tech.init(G)
       local wait = (P.canDeployAt or 0) - os.clock()
       if wait > 0.05 then
         G.msg(P.pl, "info", "tree.waitDeploy", math.ceil(wait))
-        P.treeQueued = key
+        local pending = { round = roundId }
+        P.treeQueued = pending
         task.delay(wait + 0.05, function()
-          if P.treeQueued == key and not P.alive and G.P[P.pl] == P then
-            P.treeQueued = nil
-            G.ACT.deployVeh(P, key)
-          end
+          if P.treeQueued ~= pending then return end
+          P.treeQueued = nil
+          local R = G.round
+          if not R or R.n ~= pending.round or (R.phase ~= "prep" and R.phase ~= "battle") then return end
+          if P.match == pending.round and not P.alive and G.P[P.pl] == P then G.ACT.deployVeh(P, key, zone) end
         end)
         return
       end
@@ -1510,16 +1702,18 @@ function Tech.init(G)
           covered = true
           -- 空中出生的（固定翼：自己一侧后方四万格、海拔一千六百米）脚下没有体素：不等服务器写地形，只等客户端铺远处的
           local pts = aloft and {} or { { p = pos, rad = 6 } }
-          local okP, res = pcall(prepArea, P, pos, pts, key, { cf = viewCF(pos, dir, aloft), spd = spd, where = "battle",
+          local okP, res = pcall(prepArea, P, pos, pts, key, { cf = viewCF(pos, dir, aloft), spd = spd, where = "battle", round = roundId,
             hold = function() P.prepBusy = now() end })
           P.prepBusy = nil
           if not okP then warn("[科技树] 进图前加载出错：" .. tostring(res)) end
           if not (okP and res) then sayFail() return end
         end
       end
-      G.ACT.deploy(P, "crew", air and "baseAir" or "base", go)
+      if P.match ~= roundId or G.round.n ~= roundId or G.round.phase == "end" then sayFail() return end
+      local function goFresh() return go(true) end
+      G.ACT.deploy(P, "crew", air and "baseAir" or "base", goFresh)
       -- 出人没成（阶段过了、出生点关了、兵力打光……Round.lua deploy 拦下了）：加载画面别一直盖着
-      if covered and not went and P.after ~= go then sayFail() end
+      if covered and not went and P.after ~= goFresh then sayFail() end
       if covered then
         task.delay(12, function()
           if not went and G.P[P.pl] == P then sayFail() end

@@ -26,10 +26,10 @@
 --      RWS 的目标一小横道（越久没扫到越暗）、TWS 的航迹小方块带速度线，选中的两边竖线「|—|」，STT 的方框 + 圆点 + 速度线；
 --      顶上真机缩写的模式（RWS / TWS / STT / STT MEM / ACM VS…，中英一样：用户 11-27 定的）、左上扫描区「宽°x高°」（同战雷「40°x10°」）、右上量程、
 --      屏里右上角扫描区在光标距离（量程一半）上盖住的海拔「上 / 下」（真机 B 显光标旁边那两个数）；自己打出去的主动雷达弹走数据链（见下）
---   ⑥ RCS（用户 11-28「引入一下rcs这个概念」）：量程按目标的 RCS 缩放（Radars.lua rcsOf / aspectK / rangeK：型号、外挂、方位）——隐身机近了才看得见；
+--   ⑥ RCS（用户 11-28「引入一下rcs这个概念」；12-08 细化：Rcs.lua——外形、三维方位、还挂着的外挂、空挂架、弹舱门、起落架、损伤、波段）：量程按目标这一刻的 RCS 缩放——隐身机近了才看得见；
 --      敌我识别（「iff」）：友机也扫得到；带 IFF 的雷达（脉冲多普勒这一代）给它上面一道横线、不能选、不能锁、不建航迹，没有 IFF 的分不出来
 --   G.radarSees(st, em) → 看得见吗、原因（off / gone / fov / range / notch / clutter）、机体方位°、俯仰°、距离（只看万向架：扫描区由波束管）
---   G.radarStep(st, dt)：每帧扫描、画屏；G.radarOff()；G.radarReset(st)：开飞（每架次）时雷达开着、量程最大、RWS、默认扫描方式、天线回中
+--   G.radarStep(st, dt)：每帧扫描、画屏；G.radarOff()；G.radarReset(st)：开飞（每架次）时雷达开着、量程回默认档、RWS、默认扫描方式、天线回中
 --   G.airRadarContacts()：屏上的 { em, az, dist, locked }；G.radarHas(st, em)：在不在屏上；G.radarNext(st, cur)：下一个（TWS 在航迹里轮）；
 --   G.radarStt(st, em) / G.radarUnlock(st)：进 / 出单目标跟踪；G.radarTrackOf(st, em)：TWS 航迹；G.radarTwsSel(st)：指定的航迹（Fly.lua 的雷达弹锁它）；
 --   G.radarState()：模式、扫描区、波束、一帧几秒（测试；以后同步给服务器、座舱雷达页用）；G.radarAcmZone()：近战扫描区（WtFlight 画在平显上）
@@ -53,7 +53,7 @@ function Radar.init(G)
   local BAR = (RD and RD.BAR) or 3.5
   local BEAM = (RD and RD.BEAM) or 2
   local MEM = (RD and RD.MEM) or 2
-  local ACQ = (RD and RD.ACQ) or 13850
+  local ACQ = (RD and RD.ACQ) or 51800
   local SLEW = (RD and RD.SLEW) or { az = 40, el = 25, wheel = 2 }
   local SIN_B, TAN_B = math.sin(rad(BEAM)), math.tan(rad(BEAM))
 
@@ -84,41 +84,32 @@ function Radar.init(G)
     return f, V(-f.Z, 0, f.X)
   end
 
-  -- RCS（用户 11-28「引入一下rcs这个概念」，Radars.lua）：这架飞机迎头的 RCS（型号、科技树版本、外挂；Model / TreeKey / Load 属性变了才重算）
-  --   × 方位（侧面大、尾后稍大），量程按 (σ / 5 m²)^(1/8) 缩放（雷达方程四次方根、游戏量程再按根号压缩）
-  local rcsCache = setmetatable({}, { __mode = "k" })
-  local function rcsClean(em)
-    local id, tk, ld = em:GetAttribute("Model"), em:GetAttribute("TreeKey"), em:GetAttribute("Load")
-    local c = rcsCache[em]
-    if c and c.id == id and c.tk == tk and c.ld == ld then return c.s end
-    local d = type(id) == "string" and AD.get(id) or nil
-    local load = nil
-    if d and type(ld) == "string" then
-      load = {}
-      local i = 0
-      for w in string.gmatch(ld .. ",", "([^,]*),") do
-        i += 1
-        load[i] = (w ~= "") and w or false
-      end
-    end
-    local sg = (RD and RD.rcsOf) and RD.rcsOf(d, tk, load, AD.W) or 5
-    rcsCache[em] = { id = id, tk = tk, ld = ld, s = sg }
-    return sg
+  -- RCS（用户 11-28「引入一下rcs这个概念」；12-08「挂导弹要能影响隐身 你把rcs做的细节一点」→ ReplicatedStorage/Rcs.lua）：
+  --   从我这儿看它这一刻的 σ——它的外形类别、三维方位（水平 + 俯仰：前缘尖峰、侧闪、从上 / 下看的大平面）、还挂着的外挂（Stores）、空挂架、
+  --   弹舱门开没开、起落架、被打坏没有、这部雷达的波段；量程按 (σ / 5 m²)^(1/4) 缩放（雷达方程四次方根；12-05 起量程是真实公里、不压缩）
+  local RC = AD.Rcs
+  local function rcsAt(em, root, p0, band)
+    if not RC then return 5 end
+    return RC.emAt(em, root.CFrame, p0, band or "X", AD)
   end
-  local function rcsK(em, root, u)   -- u：雷达 → 目标的单位向量
-    if not (RD and RD.rangeK) then return 1 end
-    return RD.rangeK(rcsClean(em) * RD.aspectK(root.CFrame.LookVector:Dot(-u)))
+  local function rcsK(em, root, p0, band)
+    if not RC then return 1 end
+    return RC.rangeK(rcsAt(em, root, p0, band))
   end
   -- 这一刻对它的量程倍数（Fly.lua 的锁定距离、测试）
   G.radarRcsK = function(em, st)
     st = st or G.fly
     local root = em and em.Parent and em:FindFirstChild("Root")
     if not st or not root then return 1 end
-    local to = root.CFrame.Position - st.cf.Position
-    if to.Magnitude < 1 then return 1 end
-    return rcsK(em, root, to.Unit)
+    if (root.CFrame.Position - st.cf.Position).Magnitude < 1 then return 1 end
+    return rcsK(em, root, st.cf.Position, st.rd and st.rd.band)
   end
-  G.radarRcs = function(em) return em and rcsClean(em) or nil end   -- 测试用
+  G.radarRcs = function(em, st)   -- 测试用：这一刻从我这儿看它的 σ（m²）
+    st = st or G.fly
+    local root = em and em:FindFirstChild("Root")
+    if not st or not root then return nil end
+    return rcsAt(em, root, st.cf.Position, st.rd and st.rd.band)
+  end
 
   -- 看得见吗（只看万向架：扫描区由下面的波束管；单目标跟踪时天线跟着目标，也是这个）。far：这种扫描方式的量程倍数（窄扇区）
   local function sees(st, em, _, far)
@@ -138,7 +129,7 @@ function Radar.init(G)
     if math.abs(az) > rd.az or el > rd.elU or el < -rd.elD then return false, "fov", az, el, dist end
     -- 下视（视线比地平线低一个波束半宽以上）：脉冲多普勒的量程打折（ldK）；脉冲雷达贴地的目标埋在地杂波里
     local down = u.Y < -SIN_B
-    local rng = rd.range * (far or 1) * rcsK(em, root, u)   -- 对这架的 RCS（隐身机近了才看得见）
+    local rng = rd.range * (far or 1) * rcsK(em, root, p0, rd.band)   -- 对这架这一刻的 RCS（隐身机近了才看得见；挂了外挂、开了弹舱远远就看见）
     if down and rd.kind == "pd" then rng = rng * (rd.ldK or 1) end
     if dist > rng then return false, "range", az, el, dist end
     if rd.kind == "pd" then
@@ -385,11 +376,16 @@ function Radar.init(G)
   local seen = setmetatable({}, { __mode = "k" })   -- 扫到过的：[em] = { t = 扫到的时刻, az（屏上的方位）, dist }
   local tracks = {}                                   -- 边扫边跟的航迹：[em] = { em, id, p, v, t（最后一次扫到）, t0, az, dist }
   local S = {}
-  local SCALES = { 1, 0.5, 0.25 }
+  -- 屏上的量程档（公里）：这部雷达的 scales（Radars.lua，同战雷「Change radar scope scale」：和作用距离无关），S.scale 是第几档（nil = 默认档）
+  local function scaleKm(rd)
+    local sc = rd and rd.scales
+    if not sc then return rd and (rd.range / AD.M / 1000) or 37 end
+    return sc[S.scale or rd.scale0 or #sc] or sc[#sc]
+  end
   local lastSt = nil
   local contacts = {}
   local function newS()
-    S.on, S.scale, S.mode, S.scan, S.sub = true, 1, "rws", 1, 1
+    S.on, S.scale, S.mode, S.scan, S.sub = true, nil, "rws", 1, 1
     S.ctrAz, S.ctrEl, S.slewAz, S.slewEl = 0, 0, 0, 0   -- 扫描中心（地平坐标）；近战「可挪」的扫描区挪了多少（机体坐标）
     S.zone, S.bx, S.bar, S.dir = nil, 0, 1, 1            -- 波束：在扫描区长的那边上的位置（相对中心）、第几行、往哪扫
     S.bAz, S.bEl = 0, 0                                  -- 波束（屏上画的）方位、俯仰
@@ -411,7 +407,7 @@ function Radar.init(G)
     local Rm = G.R
     if Rm and Rm.Drive then Rm.Drive:FireServer(m) end
   end
-  -- 每架次重置（Fly.lua 开飞时调）：雷达开着、量程最大、RWS、默认扫描方式、天线回中，上一架的亮点、航迹清掉
+  -- 每架次重置（Fly.lua 开飞时调）：雷达开着、量程回默认档（rd.scale0）、RWS、默认扫描方式、天线回中，上一架的亮点、航迹清掉
   function G.radarReset(st)
     newS()
     dropAll()
@@ -480,7 +476,7 @@ function Radar.init(G)
     setMode(st, rd, m)
     if m == "acm" then
       local k = rd.acm[S.sub]
-      toast("rd.modeT", RD.MODE_TAG.acm .. " " .. RD.tag(rd, k), T("rd.m.acm") .. " · " .. T("rd.acm." .. k))
+      toast("rd.modeT", RD.MODE_TAG.acm .. " " .. RD.tag(rd, k), T("rd.m.acm") .. "    " .. T("rd.acm." .. k))
     else
       toast("rd.modeT", RD.MODE_TAG[m], T("rd.m." .. m))
     end
@@ -530,9 +526,8 @@ function Radar.init(G)
       toast(S.on and "wt.radarOn" or "wt.radarOff")
       pcall(function() G.R.Drive:FireServer({ op = "radarPow", on = S.on }) end)   -- 告诉服务器：对方的告警器按它看我开没开（12-02 晚）
     elseif what == "range" then
-      S.scale = S.scale % #SCALES + 1
-      local sc = rd.scans[S.scan] or rd.scans[1]
-      toast("wt.radarRange", string.format("%.0f", rd.range * (sc.far or 1) * SCALES[S.scale] / AD.M / 1000))
+      S.scale = (S.scale or rd.scale0 or 1) % #(rd.scales or { 1 }) + 1
+      toast("wt.radarRange", string.format("%.0f", scaleKm(rd)))
     elseif what == "mode" then
       nextMode(st, rd)
     elseif what == "scan" then
@@ -609,7 +604,7 @@ function Radar.init(G)
     if ci then return list[ci % #list + 1].em end
     local best, bs = nil, math.huge
     for _, c in ipairs(list) do
-      local s2 = math.abs(c.az - S.ctrAz) + c.dist / 4000
+      local s2 = math.abs(c.az - S.ctrAz) + c.dist / 28000   -- 先看离扫描中心几度，同方位的近的优先（10 公里顶 1°；量程是真实公里以后原来的 4000 格太重）
       if s2 < bs then best, bs = c.em, s2 end
     end
     return best
@@ -761,7 +756,7 @@ function Radar.init(G)
       table.clear(contacts)
       return
     end
-    gui.Enabled = not st.eo and not st.bsight
+    gui.Enabled = not st.eo and not st.bsight and not G.uiHidden   -- G.uiHidden：座舱里按 U 藏界面（Interior.lua）
     local now = os.clock()
     local cf = st.cf
     local p0 = cf.Position
@@ -786,7 +781,7 @@ function Radar.init(G)
     end
     if S.bar > #z.lines then S.bar = 1 end
     S.bx = clamp(S.bx, -z.half, z.half)
-    local range = rd.range * z.far * SCALES[S.scale]   -- 屏上的量程（窄扇区的 far 一起放大）
+    local range = scaleKm(rd) * 1000 * AD.M   -- 屏上的量程（格）：档位，和雷达看得到多远无关（看不到的本来就不会扫到）
     local fade = (S.mode == "acm") and 2.6 or RD.fade(rd, S.scan)
 
     ---- 单目标跟踪：天线跟着目标；看不见了先按记忆外推 MEM 秒
@@ -1142,7 +1137,8 @@ function Radar.init(G)
   function G.radarState()
     local st = lastSt
     local lk = st and st.rdLock
-    RST.on, RST.mode, RST.scan, RST.sub, RST.scale = S.on, S.mode, S.scan, S.sub, S.scale
+    RST.on, RST.mode, RST.scan, RST.sub, RST.scale = S.on, S.mode, S.scan, S.sub, S.scale or (st and st.rd and st.rd.scale0) or 1
+    RST.scaleKm = st and st.rd and scaleKm(st.rd) or nil
     RST.ctrAz, RST.ctrEl, RST.slewAz, RST.slewEl = S.ctrAz, S.ctrEl, S.slewAz, S.slewEl
     RST.w, RST.h, RST.bars, RST.zAz, RST.zEl = Z.A, Z.H, #Z.lines, Z.cAz, Z.cEl
     RST.bAz, RST.bEl, RST.bar, RST.dir = S.bAz, S.bEl, S.bar, S.dir

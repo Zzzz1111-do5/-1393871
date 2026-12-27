@@ -1630,8 +1630,12 @@ function Defs.modelPit(b, ctx, L)
           local list = ks[side] or {}
           kp[side] = {}
           for i = 1, #list do
-            local x = w / 2 - (i - 0.5) * w / #list
-            kp[side][i] = { x, ((side == "top") and 1 or -1) * (h / 2 + gap), w / #list * 0.82, 0.0068, -lift }
+            if L.keySide then   -- 原模型的键在显示器左右两边各一列（F-117A）：top 那组从上往下摆在左边、bottom 那组摆在右边
+              kp[side][i] = { ((side == "top") and 1 or -1) * (w / 2 + gap + 0.004), h / 2 - (i - 0.5) * h / #list, 0.011, h / #list * 0.62, -lift }
+            else
+              local x = w / 2 - (i - 0.5) * w / #list
+              kp[side][i] = { x, ((side == "top") and 1 or -1) * (h / 2 + gap), w / #list * 0.82, 0.0068, -lift }
+            end
           end
         end
       end
@@ -1643,7 +1647,7 @@ function Defs.modelPit(b, ctx, L)
   b:light(H, CF(0, -0.10, -0.40), "warn", RGB(255, 40, 30), 1.4, 0)
   local stations = { pilot = { g = H, eye = V(0, 0, 0), look = V(0, -0.02, -1), yaw = 150, up = 80, down = 60, crew = "pilot" } }
   return { air = true, modelPit = true, stations = stations, order = { "pilot" }, crew = {}, cn = L.cn, glass = {}, minScreens = L.minScreens,
-    noHud = not hasHud }
+    noHud = not hasHud, noRadar = L.noRadar }
 end
 -- 导入了带座舱的原模型（元数据里有 pitScr 和眼位）就用原模型的座舱，没导入（零件拼的飞机）照旧拼
 local function hasModelPit(ctx)
@@ -1685,6 +1689,14 @@ Defs.f14 = function(b, ctx) return Defs.jet(b, ctx, { disp = "f14", hud = true, 
 Defs.j8 = function(b, ctx) return Defs.jet(b, ctx, { hudModel = "hud15", disp = "j8", hud = true, hudW = 0.14, hudH = 0.13, hudFrame = "box", stick = "center", frame = true, cn = true,
   minScreens = 6 }) end
 Defs.a10c = function(b, ctx) return Defs.jet(b, ctx, { disp = "a10", hud = true, stick = "center", frame = true, noRadar = true }) end
+-- F-117A（12-19）：导入了原模型就坐进原模型的座舱（xFORTUNAx 的模型自带：三块显示器 + 下面一块小的、遮光罩、中央杆、左油门、两边控制台、
+--   弹射座椅）——左右多功能显示器、正中的红外搜索跟踪显示器、备份飞行显示都贴实时画面，遮光罩上补一块平显组合玻璃；
+--   显示器两边各一列键（左边那列换页）。没导入用零件拼的 A-10C 那套（同样没有雷达）
+local F117KEYS = { top = { "FLT", "HSD", "SMS", "ENG", "TSD" }, bottom = { "RNG", "", "", "", "" } }
+Defs.f117 = function(b, ctx)
+  if hasModelPit(ctx) then return Defs.modelPit(b, ctx, { keys = { mfdL = F117KEYS, mfdR = F117KEYS }, keySide = true, minScreens = 5, noRadar = true }) end
+  return Defs.jet(b, ctx, { disp = "a10", hud = true, stick = "center", frame = true, noRadar = true })
+end
 
 ---------------------------------------------------------------- 直升机、轰炸机座舱共用件
 -- 平显（投影仪 + 组合玻璃，符号按眼睛的位置投：Interior 的 hud 页）；p 是组合玻璃中心，at 是眼睛

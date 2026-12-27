@@ -1,13 +1,13 @@
 -- 坦克炮长瞄准镜（Client/GunSight.lua + ReplicatedStorage/SightDefs.lua）、车长望远镜——用户 11-27：「坦克的开镜你直接去按照战雷的做」+ 截图「这个样子」、
 --   「然后再做一个望远镜」；11-26：「照真镜子重画」（白天黑色细线、上方各弹种表尺 + 指示线、两边每格 4 密位、左下 2.7 米测距曲线、按密位随倍率缩放）
 --   python3 tools/mock/run.py tools/mock/gunsight.lua [shot=<目录>]（shot：各画面的界面写成 JSON，tools/mock/hud_render.py 画图）
---   ① 59 式白天开镜：苏式 TSh 分划（全屏、黑线）、竖线左边这一发弹的表尺（按真弹道）、上方各弹种表尺、测距曲线、方位刻度
+--   ① 59 式白天开镜：战雷的默认网格瞄准镜（12-04：所有坦克一套——全屏黑线十字、横线上每 4 密位一格、竖线左边这一发弹的距离刻度、方位带）
 --   ② 分划按密位随倍率缩放：3.5 → 7 倍，横线上「16」的位置跟着放大（按 tan 算）
 --   ③ PageUp / PageDown：装定每次 100 米，表尺跟着挪（「12」在中心）；拨到 0 全在中心下面（截图那样），左边写「表尺 … 米」
 --   ④ 镜头一下转过去、炮塔追不上：炮管指向的小十字偏在一边，炮塔转过来以后回到中心
 --   ⑤ 弹药栏、左下损伤图在镜里也画；烟幕那格写 M、望远镜那格写 C
 --   ⑥ 望远镜：C 打开（8 倍、两个圆、密位刻度）、R 车长估距（打到前面 500 米那辆车）、C 收起；望远镜里 Shift 直接进炮长瞄准镜
---   ⑦ T-90M（数字火控）：sovmod 分划、镜下写 BS 距离和弹种
+--   ⑦ T-90M：同一套默认网格瞄准镜；激光测距的结果写在中心线右上（一个数），装定的距离写在中心左下
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF, Enum = T.R, T.V3, T.CF, T.Enum
 local check = T.check
@@ -100,14 +100,16 @@ local function dismount(e)
 end
 local function settle(t) R.run(t or 1.2) end
 
-print("① 59 式白天开镜（苏式 TSh 分划）")
+print("① 59 式白天开镜（战雷的默认网格瞄准镜）")
 local e = mount("type59")
 local st = C.drive
 check(P.vehicle == e and st ~= nil, "坐上了 59 式")
 if not st then T.summary() return end
 R.as("client", function() C.driveSetSight(true) end)
 settle()
-check(C.gunSightFamily == "tsh", "59 式是苏式 TSh 分划（" .. tostring(C.gunSightFamily) .. "）")
+check(C.gunSightFamily == "wt", "59 式是默认网格瞄准镜（" .. tostring(C.gunSightFamily) .. "）")
+-- 倍率 → 视场照战雷（水平 73° ÷ 倍率）：59 式最低 3.5 倍，竖直视场 11.8°
+check(math.abs(cam.FieldOfView - SD.fovOf(3.5)) < 0.3 and math.abs(SD.fovOf(3.5) - 11.82) < 0.05, string.format("3.5 倍的视场 %.2f°（照战雷 11.82°）", cam.FieldOfView))
 local rc = find("Reticle")
 check(visibleKids(rc, "L") >= 40, string.format("分划画出来了（%d 根线）", visibleKids(rc, "L")))
 local ln = nil
@@ -118,40 +120,124 @@ check(not shown(eyeF), "全屏开镜：没有圆形目镜")
 local gs = C.gunSight
 local am = BAL.AMMO[st.fcs.am]
 check(am ~= nil and gs.lastLadder ~= nil and #gs.lastLadder >= 10, string.format("表尺按这一发弹（%s）画了 %d 格", tostring(st.fcs.am), gs.lastLadder and #gs.lastLadder or 0))
-check(gs.lastTop ~= nil and #gs.lastTop.cols >= 2, "上方各弹种表尺（" .. (gs.lastTop and #gs.lastTop.cols or 0) .. " 列）")
--- 表尺上「16」的位置：按真弹道（比装定的距离多抬几密位）换成像素
+check(gs.lastTop == nil, "没有上方各弹种表尺（那是照真镜子画的那一套）")
+check(st.fcs.R == nil and (gs.lastLadder[1] and gs.lastLadder[1].y > 0), "不装定就是 0：没有战斗瞄准距离，刻度全在横线下面")
+-- 横线、竖线从中心穿过铺满全屏；横线上的刻度上下都出头（写数的 3 密位、不写数的 2 密位）
 local function geomNow() return gs.geom(cam.FieldOfView, 6000) end
-local R0 = st.fcs.R or (am and am.bs) or 1000
-local function ladderY(r)
-  for _, it in ipairs(SD.ladder(BAL, am, R0, 6000)) do if it.r == r then return it.y end end
+do
+  local vp = cam.ViewportSize
+  local hl, vl, t8, t4 = nil, nil, nil, nil
+  local g = geomNow()
+  for _, f in ipairs(rc and rc:GetChildren() or {}) do
+    if f.Name == "L" and f.Visible then
+      if f.Size.X.Offset >= vp.X and math.abs(f.Position.Y.Offset) <= 1 then hl = f end
+      if f.Size.Y.Offset >= vp.Y and math.abs(f.Position.X.Offset) <= 1 then vl = f end
+      if math.abs(f.Position.X.Offset - g.m(8)) <= 1 and math.abs(f.Position.Y.Offset) <= 1 and f.Size.Y.Offset > 4 then t8 = f end
+      if math.abs(f.Position.X.Offset - g.m(4)) <= 1 and math.abs(f.Position.Y.Offset) <= 1 and f.Size.Y.Offset > 3 then t4 = f end
+    end
+  end
+  check(hl ~= nil and vl ~= nil, "横线、竖线从中心穿过、铺满全屏")
+  check(t8 ~= nil and math.abs(t8.Size.Y.Offset - 2 * g.m(3)) <= 2 and t4 ~= nil and math.abs(t4.Size.Y.Offset - 2 * g.m(2)) <= 2,
+    string.format("横线上的刻度上下出头：8 密位那根 %s 像素（3 密位 × 2 = %.1f）、4 密位那根 %s（2 密位 × 2 = %.1f）",
+      t8 and tostring(t8.Size.Y.Offset) or "-", 2 * g.m(3), t4 and tostring(t4.Size.Y.Offset) or "-", 2 * g.m(2)))
+  check(retText("8", 0.5) ~= nil and retText("16", 0.5) ~= nil and retText("24", 0.5) ~= nil and retText("32", 0.5) ~= nil, "每 8 密位写数：8 16 24 32")
+  -- 距离刻度：竖线左边一列，位置按屏幕高度的比例（不随倍率变）
+  local lab = nil
+  for _, t in ipairs(rc:GetChildren()) do
+    if t.Name == "T" and t.Visible and math.abs(t.AnchorPoint.X - 1) < 0.01 then lab = t break end
+  end
+  check(lab ~= nil and math.abs(lab.Position.X.Offset - SD.WT.ladLab * vp.Y) <= 1.5,
+    string.format("距离刻度的数字右边缘在中心左边 %.0f 像素（屏高的 %.4f）", lab and -lab.Position.X.Offset or -1, -SD.WT.ladLab))
 end
-local t16 = retText("16", 1)
-local y16 = ladderY(1600)
+-- 表尺上「16」的位置：按真弹道（比装定的距离多抬几密位）换成像素
+local R0 = st.fcs.R or 0
+local function ladderY(r)
+  for _, it in ipairs(SD.ladder(BAL, am, R0, 6000, SD.WT.rmax)) do if it.r == r then return it.y end end
+end
+-- 12-04：首发弹换成了这辆车最好的穿甲弹（59 式是脱壳穿甲弹，弹道很平，刻度挤，只隔几格写一个数）——挑一个写着数的格子量
+local t16, y16, lab16 = nil, nil, nil
+for _, r in ipairs({ 1600, 2000, 2400, 1200, 3200, 800, 2800, 400 }) do
+  local t = retText(tostring(r // 100), 1)
+  if t then t16, y16, lab16 = t, ladderY(r), tostring(r // 100) break end
+end
 check(t16 ~= nil and y16 ~= nil and math.abs(t16.Position.Y.Offset - geomNow().m(y16)) <= 1.5,
-  string.format("表尺「16」在按弹道算的位置（%s 像素，算的 %.1f）", t16 and tostring(t16.Position.Y.Offset) or "-", y16 and geomNow().m(y16) or -1))
+  string.format("表尺「%s」在按弹道算的位置（%s 像素，算的 %.1f）", tostring(lab16), t16 and tostring(t16.Position.Y.Offset) or "-", y16 and geomNow().m(y16) or -1))
 check(shown(find("Tape")) and visibleKids(find("Tape"), "L") >= 8 and visibleKids(find("Tape"), "T") >= 1, "顶上有方位刻度")
 -- 光学感（用户 11-27「没有3a游戏的感觉」）：四边渐黑的暗角、进镜对焦的模糊放完撤掉
 -- 12-03 用户（发了第五十六包那一版的截图）「坦克开镜你先给我恢复这个 aa车不用」：坦克镜退回四边各一块黑底 + 透明度渐变（外沿纯黑、往里变透明），
 --   没有圆框（圆框、圆环只给防空镜）
 do
-  local gs = find("GunSight")
+  local sv = me.PlayerGui:FindFirstChild("SightVig")
+  local gs = sv and sv:FindFirstChild("Vig")   -- 12-04：暗角单独一层、垫在所有界面下面（战雷：镜里比分条、弹药栏、损伤图、小地图照样亮）
+  check(sv ~= nil and sv.Enabled and sv.DisplayOrder < 0, "暗角垫在界面下面（DisplayOrder " .. tostring(sv and sv.DisplayOrder) .. "）")
   local vp = cam.ViewportSize
-  local edges, rings = {}, 0
+  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框 = 十六块转了角度的长方形，每块一条从里往外由透明变黑的 UIGradient（引擎逐像素插值，
+  --   不是一圈圈描边）；四条边那套、圆环那套都没有了。老式光学镜子（这辆 59 式没有热像）：半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑
+  local parts, old = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "VigG" and f.Visible then table.insert(edges, f) end
-    if (f.Name == "VigR" or f.Name == "VigOut") and f.Visible then rings = rings + 1 end
+    if f.Name == "VigP" and f.Visible then table.insert(parts, f) end
+    if (f.Name == "VigG" or f.Name == "VigR" or f.Name == "VigOut") and f.Visible then old = old + 1 end
   end
-  check(#edges == 4 and rings == 0, string.format("坦克镜：四边渐黑（%d 块），没有圆框（%d 圈）", #edges, rings))
-  local okG = #edges == 4
-  for _, f in ipairs(edges) do
+  check(#parts == 16 and old == 0, string.format("坦克镜：十六块渐变拼的圆框（%d 块），没有方框 / 圆环（%d）", #parts, old))
+  local okG, rots = #parts == 16, {}
+  for _, f in ipairs(parts) do
     local g = f:FindFirstChildOfClass("UIGradient")
     local ks = g and g.Transparency.Keypoints
-    if not ks or ks[1].Value > 0.05 or ks[#ks].Value < 0.9 or f.BackgroundTransparency > 0.01 then okG = false end
+    if not ks or #ks < 8 or ks[1].Value < 0.99 or ks[#ks].Value > 0.01 or f.BackgroundTransparency > 0.01 then okG = false end
+    if ks then for q = 2, #ks do if ks[q].Value > ks[q - 1].Value + 1e-6 then okG = false end end end   -- 一路变黑、不回头
+    rots[math.floor(f.Rotation + 0.5) % 360] = true
   end
-  check(okG, "每块贴着屏幕边纯黑、往里渐渐透明")
-  local cover = 0
-  for _, f in ipairs(edges) do cover = math.max(cover, math.min(f.Size.X.Offset, f.Size.Y.Offset)) end
-  check(cover > vp.Y * 0.15 and cover < vp.Y * 0.3, string.format("渐变带宽 %.0f 像素（屏幕高 %.0f）：中间一大块清楚", cover, vp.Y))
+  local nRot = 0
+  for _ in pairs(rots) do nRot = nRot + 1 end
+  check(okG and nRot == 16, "每块从里往外由全透明平滑变成全黑，十六个方向各一块")
+  local SDx = R.require(R.services.ReplicatedStorage:FindFirstChild("SightDefs"))
+  local vs = C.gunSightVig and C.gunSightVig() or nil
+  local thermal = C.gunSightKit ~= nil and string.sub(C.gunSightKit.nv or "", 1, 2) == "th"
+  local mk = SDx.WT.mask[thermal and "mod" or "old"]
+  local unit = thermal and (0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y)) or vp.Y
+  local rIn, rOut = vs and vs.r and vs.r[1] or -1, vs and vs.r and vs.r[2] or -1
+  print(string.format("  圆框：%.0f 像素以内清楚、%.0f 像素以外全黑（屏幕高 %.0f；该是 %.0f / %.0f）", rIn, rOut, vp.Y, unit * mk[1], unit * mk[2]))
+  check(math.abs(rIn - unit * mk[1]) <= 2 and math.abs(rOut - unit * mk[2]) <= 2, "圆框的大小是官方截图量的那个")
+  check(rOut < vp.X / 2 or thermal, "老式光学镜子：屏幕左右两边在圆框外面（全黑）")
+  -- 叠出来是不是圆的、是不是平滑：按每块的渐变算几个方向上的不透明度，和目标的 S 形曲线比
+  do
+    local function opAt(px, py)
+      local t = 1
+      for _, f in ipairs(parts) do
+        local th = math.rad(f.Rotation)
+        local cxp, cyp = f.Position.X.Offset, f.Position.Y.Offset
+        local lx = (px - cxp) * math.cos(th) + (py - cyp) * math.sin(th)   -- 这块自己的横坐标（中心为 0）
+        local u = lx / f.Size.X.Offset + 0.5
+        if u > 0 then
+          u = math.min(u, 1)
+          local ks = f:FindFirstChildOfClass("UIGradient").Transparency.Keypoints
+          local tr = ks[#ks].Value
+          for q = 2, #ks do
+            if u <= ks[q].Time then
+              local a0, b0 = ks[q - 1], ks[q]
+              tr = a0.Value + (b0.Value - a0.Value) * ((u - a0.Time) / math.max(b0.Time - a0.Time, 1e-9))
+              break
+            end
+          end
+          t = t * tr
+        end
+      end
+      return 1 - t
+    end
+    local worst = 0
+    for _, deg in ipairs({ 0, 11.25, 22.5, 45, 101.25, 200 }) do
+      for q = 0, 10 do
+        local rr = rIn * 0.9 + (rOut * 1.1 - rIn * 0.9) * q / 10
+        local uu = math.max(0, math.min(1, (rr - rIn) / (rOut - rIn)))
+        local want = uu * uu * (3 - 2 * uu)
+        local got = opAt(rr * math.cos(math.rad(deg)), rr * math.sin(math.rad(deg)))
+        worst = math.max(worst, math.abs(got - want))
+      end
+    end
+    check(worst < 0.05, string.format("各个方向叠出来都是同一条平滑的曲线（和目标最多差 %.3f）：是圆的、没有台阶", worst))
+  end
+  local vf = gs and gs:FindFirstChild("VigFade")
+  check(vf ~= nil and vf.BackgroundTransparency > 0.99, "进镜的淡入放完了（黑幕全透明）")
 end
 -- 用户 11-28「坦克不要有视野拉近自动开镜了」：瞄准镜里最低倍再往后滚，不退回第三人称（同战雷：进 / 出只用 Shift / 右键）
 local UISv = R.services.UserInputService
@@ -181,7 +267,7 @@ check(x1 ~= nil and x2 ~= nil and fov2 < fov1 and math.abs(x2 - want) <= 2,
   string.format("换倍率（视场 %.1f° → %.1f°）横线上「16」从 %s 挪到 %s 像素（按 tan 算 %.1f）", fov1, fov2, tostring(x1), tostring(x2), want))
 
 print("③ PageUp / PageDown 装定表尺")
-local before = st.fcs.R or (am and am.bs) or 0
+local before = st.fcs.R or 0
 T.tap(Enum.KeyCode.PageUp)
 settle(0.3)
 check(st.fcs.R == math.floor(before / 100 + 0.5) * 100 + 100 and st.fcs.man == true, string.format("PageUp：装定 %s → %s 米（手动）", tostring(before), tostring(st.fcs.R)))
@@ -214,11 +300,22 @@ check(tp0 and tp1 and tp1.base == tp0.base and tp1.xo ~= tp0.xo and tp1.clip.Cli
 R.as("client", function() st.camYaw, st.camPitch = st.camYaw + 0.5, -0.01 end)   -- 平着看（59 式炮只能压低 5°，往下看太多炮管够不着，小十字本来就该偏着）
 R.run(0.15)
 local tp2 = gs.tapeState and gs.tapeState()
-check(tp2 and tp2.base ~= tp1.base and visibleKids(find("Tape"), "L") >= 8, "镜头转 28°：转出了带子的范围，按新的朝向重画（" .. visibleKids(find("Tape"), "L") .. " 根刻度）")
-local lagN = visibleKids(dyn, "L")
-check(lagN >= 4, "镜头转过去、炮塔还没跟上：小十字偏在一边（" .. lagN .. " 根线）")
-settle(5)
-check(visibleKids(dyn, "L") == 0, "炮塔转过来以后小十字回到中心（不画）")
+check(tp2 and tp2.base ~= tp1.base and visibleKids(find("Tape"), "L") >= 5, "镜头转 28°：转出了带子的范围，按新的朝向重画（" .. visibleKids(find("Tape"), "L") .. " 根刻度）")
+-- 12-04 照战雷：画面跟着炮走，鼠标指的地方是一个小圆圈；炮塔按自己的转速追它，追上了圈回到中心、收起
+local ring = find("AaMouse")
+local function ringOff() return ring and math.sqrt(ring.Position.X.Offset ^ 2 + ring.Position.Y.Offset ^ 2) or -1 end
+-- 12-06 夜用户「开镜那个白圈去掉吧」：镜里不画鼠标的圈（甩过去、炮塔还没跟上也不画）
+check(ring ~= nil and not ring.Visible and visibleKids(dyn, "L") == 0, "鼠标甩过去、炮塔还没跟上：镜里不画鼠标的白圈")
+do   -- 画面中心是炮指的地方（去掉超高角），不是鼠标
+  local base = st.root * CF(0, -st.d.H / 2, 0)
+  local gcf = VD.gunCF(st.d, base, st.ty, st.gp)
+  local glos = (gcf * R.CFrame.Angles(-(st.fcsSE or 0), 0, 0)).LookVector
+  local off = math.deg(math.acos(math.min(1, cam.CFrame.LookVector:Dot(glos))))
+  check(off < 2, string.format("画面中心 = 炮指的方向（差 %.2f°：炮塔这一帧又转了一点，模拟器一帧 0.1 秒）", off))
+  local vp = cam.ViewportSize
+end
+settle(6)
+check(ring ~= nil and not ring.Visible, "炮塔转过来以后：镜里也不画鼠标的白圈")
 
 print("⑤ 镜里的弹药栏、损伤图")
 local wt = me.PlayerGui:FindFirstChild("WtTank")
@@ -358,7 +455,7 @@ check(st.sight == true and st.binoc ~= true and not shown(find("Binoculars")), "
 R.as("client", function() C.driveSetSight(false) end)
 settle(0.3)
 
-print("⑧ 第三人称：炮管标记在真落点、炮口被挡画叉")
+print("⑧ 第三人称：炮管标记在真落点、炮口被挡时小圈落在挡着的东西上、半透明小圈先到")
 -- 用户 11-28「坦克不要有视野拉近自动开镜了」：第三人称拉到最近再往前滚，不进瞄准镜（原来坦克世界那样滚进去）
 check(not st.sight, "现在是第三人称")
 for _ = 1, 12 do wheel(1) end
@@ -405,26 +502,76 @@ wall.CFrame = CF(V3(wp.X, Map.height(wp.X, wp.Z) + 4, wp.Z))
 wall.Parent = R.services.Workspace
 for _ = 1, 10 do aimAt(tgt.root.CFrame.Position + V3(0, 1, 0)) R.run(0.1) end
 gh = C.driveGunHit and C.driveGunHit()
-check(gh ~= nil and gh.blocked == true, string.format("墙挡着炮口：标记画叉（落点 %s 米）", gh and string.format("%.1f", gh.R) or "-"))
-local blk = find("WtGunBlocked")
-check(shown(blk), "准星圈里画了叉（WtGunBlocked）")
+check(gh ~= nil and gh.blocked == true, string.format("墙挡着炮口：落点在墙上（%s 米）", gh and string.format("%.1f", gh.R) or "-"))
+-- 12-06 照战雷（官方新闻 3781 的三个标记）：不画红叉——不透明小圈落在挡着的东西上，离开大圈（镜头瞄的靶车）
+do
+  local vp = cam.ViewportSize
+  local mk = find("WtGunMark")
+  local dx = mk and (mk.Position.X.Offset - vp.X / 2) or 0
+  local dy = mk and (mk.Position.Y.Offset - vp.Y / 2) or 0
+  local off = math.sqrt(dx * dx + dy * dy)
+  check(shown(mk) and off > 12, string.format("小圈落在墙上：离大圈中心 %.0f 像素", off))
+  check(find("WtGunBlocked") == nil, "不画红叉了")
+  local gw = C.driveGunWant and C.driveGunWant()
+  check(gw ~= nil and gh ~= nil and (gw.p - gh.p).Magnitude < 1, "炮已经到位：半透明小圈和不透明小圈在同一点（" .. (gw and gh and string.format("%.2f", (gw.p - gh.p).Magnitude) or "-") .. " 格）")
+  check(not shown(find("WtGunWant")), "两个小圈叠着：半透明那个不另画")
+end
 wall:Destroy()
 R.run(0.5)
+-- 半透明小圈：镜头一下子甩到旁边 40°，炮塔还在转——它先到镜头瞄的地方（大圈里），不透明小圈还在后面跟
+do
+  local vp = cam.ViewportSize
+  local o1 = cam.CFrame.Position
+  local dv = tgt.root.CFrame.Position - o1
+  local yaw = math.atan(-dv.X, -dv.Z) + math.rad(40)
+  local far = o1 + V3(-math.sin(yaw), 0, -math.cos(yaw)) * 1500
+  far = V3(far.X, Map.height(far.X, far.Z) + 2, far.Z)
+  aimAt(far)
+  R.run(0.25)
+  aimAt(far)
+  R.run(0.1)
+  local mk, wn = find("WtGunMark"), find("WtGunWant")
+  local function offOf(f) return f and math.sqrt((f.Position.X.Offset - vp.X / 2) ^ 2 + (f.Position.Y.Offset - vp.Y / 2) ^ 2) or -1 end
+  local gh2, gw2 = C.driveGunHit(), C.driveGunWant()
+  print(string.format("  甩镜头 0.35 秒后：半透明小圈离大圈中心 %.0f 像素（%s），不透明小圈 %s",
+    offOf(wn), shown(wn) and "画着" or "没画", shown(mk) and string.format("%.0f 像素", offOf(mk)) or "在屏幕外"))
+  check(gw2 ~= nil and gh2 ~= nil and (gw2.p - gh2.p).Magnitude > 20, "炮塔还在转：两个小圈不在一处")
+  check(shown(wn) and offOf(wn) < 40, "半透明小圈已经在镜头瞄的地方（大圈里）")
+  check((not shown(mk)) or offOf(mk) > offOf(wn) + 30, "不透明小圈还没跟上")
+  for _ = 1, 150 do
+    aimAt(far)
+    R.run(0.1)
+    local a, b = C.driveGunHit(), C.driveGunWant()
+    if a and b and (a.p - b.p).Magnitude < 0.5 then break end
+  end
+  R.run(0.3)
+  check(shown(mk) and offOf(mk) < 40 and not shown(wn), string.format("炮塔转到位：不透明小圈进大圈（%.0f 像素），半透明小圈收起", offOf(mk)))
+end
 G.removeEnt(tgt)
 dismount(e)
 
-print("⑦ T-90M：数字火控分划")
+print("⑦ T-90M：同一套默认网格瞄准镜；测距的读数、装定的距离")
 local e2 = mount("t90m")
 st = C.drive
 check(st ~= nil and P.vehicle == e2, "坐上了 T-90M")
 if st then
   R.as("client", function() C.driveSetSight(true) end)
   settle()
-  check(C.gunSightFamily == "sovmod", "T-90M 是数字火控分划（" .. tostring(C.gunSightFamily) .. "）")
+  check(C.gunSightFamily == "wt", "T-90M 也是默认网格瞄准镜（" .. tostring(C.gunSightFamily) .. "）")
   local rg = find("GsRange")
-  check(shown(rg) and rg.Text:match("^%d%d%d%d$") ~= nil and rg.TextTransparency > 0.3, "镜下写战斗瞄准距离（12-02 晚起只写四位数、淡一点）：" .. tostring(rg and rg.Text))
-  check(shown(find("GsAmmo")) and find("GsAmmo").Text ~= "", "镜下写弹种：" .. tostring(find("GsAmmo") and find("GsAmmo").Text))
-  check(gs.lastLadder == nil or not shown(retText("8", 1)), "数字火控没有下坠表尺（弹道计算机自动装定）")
+  check(not shown(rg) and not shown(find("GsAmmo")) and not shown(find("GsStatus")), "没测距：镜里没有读数（弹种、待发看弹药栏）")
+  check(gs.lastLadder ~= nil and #gs.lastLadder >= 10, "有距离刻度（" .. tostring(gs.lastLadder and #gs.lastLadder) .. " 格）")
+  -- 激光测距：打前面那辆靶车，结果写在中心线右上（一个数），距离自动装定、左下写着
+  R.as("client", function() C.driveLase() end)
+  settle(0.6)
+  local vp = cam.ViewportSize
+  local fR = st.fcs.R
+  check(fR ~= nil and shown(rg) and rg.Text == tostring(math.floor(fR + 0.5)), "测距的结果：" .. tostring(rg and rg.Text) .. " 米（装定 " .. tostring(fR) .. "）")
+  check(rg and math.abs(rg.Position.X.Offset - vp.Y * SD.WT.rf.x) <= 1.5 and math.abs(rg.Position.Y.Offset - vp.Y * SD.WT.rf.y) <= 1.5 and rg.AnchorPoint.X == 0,
+    string.format("读数在中心线右边、上方（%s, %s；屏高 %d）", rg and tostring(rg.Position.X.Offset) or "-", rg and tostring(rg.Position.Y.Offset) or "-", vp.Y))
+  local stx = find("GsSet")
+  check(fR ~= nil and shown(stx) and stx.Text == C.T("gs.sightSet", math.floor(fR + 0.5)) and math.abs(stx.Position.X.Offset - vp.Y * SD.WT.corr.x) <= 1.5
+    and math.abs(stx.Position.Y.Offset - vp.Y * SD.WT.corr.y) <= 1.5, "装定的距离写在中心左下：" .. tostring(stx and stx.Text))
   if SHOT then dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/gunsight_t90m.json", true) end
   R.as("client", function() C.driveSetSight(false) end)
   settle(0.3)

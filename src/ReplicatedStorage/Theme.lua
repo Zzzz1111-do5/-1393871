@@ -6,23 +6,28 @@
 local Theme = {}
 local RGB = Color3.fromRGB
 
+-- 12-05 用户「大胆做」（接 12-04「目前游戏ui ai感卡通感很强」）：整套颜色照战雷官方截图量出来的调子重定——
+--   它的面板是中等深度的灰（对话框主体 22,31,41、标题条 45,52,60、选中的页签 49,58,65、按钮 58,71,79，都偏蓝；我们守「不用蓝」，取同样深浅的中性灰），
+--   正文是灰字（187,190,194）、只有标题和选中的才是亮字（231,234,238）；平显的绿是饱和的正绿，不是发白的薄荷绿。
+--   原来：近黑的面板 + 纯白的字 + 薄荷绿 / 亮红 / 亮琥珀——对比太硬、颜色太甜，像手游
 Theme.C = {
   -- 底色、面板
-  BG = RGB(8, 10, 12),        -- 整屏的底（机库、科技树、结算页）
-  PANEL = RGB(14, 17, 20),    -- 面板、卡片
-  RAISE = RGB(32, 36, 40),    -- 次要按钮、悬停
+  BG = RGB(16, 18, 20),       -- 整屏的底（机库、科技树、结算页）
+  PANEL = RGB(25, 28, 31),    -- 面板、卡片
+  RAISE = RGB(60, 66, 71),    -- 按钮、悬停
   LINE = RGB(255, 255, 255),  -- 细线、描边（配 Theme.A.line / lineHi 的透明度）
   INK = RGB(0, 0, 0),         -- 字的描边
   -- 字
-  TEXT = RGB(236, 238, 236),  -- 正文、数字
-  MUTE = RGB(160, 166, 164),  -- 次要说明、标签
-  FAINT = RGB(104, 110, 110), -- 不能点的、没解锁的
-  -- 意思
-  GOOD = RGB(110, 214, 124),  -- 自己人、完好、已拥有、能打穿
-  BAD = RGB(236, 74, 60),     -- 敌人、危险、坏了、打不穿
-  WARN = RGB(240, 182, 72),   -- 注意、受伤、进行中、金币
-  NEUTRAL = RGB(200, 204, 204), -- 中立据点
-  HUD = RGB(128, 255, 152),   -- 车上 / 飞机上的瞄准与飞行符号（亮绿：天空、沙地上都看得清）
+  TEXT = RGB(220, 224, 227),  -- 正文、数字（灰白，不用纯白）
+  MUTE = RGB(156, 162, 166),  -- 次要说明、标签
+  FAINT = RGB(104, 110, 112), -- 不能点的、没解锁的
+  -- 意思（都压了一档饱和度）
+  GOOD = RGB(120, 186, 112),  -- 自己人、完好、已拥有、能打穿
+  BAD = RGB(216, 84, 68),     -- 敌人、危险、坏了、打不穿
+  WARN = RGB(222, 174, 80),   -- 注意、受伤、进行中、金币
+  NEUTRAL = RGB(196, 200, 202), -- 中立据点
+  HUD = RGB(84, 222, 104),    -- 车上 / 飞机上的瞄准与飞行符号（饱和的正绿，同战雷平显；原来是发白的薄荷绿 128,255,152）
+  SEL = RGB(86, 93, 99),      -- 选中的页签、主按钮的底（12-04：比 RAISE 亮一档的平涂深灰；原来选中 / 主按钮是白底黑字）
 }
 Theme.C.FRIEND = Theme.C.GOOD
 Theme.C.FOE = Theme.C.BAD
@@ -40,9 +45,13 @@ Theme.A = {
 --   中文不再自动加粗；
 --   数字和仪表 RobotoMono；卡片上的短标签、型号用窄体 RobotoCondensed（同类游戏的军事界面感）
 Theme.F = {
-  body = Enum.Font.BuilderSans,
-  bold = Enum.Font.BuilderSansMedium,
-  title = Enum.Font.BuilderSansBold,
+  -- 12-05 用户「大胆做」：换掉 Builder Sans（Roblox 自家那套圆乎乎的字，数字、字母一出来就是「Roblox 小游戏」的味道）——
+  --   正文、强调、标题一律 Roboto 常规体（中性的无衬线，和等宽的 RobotoMono、窄体的 RobotoCondensed 是一家）；
+  --   不再靠字重分层次：战雷的界面基本只有一种字重，层次靠字号、亮度（TEXT / MUTE）和位置。
+  --   中文还是退到引擎的后备字体，常规体对应的是不加粗的中文（原来「强调」用 Medium，中文有可能被配成粗体）
+  body = Enum.Font.Roboto,
+  bold = Enum.Font.Roboto,
+  title = Enum.Font.Roboto,
   mono = Enum.Font.RobotoMono,
   cond = Enum.Font.RobotoCondensed,
 }
@@ -51,14 +60,17 @@ Theme.F = {
 Theme.S = { tiny = 12, small = 13, body = 15, sub = 17, title = 21, big = 29, huge = 42 }
 -- 科技树等级的底色（用户 11-25「载具科技树不同等级的载具背景颜色要有区别」）：一级一个色，压暗、偏军用色，不用蓝；
 --   科技树每一级的横条、车卡车图底板、机库阵容卡、详情大图都按它（Theme.rankGrad）
+--   12-16 科技树前面加了二战两级（I 1936–1941、II 1942–1945）：铁灰、赭灰两色接在最前面，原来七级的颜色跟着顺延到 III–IX
 Theme.RANK = {
-  Color3.fromRGB(86, 104, 80),    -- I   灰绿
-  Color3.fromRGB(108, 106, 62),   -- II  橄榄
-  Color3.fromRGB(124, 104, 70),   -- III 沙褐
-  Color3.fromRGB(128, 86, 58),    -- IV  铜褐
-  Color3.fromRGB(122, 64, 62),    -- V   砖红
-  Color3.fromRGB(102, 70, 98),    -- VI  紫褐
-  Color3.fromRGB(132, 112, 52),   -- VII 暗金
+  Color3.fromRGB(96, 94, 86),     -- I   铁灰（二战前期）
+  Color3.fromRGB(110, 92, 76),    -- II  赭灰（二战后期）
+  Color3.fromRGB(86, 104, 80),    -- III 灰绿
+  Color3.fromRGB(108, 106, 62),   -- IV  橄榄
+  Color3.fromRGB(124, 104, 70),   -- V   沙褐
+  Color3.fromRGB(128, 86, 58),    -- VI  铜褐
+  Color3.fromRGB(122, 64, 62),    -- VII 砖红
+  Color3.fromRGB(102, 70, 98),    -- VIII 紫褐
+  Color3.fromRGB(132, 112, 52),   -- IX  暗金
 }
 function Theme.rankColor(r) return Theme.RANK[math.clamp(math.floor(r or 1), 1, #Theme.RANK)] end
 Theme.R = 2   -- 圆角（像素）：方正、硬朗
@@ -123,20 +135,21 @@ function Theme.label(parent, text, size, kind, col)
   return l
 end
 
--- 按钮：primary（白底黑字，一屏最多一个：出击、开始）/ 默认（灰底白字）
+-- 按钮：primary（主按钮，一屏最多一个）/ 默认。
+--   12-04 用户「目前游戏ui ai感卡通感很强」：照战雷官方截图里的按钮——一块平涂的深灰、白字、不描边；主按钮只是底色亮一档
+--   （原来主按钮白底黑字、别的灰底 + 细描边 + 粗字）。整个游戏只有机库顶上的「加入战斗」是琥珀色
 function Theme.button(parent, text, size, pos, primary)
   local b = Instance.new("TextButton")
   b.AutoButtonColor = true
   b.Size, b.Position = size, pos or UDim2.new()
-  b.BackgroundColor3 = primary and Theme.C.TEXT or Theme.C.RAISE
-  b.BackgroundTransparency = primary and 0 or 0.1
+  b.BackgroundColor3 = primary and Theme.C.SEL or Theme.C.RAISE
+  b.BackgroundTransparency = primary and 0 or 0.2
   b.BorderSizePixel = 0
   b.Text = text
-  b.Font = Theme.F.bold
+  b.Font = primary and Theme.F.bold or Theme.F.body
   b.TextSize = Theme.S.body
-  b.TextColor3 = primary and Theme.C.BG or Theme.C.TEXT
+  b.TextColor3 = Theme.C.TEXT
   Theme.corner(b)
-  if not primary then Theme.stroke(b) end
   b.Parent = parent
   return b
 end
@@ -161,12 +174,12 @@ function Theme.glow(o, col)
   return s
 end
 
--- 选中 / 没选中（页签、分段按钮）：选中白底黑字，没选中灰底白字
+-- 选中 / 没选中（页签、分段按钮）：选中底色亮一档、白字；没选中更暗、灰字（12-04：原来选中白底黑字——照战雷的页签改）
 function Theme.setSelected(b, on)
-  b.BackgroundColor3 = on and Theme.C.TEXT or Theme.C.RAISE
-  b.BackgroundTransparency = on and 0 or 0.1
+  b.BackgroundColor3 = on and Theme.C.SEL or Theme.C.RAISE
+  b.BackgroundTransparency = on and 0 or 0.45
   if b:IsA("TextButton") or b:IsA("TextLabel") then
-    b.TextColor3 = on and Theme.C.BG or Theme.C.TEXT
+    b.TextColor3 = on and Theme.C.TEXT or Theme.C.MUTE
   end
 end
 -- 次级选中（整备的预设、内油、我的方案……）：白底只给页签和主按钮（一屏白底最多两块），次级的选中不填白——

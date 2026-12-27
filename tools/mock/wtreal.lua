@@ -170,11 +170,21 @@ local function fireAt(e)
   if not (sd and x) then return false, "没坐上 / 没靶车" end
   local cam = R.workspace.CurrentCamera
   local tc = x.root.Position + V3(0, 0.6, 0)
-  for _ = 1, 14 do
-    local dd = (tc - cam.CFrame.Position).Unit
-    sd.camYaw = math.atan2(-dd.X, -dd.Z)
-    sd.camPitch = math.asin(dd.Y)
-    R.run(0.4)
+  local function aim(n)
+    for _ = 1, n do
+      local dd = (tc - cam.CFrame.Position).Unit
+      sd.camYaw = math.atan2(-dd.X, -dd.Z)
+      sd.camPitch = math.asin(dd.Y)
+      R.run(0.4)
+    end
+  end
+  aim(14)
+  -- 12-04 照战雷历史模式：炮只按装定的距离抬（不再「准星打到哪就自动按那个距离抬炮」）——先把瞄准距离拨到靶车的距离再打
+  --   （BMP-1 的 73 毫米炮初速低，不装定打两三百米外会落在车前面）
+  if C.driveRange then
+    local distM = (tc - cam.CFrame.Position).Magnitude / 2.8
+    R.as("client", function() C.driveRange(distM) end)
+    aim(8)
   end
   local h0 = G.wtHits or 0
   if ONLY then

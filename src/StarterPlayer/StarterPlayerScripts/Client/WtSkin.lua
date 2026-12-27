@@ -13,7 +13,7 @@ function WtSkin.init(G)
   local me = Players.LocalPlayer
   local RGB, UD2, V2 = Color3.fromRGB, UDim2.new, Vector2.new
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD, MED = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans
+  local BOLD, MED = Enum.Font.Roboto, Enum.Font.Roboto
   local WHITE, DIM, GOLD = RGB(236, 240, 242), RGB(150, 158, 164), RGB(255, 210, 120)
   local zh = true   -- 多语言（11-28）：中文（简 / 繁）
   if G.isZh then zh = G.isZh() end
@@ -55,7 +55,7 @@ function WtSkin.init(G)
     st.Color, st.Transparency = RGB(110, 120, 126), 0.35
     st.Parent = panel
     local nm = it and T("tree." .. key) or key
-    label(panel, nm .. "  ·  " .. T("wsk.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16)
+    label(panel, nm .. "    " .. T("wsk.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16)
     -- 涂装：一排色块
     local sw = {}
     local function redraw()

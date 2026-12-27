@@ -49,6 +49,13 @@ local BLUR = {}   -- 模型键（不带版本号）→ { 块名 = true }；原�
 --   减速板（c.brk，B 键）：这些机型没有单独的减速板，照真飞机用舵面减速——副翼两边一起上翘、襟副翼往下、双垂尾的方向舵 / 全动垂尾往外撇
 -- 歼-20 侧弹舱（照真机：挂架把霹雳-10 连发射轨转出舱外，舱门随即关上，近距格斗时保持隐身外形）：一个操纵量 bayS 走完三段——
 --   0～0.3 开门、0.25～0.75 挂架转出、0.7～1 关门；收回时倒着走一遍（开门、转回、关门）
+local Motion = require(script.Parent:WaitForChild("AirMotion"))   -- 看上去的动作（12-21 接 codex 的飞机更新）：桨盘倾、桨叶锥角、淡出的档
+-- 桨盘跟着操纵倾（Motion.disk：转起来了才倾；纵列双旋翼蹬舵时后面那一盘往反方向倾）。写在模块这一层：AM.build 里的局部变量快到上限了
+local function tiltDisk(d, key)
+  local tandem, rear = d.style == "chinook", key == "spin2"
+  return function(c) return Motion.disk(c, tandem, rear) end
+end
+AM.Motion = Motion   -- Fly.lua、AirFx.lua 从这里拿（Fly.init 的局部变量到上限了，那边不另 require）
 local function sstep(x) x = math.clamp(x, 0, 1) return x * x * (3 - 2 * x) end
 local function bayDoorC(u) return sstep(u / 0.3) * (1 - sstep((u - 0.7) / 0.3)) end
 local function bayArmK(u) return sstep((u - 0.25) / 0.5) end
@@ -108,6 +115,14 @@ AM.tvcOpen = tvcOpen
 --   · 长短跟着加力（满加力外层露出来约四个喷口直径，夜里长一点）；军推以下不画（只有喷口里的热芯）；参数按档（加力 / 昼夜 / 高度 / 远近）
 --     变了才改；近处每帧长短抖一点（只挪尾巴那头的挂点）；离镜头 700 格外只留外面两层
 --   · 「发动机中心还有小小的热浪」：喷口正中往后一小股热气（HeatShimmer，见下面建零件那段）
+--   第七十三包（用户 12-09「喷口尾焰不够真实」）：
+--   · 湍流火（AbTurb）：顺着焰身往后冲的细丝火粒子（Roblox 自带的火焰贴图，随机转、白黄 → 橙红、一闪就散）——火舌里面在翻滚、边缘参差，
+--     不再是一根边缘整齐的光棒
+--   · 点着那一下：加力点火的瞬间喷口一团白光、火舌鼓一下（0.45 秒退回去）；火舌长短跟发动机真实的状态（Fly.lua 的 st.thrE：转速惯性、
+--     加力点火延时、加力级慢慢推上去），推杆以后零点几秒才点着、从短到长
+--   · 火光（AbLight）：喷口后面一盏橙色点光，夜里把机尾、平尾、挂的弹映成橙色，跟着火舌一跳一跳
+--   · 昼夜：白天加力火半透明、淡（太阳底下是橙粉色的一股），夜里亮得多
+--   · 老发动机冒烟（SMOKY，烟带见建零件那段）：军推附近拖一道灰黑的烟，开加力就没了
 local DC = require(RS:WaitForChild("DayClock"))
 local Lighting = game:GetService("Lighting")
 local diaDay, diaDayT = 1, -math.huge
@@ -121,6 +136,12 @@ local function dayNow()   -- 0 夜里 ～ 1 白天（DayNight.lua 写的钟点�
 end
 local GLOW_TX = "rbxasset://textures/particles/explosion01_implosion_main.dds"   -- 白色柔边圆点（同 VfxLib 的 TX.GLOW）
 local FIRE_TX = "rbxasset://textures/particles/fire_main.dds"   -- Roblox 自带火焰的贴图：边缘不规则，转着叠起来是一圈跳动的火
+local SMOKE_TX = "rbxasset://textures/particles/smoke_main.dds"   -- 白色柔软的一团（同 VfxLib 的 TX.SMOKE）
+-- 老发动机冒烟（第七十三包，用户 12-09「喷口尾焰不够真实」）：老式涡喷 / 早期涡扇军推附近拖一道灰黑的烟（燃烧不完全的碳烟；
+--   米格-29 的 RD-33、苏-25 的 R-95Sh、歼-6 / 歼-8 的涡喷、轰-6 的 D-30 出了名的冒黑烟），开加力反而没了（加力把烟烧掉）、
+--   慢车很淡；先进的发动机不冒。数是浓淡的倍数
+local SMOKY = { j6 = 1, j8 = 0.9, su15 = 0.9, mig29 = 1, su25 = 0.8, h6k = 0.85, f14 = 0.45, j11 = 0.3 }
+AM.SMOKY = SMOKY
 local NK, CK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
 -- 三种样子：outer / mid / core 三层（L 露出来的长占外层的几成、W 宽（占 D）、tr 满加力时的透明度、c0 喷口那头的颜色、c1 尾巴的颜色、
 --   le 叠加发光的比例、br 亮度）、glow 喷口的柔光、dia 马赫环（A / An 第一颗白天 / 夜里的不透明度、头尾颜色、W 宽、br 亮度）、
@@ -132,6 +153,8 @@ local PLUME_STYLE = {
     core = { L = 0.3, W = 0.62, tr = 0.2, c0 = RGB(255, 240, 214), c1 = RGB(255, 188, 128), le = 0.85, br = 1.8 },
     glow = { W = 1.45, tr = 0.5, col = RGB(255, 190, 122), br = 1.4 },
     dia = { A = 0.34, An = 0.52, col0 = RGB(255, 240, 210), col1 = RGB(255, 182, 124), W = 0.44, br = 1.3 },
+    turb = { tr = 0.5, c0 = RGB(255, 226, 170), c1 = RGB(255, 150, 70), c2 = RGB(214, 84, 44), br = 2.6, W = 0.8 },
+    light = RGB(255, 150, 72),
     len = 1, blast = 1,
   },
   strong = {
@@ -139,7 +162,9 @@ local PLUME_STYLE = {
     mid = { L = 0.66, W = 1.0, tr = 0.2, c0 = RGB(255, 214, 132), c1 = RGB(255, 136, 60), le = 0.8, br = 1.7 },
     core = { L = 0.32, W = 0.66, tr = 0.12, c0 = RGB(255, 246, 220), c1 = RGB(255, 196, 128), le = 0.85, br = 2 },
     glow = { W = 1.5, tr = 0.4, col = RGB(255, 196, 120), br = 1.6 },
-    dia = { A = 0.9, An = 0.96, col0 = RGB(255, 250, 230), col1 = RGB(255, 198, 120), W = 0.56, br = 1.8 },
+    dia = { A = 0.9, An = 0.96, col0 = RGB(255, 250, 230), col1 = RGB(255, 198, 120), W = 0.56, br = 1.8, sp = 0.85 },   -- sp：间距倍数（老式涡喷的激波格子密）
+    turb = { tr = 0.38, c0 = RGB(255, 232, 176), c1 = RGB(255, 152, 64), c2 = RGB(220, 86, 38), br = 3, W = 0.86 },
+    light = RGB(255, 156, 70),
     len = 1.15, blast = 1.35,
   },
   blue = {
@@ -148,6 +173,8 @@ local PLUME_STYLE = {
     core = { L = 0.36, W = 0.6, tr = 0.34, c0 = RGB(92, 136, 255), c1 = RGB(150, 152, 255), le = 0.65, br = 1.4 },
     glow = { W = 1.35, tr = 0.6, col = RGB(186, 184, 255), br = 1.2 },
     dia = { A = 0.14, An = 0.28, col0 = RGB(255, 226, 240), col1 = RGB(250, 176, 168), W = 0.4, br = 1.1 },
+    turb = { tr = 0.72, c0 = RGB(236, 200, 246), c1 = RGB(255, 152, 128), c2 = RGB(226, 106, 92), br = 2.2, W = 0.74 },
+    light = RGB(255, 168, 150),
     len = 0.9, blast = 0.8,
   },
 }
@@ -165,12 +192,15 @@ local LAYERS = { "outer", "mid", "core" }
 -- 画质低（自动画质降档、设置里选「低」：G.perfK < 0.7，AirFx 把 AM.lowQ 接到 G 上）：不画马赫环、喷口柔光少发一半、不放热浪
 --   （用户 11-28「然后现在开飞机太卡了」：镜头就在喷口后面，几层发光的光带、柔光整屏叠着画）
 AM.lowQ = function() return false end
-local function plumePose(P, on, ab, dk, hk, near, lowQ)
+local function plumePose(P, on, ab, dk, hk, near, lowQ, flash)
   local D = P.D
   local S = PLUME_STYLE[P.style] or PLUME_STYLE.classic
+  flash = flash or 0
   local Lv = D * (1.6 + 2.4 * ab) * (1.08 - 0.08 * dk) * S.len                     -- 外层露出来多长
   P.Lv = Lv
-  local fade = 0.35 + 0.65 * ab                                                     -- 加力小的时候淡
+  -- 加力小的时候淡；白天再淡一点（第七十三包：太阳底下加力火是半透明的橙粉，夜里才是亮得发白的一大团——原来昼夜一样实）
+  local fade = (0.35 + 0.65 * ab) * (0.82 + 0.18 * (1 - dk))
+  local night = 1 + 0.35 * (1 - dk)                                                 -- 夜里亮度往上提
   for _, name in ipairs(LAYERS) do
     local B, Ls = P.layers[name], S[name]
     local show = on and (near or name ~= "core")
@@ -181,15 +211,52 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
       B.vis = vis
       B.a0.Position = V(0, 0, -vis * 0.9)   -- 带子的正中（贴图最亮）在喷口出口后面一点，前半截藏在喷口里
       B.a1.Position = V(0, 0, vis * 1.1)
-      local w = D * Ls.W * (0.9 + 0.1 * ab)
+      local w = D * Ls.W * (0.9 + 0.1 * ab) * (1 + 0.25 * flash)                    -- 点着那一下（flash）火舌鼓一下、发白
       B.bm.Width0, B.bm.Width1 = w, w
-      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade)
-      B.bm.Color = ColorSequence.new({ CK(0, Ls.c0), CK(0.5, Ls.c0), CK(1, Ls.c1) })
+      B.bm.Transparency = NumberSequence.new(1 - math.min(1, (1 - Ls.tr) * fade * (1 + 0.5 * flash)))
+      local c0 = (flash > 0) and Ls.c0:Lerp(Color3.new(1, 0.97, 0.9), 0.6 * flash) or Ls.c0
+      B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
       B.bm.LightEmission = Ls.le
-      B.bm.Brightness = Ls.br
+      B.bm.Brightness = Ls.br * night * (1 + 0.6 * flash)
     end
   end
-  P.on, P.fade, P.lowQ = on, fade, lowQ
+  -- 湍流火（第七十三包，用户 12-09「喷口尾焰不够真实」）：几层光带是平滑的渐变，看着像一根发光的棒子——真的加力火是燃气一团团翻滚、
+  --   一跳一跳往后冲。顺着焰身往后喷一股带火焰贴图（Roblox 自带的细丝火）的粒子：每颗随机转、刚出来白黄、往后橙红、一闪就散，
+  --   冲到焰身的八成五那么远——近处看得见火舌里面在翻滚，侧面看火舌的边是参差的、一跳一跳的（不再是一根边缘整齐的光棒）
+  local tb = P.turb
+  if tb then
+    local show = on and near and not lowQ
+    tb.Enabled = show
+    if show then
+      local Ts = S.turb
+      local life = 0.085 + 0.035 * ab
+      local reach = Lv * 0.85
+      tb.Lifetime = NumberRange.new(life * 0.7, life * 1.25)
+      tb.Speed = NumberRange.new(reach / life * 0.7, reach / life * 1.1)
+      tb.SpreadAngle = Vector2.new(4 + 3 * (1 - ab), 4 + 3 * (1 - ab))
+      local w = D * Ts.W * (1 + 0.3 * flash)
+      tb.Size = NumberSequence.new({ NK(0, w * 0.6), NK(0.35, w), NK(1, w * 0.55) })
+      local t0 = 1 - math.min(1, (1 - Ts.tr) * fade * (1 + 0.6 * flash))
+      tb.Transparency = NumberSequence.new({ NK(0, t0 + (1 - t0) * 0.45), NK(0.12, t0), NK(0.55, t0 + (1 - t0) * 0.35), NK(1, 1) })
+      tb.Color = ColorSequence.new({ CK(0, Ts.c0:Lerp(Color3.new(1, 1, 1), 0.5 * flash)), CK(0.45, Ts.c1), CK(1, Ts.c2) })
+      tb.Brightness = Ts.br * night
+      tb.Rate = math.floor((70 + 70 * ab) * (1 + flash) + 0.5)
+    end
+  end
+  -- 火光（第七十三包）：喷口后面一盏橙色点光——夜里把机尾、平尾、腹鳍、挂的弹映成橙色，低空时地上一片橙（白天几乎看不出）
+  local lt = P.light
+  if lt then
+    local lon = on and near and not lowQ
+    lt.Enabled = lon
+    if lon then
+      P.lightAt.Position = V(0, 0, D * 1.1 + Lv * 0.12)
+      lt.Range = math.clamp(D * (4 + 5 * ab) * (1 + 0.5 * (1 - dk)), 6, 48)
+      P.lightB = (0.5 + 2.3 * ab) * (0.2 + 0.8 * (1 - dk)) * (1 + 1.5 * flash)
+      lt.Brightness = P.lightB
+      lt.Color = S.light or RGB(255, 150, 72)
+    end
+  end
+  P.on, P.fade, P.lowQ, P.night, P.flash = on, fade, lowQ, night, flash
   -- 从后面看的焰盘：位置、大小、颜色按档（透明度每帧按镜头的角度，见 rearApply）
   --   ① 焰芯：喷口出口、0.78 个喷口直径、白黄（先进的发动机蓝白），几乎不透明 ② 火圈：1.45 D、橙（这一型中层火焰的尾色）、带火焰贴图
   --   ③ 余光：外层焰身 0.4 处、1.05 D、外层的尾色、淡
@@ -232,33 +299,50 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
   local Gs, Gl = S.glow, P.glow
   Gl.Enabled = on
   if on then
-    local t0 = 1 - (1 - Gs.tr) * fade
-    Gl.Size = NumberSequence.new(D * Gs.W)
+    local t0 = 1 - math.min(1, (1 - Gs.tr) * fade * (1 + 0.8 * flash))
+    Gl.Size = NumberSequence.new(D * Gs.W * (1 + 0.6 * flash))                         -- 点着那一下喷口一团白光（「砰」地亮一下）
     Gl.Transparency = NumberSequence.new({ NK(0, t0), NK(1, t0 + (1 - t0) * 0.3) })
-    Gl.Color = ColorSequence.new(Gs.col)
-    Gl.Brightness = Gs.br
+    Gl.Color = ColorSequence.new((flash > 0) and Gs.col:Lerp(Color3.new(1, 1, 1), 0.7 * flash) or Gs.col)
+    Gl.Brightness = Gs.br * night * (1 + flash)
     Gl.Rate = lowQ and 18 or 40
   end
-  -- 马赫环
-  local s = D * (1.05 + 0.2 * ab) * (1 + 0.6 * hk)                                  -- 间距：满加力 1.25 D，高空拉长
+  -- 马赫环（12-03 用户「马赫环再优化一下」，照 F100 / F119 / J58 试车台和夜航加力的照片）：
+  --   · 一颗 = 一个激波格子里最亮的那段：外面一层有颜色的柔光晕 + 里面一条细细的白芯（原来只有一条一样粗、一样亮的光带，看着是一串白团子）
+  --   · 第一颗离喷口约 0.75 D，间距 1.05～1.25 D（加力越大越开、高空欠膨胀拉得更开），往后一颗比一颗稍长、稍细、更淡、更偏橙
+  --   · 越靠火舌尾巴越淡，火舌外面不画（原来排到焰尾外 1.3 倍，火灭了还飘着几颗）
+  --   · 近处每帧轻轻闪、前后挪一点（激波格子本来就在抖）：见 pose 里「火舌长短抖一点」那段
+  local sp = S.dia.sp or 1
+  local s = D * (1.05 + 0.2 * ab) * (1 + 0.6 * hk) * sp                             -- 间距：满加力 1.25 D，高空拉长
   local tau = (3 + 1.5 * (1 - dk)) * (0.45 + 0.55 * ab) * (1 - 0.35 * hk)            -- 往后几颗淡到 1/e
   local A0 = (S.dia.A * dk + S.dia.An * (1 - dk)) * (0.35 + 0.65 * ab ^ 0.8)         -- 第一颗的不透明度
   for k1, dm in ipairs(P.dia) do
     local k = k1 - 1
-    local z = D * 0.6 + s * k * (1 - 0.015 * k)
-    local a = A0 * math.exp(-k / tau)
-    local show = on and near and not lowQ and a >= 0.05 and z <= Lv * 1.3               -- 太淡的不画；排到焰尾再往后一点（照片上钻石比火舌长）
+    local z = D * 0.75 * sp + s * k * (1 - 0.02 * k)
+    local tail = 1 - math.clamp((z / math.max(Lv, 0.1) - 0.6) / 0.5, 0, 1) ^ 1.6       -- 火舌后半截慢慢淡掉
+    local a = A0 * math.exp(-k / tau) * tail
+    local show = on and near and not lowQ and a >= 0.04 and z <= Lv * 1.08
     dm.z, dm.a, dm.on = z, a, show
     dm.bm.Enabled = show
+    if dm.core then dm.core.bm.Enabled = show end
     if show then
-      local hl = D * 0.45 * (1 + 0.25 * hk)
+      local hl = D * (0.36 + 0.05 * k) * (1 + 0.3 * hk)                              -- 半长：往后一颗比一颗长
+      dm.hl = hl
       dm.a0.Position, dm.a1.Position = V(0, 0, z - hl), V(0, 0, z + hl)
-      local w = D * S.dia.W * (1 - 0.07 * k) * (1 + 0.25 * hk)
+      local w = D * S.dia.W * (1 - 0.06 * k) * (1 + 0.25 * hk)
       dm.w = w
       dm.bm.Width0, dm.bm.Width1 = w, w
       dm.bm.Transparency = NumberSequence.new(1 - a)
-      dm.bm.Color = ColorSequence.new(S.dia.col0:Lerp(S.dia.col1, k / (DIA_N - 1)))
+      local col = S.dia.col0:Lerp(S.dia.col1, (k / (DIA_N - 1)) ^ 0.8)
+      dm.bm.Color = ColorSequence.new(col)
       dm.bm.Brightness = (S.dia.br or 1.2) + 0.8 * (1 - dk)
+      local C = dm.core
+      if C then
+        C.a0.Position, C.a1.Position = V(0, 0, z - hl * 0.72), V(0, 0, z + hl * 0.72)
+        C.bm.Width0, C.bm.Width1 = w * 0.38, w * 0.38
+        C.bm.Transparency = NumberSequence.new(1 - math.min(1, a * 1.15))
+        C.bm.Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.65))
+        C.bm.Brightness = (S.dia.br or 1.2) + 0.6 + 0.8 * (1 - dk)
+      end
     end
   end
 end
@@ -287,21 +371,28 @@ local function rearApply(P, cz)
   for _, name in ipairs(LAYERS) do
     local B, Ls = P.layers[name], S[name]
     if B.on then
-      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade * (1 - BK[name] * kb) * (1 - 0.2 * rk))
-      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色
-      B.bm.Brightness = Ls.br * (1 - 0.4 * kb)
+      local fl = P.flash or 0
+      B.bm.Transparency = NumberSequence.new(1 - math.min(1, (1 - Ls.tr) * fade * (1 + 0.5 * fl) * (1 - BK[name] * kb) * (1 - 0.2 * rk)))
+      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色（夜里、点着那一下照旧提亮）
+      B.bm.Brightness = Ls.br * (1 - 0.4 * kb) * (P.night or 1) * (1 + 0.6 * fl)
       -- 颜色：喷口那头往尾巴的颜色靠（从后上方看火舌是橙粉的，白黄只在喷口里）
       local c0 = Ls.c0:Lerp(Ls.c1, 0.55 * kb)
+      if fl > 0 then c0 = c0:Lerp(Color3.new(1, 0.97, 0.9), 0.6 * fl) end
       B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
     end
   end
   -- 马赫环：顺着火焰看过去一颗颗排成一串白团（追尾镜头）：往后看越正越淡
   for _, dm in ipairs(P.dia) do
-    if dm.on then dm.bm.Transparency = NumberSequence.new(1 - dm.a * (1 - 0.6 * kb) * (1 - 0.3 * rk)) end
+    if dm.on then
+      local k3 = (1 - 0.6 * kb) * (1 - 0.3 * rk)
+      dm.vk = k3   -- 每帧闪的时候按它乘
+      dm.bm.Transparency = NumberSequence.new(1 - dm.a * k3)
+      if dm.core then dm.core.bm.Transparency = NumberSequence.new(1 - math.min(1, dm.a * 1.15) * k3) end
+    end
   end
   local Gl = P.glow
   if Gl and P.on then
-    local t0 = 1 - (1 - S.glow.tr) * fade * (1 - 0.8 * smooth01(0.42, 0.8, cz))
+    local t0 = 1 - math.min(1, (1 - S.glow.tr) * fade * (1 + 0.8 * (P.flash or 0)) * (1 - 0.8 * smooth01(0.42, 0.8, cz)))
     Gl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, t0 + (1 - t0) * 0.3) })
   end
 end
@@ -311,7 +402,7 @@ function AM.plumeInfo(M)
   local out = {}
   for _, P in ipairs(M.plumes or {}) do
     local o = { D = P.D, style = P.style, on = P.layers.outer.on == true, core = P.layers.core.on == true, Lv = P.Lv, src = P.src,
-      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk }
+      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk, ph = P.ph, spark = P.spark, flash = P.flash }
     for _, dm in ipairs(P.dia) do
       if dm.on then table.insert(o.dia, { z = dm.z, a = dm.a, w = dm.w, wp = (dm.a0.WorldPosition + dm.a1.WorldPosition) / 2, bm = dm.bm }) end
     end
@@ -700,7 +791,8 @@ function AM.build(d, team, load)
           --   原来照型号表的高低差挂，进气道下的挂点吊下来三四格）
           local S0 = w.shape or { d = 0.6 }
           local hp = (d.kind == "heli") and math.clamp(0.2 + S0.d * 0.25, 0.25, 0.6) or math.clamp(0.35 + S0.d * 0.55, 0.6, 1.3)
-          if s.own then hp = S0.d * 0.5 + 0.08 end   -- 原模型自己的挂架 / 导轨（米格-29、苏-25、苏-35）：弹顶着挂架底挂，不另画挂架
+          -- 12-18：nopyl——换成的新模型（mgg8 那一批）翼下的挂架去掉了：照普通挂点另画挂架
+          if s.own and not imp.info.nopyl then hp = S0.d * 0.5 + 0.08 end   -- 原模型自己的挂架 / 导轨（米格-29、苏-25、苏-35）：弹顶着挂架底挂，不另画挂架
           local ys = adj[1] + imp.O.Y
           pos = V(adj[3], ys - hp, adj[2])
           wy = ys
@@ -709,7 +801,7 @@ function AM.build(d, team, load)
         local fold = (d.fold and math.abs(pos.X) > d.fold) and side or nil
         local bayK = s.bay and ((s.bay == "main") and "bay" or "bayS") or nil
         -- 外挂：挂架（翼下的竖板）
-        if not s.bay and d.kind == "jet" and not (s.own and adj) then
+        if not s.bay and d.kind == "jet" and not (s.own and adj and not imp.info.nopyl) then
           local h = math.max(0.4, wy - pos.Y)
           local pyl = box(V(0.35, h, math.clamp(S.L * 0.38, 2.0, 5.5)), CF(pos.X, pos.Y + h / 2, pos.Z), skinD, MAT.Metal, fold and "f" or "b", fold and { fold = fold } or nil)
           table.insert(M.pylons, pyl)
@@ -782,7 +874,7 @@ function AM.build(d, team, load)
     else hub = CF(R.hub) * CFrame.Angles(math.pi / 2, 0, 0) end
     local dir = R.dir or 1
     local f = function(c) return (c[spinKey] or 0) * dir end
-    local tiltF = (axis == "y") and function(c) return CFrame.Angles(-(c.pit or 0) * 0.07, 0, -(c.rol or 0) * 0.07) end or nil
+    local tiltF = (axis == "y") and tiltDisk(d, spinKey) or nil
     local n = R.blades
     local chord = R.chord or ((axis == "y") and 1.4 or 0.6)
     local th = (axis == "y") and 0.28 or 0.18
@@ -792,14 +884,17 @@ function AM.build(d, team, load)
     for k = 1, n do
       local a = (k - 1) / n * math.pi * 2
       local scissor = (R.scissor and k % 2 == 0) and rad(-35) or 0
-      local cf = CFrame.Angles(0, a + scissor, 0) * CF(R.r / 2 + hubD * 0.3, 0, 0) * CFrame.Angles(rad((axis == "y") and 6 or 4), 0, 0) * CFrame.Angles(0, 0, rad((axis == "y") and 2.5 or 0))
-      local it = add(newPart(m, V(R.r, th, chord), DARK, MAT.SmoothPlastic), cf, "r", { hub = hub, f = f, tilt = tiltF })
-      table.insert(M.blades, it)
-      if axis == "y" then   -- 桨尖的黄色警示条
-        local tip = add(newPart(m, V(1.2, th + 0.02, chord + 0.02), RGB(220, 190, 60), MAT.SmoothPlastic), CFrame.Angles(0, a, 0) * CF(R.r + hubD * 0.3 - 0.6, 0, 0) * CFrame.Angles(rad(6), 0, 0) * CFrame.Angles(0, 0, rad(2.5)), "r",
-          { hub = hub, f = f, tilt = tiltF })
-        table.insert(M.blades, tip)
+      -- 主桨叶和桨尖的黄条共用一个径向的铰（it.arm 方位、it.leaf 叶片自己的位置）：摆的时候中间夹上锥角——
+      --   停着往下垂、转起来抬成浅锥、拉总距再抬一点（AM.pose 里的 coning；12-21 接 codex 的飞机更新。原来桨叶固定上翘 2.5°）
+      local azimuth = CFrame.Angles(0, a + scissor, 0)
+      local function blade(part, x)
+        local leaf = CF(x, 0, 0) * CFrame.Angles(rad((axis == "y") and 6 or 4), 0, 0)
+        local it = add(part, azimuth * leaf, "r", { hub = hub, f = f, tilt = tiltF })
+        if axis == "y" then it.arm, it.leaf = azimuth, leaf end
+        table.insert(M.blades, it)
       end
+      blade(newPart(m, V(R.r, th, chord), DARK, MAT.SmoothPlastic), R.r / 2 + hubD * 0.3)
+      if axis == "y" then blade(newPart(m, V(1.2, th + 0.02, chord + 0.02), RGB(220, 190, 60), MAT.SmoothPlastic), R.r + hubD * 0.3 - 0.6) end   -- 桨尖的黄色警示条
     end
     -- 转起来的桨盘（模糊的一圈）
     local disc = add(newPart(m, V(0.12, R.r * 2.05, R.r * 2.05), RGB(40, 42, 44), MAT.Glass, CYL, 1), CF(0, (axis == "y") and 0.25 or 0, 0) * UPRIGHT, "r", { hub = hub, f = function() return 0 end, tilt = tiltF })
@@ -841,7 +936,8 @@ function AM.build(d, team, load)
   local function gearLeg(top, len, r, ax, ang, twin, bogie, fixed)
     local t0 = TAG
     TAG = "gear"
-    local f = fixed and function() return 0 end or function(c) return (1 - (c.gear or 1)) * ang end
+    -- 前四分之一行程舱门先开，腿再放；收的时候反过来（12-21 接 codex 的飞机更新：原来腿和舱门一起动，腿从还没开的舱门里穿出来）
+    local f = fixed and function() return 0 end or function(c) return (1 - sstep(((c.gear or 1) - 0.23) / 0.77)) * ang end
     local ex = { hp = top, ax = ax, f = f }
     local function e() return table.clone(ex) end
     local sd = math.clamp(r * 0.42, 0.42, 1.3)   -- 支柱粗细按机轮大小
@@ -867,7 +963,8 @@ function AM.build(d, team, load)
       local back = -up.Unit
       rod(V(top.X, top.Y - len * 0.38, top.Z), top + back * (len * 0.42) + V(0, -0.15, 0), sd * 0.42, GEARW, MAT.SmoothPlastic, "h", e())
     end
-    -- 轮叉、轮轴、机轮
+    -- 轮叉、轮轴、机轮。中间那根（前起落架）的这几件地上滑行时跟着转向（c.steer；上面的斜撑杆不动）
+    ex.steer = top.X == 0 or nil
     if bogie then
       box(V(0.5, 0.5, r * 4.6), CF(bottom), STEEL, MAT.Metal, "h", e())
       for _, dz in ipairs({ -r * 1.2, r * 1.2 }) do
@@ -1157,7 +1254,7 @@ function AM.build(d, team, load)
               local inner = H.k == "in"
               local lastU, lastC = nil, nil
               f = function(c)
-                local u = tvcOpen(c.thr or 0)
+                local u = tvcOpen(c.nozzlePower or c.thr or 0)
                 if u ~= lastU then
                   local a
                   if inner then
@@ -1241,7 +1338,7 @@ function AM.build(d, team, load)
               local f = vec
               if H then   -- 调节片：绕自己的铰链张开
                 local hp, ax = throat + V(H.p[1], H.p[2], H.p[3]) * k, V(H.a[1], H.a[2], H.a[3])
-                f = function(c) return vec(c) * CF(hp) * CFrame.fromAxisAngle(ax, tvcOpen(c.thr or 0) * T.A) * CF(-hp) end
+                f = function(c) return vec(c) * CF(hp) * CFrame.fromAxisAngle(ax, tvcOpen(c.nozzlePower or c.thr or 0) * T.A) * CF(-hp) end
               end
               table.insert(M.tvc, add(mp, cc0, "m", { f = f, petal = H ~= nil }))
             end
@@ -1263,6 +1360,12 @@ function AM.build(d, team, load)
           d.tvc and { hp = V(E.x, E.y, E.z - 3), ax = V(1, 0, 0), f = function(c) return -(c.pit or 0) * rad(18) end } or nil)
         box(V(E.r * 2.2, E.r * 0.9, 0.2), base * CF(0, 0, 0.05), DARK, MAT.SmoothPlastic, d.tvc and "h" or "b",
           d.tvc and { hp = V(E.x, E.y, E.z - 3), ax = V(1, 0, 0), f = function(c) return -(c.pit or 0) * rad(18) end } or nil)
+        -- 零件拼的二元矢量喷口（F-22 没导入原模型的时候）：喷口的壳绕铰链偏，热芯、加力火焰、马赫环也绕同一根铰链偏——
+        --   原来壳偏了、火还朝正后方喷（codex 12-19 的提交 c1e1acb4 里修的，照搬过来）。导入了原模型的用原模型自己的喷口（上面 NozL / NozR）
+        if d.tvc and not imp and not tvcVec then
+          local pivot = V(E.x, E.y, E.z - 3)
+          tvcVec = function(c) return CF(pivot) * CFrame.Angles(-(c.pit or 0) * rad(18), 0, 0) * CF(-pivot) end
+        end
       else
         cylZ(3.2, E.r * 2.05, base * CF(0, 0, -1.6), E.cold and skinD or RGB(86, 82, 78), MAT.Metal)
         cylZ(0.2, E.r * 1.7, base * CF(0, 0, 0.02), DARK, MAT.SmoothPlastic)
@@ -1272,7 +1375,7 @@ function AM.build(d, team, load)
             local hp = (base * CF(0, 0, -0.2) * CFrame.Angles(0, 0, a) * CF(0, E.r * 0.98, 0)).Position
             local axis = (CF() * CFrame.Angles(0, 0, a) * V(1, 0, 0))
             box(V(E.r * 0.82, 0.12, 1.4), base * CFrame.Angles(0, 0, a) * CF(0, E.r * 0.95, 0.5), RGB(70, 66, 62), MAT.Metal, "h",
-              { hp = hp, ax = axis, f = function(c) local t = c.thr or 0 return -(t > 100 and rad(12) * math.min(1, (t - 100) / 25) or rad(-4) * (1 - t / 100)) end })
+              { hp = hp, ax = axis, f = function(c) local t = c.nozzlePower or c.thr or 0 return -(t > 100 and rad(12) * math.min(1, (t - 100) / 25) or rad(-4) * (1 - t / 100)) end })   -- 调节片有作动的惯性（c.nozzlePower，AirMotion.lua）
           end
         end
       end
@@ -1397,7 +1500,9 @@ function AM.build(d, team, load)
           end
           aft.mild = E.mild
           table.insert(M.flames, add(lp, CF(aft.org), "ab", hotItem({ aft = aft })))
-        else
+        elseif false then
+        -- 12-03 用户「飞机发动机的圆片火光去掉 b2火光不对」：喷口里的发光圆片（热芯、内壁）不再垫——从后面看是一片片发光的圆片 / 扁片，
+        --   B-2 的四个扁喷口在机背上，垫出来的扁片浮在机翼上面。加力尾焰（下面的光带、柔光、马赫环）照旧
         local core = E.flat and neon(V(0.12, E.r * 0.85, E.r * 2.1), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), Enum.PartType.Block)   -- 二元喷口：扁的
           or neon(V(0.12, E.r * 1.55, E.r * 1.55), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), CYL)
         core.p.Transparency = 1
@@ -1438,6 +1543,7 @@ function AM.build(d, team, load)
             return { bm = bm, a0 = a0, a1 = a1 }
           end
           local P = { D = E.flat and r * 1.3 or r * 2, flat = E.flat, style = AM.plumeStyle(d), src = src, dia = {}, aft = aft ~= nil }   -- 二元喷口按等面积的圆：2.1r × 0.85r
+          P.ph = j * 2.39996   -- 每台发动机自己的相位（黄金角）：双发的火各跳各的（原来两台一模一样地同步抖，一看就是假的；codex 12-19 的提交里的做法）
           P.layers = { outer = strip("AbFlame", 0), mid = strip("AbFlame", 0.05), core = strip("AbCore", 0.1) }
           local gl = Instance.new("ParticleEmitter")   -- 喷口的柔光：一直待在出口、朝着镜头
           gl.Name = "AbGlow"
@@ -1476,7 +1582,36 @@ function AM.build(d, team, load)
             pe.Parent = at
             P.rear[k] = { at = at, pe = pe }
           end
-          for k = 1, DIA_N do P.dia[k] = strip("AbDiamond", 0.15) end
+          for k = 1, DIA_N do   -- 马赫环：外面一层有颜色的光晕 + 里面一条细的白芯（12-03「马赫环再优化一下」）
+            P.dia[k] = strip("AbDiamond", 0.15)
+            P.dia[k].core = strip("AbDiamondCore", 0.2)
+          end
+          -- 湍流火（第七十三包，见 plumePose「湍流火」）：顺着焰身往后冲的细丝火粒子，锁在喷口上（跟着飞机走）
+          local tb = Instance.new("ParticleEmitter")
+          tb.Name = "AbTurb"
+          tb.Texture = FIRE_TX
+          tb.LockedToPart = true
+          tb.EmissionDirection = Enum.NormalId.Back   -- +Z：往机尾
+          tb.Rotation = NumberRange.new(0, 360)
+          tb.RotSpeed = NumberRange.new(-260, 260)
+          tb.LightEmission, tb.LightInfluence = 1, 0
+          tb.Rate = 0
+          tb.Enabled = false
+          tb.Parent = src
+          P.turb = tb
+          -- 火光（第七十三包）：喷口后面一盏点光（见 plumePose「火光」）
+          local la = Instance.new("Attachment")
+          la.Name = "AbLightAt"
+          la.Parent = src
+          local plt = Instance.new("PointLight")
+          plt.Name = "AbLight"
+          plt.Color = RGB(255, 150, 72)
+          plt.Shadows = false
+          plt.Brightness = 0
+          plt.Range = 8
+          plt.Enabled = false
+          plt.Parent = la
+          P.light, P.lightAt = plt, la
           add(src, base, "ab", hotItem({ plume2 = P }))
           M.plumes = M.plumes or {}
           table.insert(M.plumes, P)
@@ -1505,7 +1640,34 @@ function AM.build(d, team, load)
           pe.Rate = 0
           pe.Enabled = false
           pe.Parent = hp
-          add(hp, base, "ab", hotItem({ haze = pe, hazeD = D0 }))
+          -- 老发动机冒烟（见文件头 SMOKY）：两层烟带（Trail，对着镜头、跟着飞机拖出去，再快也连着）——里层窄、浓一点，外层宽、淡、带烟团贴图的毛边；
+          --   越老越宽越淡，三秒多散掉。不带贴图的那层只当烟芯（导弹烟绳 MslSmoke 同样的叠法：一条平带子单独看像光带）
+          local smk = nil
+          local sk = SMOKY[d.id]
+          if sk then
+            smk = { k = sk, tr = {} }
+            for li, L in ipairs({ { w = 1.3, ws = 0.4 }, { w = 2.6, ws = 0.3, tx = SMOKE_TX } }) do
+              local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+              a0.Name, a1.Name = "Smk" .. li .. "a", "Smk" .. li .. "b"
+              a0.Position, a1.Position = V(0, D0 * L.w / 2, 0), V(0, -D0 * L.w / 2, 0)   -- 两个挂点按最宽摆，宽度倍数归一（只能 0～1）
+              a0.Parent, a1.Parent = hp, hp
+              local tr = Instance.new("Trail")
+              tr.Name = "EngSmoke"
+              tr.Attachment0, tr.Attachment1 = a0, a1
+              if L.tx then tr.Texture, tr.TextureMode, tr.TextureLength = L.tx, Enum.TextureMode.Wrap, D0 * 10 end
+              tr.FaceCamera = true
+              tr.Lifetime = 3.2
+              tr.MinLength = 0.5
+              tr.LightEmission, tr.LightInfluence = 0, 1
+              tr.Color = ColorSequence.new(RGB(74, 70, 64), RGB(128, 124, 118))
+              tr.WidthScale = NumberSequence.new({ NK(0, L.ws), NK(1, 1) })
+              tr.Transparency = NumberSequence.new(1)
+              tr.Enabled = false
+              tr.Parent = hp
+              smk.tr[li] = tr
+            end
+          end
+          add(hp, base, "ab", hotItem({ haze = pe, hazeD = D0, smoke = smk }))
         end
         -- 热浪不画了（用户 11-18：飞机喷口有怪异的泡泡——气流粒子是一团团烟雾贴图，从后面看就是一串半透明的圆泡；
         --   之前的玻璃球也是这样）。Roblox 的粒子做不出空气的折射，假的只会像泡泡
@@ -1851,6 +2013,35 @@ function AM.build(d, team, load)
 
   if d.kind == "heli" then heli() else jet() end
   buildStores()
+  -- 减速伞（机型表的 chute = { z、y 伞绳固定在哪, r 伞衣半径, len 伞绳多长 }：F-117A——没有襟翼、没有减速板，真机每次落地都放伞，
+  --   黑色环缝伞、直径 5.5 米，伞舱在两片垂尾根中间）。c.chute 0～1（Fly.lua）：伞衣顺着伞绳往后放出去、到头张满，在尾流里轻轻晃；
+  --   零件拼的（原模型里没有伞）：伞衣两层压扁的球、8 根伞绳
+  if d.chute then
+    local C = d.chute
+    local t0 = TAG
+    TAG = "chute"
+    local at = V(0, C.y or 1.5, C.z)
+    local R, Ln = C.r or 7.5, C.len or 32
+    local function sway(c)
+      local k = math.clamp(c.chute or 0, 0, 1)
+      local t = os.clock()
+      return CF(at) * CFrame.Angles(math.sin(t * 2.3) * 0.035 - 0.09, math.sin(t * 1.7 + 1) * 0.05, 0) * CF(0, 0, Ln * (k - 1)) * CF(-at)
+    end
+    local function on(c) return (c.chute or 0) > 0.05 end
+    local function full(c) return (c.chute or 0) > 0.9 end
+    for _, it in ipairs({
+      ball(V(R * 2, R * 2, R * 0.9), CF(at + V(0, 0, Ln)), RGB(24, 24, 26), MAT.Fabric, "m", { f = sway, vis = on }),
+      ball(V(R * 1.5, R * 1.5, R * 0.5), CF(at + V(0, 0, Ln - R * 0.32)), RGB(12, 12, 13), MAT.Fabric, "m", { f = sway, vis = on }),   -- 伞口里面
+    }) do it.p.CastShadow = false end
+    for i = 0, 7 do
+      local a = i / 8 * math.pi * 2
+      local rim = at + V(math.cos(a) * R * 0.95, math.sin(a) * R * 0.95, Ln - R * 0.18)
+      local it = add(newPart(m, V((rim - at).Magnitude, 0.09, 0.09), RGB(206, 206, 196), MAT.Fabric, CYL), CFrame.lookAt((at + rim) / 2, rim) * ALONG_Z, "m",
+        { f = sway, vis = full })
+      it.p.CastShadow = false
+    end
+    TAG = t0
+  end
   -- 原模型的活动部件：绕铰链转（S.a → S.b，模型坐标；cc0 是这块不转时的样子）
   local function addSurf(mp, cc0, S, I, O, g)
     if S.k == "gdoor" then   -- 起落架舱门、轮舱：不转，收到一半藏起来
@@ -1893,7 +2084,7 @@ function AM.build(d, team, load)
       add(mp, cc0, "m", { f = function(c)
         local nf = M.nozF and M.nozF[nz]
         local base = nf and nf(c) or CF()
-        return base * H * CFrame.fromAxisAngle(ax, sg * (tvcOpen(c.thr or 0) - r0) * A) * Hi
+        return base * H * CFrame.fromAxisAngle(ax, sg * (tvcOpen(c.nozzlePower or c.thr or 0) - r0) * A) * Hi
       end })
       return
     end
@@ -1920,7 +2111,7 @@ function AM.build(d, team, load)
     for i = 1, #items do
       local it = items[i]
       local t = it.tag
-      if it.kind == "ab" or t == "lamp" or t == "store" or t == "tvc" or t == "eng" or (t == "gear" and keepGear) or (t == "pilot" and pit and pit[it.seat]) then
+      if it.kind == "ab" or t == "lamp" or t == "store" or t == "tvc" or t == "eng" or t == "chute" or (t == "gear" and keepGear) or (t == "pilot" and pit and pit[it.seat]) then
         if t == "pilot" then   -- 挪进原模型的座舱：眼位往下 0.3 格、往后 0.3 格是零件拼的那个参考点（头的中心偏下）
           local e = pit[it.seat]
           local mv = CF(V(e[1], e[2] - 0.3, e[3] + 0.3) + imp.O) * it.ref:Inverse()
@@ -1935,6 +2126,7 @@ function AM.build(d, team, load)
     end
     for i = #items, n + 1, -1 do items[i] = nil end
     M.blades, M.discs = {}, {}
+    M.impDisc = {}   -- 给导入的主桨补的桨盘（一根主轴一片）
     local I, O = imp.info, imp.O
     wingOf = {}
     for name, p in pairs(I.parts) do
@@ -1984,9 +2176,18 @@ function AM.build(d, team, load)
           local hub = CF(V(R.p[1], R.p[2], R.p[3]) + O) * axisY(V(R.a[1], R.a[2], R.a[3]).Unit)
           local spinKey = (g == "Rotor" and "spin1") or (g == "Rotor2" and "spin2") or "spinT"
           local dir = R0 and R0.dir or 1
-          local tilt = (g ~= "TRotor") and function(cc) return CFrame.Angles(-(cc.pit or 0) * 0.07, 0, -(cc.rol or 0) * 0.07) end or nil
+          local tilt = (g ~= "TRotor") and tiltDisk(d, spinKey) or nil
           local it = add(mp, hub:Inverse() * cc0, "r", { hub = hub, f = function(cc) return (cc[spinKey] or 0) * dir end, tilt = tilt })
           local bl = BLUR[string.gsub(imp.key, "_v%d+$", "")]   -- 按不带版本号的键查（同一个模型的各版本块名一样）
+          if R0 and not M.impDisc[g] and not bl then
+            -- 导入的主桨一般只有桨叶、没有转起来那一圈模糊的盘：一根主轴补一片（顺着原模型的桨轴，跟着桨盘一起倾；
+            --   12-21 接 codex 的飞机更新——原来导入的直升机转快了只是桨叶变虚，没有桨盘）
+            local span = R0.r * 2
+            local dp = newPart(m, V(0.065, span, span), RGB(68, 71, 73), MAT.Glass, CYL, 1)
+            dp.Name, dp.CastShadow = "RotorBlur", false
+            M.impDisc[g] = add(dp, UPRIGHT, "r", { hub = hub, f = function() return 0 end, tilt = tilt })
+            table.insert(M.discs, M.impDisc[g])
+          end
           if bl and bl[name] then
             mp.CastShadow = false
             mp.Transparency = 1
@@ -2123,9 +2324,13 @@ end
 function AM.pose(M, cf, c, now, world)
   local plist, clist = M.plist, M.clist
   local cam = workspace.CurrentCamera
-  M.near = (world == nil) and cam ~= nil and (cf.Position - cam.CFrame.Position).Magnitude < 700   -- 热浪只画近处的（挂载编辑器里不画）
+  local camD = cam and (cf.Position - cam.CFrame.Position).Magnitude or math.huge
+  M.near = (world == nil) and cam ~= nil and camD < 700   -- 热浪只画近处的（挂载编辑器里不画）
+  M.mid = (world == nil) and cam ~= nil and camD < 4000   -- 老发动机的烟：远一点也拖
   local fold = { [1] = nil, [-1] = nil }
   if M.def.fold then fold[1], fold[-1] = foldCF(M, 1, c), foldCF(M, -1, c) end
+  -- 零件拼的主桨叶的锥角（it.arm / it.leaf）：停着往下垂、转起来抬成浅锥、拉总距再抬一点
+  local coning = (M.def.rotor and not M.imported) and Motion.coning(M.def, c) or nil
   -- 弹舱里的弹：舱门开了才看得见
   local bayOpen, baySOpen = (c.bay or 0) > 0.15, (c.bayS or 0) > 0.15
   local vis = (bayOpen and "1" or "0") .. (baySOpen and "1" or "0")
@@ -2150,7 +2355,7 @@ function AM.pose(M, cf, c, now, world)
     elseif k == "r" then
       local hub = cf * it.hub
       if it.tilt then hub = hub * it.tilt(c) end
-      out = hub * CFrame.Angles(0, it.f(c), 0) * it.cf0
+      out = hub * CFrame.Angles(0, it.f(c), 0) * ((it.arm and coning) and (it.arm * coning * it.leaf) or it.cf0)
     elseif k == "t" then
       local yaw = -rad(c.ty or 0)
       local piv = CF(it.piv)
@@ -2266,6 +2471,23 @@ function AM.pose(M, cf, c, now, world)
             it.haze.Rate = rate
           end
         end
+        local S2 = it.smoke
+        if S2 then   -- 老发动机冒烟（文件头 SMOKY）：军推附近最浓、慢车淡、开加力没了；四千格外不拖
+          local abk = (t > 100) and math.min(1, (t - 100) / 25) or 0
+          local k = (0.25 + 0.75 * math.clamp((t - 70) / 26, 0, 1)) * (1 - abk) * ((t > 20) and 1 or 0)
+          local q = (M.mid and k > 0.04) and math.floor(k * 5 + 0.5) or 0
+          if q ~= S2.q then
+            S2.q = q
+            for li, tr in ipairs(S2.tr) do
+              local son = q > 0
+              if tr.Enabled ~= son then tr.Enabled = son end
+              if son then
+                local a = ((li == 1) and 0.3 or 0.16) * S2.k * (q / 5)
+                tr.Transparency = NumberSequence.new({ NK(0, 1), NK(0.02, 1 - a), NK(0.45, 1 - a * 0.55), NK(1, 1) })
+              end
+            end
+          end
+        end
       elseif it.plume2 then   -- 加力尾焰（见文件头「加力尾焰」）：空零件挂在喷口出口，参数按档改
         out = cf * b0 * CF(0, 0, 0.05)
         local P = it.plume2
@@ -2274,10 +2496,22 @@ function AM.pose(M, cf, c, now, world)
         local hk = math.clamp((cf.Position.Y / 2.8 - 1500) / 9000, 0, 1)   -- 高度（米，1 米 2.8 格，同 Fly.lua）：1500 米往上慢慢变
         local near = M.near == true
         local lowQ = AM.lowQ()
-        local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0)) or -1
+        -- 点着那一下（第七十三包）：加力点火的瞬间喷口「砰」地一团白光、火舌鼓一下，零点四五秒退回去（真机点加力的那一下）；
+        --   火舌从短到长是油门的事：Fly.lua 的尾焰油门用的是发动机真实的状态（转速、加力点火延时、加力级慢慢推上去），不是油门杆
+        -- 再点火（codex 12-19 的提交里的做法）：刚收了加力、喷口还烫着又推上去，那一下没有冷着点火亮（熄了不到 0.6 秒的按比例收，最少三成）
+        if on and not P.wasOn then
+          P.onT = now or 0
+          P.spark = math.clamp(((now or 0) - (P.offT or -9)) / 0.6, 0.3, 1)
+        elseif P.wasOn and not on then
+          P.offT = now or 0
+        end
+        P.wasOn = on
+        local flash = on and math.clamp(1 - ((now or 0) - (P.onT or -9)) / 0.45, 0, 1) * (P.spark or 1) or 0
+        local fq = math.floor(flash * 4 + 0.5)
+        local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0) + fq * 21504) or -1
         if key ~= P.key then
           P.key = key
-          plumePose(P, on, ab, dk, hk, near, lowQ)
+          plumePose(P, on, ab, dk, hk, near, lowQ, fq / 4)
         end
         -- 从后面看（追尾镜头就在后上方十来度）：按镜头和喷流轴线的夹角调焰盘、光带（rearApply）；出口零件 +Z 朝后，喷流方向 = −LookVector
         if on and near and P.rear then
@@ -2298,10 +2532,41 @@ function AM.pose(M, cf, c, now, world)
           for _, R in ipairs(P.rear) do if R.pe.Enabled then R.pe.Enabled = false end end
         end
         if on and near then   -- 近处：火舌长短抖一点（只挪尾巴那头的挂点）
-          local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D) + 0.03 * math.sin((now or 0) * 61)
+          local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D + (P.ph or 0)) + 0.03 * math.sin((now or 0) * 61 + (P.ph or 0) * 1.7)
           for _, name in ipairs(LAYERS) do
             local B = P.layers[name]
             if B.on then B.a1.Position = V(0, 0, B.vis * 1.1 * fl) end
+          end
+          if P.light and P.light.Enabled and P.lightB then   -- 火光跟着火舌一跳一跳（±两成）
+            P.light.Brightness = P.lightB * (1 + 3 * (fl - 1))
+          end
+          -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖；每台发动机相位不同（P.ph）
+          --   点火前沿（codex 12-19 的提交 c1e1acb4：马赫环是喷流里的驻波，点着的那一下一道亮峰从喷口往后扫过去）：
+          --   第 k 颗比前一颗晚 0.017 秒亮起来（0.05 秒渐显），前沿扫过的那一下比平时亮五成多、随即退回去；再点火（P.spark 小）亮得少
+          local tnow = now or 0
+          local ph = P.ph or 0
+          local age = tnow - (P.onT or -9)
+          local spark = P.spark or 1
+          for k, dm in ipairs(P.dia) do
+            if dm.on and dm.hl then
+              local f = 0.88 + 0.12 * math.sin(tnow * 29 + k * 1.7 + ph) * math.sin(tnow * 13 + k + ph * 0.6)
+              if age < 0.6 then   -- 点着以后零点几秒里才算（之后都是 1）
+                local ak = age - 0.017 * (k - 1)
+                local front = math.clamp(ak / 0.052, 0, 1)
+                front = front * front * (3 - 2 * front)
+                f = f * front * (1 + 0.57 * spark * math.exp(-math.max(ak, 0) * 18))
+              end
+              local dz = P.D * 0.04 * math.sin(tnow * 23 + k * 2.3 + ph)
+              local z = dm.z + dz
+              dm.a0.Position, dm.a1.Position = V(0, 0, z - dm.hl), V(0, 0, z + dm.hl)
+              local a = math.min(1, dm.a * (dm.vk or 1) * f)
+              dm.bm.Transparency = NumberSequence.new(1 - a)
+              local C = dm.core
+              if C then
+                C.a0.Position, C.a1.Position = V(0, 0, z - dm.hl * 0.72), V(0, 0, z + dm.hl * 0.72)
+                C.bm.Transparency = NumberSequence.new(1 - math.min(1, a * 1.15))
+              end
+            end
           end
         end
         tr = 1
@@ -2323,20 +2588,27 @@ function AM.pose(M, cf, c, now, world)
     end
   end
   (world or workspace):BulkMoveTo(plist, clist, Enum.BulkMoveMode.FireCFrameChanged)
-  -- 旋翼：转快了桨叶变虚、桨盘出现
-  local rpm = c.rpm or 0
-  local blur = (rpm > 55) and 1 or 0
+  -- 旋翼：越转越虚（Motion.blur 按转速分 48 档；12-21 接 codex 的飞机更新——原来过了 55% 一下从清清楚楚的桨叶切成半透明的玻璃片，
+  --   起动、停车那十几秒看不出桨在加速）：慢的时候看得清往哪边转，快了桨叶淡下去、桨盘显出来。
+  --   满转速时和原来一样：桨叶 0.72、桨盘 0.86（模型自带桨盘的那几型，桨盘的块在 M.discs 里、原来的透明度是 1）
+  local blur = Motion.blur(c.rpm or 0, false)
   if blur ~= M.blur then
     M.blur = blur
-    for _, it in ipairs(M.blades) do it.p.Transparency = (blur == 1) and 0.72 or 0 end
-    for _, it in ipairs(M.discs) do it.p.Transparency = (blur == 1) and 0.86 or 1 end
+    for _, it in ipairs(M.blades) do   -- 打掉藏起来的（tr0 = 1）照旧藏着
+      local t0 = it.tr0 or 0
+      it.p.Transparency = (t0 >= 1) and 1 or (t0 + (0.72 - t0) * blur)
+    end
+    for _, it in ipairs(M.discs) do it.p.Transparency = 1 - 0.14 * blur end
   end
   if M.pblades then   -- 原模型拆出来的螺旋桨：按螺旋桨自己的转速（c.rpmP，Fly.lua）变虚、出桨盘；机库里没开车（nil）就是清清楚楚的三片桨
-    local pb = ((c.rpmP or 0) > 40) and 1 or 0
+    local pb = Motion.blur(c.rpmP or 0, true)
     if pb ~= M.pblur then
       M.pblur = pb
-      for _, it in ipairs(M.pblades) do it.p.Transparency = (pb == 1) and 0.68 or 0 end
-      for _, it in ipairs(M.pdiscs or {}) do it.p.Transparency = (pb == 1) and 0.88 or 1 end
+      for _, it in ipairs(M.pblades) do
+        local t0 = it.tr0 or 0
+        it.p.Transparency = (t0 >= 1) and 1 or (t0 + (0.68 - t0) * pb)
+      end
+      for _, it in ipairs(M.pdiscs or {}) do it.p.Transparency = 1 - 0.12 * pb end
     end
   end
   -- 灯：航行灯常亮；防撞灯一秒闪一下（机背、机腹错开半拍）；翼尖频闪双闪；着陆灯随起落架；被击毁 / 关灯（M.dark）全灭

@@ -261,6 +261,14 @@ def sdoor_frames(V, spec, log=None, name=''):
     a = unit(Vt[0])                      # 长边方向
     top = V[V[:, 2] > V[:, 2].max() - 0.04]
     c = top.mean(0)
+    if spec.get('axis') == 'top':   # 门板竖着比横着长、上边还有点斜的（F-117 前起落架支柱旁边那块平行四边形）：铰链就是最高的那两个角连成的边
+        uv = (V - c0) @ Vt[0:2].T                       # 门板平面里的坐标（厚度方向压掉）
+        _, first = np.unique(np.round(uv, 2), axis=0, return_index=True)
+        cor = sorted((V[i] for i in first), key=lambda q: -q[2])
+        if len(cor) >= 2:
+            a = unit(cor[1] - cor[0])
+            near = [q for q in V if min(np.linalg.norm(q - cor[0]), np.linalg.norm(q - cor[1])) < 0.03]   # 两个角各自正反两面的顶点
+            c = np.mean(near, axis=0)
     nrm = unit(Vt[2])                    # 门板法线
     if spec.get('A') is not None:
         cands = [math.radians(spec['A']), -math.radians(spec['A'])]
@@ -269,7 +277,11 @@ def sdoor_frames(V, spec, log=None, name=''):
         for sg in (1, -1):
             best = min(range(0, 181), key=lambda d: abs(abs((rot(a, sg * math.radians(d)) @ nrm)[2]) - 1))
             cands.append(sg * math.radians(best))
-    ang = max(cands, key=lambda an: (rot(a, an) @ (c0 - c))[2])
+    if spec.get('side'):   # 竖直挂着的门往两边翻一样高：SPEC 指定关上时往里（朝机身中线，'in'）还是往外（'out'）翻
+        sgn = -1.0 if spec['side'] == 'in' else 1.0
+        ang = max(cands, key=lambda an: sgn * abs((rot(a, an) @ (c0 - c) + c)[1]))
+    else:
+        ang = max(cands, key=lambda an: (rot(a, an) @ (c0 - c))[2])
     u0, u1 = spec.get('win', (0.0, 0.2))
     frames = []
     for u in us():

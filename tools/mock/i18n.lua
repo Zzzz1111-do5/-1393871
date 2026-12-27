@@ -34,6 +34,17 @@ end
 print("① 系统语言是日语：客户端按日语起来")
 check(C.lang == "ja", "G.lang = " .. tostring(C.lang))
 check(not C.isZh(), "不算中文（排版按西文 / 日文走）")
+for _, entry in ipairs(Lang.LIST) do
+  local code = entry.code
+  local translated = true
+  for key in pairs(Lang.en) do
+    if key:match("^zone%.") or key:match("^result%.") or key:match("^wtm%.mi%.") then
+      local pack = Lang.pack(code)
+      if code ~= "zh" and code ~= "en" and not (pack and pack.k[key]) then translated = false end
+    end
+  end
+  check(translated and Lang.t(code, "result.rank", 12):find("12"), "占点和结算有译文，名次保留数字 " .. code)
+end
 local s1 = C.T("ui.deploy")
 check(s1 == "配置", "键 ui.deploy → " .. s1)
 local s2 = C.L("开镜灵敏度", "Aim sensitivity")
@@ -47,7 +58,8 @@ check(s5 == "Not in any pack", "译文包里没有的对照退回英文：" .. s
 
 print("② 机库界面：日文，没有漏翻的中文")
 local KANA = "\227[\129-\131]"   -- 平假名、片假名（UTF-8 E3 81～83 开头）
-local SIMP = { "这", "们", "车", "设", "选", "击", "战", "机", "开", "进", "说", "对", "时", "会", "个", "为", "过", "动", "发", "后", "里", "从", "让", "门", "级", "装", "备" }
+-- 12-04：「装」「会」日文里也是这个字（装甲、会議），原来也算进去——日文包的「性能 · 装甲」一直被当成漏翻
+local SIMP = { "这", "们", "车", "设", "选", "击", "战", "机", "开", "进", "说", "对", "时", "个", "为", "过", "动", "发", "后", "从", "让", "门", "级", "备" }
 local kana, bad = 0, {}
 for _, s in ipairs(T.texts()) do
   if s:find(KANA) then kana = kana + 1 end

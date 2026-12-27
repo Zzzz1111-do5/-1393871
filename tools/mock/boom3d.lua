@@ -16,6 +16,7 @@ T.runUntil(function() return G.worldReady end, 900)
 local me = T.join("P1", 6102, true)
 T.runUntil(function() return G.round ~= nil and G.P[me] ~= nil end, 30)
 local C = T.C
+C.fxLead = 0   -- 12-03 起爆炸分两拍（火星先出、火晚 0.045 秒：tools/mock/blastfx.lua 测先后）；这里只数一次爆炸喷了哪些层，不分拍
 T.leaveMenu()
 R.run(1)
 local tp = G.Map.POINTS and G.Map.POINTS[1] or { x = 0, z = 0 }

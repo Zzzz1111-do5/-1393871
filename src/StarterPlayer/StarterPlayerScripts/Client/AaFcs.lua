@@ -37,6 +37,10 @@ function AaFcs.init(G)
   local function L(cn, en) return G.L(cn, en) end   -- 多语言（11-28）
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
+  local RCm = AD and AD.Rcs or nil   -- 雷达反射截面（Rcs.lua）
+  local BAL = nil
+  pcall(function() BAL = require(RS:WaitForChild("Ballistics", 5)) end)
+  local balNow = nil   -- 这一帧选着的弹（Drive.lua 给的 o.bal：机炮的弹带照战雷以后，炮弹按真弹道飞——初速、空气阻力、重力）
   -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）：
   --   开着（0 开关；开着在发射，敌方飞行员的告警器看得到你）才发现得了；关着雷达：不标框、不算提前量，有光电跟踪的还能锁。
   --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标、一直更新
@@ -44,10 +48,10 @@ function AaFcs.init(G)
   local LOW = GR.LOW * GR.M   -- 贴地多少格以下算在地杂波里
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
-  local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 190, 255)
+  local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 214, 130)   -- 12-04：友机绿（原来蓝；界面不用蓝：docs/style.md）
   -- 开镜（防空瞄准镜，12-02 用户「防空车开镜是这样的」+ 截图）：符号一律绿色细线、导引头小圈白色，框边不写字
   local SCOPE_G, SCOPE_D, SCOPE_W = RGB(70, 206, 98), RGB(62, 130, 80), RGB(240, 240, 236)
-  local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
+  local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.Roboto
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "AaFcs"
@@ -243,7 +247,7 @@ function AaFcs.init(G)
     f.Rotation = deg
     SC.ticks[k + 1] = { f = f, tr = major and 0.15 or (mid and 0.4 or 0.6) }
   end
-  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))   -- 车头方向
+  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(222, 228, 230), 0, Vector2.new(0.5, 0.5))   -- 车头方向
   SC.hull.Name = "AaHull"
   SC.hull.Rotation = 45
   SC.hull.ZIndex = 3
@@ -299,7 +303,7 @@ function AaFcs.init(G)
   SC.sweep.Name = "AaSweep"
   SC.gun = line(ppi, AMBER, 0.12, 2, 5)
   SC.gun.Name = "AaGun"
-  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
+  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(222, 228, 230), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
   -- 屏中间的大字：关机 OFF、开机 BIT 和进度、只有测距雷达 RNG
   SC.mid = label(ppi, UD2(0, 140, 0, 22), UD2(0, PR, 0, PR - 40), 18, OFFC, Vector2.new(0.5, 0.5), FONT)   -- 上半屏：别压着圆心、炮塔那根线
   SC.mid.Name = "AaRadarOff"
@@ -479,6 +483,15 @@ function AaFcs.init(G)
   end
   -- 炮弹从 o 以速度 s 打出去、重力 g（向下）：打中速度 v 的目标该瞄哪（含下坠的抬高），飞行时间
   local function intercept(o, p, v, s, g)
+    local a = balNow
+    if a and BAL and (a.k or 0) > 0 and (a.v0 or 0) > 0 then
+      -- 真弹道（12-04：服务器按这种弹的初速、阻力打出去，提前量也要按它算）：到那么远要飞多久、掉多少照 Ballistics.flight
+      local t = (p - o).Magnitude / (a.v0 * BAL.S)
+      for _ = 1, 5 do t = BAL.flight(a, math.min(((p + v * t) - o).Magnitude / BAL.S, 9000)) end
+      local hit = p + v * t
+      local _, drop = BAL.flight(a, math.min((hit - o).Magnitude / BAL.S, 9000))
+      return hit, hit + V(0, drop * BAL.S, 0), t
+    end
     local t = (p - o).Magnitude / s
     for _ = 1, 4 do t = ((p + v * t) - o).Magnitude / s end
     local hit = p + v * t
@@ -508,7 +521,7 @@ function AaFcs.init(G)
   -- 搜索雷达这一扫看不看得见（距离、最近、俯仰覆盖、贴地慢速、视线）
   local function searchOk(t)
     local rd = ctx.rd
-    local reach = rd.range * (t.mun and GR.MUN_K or 1)
+    local reach = rd.range * (t.mun and GR.MUN_K or (t.rkS or 1))
     if t.dist > reach or t.dist < rd.smin then return false end
     if t.elev > rd.el or t.elev < -10 then return false end
     if rd.sec and math.abs(angDiff(t.bear, ctx.hullB)) > math.rad(rd.sec) then return false end
@@ -522,7 +535,7 @@ function AaFcs.init(G)
     if not rd then return t.dist <= math.min((ctx.o.range or 2000) * 1.6, 12000), "range" end
     local eoOnly = not ctx.rOn
     if eoOnly and not rd.eo then return false, "off" end
-    local reach = (eoOnly and rd.eo or rd.track) * (t.mun and GR.MUN_K or 1)
+    local reach = (eoOnly and rd.eo or rd.track) * (t.mun and GR.MUN_K or (eoOnly and 1 or (t.rkT or 1)))   -- 光电跟踪不看 RCS
     if t.dist > reach then return false, "range" end
     if t.dist < rd.tmin then return false, "min" end
     if rd.arc < 180 and math.abs(angDiff(t.bear, ctx.turB)) > math.rad(rd.arc) then return false, "arc" end
@@ -547,7 +560,7 @@ function AaFcs.init(G)
   local function inZone(t)
     local rd = ctx.rd
     if not rd then return true end
-    local reach = (ctx.rOn and rd.track or (rd.eo or 0)) * (t.mun and GR.MUN_K or 1)
+    local reach = (ctx.rOn and rd.track or (rd.eo or 0)) * (t.mun and GR.MUN_K or (ctx.rOn and (t.rkT or 1) or 1))
     if t.dist > reach then return false end
     return rd.arc >= 180 or math.abs(angDiff(t.bear, ctx.turB)) <= math.rad(rd.arc)
   end
@@ -660,6 +673,7 @@ function AaFcs.init(G)
     gui.Enabled = true
     local vp = cam.ViewportSize
     list = collect(o.side)
+    balNow = o.bal
     local look = o.look or cam.CFrame.LookVector
     -- 雷达：这辆车有没有、电源（关 / 自检预热 / 开着）
     local rd = radarOf(o)
@@ -689,6 +703,17 @@ function AaFcs.init(G)
       t.agl = (Map and Map.height) and (t.p.Y - math.max(Map.height(t.p.X, t.p.Z), 0)) or 999
       t.vr = (t.dist > 1) and math.abs(t.v:Dot(q / t.dist)) or 0
       t.inRange = t.dist < o.range
+      -- RCS（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua）：从这辆车看这架飞机这一刻的 σ——外形、方位（含从下往上看）、
+      --   还挂着的外挂、空挂架、弹舱门、起落架、损伤；搜索 / 跟踪雷达各按自己的波段（GroundRadars band / tband：S、L 波段的搜索雷达看隐身机大几倍）。
+      --   量程乘 (σ / 5 m²)^(1/4)（表里的公里数是对 5 m² 的战斗机）；导弹、炸弹照旧按 GR.MUN_K
+      t.rkS, t.rkT = 1, 1
+      if not t.mun and t.m and RCm and rd then
+        local r = t.m:FindFirstChild("Root")
+        if r then
+          t.rkS = RCm.rangeK(RCm.emAt(t.m, r.CFrame, o.origin, rd.band, AD))
+          t.rkT = (rd.tband == rd.band) and t.rkS or RCm.rangeK(RCm.emAt(t.m, r.CFrame, o.origin, rd.tband, AD))
+        end
+      end
     end
     -- 扫描线：开着全速（转一圈 per 秒；扇区雷达在车头左右来回扫）；预热最后四成从慢转到全速；关机后 0.8 秒减速停下。
     --   只有开着的时候，这一帧扫过的方位里看得见的目标才更新亮点
@@ -800,7 +825,7 @@ function AaFcs.init(G)
         else
           if not rad.mem then rad.mem = { t0 = tnow, p = rad.lastP or t.p, v = rad.lastV or t.v, why = w } end
           if tnow - rad.mem.t0 > 2 then
-            if G.toast then G.toast(L("丢失 · ", "Lost · ") .. why(rad.mem.why), "info") end
+            if G.toast then G.toast(L("丢失    ", "Lost    ") .. why(rad.mem.why), "info") end
             lockId, rad.mem = nil, nil
           else
             local age = tnow - rad.mem.t0
@@ -826,6 +851,12 @@ function AaFcs.init(G)
     local curP, curV = cur and cur.p, cur and cur.v
     if locked then curP, curV = lockP, lockV end
     -- 锁着（雷达在发射、目标是飞机）：半秒报一次服务器（转告那架的飞行员：告警器上这辆车变虚线、嘀嘀响）
+    -- 跟踪着（雷达或者光电，记忆外推的不算）：0.3 秒报一次——指令 / 驾束的地空弹（铠甲、红旗-17、FK-2000、ADATS）靠这条跟踪线飞，
+    --   断了弹就失控（12-05 照战雷资料卡的制导方式；服务器 GroundRadar.lua samTrack → Air.lua sarhStep）
+    if locked and not locked.mun and not rad.mem and (tnow - (rad.trkT or 0)) > 0.3 then
+      rad.trkT = tnow
+      if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("samTrack", locked.id) end) end
+    end
     if locked and rd and rOn and not locked.mun and not rad.mem and (tnow - rad.pingT) > 0.5 then
       rad.pingT = tnow
       if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
@@ -988,7 +1019,7 @@ function AaFcs.init(G)
           status.TextColor3 = SCOPE_G
         end
         if o.samRange and cur.dist > o.samRange then   -- 地空弹：锁着的还在射程外（发不出去，Drive 那边同样拦）
-          status.Text = status.Text .. "  ·  " .. L("超出射程", "OUT OF RANGE")
+          status.Text = status.Text .. "    " .. L("超出射程", "OUT OF RANGE")
           status.TextColor3 = RGB(170, 120, 110)
         end
       elseif onT and not scope then

@@ -26,6 +26,19 @@
 --   · 预建（prewarmLater）：常用的层进局时分几帧建好（一帧 4 个），第一炮、第一次殉爆不顿
 --   · 贴图只用 Roblox 自带的（rbxasset://textures/particles/…），不上传图片
 --   · 测试：L.logOn = true 以后每喷一次记一笔（L.log），tools/mock/vfxreal.lua、groundhit.lua、boom.lua 按它查
+--   · 远处的特效（12-03 用户「……要能在光电吊舱清晰看清」「你这个爆炸过于卡通 我要和现实一模一样的」「我记得roblox自带烟啊 你不需要用贴图
+--     也不需要自己建模」）：Roblox 的粒子离镜头远了引擎自己不画（按发射器离镜头多远、画质档把粒子少喷、淡掉，Emit 也躲不开；开镜、吊舱放大了照样；
+--     论坛「Increase Particle Emitters View Distance」2017 起一直没开关）——吊舱几公里外看爆炸，火、烟、火星全是粒子，一样都看不到。
+--     办法：离镜头 MINI.FAR（900 格）以外喷的，按比例缩小了摆在镜头跟前同一条视线上（离镜头 MINI.D = 200 格上下）：位置 = 镜头 +（真位置 − 镜头）× 比例，
+--     粒子的大小、速度、加速度、出生的范围全乘同一个比例——从镜头看过去每一颗的方向、张角跟真的在远处一模一样（以镜头为中心的相似缩放），
+--     但发射器就在镜头跟前，引擎照常画：还是同一套自带的火、烟贴图、同样的发光混合，近处什么样远处就什么样。
+--     粒子锁在零件上（LockedToPart），零件每帧按镜头现在的位置重新摆（飞机在飞：镜头一动缩小的那一团也要跟着挪，才一直叠在真位置上）。
+--     · 缩多少按 1.25 倍一档、按「这一带」（128 格一格）离镜头多远定：同一处爆炸的各层缩得一样
+--     · 小的亮点（火星、碎屑：最大不到 1.2 格）在吊舱里只有零点几个像素：撑到 MINI.px（2.2）个像素（1.5 倍一档，最多 7.6 倍）
+--     · 跟着风的烟尘：缩小的不开 WindAffectsDrag（风速不会跟着缩），换成等效的恒定加速度（阻力 × 风速 × 比例）
+--     · 中间被山、楼挡住的（FarSee 的射线，按 64 格一格 0.35 秒查一次）挪到地底下藏着；到寿命收回池里。最多 MINI.max 处
+--     · 前后关系：缩小的那一团在镜头前 200 格，画在远处所有东西前面（真的被挡住的靠上面那条射线藏）；FarSee 画的远处车辆替身是界面层、盖在它上面
+--       （刚被打爆的车头一秒多由 FarSee 的 veil 先收起来，让火球盖住它）
 local VfxLib = {}
 
 function VfxLib.new(G, FXF)
@@ -45,6 +58,23 @@ function VfxLib.new(G, FXF)
     GRIT = "rbxasset://textures/particles/fire_sparks_main.dds",             -- 一片细碎的深色点：一颗就是一把砂砾
   }
   L.TX = TX
+  -- 带子（Trail）越老越宽：官方文档写明 WidthScale 的值只能在 0～1（「values can range between 0 and 1, acting as a multiplier on the distance
+  --   between the trail's attachments」）——宽度 = 两个附着点的间距 × 这个倍数。12-05 以前好几处写了大于 1 的倍数（烟带「越往后越宽」），引擎会截到 1：
+  --   那些烟带实际上从头到尾一样宽，看着就是一条等宽的带子。这里统一改成：把两个附着点拉开到最宽时的宽度，倍数除以最大值（都不超过 1）。
+  --   seq：想要的「相对原来间距」的倍数序列（可以大于 1）
+  function L.trailWide(tr, seq)
+    local kp, mx = seq.Keypoints, 1
+    for _, k in ipairs(kp) do mx = math.max(mx, k.Value) end
+    if mx > 1 then
+      local a0, a1 = tr.Attachment0, tr.Attachment1
+      local mid = (a0.Position + a1.Position) / 2
+      a0.Position, a1.Position = mid + (a0.Position - mid) * mx, mid + (a1.Position - mid) * mx
+      local out = {}
+      for i, k in ipairs(kp) do out[i] = NumberSequenceKeypoint.new(k.Time, k.Value / mx) end
+      seq = NumberSequence.new(out)
+    end
+    tr.WidthScale = seq
+  end
 
   ---------------------------------------------------------------- 序列
   -- ns(t0, v0, t1, v1, …) 或 ns(v)；cs(c) / cs(a, b) / cs(t0, c0, t1, c1, …)
@@ -172,7 +202,7 @@ function VfxLib.new(G, FXF)
   --   le LightEmission、li LightInfluence（不写：le > 0.5 的 0，别的 1）、bright Brightness（不写：火的贴图 3，别的 1）、z ZOffset、
   --   dir EmissionDirection、spread 数或 {左右, 上下}、rot 转速、flat 平躺（VelocityPerpendicular）、vp 顺着速度拉长（VelocityParallel）、
   --   sq Squash、wind 跟着风、shape {"Sphere"/"Box"/…, 体积或表面, 往外或往里}、box 小零件的大小（出生的体积）、
-  --   prio 1 要紧（闪光、火球）/ 2 一般 / 3 碎屑火星（粒子多了先砍）、cat "imp"（弹着点：另有 600 颗的上限）、
+  --   prio 1 要紧（闪光、火球）/ 2 一般 / 3 碎屑火星（粒子多了先砍）、wt 记进预算时一颗算几颗（不写 1；小火星 0.35）、cat "imp"（弹着点：另有 600 颗的上限）、
   --   site true / false：一处一个零件、粒子没灭完不挪（不写：寿命上限 ≥ 3 秒、prio 不是 3 的算）
   function L.def(name, f, fixed)
     DEFS[name] = { f = f, fixed = fixed }
@@ -416,7 +446,8 @@ function VfxLib.new(G, FXF)
       L.liveImp += n
     end
   end
-  local function account(e, n) accountAt(n, os.clock() + e.life, e.o.cat == "imp") end
+  -- wt：这一层一颗算几颗（12-05：半格上下的火星占的屏幕小，一颗算 0.35——不然「大量火星子」一下就把预算占满、别的层被砍）
+  local function account(e, n) accountAt(n * (e.o.wt or 1), os.clock() + e.life, e.o.cat == "imp") end
   -- 全局：活着的超过 SOFT 开始砍（碎屑火星先砍、一般的少砍、闪光火球不砍），到 HARD 只留要紧的
   L.SOFT, L.HARD, L.IMP_MAX = 1800, 2800, 600
   local function budgetK(pr)
@@ -444,11 +475,11 @@ function VfxLib.new(G, FXF)
   --   一次殉爆一下记了九百多颗（真同时活着的两百出头），两三辆车接连殉爆就提前砍火星、一般的层也少喷，画面无故变素。
   --   现在按喷稳了以后的量记一笔：rate × min(life, secs)；停喷以后一颗颗灭（线性减到 0），分四份在 [max(secs, life), secs + life] 里到期
   --   （刚开喷那一下多记了一点：宁可多算）
-  function L.rateK(rate, secs, life, prio)
+  function L.rateK(rate, secs, life, prio, wt)
     advance()
     local k = budgetK(prio or 2)
     rate, secs, life = rate or 0, max(0, secs or 0), max(0.05, life or 1)
-    local m = rate * k * min(life, secs)
+    local m = rate * k * min(life, secs) * (wt or 1)
     if m > 0 then
       local now = os.clock()
       local t1, span = max(secs, life), min(secs, life)
@@ -479,10 +510,216 @@ function VfxLib.new(G, FXF)
       s.pe.SpreadAngle = spreadV(spread)
     end
   end
+  ---------------------------------------------------------------- 远处的：缩小了摆在镜头跟前（见文件开头）
+  local MINI = { on = true, D = 200, FAR = 900, RANGE = 16000, max = 240, px = 2.2 }
+  L.mini = MINI
+  local LN125, LN15 = math.log(1.25), math.log(1.5)
+  local miniLive = {}    -- 正在用的处（数组）：{ h, pe, key, real 真位置, rot 朝向, cf, sq 比例, till 到什么时候, vis }
+  local miniFree = {}    -- [键] = { 闲着的处 … }
+  local miniMade = 0
+  local miniFolder = Instance.new("Folder")   -- ClientFx 下面的子文件夹（同 VfxPool：画中画不克隆这些小零件）
+  miniFolder.Name = "VfxMini"
+  miniFolder.Parent = FXF
+  L.stat.mini, L.stat.miniCut, L.stat.miniSites, L.stat.miniHidden = 0, 0, 0, 0
+  -- 这里喷的算不算远处（返回 算不算、离镜头多远）
+  function L.farAt(p)
+    if not MINI.on or G.farMini == false then return false, 0 end
+    local cam = workspace.CurrentCamera
+    if not cam then return false, 0 end
+    local d = (p - cam.CFrame.Position).Magnitude
+    return d > MINI.FAR and d < MINI.RANGE, d
+  end
+  local function scaleSeq(seq, k)
+    local kp = {}
+    for i, q in ipairs(seq.Keypoints) do kp[i] = NSK(q.Time, q.Value * k, q.Envelope * k) end
+    return NumberSequence.new(kp)
+  end
+  -- 一层的配置缩 sq 倍（大小再乘 boost）：长度量全乘（大小、速度、加速度、出生范围、往镜头方向的偏移），时间量不动（寿命、阻力、转速）
+  local function miniCfg(o, sq, boost)
+    local m = table.clone(o)
+    m.size = scaleSeq(o.size, sq * boost)
+    local function sp(x) return (x <= 0.1) and x or x * sq end   -- 平躺的圈那种几乎不动的（0.05 格 / 秒：只为了定朝向）照旧
+    m.spd = { sp(o.spd[1]), sp(o.spd[2]) }
+    local acc = (o.acc or V()) * sq
+    if o.wind then   -- 跟着风：阻力把粒子往风速上拽 = 一个恒定的加速度（阻力 × 风速）；地图没设风时原来补的那点水平加速度也照缩
+      local w = windNow()
+      if w.Magnitude < 0.5 then acc += FALLBACK * sq
+      elseif (o.drag or 0) > 0 then acc += w * (sq * o.drag) end
+    end
+    m.acc, m.wind = acc, false
+    m.box = o.box and o.box * sq or nil
+    m.z = (o.z or 0) * sq
+    m.rate = 0
+    return m
+  end
+  local function miniTake(e, key, sq, boost)
+    local F2 = miniFree[key]
+    local s = F2 and table.remove(F2)
+    if s then return s end
+    if miniMade >= MINI.max then   -- 到上限：拆一处别的层闲着的，腾出位置
+      local gone = false
+      for k2, list in pairs(miniFree) do
+        local x = table.remove(list)
+        if x then
+          x.h:Destroy()
+          miniMade -= 1
+          gone = true
+          break
+        end
+        if #list == 0 then miniFree[k2] = nil end
+      end
+      if not gone then return nil end
+    end
+    local m = miniCfg(e.o, sq, boost)
+    local h = Instance.new("Part")
+    h.Name = key
+    h.Size = m.box or V(0.05, 0.05, 0.05)
+    h.Transparency = 1
+    h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
+    h.CFrame = HIDE
+    h.Parent = miniFolder
+    local pe = Instance.new("ParticleEmitter")
+    apply(pe, m)
+    pcall(function() pe.LockedToPart = true end)
+    pe.Parent = h
+    miniMade += 1
+    return { h = h, pe = pe, key = key }
+  end
+  -- 中间挡没挡着：按真位置 64 格一格，0.35 秒查一次（FarSee 的射线：不算特效、车的样子、自己的角色）
+  local losCache = {}
+  local function miniSees(P, C, now)
+    local FS = G.farSee
+    if not (FS and FS.clear) then return true end
+    local k = floor(P.X / 64) * 73856093 + floor(P.Z / 64) * 19349663 + floor(P.Y / 64) * 83492791
+    local c = losCache[k]
+    if c and now - c.t < 0.35 then return c.ok end
+    local ok = FS.clear(C, P + V(0, 3, 0)) or FS.clear(C, P + V(0, 16, 0))
+    losCache[k] = { ok = ok, t = now }
+    return ok
+  end
+  local function miniPlaceAll(now)
+    local n = #miniLive
+    if n == 0 then return end
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local C = cam.CFrame.Position
+    local parts, cfs = table.create(n), table.create(n)
+    local hid = 0
+    for i = 1, n do
+      local s = miniLive[i]
+      parts[i] = s.h
+      if now and (s.losT or 0) <= now then
+        s.losT = now + 0.2
+        s.vis = miniSees(s.real, C, now)
+      end
+      if s.vis == false then
+        cfs[i] = HIDE
+        hid += 1
+      else
+        cfs[i] = s.rot + (C + (s.real - C) * s.sq)
+      end
+    end
+    L.stat.miniHidden = hid
+    local ok = pcall(function() workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end)
+    if not ok then
+      for i = 1, n do parts[i].CFrame = cfs[i] end
+    end
+  end
+  local function miniStep(now)
+    for i = #miniLive, 1, -1 do
+      local s = miniLive[i]
+      if now >= s.till then   -- 粒子灭完了：收回池里
+        s.h.CFrame = HIDE
+        local F2 = miniFree[s.key]
+        if not F2 then
+          F2 = {}
+          miniFree[s.key] = F2
+        end
+        F2[#F2 + 1] = s
+        miniLive[i] = miniLive[#miniLive]
+        miniLive[#miniLive] = nil
+      end
+    end
+    L.stat.miniSites = #miniLive
+    miniPlaceAll(now)
+    if next(losCache) ~= nil and (L.losSweep or 0) < now then   -- 挡没挡着的记录十秒清一次
+      L.losSweep = now + 10
+      for k, c in pairs(losCache) do if now - c.t > 5 then losCache[k] = nil end end
+    end
+  end
+  function L.miniList() return miniLive end   -- 测试用
+  function L.miniCount() return #miniLive, miniMade end
+  -- 镜头的位置在别的地方最后才定的（步行时 Roblox 自带的镜头脚本）：这一帧画之前再摆一次
+  pcall(function()
+    game:GetService("RunService"):BindToRenderStep("VfxMiniLate", Enum.RenderPriority.Last.Value + 10, function() miniPlaceAll(nil) end)
+  end)
+  local function miniEmit(e, cf, n, spd, spread, d, now)
+    local cam = workspace.CurrentCamera
+    local C = cam.CFrame.Position
+    local P = cf.Position
+    -- 缩多少：按「这一带」（128 格一格的格点）离镜头多远——同一处爆炸的各层缩得一样，互相的大小、前后才对得上
+    local A = V(floor(P.X / 128 + 0.5) * 128, floor(P.Y / 128 + 0.5) * 128, floor(P.Z / 128 + 0.5) * 128)
+    local tier = floor(math.log(MINI.D / max((A - C).Magnitude, 1)) / LN125 + 0.5)
+    local sq = 1.25 ^ tier
+    -- 小的亮点（火星、碎屑）：撑到看得见
+    local bq, boost = 0, 1
+    if e.big <= 1.2 then
+      local px = e.big / max(1e-6, d * 2 * math.tan(math.rad(cam.FieldOfView / 2)) / max(200, cam.ViewportSize.Y))
+      if px < MINI.px then
+        bq = min(5, math.ceil(math.log(MINI.px / max(px, 1e-3)) / LN15))
+        boost = 1.5 ^ bq
+      end
+    end
+    local key = e.key .. "@" .. tier .. "b" .. bq
+    -- 同一处、同一个朝向刚喷过（接连殉爆、烧着的残骸一下下冒）：接着用那一处——粒子锁在零件上，朝向不能改
+    local s = nil
+    for i = #miniLive, max(1, #miniLive - 48), -1 do
+      local x = miniLive[i]
+      if x.key == key and sameCF(x.cf, cf) then
+        s = x
+        break
+      end
+    end
+    if not s then
+      s = miniTake(e, key, sq, boost)
+      if not s then
+        L.stat.miniCut += 1
+        return nil
+      end
+      s.real, s.rot, s.cf, s.sq, s.till, s.vis, s.losT = P, cf - P, cf, sq, 0, true, 0
+      miniLive[#miniLive + 1] = s
+    end
+    kickSite(s, spd and { spd[1] * sq, spd[2] * sq } or nil, spread)
+    s.vis = miniSees(P, C, now)
+    s.h.CFrame = (s.vis == false) and HIDE or (s.rot + (C + (P - C) * sq))
+    s.pe:Emit(n)
+    s.till = max(s.till, now + e.o.life[2] + 0.3)
+    L.stat.mini += 1
+    return s
+  end
+
   local function emitIn(e, cf, n, spd, spread)
     n = budget(e, floor(n + 0.5))
     if n < 1 then return e end
     local now = os.clock()
+    local far, fd = L.farAt(cf.Position)
+    -- 12-06 夜（用户「为什么那个爆炸的火花是一个动图 非常诡异」）：火星那种小亮点（prio 3、顺着速度拉长的）不再缩小了摆到镜头跟前——
+    --   缩到跟前还得撑大到 2.2 个像素（最多放大 7.6 倍），锁在跟着镜头挪的零件上整团一起动，看着是贴在画面上的一张动图。
+    --   远处的火星照真的位置喷：引擎画得出来就画，画不出来就算了（几百米外真的火星本来就只是几个亮点）
+    if far and e.o.prio == 3 and e.o.vp then far = false end
+    if far then   -- 远处：缩小了摆在镜头跟前喷（位置满了、这一层不要紧的就不喷）
+      local ms = miniEmit(e, cf, n, spd, spread, fd, now)
+      if ms then
+        account(e, n)
+        L.stat.emits += 1
+        L.stat.emitted += n
+        if L.logOn then
+          logIt(e, n, cf, ms)
+          L.log[#L.log].mini = ms
+        end
+      end
+      return e
+    end
     local s = pickSite(e, cf, now)
     kickSite(s, spd, spread)
     s.h.CFrame = cf
@@ -711,8 +948,8 @@ function VfxLib.new(G, FXF)
         tr = L.ns(0, 0.2, 1, 1), col = L.cs(0, RGB(255, 248, 230), 0.3, RGB(255, 200, 120), 1, RGB(255, 96, 40)), le = 0.9, li = 0, bright = 3, rot = 60 })   -- 中心偏白（用户 11-28）
       f.Parent = h
       local k = Instance.new("ParticleEmitter")
-      apply(k, { tex = TX.SOOT, life = { 4, 6 }, spd = { 3, 6 }, spread = 15, acc = V(0, 3, 0), drag = 1, wind = true, size = L.ns(0, 4, 1, 16),
-        tr = L.ns(0, 0.15, 1, 1), col = L.cs(RGB(255, 255, 255)), rot = 15 })
+      apply(k, { tex = TX.SOOT, life = { 2, 3.5 }, spd = { 3, 6 }, spread = 15, acc = V(0, 3, 0), drag = 1, wind = true, size = L.ns(0, 3, 1, 9),   -- 12-07「爆炸烟雾太大 火光留下就行」：火照旧，烟小一半、散得快
+        tr = L.ns(0, 0.45, 1, 1), col = L.cs(RGB(255, 255, 255)), rot = 15 })
       k.Parent = h
       s = { h = h, f = f, k = k, free = 0, t0 = 0, R = 0 }
       BU[#BU + 1] = s
@@ -723,10 +960,10 @@ function VfxLib.new(G, FXF)
     if abs(s.R - R) > 0.5 then   -- 大小换了才改（这一处原来的粒子早灭了）
       s.R = R
       s.f.Size = L.ns(0, R * 0.3, 1, R * 0.05)
-      s.k.Size = L.ns(0, R * 0.4, 1, R * 1.8)
+      s.k.Size = L.ns(0, R * 0.25, 1, R * 0.9)
     end
     local kb = L.rateK(15, secs, 3, 2)   -- 记进全局预算（火 12 + 烟 3 颗 / 秒）
-    s.f.Rate, s.k.Rate = 12 * kb, 3 * kb
+    s.f.Rate, s.k.Rate = 12 * kb, 1.5 * kb
     s.t0, s.till, s.free = now, now + secs, now + secs + 6
     L.stat.burners += 1
     return s
@@ -757,6 +994,7 @@ function VfxLib.new(G, FXF)
       end
     end
     for _, f in ipairs(stepHooks) do f(dt or 1 / 60, now) end
+    miniStep(now)
     stepWarm()
     slowT += dt or 0
     if slowT < 0.25 then return end

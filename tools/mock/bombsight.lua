@@ -150,7 +150,7 @@ local dir, gs = hv.Unit, hv.Magnitude
 imp = js.bsImp
 local tp = imp + dir * (gs * 3)
 tp = R.Vector3.new(tp.X, math.max(G.Map.ground(tp.X, tp.Z), 0), tp.Z)
-js.poi, js.ccrpArm = tp, nil
+js.poi, js.ccrpArm, js.poiCcrp = tp, nil, true   -- poiCcrp：自己标的目标点（12-06 夜起只有它自动投）
 R.run(0.3)
 local cc = js.ccrp
 check(cc ~= nil and cc.ok and cc.ttr > 2 and cc.ttr < 3.2, string.format("倒计时 %.1f 秒、航向对得上（偏 %.0f 格）", cc and cc.ttr or -1, cc and cc.cross or -1))
@@ -181,7 +181,7 @@ local right = R.Vector3.new(-dir.Z, 0, dir.X)
 imp = C.bombImpact((js.cf * CF(0, -(js.d.H or 4) * 0.35 - 1.5, 0)).Position, js.vel - js.cf.UpVector * 4)
 tp = imp + dir * (gs * 2) + right * 220
 tp = R.Vector3.new(tp.X, math.max(G.Map.ground(tp.X, tp.Z), 0), tp.Z)
-js.poi, js.ccrpArm = tp, nil
+js.poi, js.ccrpArm, js.poiCcrp = tp, nil, true   -- poiCcrp：自己标的目标点（12-06 夜起只有它自动投）
 R.run(0.3)
 cc = js.ccrp
 check(cc ~= nil and not cc.ok and cc.dev > 0, string.format("目标点在右边 220 格：投不中（偏 %.0f 格），箭头叫往右转（%.0f°）", cc and cc.cross or -1, cc and cc.dev or 0))
@@ -225,7 +225,7 @@ T.key(Enum.KeyCode.LeftControl, false)
 R.run(0.1)
 check(perf == nil or perf.Enabled == true, "Ctrl + F7：开性能面板（瞄准镜还开着：" .. tostring(js.bsight) .. "）")
 if perf then perf.Enabled = false end
-js.poi = acf.Position
+js.poi, js.poiCcrp = acf.Position, true
 T.tap(Enum.KeyCode.Space)
 R.run(1.5)
 check(C.fly == nil, "跳伞下了飞机")

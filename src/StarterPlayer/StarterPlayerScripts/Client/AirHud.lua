@@ -34,7 +34,7 @@ function AirHud.init(G)
   local HOLO, TXT, MUTE, INK = TH.C.HUD, TH.C.TEXT, TH.C.MUTE, TH.C.BG   -- 全息绿（用户 11-21：蓝色全部改成绿色，原来青色 110, 226, 240）
   local YEL, BAD = TH.C.WARN, TH.C.BAD
   local METAL, METAL_EDGE, METAL_ICON = RGB(138, 146, 152), RGB(200, 206, 210), RGB(226, 230, 232)
-  local BOLD, MONO = Enum.Font.BuilderSansMedium, Enum.Font.RobotoMono
+  local BOLD, MONO = Enum.Font.Roboto, Enum.Font.RobotoMono
   local WHITE = Color3.new(1, 1, 1)
   local mobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
 
@@ -272,11 +272,19 @@ function AirHud.init(G)
   A.aim.Visible = false
   A.aim.Size = UDim2.fromOffset(18, 18)   -- 战雷的提前量小圈
   -- 战雷式鼠标瞄准的小圈（Fly.lua 的 info.maim：鼠标想去的方向；飞机往这里追，机头的「+」跟过来）：白色细圈、中间一个点
-  A.maim = round(frame(gui, UDim2.fromOffset(22, 22), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
+  --   12-05 晚（用户「所有准心」）：照战雷官方维基的截图量——直径 40 像素（1080 高）的灰白细圈、半透明、中间没有点（原来 22 像素 + 中心点）
+  A.maim = round(frame(gui, UDim2.fromOffset(40, 40), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
   A.maim.Name = "MouseAim"
-  stroke(A.maim, WHITE, 1.4, 0.15)
-  round(frame(A.maim, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), WHITE, 0.15, V2(0.5, 0.5)))
+  stroke(A.maim, Color3.fromRGB(232, 232, 228), 1.5, 0.3)
+  A.maimScale = Instance.new("UIScale")
+  A.maimScale.Parent = A.maim
   A.maim.Visible = false
+  -- 直升机机头炮塔真朝着的那一点（Fly.lua 的 info.gunAt）：一个小十字——炮塔随动追鼠标环，追上了叠在圈中间
+  A.gunX = frame(gui, UDim2.fromOffset(14, 14), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
+  A.gunX.Name = "GunCross"
+  frame(A.gunX, UDim2.fromOffset(14, 2), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  frame(A.gunX, UDim2.fromOffset(2, 14), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  A.gunX.Visible = false
   -- 战雷式机炮提前量（Fly.lua 的 info.lead：敌机的提前量点，炮弹飞过去的时间里它飞到哪、炮弹往下掉多少都算上）：琥珀色小圈 + 中心点，
   --   旁边写距离；机头的「+」压上去开炮就打得中（战雷的固定机炮顺着机头打，不再自动黏住目标）
   A.lead = round(frame(gui, UDim2.fromOffset(18, 18), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
@@ -389,8 +397,9 @@ function AirHud.init(G)
     return b
   end
   -- 12-03 用户「载具工具列表显示不全 飞机要能显示所有按键的功能」「像选择武器挂载的那样有图标」「而且要在武器的那一排」：
-  --   武器格、热诱弹后面接着这架飞机的功能格（起落架、减速板、雷达、吊舱、悬停、夜视、轰炸镜、跟踪导弹、地图、跳伞……
-  --   G.FUNC_KEYS.air），一格一个画出来的图标 + 按键 + 名字；开着的（起落架放下、雷达开机……）那格绿框。屏幕窄放不下整排缩小
+  --   武器格、热诱弹后面接着这架飞机的功能格（G.FUNC_KEYS.air），一格一个图标 + 按键 + 名字；开着的那格绿框。屏幕窄放不下整排缩小。
+  --   12-03 再改（「图标太多 只把用得上留住 参考战雷」「图标给3d化」）：只留悬停、雷达、吊舱、副油箱、跟踪导弹（这架有、用得上的才有），
+  --   图标是立体图（FuncIcons.lua）
   local barScale = Instance.new("UIScale")
   barScale.Parent = A.bar
   local FN_GAP = 10   -- 武器组和功能组之间多空一点
@@ -632,8 +641,15 @@ function AirHud.init(G)
     end
     hsg.Enabled = showHolo
     -- 机炮提前量：一个小圈（不转），锁着目标时一根细线连到目标（战雷）
-    A.maim.Visible = pilot and info.maim ~= nil
-    if info.maim then A.maim.Position = info.maim end
+    -- 直升机的鼠标环、机炮准星由战雷式平显画（WtFlight.lua：绿色细圈 + 落在弹着点上的方框准星，12-03）；这里只在那一套关着时画
+    local heliWt = G.wtFlightOn == true and info.d ~= nil and info.d.kind == "heli"
+    A.maim.Visible = pilot and info.maim ~= nil and not heliWt
+    if info.maim then
+      A.maim.Position = info.maim
+      A.maimScale.Scale = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+    end
+    A.gunX.Visible = pilot and info.gunAt ~= nil and not heliWt
+    if info.gunAt then A.gunX.Position = info.gunAt end
     A.lead.Visible = pilot and info.lead ~= nil
     if info.lead then
       A.lead.Position = info.lead
@@ -658,7 +674,7 @@ function AirHud.init(G)
       A.lockBox.Color = col
       A.lkName.Text = lk.name or ""
       local m = (lk.dist or info.lockDist or 0) / 2.8
-      A.lkDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+      A.lkDist.Text = lk.sun and "" or ((m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5)))   -- 导引头咬着太阳：没有距离
       A.lkVc.Text = lk.vc and string.format("%d m/s", math.floor(lk.vc + 0.5)) or ""
       A.lkName.TextColor3, A.lkDist.TextColor3, A.lkVc.TextColor3 = col, col, col
       if ir then   -- 红外：导引头圈从机头滑到目标上，锁上了收小一点套住目标

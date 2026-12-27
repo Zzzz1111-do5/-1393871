@@ -28,20 +28,21 @@ for k in pairs(BAL.AMMO) do
   if not BAL.kindOf(k) then none[#none + 1] = k end
 end
 check(#none == 0, string.format("%d 种弹都有弹种（没分出来的：%s）", n, table.concat(none, ", ")))
-local WANT = { m829a3 = "apfsds", dtc10 = "apfsds", bm42 = "apfsds", dm53 = "apfsds", dm13 = "apds", m392 = "apds", br365p = "apcr", br365 = "aphe",
-  br412 = "aphe", br412d = "apbc", m830 = "heatmp", dm12 = "heatmp", heat125 = "heatfs", bk31 = "heatfs", m456 = "heat", dm12h = "heat", m830a1 = "mpat",
-  of26 = "hefrag", he125 = "hefrag", m1028 = "can", refleks = "atgm", jet120 = "jet" }
+-- 12-04：弹种照战雷资料卡上写的那一类（BR-365 是被帽风帽穿甲爆破弹、BR-412D 是被帽风帽穿甲弹、M830 / DM12 / M456 都是尾翼稳定破甲弹、9M119M1 是串联战斗部）
+local WANT = { m829a3 = "apfsds", dtc10 = "apfsds", bm42 = "apfsds", dm53 = "apfsds", dm13 = "apds", m392 = "apds", br365p = "apcr", br365 = "aphebc",
+  br412 = "aphe", br412d = "apcbc", m830 = "heatfs", dm12 = "heatfs", heat125 = "heatfs", bk31 = "heatfs", m456 = "heatfs", dm12h = "heatfs", m830a1 = "mpat",
+  of26 = "hefrag", he125 = "hefrag", m1028 = "can", refleks = "atgmt", jet120 = "jet" }
 local wrong = {}
 for k, want in pairs(WANT) do
   if BAL.kindOf(k) ~= want then wrong[#wrong + 1] = k .. "=" .. tostring(BAL.kindOf(k)) .. "（该是 " .. want .. "）" end
 end
 check(#wrong == 0, "弹种分对了（" .. (#wrong == 0 and "抽查 " .. #(function() local t = {} for k in pairs(WANT) do t[#t + 1] = k end return t end)() .. " 种" or table.concat(wrong, "；")) .. "）")
-local DES = { br365 = "BR-365", heat125 = "125 mm", apfsds69 = "100 mm", m830 = "M830", xm578 = "XM578", dm13 = "DM13", m829a3 = "M829A3" }
+local DES = { br365 = "BR-365", heat125 = "DTP-125", apfsds69 = "Type 71", m830 = "M830", xm578 = "XM578E1", dm13 = "DM13", m829a3 = "M829A3" }   -- 12-04：名字照战雷资料卡
 local bad = {}
 for k, want in pairs(DES) do
   if BAL.desig(k) ~= want then bad[#bad + 1] = k .. "→" .. BAL.desig(k) end
 end
-check(#bad == 0, "型号去掉了后面的类型（" .. (#bad == 0 and "BR-365 APHE → BR-365、125 HEAT → 125 mm" or table.concat(bad, "；")) .. "）")
+check(#bad == 0, "型号去掉了后面的类型（" .. (#bad == 0 and "BR-365、DTP-125、XM578E1……" or table.concat(bad, "；")) .. "）")
 
 print("② 各种语言都有")
 local miss = {}

@@ -940,7 +940,8 @@ def main(argv):
 
 
 def write_lua(results, old=None):
-    L = ['-- 自动生成（python3 -I tools/models/armorfit.py），别手改：每型车按原模型（models/veh/<键>.glb）拟合的装甲外形——炮弹打在这上面才算打中（WtDamage.hitPlate），',
+    L = ['--!optimize 2',   # 大表：Luau 优化级别（原来每次生成完手加，12-16 收进生成器）
+         '-- 自动生成（python3 -I tools/models/armorfit.py），别手改：每型车按原模型（models/veh/<键>.glb）拟合的装甲外形——炮弹打在这上面才算打中（WtDamage.hitPlate），',
          '--   不再是整辆车一个隐形方盒（服务器的 Root 还在，只用来让射线先碰到车）。单位格；车体在底座系（原点车底中心，X 右、Y 上、−Z 朝前），',
          '--   炮塔在炮塔系（原点 = 炮塔转轴 = VehDefs turret.pivot，跟着炮塔转，W.toTur）。',
          '--   h 车体凸多面体（履带车两块：履带顶往上全宽一块、往下两条履带中间一块；轮式车一块）、t 炮塔凸多面体：每个平面 6 个数——',

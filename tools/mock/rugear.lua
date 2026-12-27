@@ -5,7 +5,8 @@
 --      收到一半腿转过去了；收到底腿、舱门藏起来、关好的门板出来；苏-25 没有舱门，收好的腿留在舱里
 --   ③ 原模型的喷口：苏-57 拉杆时整个喷口绕喉道偏 15°（全向），苏-35S 只在外倾 32° 的斜面里偏（俯仰分量 15·cos32 ≈ 12.7°），
 --      苏-27 借苏-35S 的模型但没有推力矢量：不偏；调节片开加力时张开
---   ④ 米格-29 / 苏-25 的挂点挂在模型自己的挂架 / 导轨下面：不另画挂架
+--   ④ 苏-25 的挂点挂在模型自己的挂架 / 导轨下面：不另画挂架；米格-29 换成 mgg8 的新模型（12-19，翼下挂架去掉了、元数据 nopyl）：照普通挂点另画
+--   12-19 苏-57、T-50、米格-29、苏-35S（苏-27）都换成了 mgg8 的模型：没有两套起落架网格（GearUp），腿收进舱里留着；喷口外筒和里面几圈一起偏（NozL / NozR）
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -114,8 +115,11 @@ for _, id in ipairs(IDS) do
           if #l > 0 then doors = doors + 1 end
         end
         check(doors >= 2, string.format("%s：舱门是会动的部件（%d 扇）", id, doors))
-      else
+      elseif id == "su25" then
         check(shown(legsN) and shown(legsL), id .. "：没有舱门的（苏-25）收好的腿留在舱里")
+      else   -- 12-19 换成的 mgg8 新模型：一套起落架网格，收到底腿藏起来（别从蒙皮里穿出来）；开着的舱门（GDoor）收到一半就藏了
+        local gd = itemsOf(M, key, "GDoor")
+        check(not shown(legsN) and not shown(legsL) and #gd > 0 and not shown(gd), string.format("%s：收到底腿、开着的舱门（%d 块）都藏起来", id, #gd))
       end
       -- ③ 喷口
       local noz = itemsOf(M, key, "NozL")
@@ -141,14 +145,16 @@ for _, id in ipairs(IDS) do
           check(angleBetween(p0, p1) > 5, string.format("%s：开加力调节片张开（%.1f°）", id, angleBetween(p0, p1)))
         end
       end
-      -- ④ 挂点
+      -- ④ 挂点：原模型自己有挂架的（苏-25）弹挂在它下面、不另画；12-19 换成的 mgg8 新模型（米格-29 等）翼下挂架去掉了（元数据 nopyl）：照普通挂点另画挂架
       if id == "mig29" or id == "su25" then
         local load = {}
         for i, s in ipairs(d.st or {}) do load[i] = s.opts[1] end
         local M2 = AM.build(d, P.team, load)
         local nStore = 0
         for _, l in pairs(M2.stores) do nStore = nStore + #l end
-        check(M2.imported == key and #M2.pylons == 0 and nStore > 0, string.format("%s：弹挂在模型自己的挂架 / 导轨下（不另画挂架：%d 个，挂了 %d 件）", id, #M2.pylons, nStore))
+        local np = IA.m[key] and IA.m[key].nopyl
+        check(M2.imported == key and ((np and #M2.pylons > 0) or (not np and #M2.pylons == 0)) and nStore > 0,
+          string.format("%s：弹挂在%s（挂架 %d 个，挂了 %d 件）", id, np and "游戏另画的挂架下（新模型的挂架去掉了）" or "模型自己的挂架 / 导轨下（不另画挂架）", #M2.pylons, nStore))
         if M2.model then M2.model:Destroy() end
       end
       pose({ gear = 1, thr = 80 })

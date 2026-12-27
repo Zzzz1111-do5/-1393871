@@ -85,7 +85,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   hint.BackgroundTransparency = 1
   hint.TextColor3 = RGB(230, 236, 230)
   hint.TextStrokeTransparency = 0.4
-  hint.Font = Enum.Font.BuilderSans
+  hint.Font = Enum.Font.Roboto
   hint.TextSize = 14
   hint.Visible = false
   hint.Parent = gui
@@ -96,7 +96,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   title.BackgroundTransparency = 1
   title.TextColor3 = RGB(255, 236, 190)
   title.TextStrokeTransparency = 0.4
-  title.Font = Enum.Font.BuilderSansMedium
+  title.Font = Enum.Font.Roboto
   title.TextSize = 18
   title.Visible = false
   title.Parent = gui
@@ -111,6 +111,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   local hidden = {}
   local function setHideUI(on)
     hideUI = on
+    G.uiHidden = on   -- 每帧自己开关界面的模块（MslMarks 的敌导弹标记）看它，藏着时别再打开
     local pg = me:FindFirstChild("PlayerGui")
     if not pg then return end
     if on then
@@ -529,10 +530,15 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       c.recoilT = 0
       c.loaded = false
       c.fired = true
-      shake = math.max(shake, 1)
-      for _, L in ipairs(b.lights) do if L.role == "flash" then L.pulse = 1 end end
-      c.fxp.CFrame = CF(at(c, "turret", V(0, 0.3, 0)))
-      c.dust:Emit(28)
+      -- 12-06 夜（用户「为什么步战车开机炮后坐力那么大」）：原来每打一发都按 120 毫米主炮那么震（满幅、闪一下、扬一把灰）——
+      --   步战车的 25 / 30 毫米一分钟两百发就一直猛晃。按这一发的后坐冲量 ÷ 车重（View 记的 v.shotRel：M1A2 打 120 毫米 = 1）
+      local rel = v.shotRel or 1
+      shake = math.max(shake, math.clamp(rel, 0.03, 1))
+      if rel > 0.25 then
+        for _, L in ipairs(b.lights) do if L.role == "flash" then L.pulse = math.min(1, rel) end end
+        c.fxp.CFrame = CF(at(c, "turret", V(0, 0.3, 0)))
+        c.dust:Emit(math.floor(28 * math.min(1, rel) + 0.5))
+      end
     end
     c.lastRecoil = rc
     c.lastShots = shots
@@ -1289,7 +1295,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   tip.BackgroundTransparency = 1
   tip.TextColor3 = RGB(255, 226, 150)
   tip.TextStrokeTransparency = 0.3
-  tip.Font = Enum.Font.BuilderSans
+  tip.Font = Enum.Font.Roboto
   tip.TextSize = 14
   tip.TextWrapped = true
   tip.Visible = false
@@ -2407,6 +2413,18 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     d.pos = body.Position
     d.team = G.S and G.S.team
     d.ents = nearbyEnts(d.pos, st.id)
+    -- 机上的光电传感器（机型表的 eoPos：F-117A 的红外搜索跟踪显示器，InteriorScreens 的 irads 页）：在哪、朝哪看——
+    --   P 键的光电画面稳着一点 / 跟着一辆车就看那儿，没有就看机头前下方 8°；d.laser 激光照射器开没开
+    if st.d.eoPos then
+      d.eoEye = (body * CFrame.new(st.d.eoPos)).Position
+      local tp = st.tgp and st.tgp.p
+      d.eoDir = (tp and (tp - d.eoEye).Magnitude > 1) and (tp - d.eoEye).Unit or (body * CFrame.Angles(-math.rad(8), 0, 0)).LookVector
+      d.eoMode = tp and ((st.tgp.em and "POINT") or "AREA") or nil
+      d.eoRng = tp and (tp - d.eoEye).Magnitude / S or nil
+      d.laser = st.laserOn == true
+    else
+      d.eoEye, d.eoDir, d.eoMode, d.eoRng = nil, nil, nil, nil
+    end
     d.points = {}
     if G.S and G.S.points then
       for _, p in ipairs(G.S.points) do

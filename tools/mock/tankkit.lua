@@ -48,11 +48,18 @@ end
 local L2 = TM.eraOf("m1a2")
 local legacy = TM.clean("m1a2", { era = "sk+gl", aps = "hk" })
 check(legacy.era == "arat" and legacy.aps == "trophy", "老写法换成新的：era=" .. legacy.era .. "、aps=" .. legacy.aps)
-local srCells = TM.cellsInZones("m1a2", { "sr" })
-local nsr = 0
-for _ in pairs(srCells) do nsr = nsr + 1 end
-check(nsr > 0, "M1A2 侧裙后段有 " .. nsr .. " 格能贴")
-local full = { era = "arat2", ep = TM.epEncode(srCells, #L2.b), aps = "trophy", ew = "lws", slat = "slat", belly = "belly", eng = "plow", cam = "mcs" }
+-- 12-04：M1A2 SEPv2 自带的 ARAT 瓦换成从模型里逐块切出来的（两侧各两排 16 块，一直铺到裙板最后）——侧裙后段没有空位能再贴了；
+--   自选的格拿炮塔侧面后半（tb）来试（没有就依次找别的区）
+local srCells, nsr, optZone = {}, 0, nil
+for _, z in ipairs({ "sr", "tb", "ts", "tf", "gl", "lf" }) do
+  local cells, n = TM.cellsInZones("m1a2", { z }), 0
+  for i in pairs(cells) do
+    if TM.own(L2, L2.b[i]) then cells[i] = nil else n = n + 1 end
+  end
+  if n > 0 then srCells, nsr, optZone = cells, n, z break end
+end
+check(nsr > 0, "M1A2 有能自己选贴的格：" .. tostring(optZone) .. " 区 " .. nsr .. " 格")
+local full = { era = "arat2", ep = TM.epOf("m1a2", srCells), aps = "trophy", ew = "lws", slat = "slat", belly = "belly", eng = "plow", cam = "mcs" }
 local st0 = TM.stats("m1a2", {})
 local st1 = TM.stats("m1a2", full)
 check(st1.t > st0.t + 8, string.format("全装加重：%.1f → %.1f 吨", st0.t, st1.t))
@@ -69,7 +76,7 @@ R.run(0.5)
 check(e and e.era, "爆反记下了")
 local ownN = 0
 for _, b in ipairs(L2.b) do if TM.own(L2, b) then ownN = ownN + 1 end end
-check(e.era.n == ownN + nsr, "贴了 " .. e.era.n .. " 格（自带 " .. ownN .. " + 侧裙后段 " .. nsr .. "）")
+check(e.era.n == ownN + nsr, "贴了 " .. e.era.n .. " 格（自带 " .. ownN .. " + 自选 " .. nsr .. "）")
 check(e.era.kind == TM.ERA.arat2, "爆反型号是 ARAT-2")
 check(e.aps and #e.aps.L == 2 and e.aps.max == 8, "Trophy：两个发射器、共 8 发")
 check(e.model:GetAttribute("ApsSys") == "trophy", "模型属性 ApsSys = trophy")
@@ -161,15 +168,16 @@ do
     return pen, n
   end
   local cases = {
-    -- 单装药：穿深 × k；串联：× max(kt, 0.85)（Wt.lua：前级引爆爆反，主装药最多削一成半）；火箭弹 × k
-    { "陶式 1（单装药）", "missile", VD.W.tow1, 600 * K.k },
-    { "陶式 2（串联）", "missile", VD.W.tow2, 900 * math.max(K.kt, 0.85) },
-    { "火箭弹", "rocket", { kind = "rkt", dmg = 110, splash = 4 }, 120 * K.k },
+    -- 12-02 晚起爆反按型号减掉一截穿深（Wt.lua：单装药减 ce 毫米、串联减 ct 毫米，不再按比例砍），减完再过后面的履带 / 侧甲（间隔装甲还要再掉）：
+    --   所以算出来的穿深不超过「原穿深 − 那一截」，而且这一发只炸一格
+    { "陶式 1（单装药）", "missile", VD.W.tow1, math.max(0, 600 - K.ce) },
+    { "陶式 2（串联）", "missile", VD.W.tow2, math.max(0, 900 - K.ct) },
+    { "火箭弹", "rocket", { kind = "rkt", dmg = 110, splash = 4 }, math.max(0, 120 - K.ce) },
   }
   for i, c in ipairs(cases) do
     local pen, n = shoot(i, c[2], c[3])
-    check(pen ~= nil and math.abs(pen - math.floor(c[4])) <= 1 and n == 1,
-      string.format("%s：战雷伤害按 %s 毫米算（应为 %d），这一发连溅射一共炸了 %s 格（应为 1）", c[1], tostring(pen), math.floor(c[4]), tostring(n)))
+    check(pen ~= nil and pen <= math.floor(c[4]) + 1 and n == 1,
+      string.format("%s：战雷伤害按 %s 毫米算（爆反减掉一截以后最多 %d），这一发连溅射一共炸了 %s 格（应为 1）", c[1], tostring(pen), math.floor(c[4]), tostring(n)))
   end
   -- 上面侧裙那几发，溅射朝车中心找块本来就碰不到第二块（背面的块不算）——G.wtSkip 那一道单独查：直接命中已经炸过一块的那辆车，同一发的溅射不再炸它
   local e3 = G.newVehicle("def", "m1a2", G.vehBaseAt(d0, cx + 160, cz + 80, V3(0, 0, -1)), nil, TM.clean("m1a2", { era = "arat2" }))

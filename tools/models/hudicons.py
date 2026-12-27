@@ -617,7 +617,8 @@ for key, fn in (('glowLine', glow_line), ('glowCorner', glow_corner), ('aimRing'
     w, h, d = fn()
     icons[key] = (w, h, 'la', d)
 
-lines = ['-- 自动生成（tools/models/hudicons.py），别手改：驾驶界面的图标——每辆地面载具的侧面全息图标（原模型正侧面拍的，灰度、带柔光晕，',
+lines = ['--!optimize 2',   # 大表：Luau 优化级别（原来每次生成完手加，12-16 收进生成器）
+         '-- 自动生成（tools/models/hudicons.py），别手改：驾驶界面的图标——每辆地面载具的侧面全息图标（原模型正侧面拍的，灰度、带柔光晕，',
          '--   游戏里用 ImageColor3 染成全息青色）和界面图形（六边形、炮弹、机枪弹、烟幕弹、「∧」、小炮弹，4 倍超采样画的，边缘不起锯齿）',
          '--   icons[名字] = { w, h, f, d }：f = "la" 每像素一字节（高 4 位亮度、低 4 位不透明度）、"a" 白色每像素一字节不透明度；',
          '--   d 是 base64，字节 0 后面跟一个字节 = 连续多少个透明像素。载具的名字是 "veh_" .. VehDefs 的车型',

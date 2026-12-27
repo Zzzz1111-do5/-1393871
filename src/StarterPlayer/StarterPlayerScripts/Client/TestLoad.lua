@@ -367,6 +367,8 @@ function TestLoad.init(G)
     if dt and dt.on and dt.want ~= false and (dt.center == nil or (dt.queue or 0) > 0) then need(dt.queue, "far") end
     local br = G.bigRocks      -- 大石头（Client/BigRocks.lua）
     if br and br.on and (br.queue or 0) > 0 then need(br.queue, "far") end
+    local vp = G.vpView        -- 赤桥雪谷的树、岩石（Client/VermilionView.lua）：出生点身边那几块摆齐了再掀开
+    if vp and vp.on and (vp.queue or 0) > 0 then need(vp.queue, "far") end
     if G.pebbleStats then      -- 石子（Client/Pebbles.lua）
       local ok, ps = pcall(G.pebbleStats)
       if ok and ps and (ps.queue or 0) > 0 then need(ps.queue, "far") end
@@ -407,6 +409,11 @@ function TestLoad.init(G)
       end
     end
     local target = S.k
+    -- 12-13：坐进车以后又回了机库（长按 H、一出来就被打掉）——出击页 / 机库开着就不再盖着等脚下的地形（原来最多再盖 12 秒，盖在出击页上）
+    if S.inAt and now - S.inAt > 0.5 and ((G.wtSpawnOn and G.wtSpawnOn()) or (G.S and G.S.alive == false)) then
+      hide(true)
+      return
+    end
     if S.inAt then
       -- 坐进车了：车在客户端也认出来了、脚下的地形到了，至少 SETTLE_MIN 秒；最多 SETTLE_MAX 秒
       if now >= S.probeAt then

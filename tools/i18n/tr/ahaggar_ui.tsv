@@ -1,0 +1,50 @@
+# 机库、画质、据点和结算。日、韩、俄、德、法、西、葡
+Sandstone detail %d / %d⟫近景の砂岩 %d / %d⟫근경 사암 %d / %d⟫Песчаник вблизи %d / %d⟫Sandstein im Nahbereich %d / %d⟫Grès au premier plan %d / %d⟫Arenisca cercana %d / %d⟫Arenito próximo %d / %d
+@wtm.mi.dom⟫制圧⟫지배⟫Превосходство⟫Vorherrschaft⟫Domination⟫Dominación⟫Dominação
+@wtm.mi.conq⟫コンクエスト⟫점령⟫Захват⟫Eroberung⟫Conquête⟫Conquista⟫Conquista
+@zone.taking⟫占領中⟫점령 중⟫Захват⟫Eroberung⟫Capture en cours⟫Capturando⟫Capturando
+@zone.losing⟫喪失中⟫점령지 상실 중⟫Потеря контроля⟫Kontrollverlust⟫Perte de contrôle⟫Perdiendo el control⟫Perdendo o controle
+@zone.secure⟫確保済み⟫아군 점령⟫Под контролем⟫Gesichert⟫Sous contrôle⟫Bajo control⟫Sob controle
+@zone.restore⟫奪還中⟫통제 회복 중⟫Возврат контроля⟫Rückeroberung⟫Reprise de contrôle⟫Recuperando⟫Retomando
+@zone.contested⟫争奪中⟫교전 중⟫Идёт бой⟫Umkämpft⟫Contesté⟫En disputa⟫Em disputa
+@zone.neutralize⟫中立化中⟫중립화 중⟫Нейтрализация⟫Neutralisierung⟫Neutralisation⟫Neutralizando⟫Neutralizando
+@zone.enemy⟫敵が占領中⟫적 점령 중⟫Враг захватывает⟫Feind erobert⟫Capture ennemie⟫Captura enemiga⟫Captura inimiga
+@zone.stalled⟫占領停止中⟫점령 중단⟫Захват остановлен⟫Eroberung pausiert⟫Capture en pause⟫Captura en pausa⟫Captura pausada
+@result.objectives⟫全区域を確保⟫모든 구역 확보⟫Все секторы захвачены⟫Alle Sektoren gesichert⟫Tous les secteurs contrôlés⟫Todos los sectores bajo control⟫Todos os setores sob controle
+@result.reserves⟫出撃可能な車両なし⟫출격 가능한 차량 없음⟫Нет доступной техники⟫Keine Fahrzeuge mehr⟫Plus de véhicules disponibles⟫Sin vehículos disponibles⟫Sem veículos disponíveis
+@result.tickets⟫戦力が尽きた⟫전력 소진⟫Очки закончились⟫Keine Tickets mehr⟫Tickets épuisés⟫Sin refuerzos⟫Sem reforços
+@result.time⟫時間切れ⟫시간 종료⟫Время истекло⟫Zeit abgelaufen⟫Temps écoulé⟫Tiempo agotado⟫Tempo esgotado
+@result.overtime⟫延長戦終了⟫연장전 종료⟫Доп. время истекло⟫Verlängerung beendet⟫Fin des prolongations⟫Fin de la prórroga⟫Fim da prorrogação
+@result.complete⟫ラウンド終了⟫라운드 종료⟫Раунд завершён⟫Runde beendet⟫Fin de la manche⟫Fin de la ronda⟫Fim da rodada
+@result.rank⟫チーム内 {1} 位⟫팀 내 {1}위⟫Место в команде {1}⟫Teamplatz {1}⟫Rang dans l’équipe {1}⟫Puesto en el equipo {1}⟫Posição na equipe {1}
+@result.home⟫味方⟫아군⟫Союзники⟫Verbündete⟫Alliés⟫Aliados⟫Aliados
+@result.away⟫敵⟫적군⟫Противники⟫Gegner⟫Adversaires⟫Rivales⟫Adversários
+@result.queue⟫{1} 秒後に格納庫へ⟫{1}초 후 격납고로 이동⟫В ангар через {1} с⟫In {1} s zum Hangar⟫Retour au hangar dans {1} s⟫Al hangar en {1} s⟫Volta ao hangar em {1} s
+@result.lostTickets⟫{1}の戦力が尽きた⟫{1} 전력 소진⟫{1} исчерпали очки⟫{1} haben keine Tickets mehr⟫{1} sans tickets⟫{1} sin refuerzos⟫{1} sem reforços
+@result.noVehicles⟫{1}の車両が尽きた⟫{1} 출격 차량 소진⟫{1} остались без техники⟫{1} haben keine Fahrzeuge mehr⟫{1} sans véhicules⟫{1} sin vehículos⟫{1} sem veículos
+Loading terrain⟫地形を読込中⟫지형 로딩⟫Загрузка рельефа⟫Gelände wird geladen⟫Chargement du terrain⟫Cargando terreno⟫Carregando terreno
+%d FPS  ·  Slowest frame %d ms⟫%d FPS  ·  最長 %d ms⟫%d FPS  ·  최장 %d ms⟫%d FPS  ·  Макс. %d мс⟫%d FPS  ·  Max. %d ms⟫%d FPS  ·  Max. %d ms⟫%d FPS  ·  Máx. %d ms⟫%d FPS  ·  Máx. %d ms
+ players   Bots fill gaps⟫ 人   不足分は AI⟫명   빈자리 AI 충원⟫   Боты займут места⟫   Bots füllen auf⟫   Renforts IA⟫   IA completa los huecos⟫   IA preenche as vagas
+Auto-queue after vote⟫投票後に自動参加⟫투표 후 자동 매칭⟫В очередь после голосования⟫Nach Abstimmung einreihen⟫En file après le vote⟫En cola tras la votación⟫Na fila após a votação
+Auto-queue when ready⟫準備完了後に自動参加⟫준비 후 자동 매칭⟫В очередь после загрузки⟫Nach dem Laden einreihen⟫En file après chargement⟫En cola tras la carga⟫Na fila ao carregar
+Cancel matchmaking before a test drive⟫試乗するにはマッチングをキャンセルしてください⟫시험 주행 전에 매칭을 취소하세요⟫Перед пробным выездом покиньте очередь⟫Vor der Probefahrt die Suche abbrechen⟫Quittez la file avant l’essai⟫Sal de la cola antes de la prueba⟫Saia da fila antes do teste
+Queue opens next round⟫次のラウンドで受付開始⟫다음 라운드에 매칭 시작⟫Очередь в следующем раунде⟫Suche ab nächster Runde⟫File à la prochaine manche⟫Cola en la próxima ronda⟫Fila na próxima rodada
+RESULTS⟫戦績⟫결과⟫ИТОГИ⟫ERGEBNIS⟫RÉSULTATS⟫RESULTADOS⟫RESULTADOS
+Select a map above⟫マップを選択⟫지도 선택⟫Выберите карту⟫Karte wählen⟫Choisir une carte⟫Elegir mapa⟫Escolher mapa
+Voting⟫投票中⟫투표 중⟫Голосование⟫Abstimmung⟫Vote⟫Votación⟫Votação
+Prep⟫準備⟫준비⟫Подготовка⟫Start⟫Prépa⟫Preparación⟫Preparo
+  (%d left)⟫  (残り %d 回)⟫  (%d회 남음)⟫  (осталось %d)⟫  (noch %d)⟫  (%d restants)⟫  (quedan %d)⟫  (restam %d)
+Deploying…⟫出撃中…⟫출격 중…⟫Выход…⟫Einsatz startet…⟫Déploiement…⟫Desplegando…⟫Entrando…
+Enemy tickets⟫敵戦力⟫적 전력⟫Очки врага⟫Feind-Tickets⟫Tickets ennemis⟫Ref. enemigos⟫Reforços rivais
+Enemy zones⟫敵拠点⟫적 거점⟫Точки врага⟫Feindzonen⟫Zones ennemies⟫Zonas rivales⟫Zonas rivais
+Hold more zones to drain enemy tickets.⟫より多くの拠点を確保して敵の戦力を減らせ⟫더 많은 거점을 확보해 적 전력을 줄이세요⟫Удерживайте больше точек, чтобы снижать очки врага.⟫Mehr Zonen halten, um dem Gegner Tickets abzuziehen.⟫Contrôlez plus de zones pour réduire les tickets adverses.⟫Controla más zonas para agotar los refuerzos enemigos.⟫Controle mais zonas para esgotar os reforços inimigos.
+Our tickets⟫味方戦力⟫아군 전력⟫Наши очки⟫Eigene Tickets⟫Nos tickets⟫Ref. aliados⟫Nossos reforços
+Our zones⟫味方拠点⟫아군 거점⟫Наши точки⟫Eigene Zonen⟫Nos zones⟫Zonas aliadas⟫Nossas zonas
+Select another vehicle or spectate.⟫他の車両を選択するか観戦してください⟫다른 차량을 선택하거나 관전하세요⟫Выберите другую технику или наблюдайте.⟫Anderes Fahrzeug wählen oder zusehen.⟫Choisissez un autre véhicule ou observez.⟫Elige otro vehículo o pasa a espectador.⟫Escolha outro veículo ou assista.
+Time left⟫残り時間⟫남은 시간⟫Осталось⟫Restzeit⟫Temps restant⟫Tiempo restante⟫Tempo restante
+Matching⟫マッチング中⟫매칭 중⟫Подбор⟫Suche⟫Recherche⟫Buscando⟫Buscando
+Capture⟫占領⟫점령⟫Захватить⟫Erobern⟫Capturer⟫Capturar⟫Capturar
+Defend⟫防衛⟫방어⟫Удержать⟫Verteidigen⟫Défendre⟫Defender⟫Defender
+Hold zone⟫拠点を確保⟫거점 유지⟫Удерживать точку⟫Zone halten⟫Tenir la zone⟫Mantener la zona⟫Manter a zona
+Secured⟫確保済み⟫점령 완료⟫Захвачено⟫Gesichert⟫Contrôlé⟫Controlado⟫Controlado
+Contested⟫争奪中⟫교전 중⟫Идёт бой⟫Umkämpft⟫Contesté⟫En disputa⟫Em disputa

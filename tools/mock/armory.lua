@@ -242,7 +242,7 @@ if apKey and tank then
   check(tank.hit == true, "这一格记成打过（R 重摆会换它）")
 end
 -- 反坦克导弹（顺着准星线）：打另一辆车
-local atgmKey = "v:kornet"
+local atgmKey = "v:kornet:m133"   -- 12-04：「短号」发射架有两型导弹了（9M133 / 9M133FM-3），一型一项
 local tank2 = slotOf(1, function(s) local d = VD.get(s.id) return d and d.cat == "tank" and s ~= tank and s.i > 10 end)
 check(AR.list().byKey[atgmKey] ~= nil and tank2 ~= nil, "有「短号」反坦克导弹、第二辆坦克")
 if tank2 and AR.list().byKey[atgmKey] then

@@ -9,6 +9,22 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(RS:WaitForChild("Config"))
+-- 建国（沙盘指挥，用户 12-07「直接给我改成红警那样的」）：模式是 rts 时交给 Main/Rts，下面原来的载具对战一个都不加载；
+--   12-08 用户「你还是改回之前那个战雷的那种吧」：Config.Mode 改回 "wt"（默认就是下面的载具对战），Workspace 属性 GameMode = "rts" 还能临时进建国
+do
+  local mode = workspace:GetAttribute("GameMode") or Config.Mode
+  -- 第八十八包：「铁冠」（中世纪即时战斗，单独的地点文件 IronCrown.rbxlx，Workspace 属性 GameMode = "med"）
+  if mode == "med" then
+    local ok, err = pcall(function() require(script:WaitForChild("Med")).init({ Config = Config }) end)
+    if not ok then warn("[铁冠] 启动出错：" .. tostring(err)) end
+    return
+  end
+  if mode == "rts" then
+    local ok, err = pcall(function() require(script:WaitForChild("Rts")).init({ Config = Config }) end)
+    if not ok then warn("[沙盘建国] 建国模式启动出错：" .. tostring(err)) end
+    return
+  end
+end
 local Map = require(RS:WaitForChild("Map"))
 local G = { Config = Config, Map = Map, P = {} }   -- P[player] = 这个玩家这一局的状态
 
@@ -92,7 +108,7 @@ G.ACT = ACT   -- 各模块往里登记客户端能发来的操作：ACT.deploy =
 G.World = require(script:WaitForChild("World"))
 -- 12-01 用户「删」：步兵那一套（Gunsmith 改枪、Revive 倒地救援、Squads 小队、Bots 电脑步兵）纯载具对战里用不到，删了；
 --   Tactical（平板的空中打击、空投）留着：武器测试场（Armory）照它那套落弹
-for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "Tactical", "Battle", "Trees", "Armory" }) do
+for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "AIAir", "Tactical", "Battle", "Trees", "Armory" }) do
   local mod = script:FindFirstChild(name)
   if mod then
     local ok, err = pcall(function() require(mod).init(G) end)
@@ -268,6 +284,9 @@ task.spawn(function()
   local t0 = os.clock()
   while not G.mapId and os.clock() - t0 < 2 do task.wait(0.1) end
   if G.testBattleSnow and G.testBattleSnow() then return end
+  -- 雾冠河谷（12-21，Map.RANGE_LAZY）：图太小（800 × 550 米），摆不下几百米到两公里的靶道，试驾不在这张图上；
+  --   训练场区块也不开服就建（地点文件里的地形是烘好的，开服本来不用写体素）——有人点试驾时才建（Tech.lua 按需 G.ensureRange）
+  if G.Map and G.Map.RANGE_LAZY then return end
   if not G.wantLocalRange or G.wantLocalRange() then G.ensureRange() end
 end)
 

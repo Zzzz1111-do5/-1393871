@@ -98,6 +98,8 @@ function M.init(G)
         beep(1320, 0.09, 0.30)
         beep(1760, 0.18, 0.30, 0.10)
       end
+    elseif name == "switch" then   -- 拨开关（激光照射器开 / 关）：一声轻的「嗒」
+      shot({ id = TICK, vol = 0.4, s = { 1.5, 1.6 } })
     elseif name == "damaged" then   -- 自己挨打：金属的「当」+ 一声闷响
       if not realShot("metalHit", 0.85, 0.9) then shot({ id = TICK, vol = 0.9, s = { 0.6, 0.65 } }) end
       shot({ id = EXP, vol = 0.35, s = { 1.5, 1.7 }, reg = { 0.0, 0.25 }, eq = { 6, 0, -10 } })
@@ -120,7 +122,9 @@ function M.init(G)
     --   一下子响起来、变尖，越接近锁上越尖；锁上——尖的长音。原来选上红外弹就一直是响的嗡嗡（有没有目标一个样）
     local growlV, lockV, gHz = 0, 0, 320
     if isIR then
-      if locked then
+      if a.seek == "off" or a.seek == "warm" then
+        -- 导引头关着 / 还在冷却（12-05 照战雷官方文档）：没声音；冷却完了才开始嗡嗡
+      elseif locked then
         lockV = 0.30 * busy
       elseif a.hasTgt then
         growlV = 0.27 * busy

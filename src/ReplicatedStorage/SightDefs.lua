@@ -19,6 +19,12 @@ S.UNIT = { east = 6000, west = 6400 }
 --   vline 中心往下那根竖线（从几密位开始）；ladder 表尺（"left" 竖线左边一列刻度，"bars" 北约式横杠）；
 --   top 上方各弹种表尺；stadia 测距曲线（目标高几米）；digital 镜下数字读数（距离、弹种、待发）
 S.FAMILY = {
+  -- 战雷的「默认网格瞄准镜」（Default grid sight）：战雷里每辆坦克默认都是这一套分划（各车不一样的是倍率、有没有激光测距、夜视 / 热像）。
+  --   12-04 用户「不同坦克的各种ui 准心 开镜等 全部跟战雷对齐」「ui也要完美还原」——照战雷官方维基「User-made sighting reticles」
+  --   （wiki.warthunder.com/cdk/creation_sight）列的默认参数 + 那一页上瞄准镜设置的官方截图（2560 × 1440）逐项量的尺寸，数在下面 S.WT。
+  --   横线、竖线从中心穿过铺满全屏；横线上每 4 密位一格、每 8 密位写数；竖线左边是这一发弹的距离刻度（每 200 米一格、每 400 米写百米数）
+  wt = { unit = 6000, center = "none", lat = { step = 4, label = 8, ext = 32, gap = 0 }, vline = 0, ladder = "wt", top = false, stadia = nil, digital = false,
+    wt = true, zh = "瞄准镜", en = "Gunner sight" },
   -- 苏式光学 TSh 系列（TSh-2B-32P、TSh-2B-41……：59 / 69 式、BMP-1 的 1PN22、BRDM-2 的 PP-61AM 照这个样子）
   tsh = { unit = 6000, center = "chev", lat = { step = 4, label = 8, ext = 32, gap = 3 }, vline = 3, ladder = "left", top = true, stadia = 2.7, digital = false,
     zh = "TSh 光学瞄准镜", en = "TSh optical sight" },
@@ -37,6 +43,12 @@ S.FAMILY = {
   -- 北约数字火控（M1A2 / SEP、豹 2A6 / 2A7V、勒克莱尔、10 式）：十字留空 + 圆点
   natodig = { unit = 6400, center = "dot", lat = { step = 5, label = 10, ext = 20, gap = 3 }, vline = 3, vlen = 12, ladder = nil, top = false, stadia = nil, digital = true,
     zh = "数字火控瞄准镜", en = "Digital FCS sight" },
+  -- 12-16 二战的光学瞄准镜：德式 TZF（III / IV 号、虎式：尖三角瞄准标 + 两边刻度，同苏式 TSh 的老祖宗——TSh 本来就是照 TZF 学的）、
+  --   美日的老式望远镜（M4 的 M70F、M26 的 M71C、日本战车的瞄准镜：细十字 + 一排落点横杠，同北约早期）
+  tzf = { unit = 6400, center = "chev", lat = { step = 4, label = 8, ext = 32, gap = 3 }, vline = 3, ladder = "left", top = false, stadia = nil, digital = false,
+    zh = "TZF 光学瞄准镜", en = "TZF optical sight" },
+  ww2t = { unit = 6400, center = "cross", lat = { step = 5, label = 10, ext = 30, gap = 2 }, vline = 2, ladder = "bars", top = false, stadia = nil, digital = false,
+    zh = "光学瞄准镜", en = "Telescopic sight" },
   -- 防空车（12-02 用户「防空车开镜是这样的」+ 截图）：一根横线、一根竖线都铺满全屏、从中心穿过不留空；横线上每 4 密位一格、
   --   每 8 密位写数（8 16 24 32，写在线上面），刻度上下都出头；没有瞄准标（中间是防空火控的导引头小圈）；顶上航向带是绿色的
   aa = { unit = 6000, center = "none", lat = { step = 4, label = 8, ext = 32, gap = 0 }, vline = 0, ladder = nil, top = false, stadia = nil, digital = false,
@@ -61,6 +73,10 @@ S.TREE = {
   jp_type74 = "natolrf", jp_type74g = "natolrf", jp_type10 = "natodig", jp_type87rcv = "nato1",
   -- 12-02 新加的防空车：中系数字火控（同 PGL-625）；M42 老式光学瞄准具、ADATS 激光测距、NASAMS 数字
   cn_pgz95 = "sovmod", cn_pgz09 = "sovmod", cn_hq17 = "sovmod", cn_fk2000 = "sovmod", us_m42 = "nato1", us_adats = "natolrf", us_nasams = "natodig",
+  -- 12-16 二战的坦克：苏式（T-26 的 TOP、T-34 的 TMFD、KV-1）照 TSh；德式 TZF；美、日、中系的 M4A4 老式望远镜
+  cn_t26 = "tsh", ru_kv1 = "tsh", ru_t34 = "tsh", ru_t3485 = "tsh", ru_su100 = "tsh",
+  de_pz3j = "tzf", de_pz4h = "tzf", de_tiger1 = "tzf",
+  us_m4 = "ww2t", us_m26 = "ww2t", cn_m4a4 = "ww2t", jp_chiha = "ww2t", jp_chinu = "ww2t",
 }
 S.VEH = {
   type59 = "tsh", t3485 = "tsh", su100 = "tsh", bmp1 = "tsh", bmp2 = "tsh", brdm2 = "tsh", strela1 = "tsh",
@@ -70,11 +86,53 @@ S.VEH = {
   m60a3 = "natolrf", m1a1 = "natolrf", leo1a5 = "natolrf", leo2a4 = "natolrf", type74 = "natolrf", type74g = "natolrf",
   marder1a3 = "nato1", m1a2 = "natodig", leo2a6 = "natodig", leo2a7v = "natodig", leclerc = "natodig", type10 = "natodig", m2a3 = "natodig",
   pgz95 = "sovmod", pgz07 = "sovmod", hq17 = "sovmod", fk2000 = "sovmod", m42 = "nato1", adats = "natolrf", nasams = "natodig",   -- 12-02
+  t26 = "tsh", kv1 = "tsh", t34m42 = "tsh", pz3j = "tzf", pz4h = "tzf", tiger1 = "tzf", sherman = "ww2t", m4a4 = "ww2t", m26 = "ww2t", chiha = "ww2t", chinu = "ww2t",   -- 12-16 二战
 }
+
+-- 战雷默认网格瞄准镜的尺寸（S.FAMILY.wt）。来源：官方文档的默认参数（括号里是参数名）+ 官方图上逐像素量的。
+--   12-06 重量（用户「坦克炮瞄准镜不够还原」）：参照换成官方 2024 年「Customizable Tank Reticles」视频里的 Default grid sight（1600 × 860）
+--   和官方维基《Optics》的十一张 1080p 截图。和 12-04 那一版（按文档页一张 1440p 的图量的）差在三处：
+--     ① 那张图不是最低倍率——「屏高」这一类的尺寸在战雷里跟着倍率放大（当前倍率 ÷ 最低倍率 = k：距离刻度离中心多远、线多长、字多大、
+--        测距读数的位置都乘 k；维基上 2.1 倍、3.5 倍的两张图量出来都对得上），我当成了不随倍率变、数又大了三成
+--     ② 字是粗体、比原来大（数字本身高 0.0128 屏高；原来 0.0083、细体等宽字）
+--     ③ 外框是圆的（下面 mask），不是四边渐黑的方框
+--   「屏高」= 最低倍率时占屏幕高度的比例；密位的随视场走
+S.WT = {
+  mil = 6000,                    -- thousandth "ussr"
+  hTick = { 3, 2 },              -- 横线上的刻度上下各出头几密位：写数的 3、不写数的 2（2024 视频：每密位 9.94 像素，出头 30 / 20 像素）
+  hLabGap = 0.0105,              -- 刻度数字的底边离刻度顶多远（屏高；视频 9 像素）
+  font = 0.0194,                 -- 刻度数字的字号（屏高；数字本身高 11 像素 = 0.0128 屏高，粗体）
+  ladMinor = { -0.175, -0.1512 },    -- 距离刻度不写数的那根：两端离中心（屏高，左负；视频 -150.5 ～ -130 像素）
+  ladMajor = { -0.1814, -0.1395 },   -- 写数的那根（-156 ～ -120 像素）
+  ladLab = -0.186,               -- 数字右边缘（-160 像素）
+  axis = { 0.0035, 0.0058 },     -- 中心竖线上同一距离的小刻度：半长（不写数 3 像素、写数 5 像素）
+  rf = { x = 0.0067, y = -0.1227, font = 0.0247 },   -- 测距读数：左边缘离中心线 0.0067 屏高、中心在横线上方 0.1227 屏高；数字高 0.0163 屏高
+  rfBar = { w = 0.05, h = 0.006, fill = { 0, 255, 0, 64 }, back = { 255, 255, 255, 64 } },   -- 测距进度条（rangefinderProgressBarColor1 / 2；宽高是估的）
+  corr = { x = -0.203, y = -0.077, font = 0.0168 },   -- 装定距离的读数「距离: 800」：中心在中心左边 0.203、上面 0.077 屏高（维基《Optics》两张图一致）
+  lineW = 1.3,                   -- 线宽：屏高 1080 时 1 像素、1440 时 2 像素（lineSizeMult 1）
+  rmax = 6000,                   -- 距离刻度画到多远（米；截图上一直排到屏幕底，估）
+  tape = { fade = 0.23, lab = 0.06 },   -- 顶上方位带：两头各 0.23 屏高（「Airborne radars」那张 1920 × 1080 的图上带子宽 ±250 像素；最外一成半淡出）；字之间至少 0.06 屏高
+  -- 圆形的外框（镜筒的黑边）：{ 从多大半径开始暗, 到多大半径全黑 }（屏高），中间按 S 形变黑（量的那几个点和 smoothstep 差不到 0.04）
+  --   old：老式光学瞄准镜（没有热像的车）——维基《Optics》历史模式的三张图：半径 560 像素（屏高 1080）以内是清楚的、760 像素以外全黑
+  --   mod：带热像的新镜子——2024 视频（1600 × 860，半条对角线 908 像素）：640 像素开始暗、940 像素全黑（四个角是黑的，左右两边中间只暗一半）
+  mask = { old = { 0.5185, 0.7037 }, mod = { 0.705, 1.035 } },   -- old 按屏高；mod 按半条对角线（12-06 夜：原来 0.744 / 1.093 屏高，窄屏上四个角暗不下来）
+}
+
+-- 倍率 → 镜头的视场（竖直方向，度）。战雷：水平视场 ≈ 73° ÷ 倍率（16:9；官方文档那几张截图量的——T-55A 3.5 倍每密位 5.47 像素（屏高 1080）
+--   → 水平 20.8°，IT-1 8 倍 → 9.0°；估，差 1% 以内），竖直视场不随屏幕宽窄变。原来我们按「竖直 70° ÷ 倍率」，同样的倍率看着只有战雷的六成大
+S.FOV1 = 73
+function S.fovOf(mag)
+  local h = math.rad(S.FOV1 / math.max(mag or 1, 0.5))
+  return math.deg(2 * math.atan(math.tan(h / 2) * 9 / 16))
+end
+
+-- 分划用哪一套：nil / "wt" 战雷默认网格瞄准镜（所有坦克）；"real" 按真车的镜子分家（TSh、TPD、数字火控、北约……，下面 TREE / VEH）
+S.style = "wt"
 
 -- 这辆车用哪一家分划：kit = WtOptics.kit(...)（{ ret, east, gen … }），vid 型号，treeKey 科技树的键（可空），cat 车种（"aa" 防空车一律防空瞄准镜）
 function S.familyOf(kit, vid, treeKey, cat)
   if cat == "aa" then return "aa", S.FAMILY.aa end
+  if S.style ~= "real" then return "wt", S.FAMILY.wt end
   local name = (treeKey and S.TREE[treeKey]) or (vid and S.VEH[vid])
   if not name then
     local ret = kit and kit.ret or "dig"
@@ -92,9 +150,9 @@ function S.rad(unit) return 2 * math.pi / (unit or 6000) end
 
 -- 表尺刻度：BAL = Ballistics 模块，a = 这发弹（Ballistics.AMMO 的一项），R0 = 装定距离（米），unit 密位制
 --   返回 { { r = 米, y = 密位（往下为正）, label = "4" / nil（每 400 米写百米数） } … }；破甲 / 榴弹 3 公里内、穿甲 4 公里内
-function S.ladder(BAL, a, R0, unit)
+function S.ladder(BAL, a, R0, unit, rmaxAll)
   if not a or a.cls == "atgm" or a.cls == "can" then return {} end
-  local rmax = ({ ap = 4000, jet = 3000, heat = 3000, mpat = 3000, he = 4000 })[a.cls] or 3000
+  local rmax = rmaxAll or ({ ap = 4000, jet = 3000, heat = 3000, mpat = 3000, he = 4000 })[a.cls] or 3000
   local k = 1 / S.rad(unit)
   local th0 = (R0 and R0 >= 1) and BAL.superElev(a, R0, 0) or 0
   local out = {}
@@ -108,8 +166,8 @@ end
 -- 上方各弹种表尺（苏式）：这门炮的每种弹一列（穿甲、破甲、榴弹……，不画导弹、霰弹、射流），同一个「多抬几密位」的比例尺——
 --   指示线一根横着跨所有列，读哪一列就是那种弹装定了多远（真 TSh 镜子的表尺就是这么排的）
 --   返回 { cols = { { key, cls, ticks = { { r, t（0 顶 … 1 底）, label } … } } … }, ind = 指示线位置（0…1），thMax }
-function S.topScales(BAL, wid, curKey, R0)
-  local list = BAL.GUN[wid or ""]
+function S.topScales(BAL, wid, curKey, R0, list)
+  list = list or BAL.GUN[wid or ""]   -- list：这辆车这门炮现在能打的弹（没给照这门炮的整张表）
   if not list then return nil end
   local RMAX = { ap = 4000, heat = 3000, mpat = 3000, he = 4000 }
   local cols, thMax = {}, 0
@@ -150,7 +208,18 @@ function S.heading(yaw)
   return (360 - d) % 360
 end
 -- 刻度间隔：一度多少像素（pxPerDeg）→ 小刻度每几度、写数每几度（字之间至少 70 像素、小刻度至少 9 像素）
-function S.tapeSteps(pxPerDeg)
+--   H：屏幕高（给了就按战雷的方位带排：字之间至少 0.1 屏高，放大的瞄准镜里每 2° 一个数、每 1° 一根刻度）
+function S.tapeSteps(pxPerDeg, H)
+  if H then
+    -- 官方截图两种情况都对得上的规则：写数的间隔从 2 / 5 / 10 / 15 / 30 / 45 / 90 度里挑第一个「字之间 ≥ 0.06 屏高」的，小刻度是它的一半
+    --   （飞机第三人称：每度 0.0148 屏高 → 每 5° 写数、2.5° 一根小刻度；坦克 3.5 倍瞄准镜：每度 0.0815 屏高 → 每 2° 写数、1° 一根小刻度）
+    local major = 90
+    for _, s in ipairs({ 2, 5, 10, 15, 30, 45, 90 }) do
+      major = s
+      if s * pxPerDeg >= H * S.WT.tape.lab then break end
+    end
+    return major / 2, major
+  end
   local minor, major = 1, 5
   for _, s in ipairs({ 1, 2, 5, 10, 15, 30 }) do
     if s * pxPerDeg >= 9 then minor = s break end

@@ -1,6 +1,7 @@
 -- 阿哈加尔第三版（纯沙丘 + 摆上去的大石头、仙人掌、枯树；12-01 夜）开服：python3 tools/mock/run.py tools/mock/hoggar.lua [rocks=1 假装导入过 rocks.glb]
---   ① 开服定阿哈加尔：两边什么都不盖、没有房子；交战区四周的墙围成 6 × 6 公里、只立到两千多格
---   ② 大石头：每块都有碰撞体（没导入模型是圆球、看得见；导入了是中档的网格、全透明），挡车、挡射线
+--   ① 开服定阿哈加尔：两边什么都不盖、没有房子；交战区（8 × 8 公里）边上没有墙（12-06 照战雷拆了：出了界读秒，Armor.lua）
+--   ② 大石头：交战区和界外 2600 格以内的（q.col）都有碰撞体（没导入模型是圆球、看得见；导入了是中档的网格、全透明），挡车、挡射线；
+--      再远的岩体（整张图零星的）不摆碰撞（只在客户端画）
 --   ③ 仙人掌、枯树撞得倒（Trees.lua）；④ 体素只写交战区那一块、写成一层壳、和地形函数同一张面；⑤ 没有报错
 --   地图数据本身（出生点 / 据点的坡度、石头 / 树的分布）在 tools/mock/hoggarmap.lua（不开服，几秒）
 local T = dofile(MOCK_DIR .. "/common.lua")
@@ -46,16 +47,8 @@ local sf = sc and sc:FindFirstChild("Hoggar")
 check(sf ~= nil, "阿哈加尔的东西都在 Map.Scenery.Hoggar 里")
 check(#Map.BLD == 0 and (sf == nil or sf:FindFirstChild("Buildings") == nil), "没有房子")
 local wf = sf and sf:FindFirstChild("Bounds")
-local nW, bx0, bx1, bz0, bz1, topY = 0, 1e9, -1e9, 1e9, -1e9, -1e9
-for _, w in ipairs(wf and wf:GetChildren() or {}) do
-  local p = w.CFrame.Position
-  nW = nW + 1
-  bx0, bx1, bz0, bz1 = math.min(bx0, p.X), math.max(bx1, p.X), math.min(bz0, p.Z), math.max(bz1, p.Z)
-  topY = math.max(topY, p.Y + w.Size.Y / 2)
-end
-print(string.format("   墙 %d 段：x %.0f～%.0f、z %.0f～%.0f（%.1f × %.1f 公里），顶 %.0f", nW, bx0, bx1, bz0, bz1, (bx1 - bx0) / 2800, (bz1 - bz0) / 2800, topY))
-check(nW >= 40 and math.abs((bx1 - bx0) - 16800) < 10 and math.abs((bz1 - bz0) - 16800) < 10, "四周的墙围成 6 × 6 公里")
-check(topY < 2400 and topY > Map.MAXH + 800, "墙比最高的丘顶高一千多格、再往上没有（天上没有墙）")
+check(wf == nil or #wf:GetChildren() == 0, "交战区边上没有墙（照战雷：出了界读秒）")
+check(Map.ZONE == 11200, "交战区 8 × 8 公里（界在 ±" .. tostring(Map.ZONE) .. "）")
 
 print("② 大石头")
 local rf = sf and sf:FindFirstChild("Rocks")
@@ -69,30 +62,37 @@ for _, p in ipairs(rf and rf:GetChildren() or {}) do
   local id = tonumber(p.Name:match("^Rock_(%d+)$"))
   if id then byId[id] = p end
 end
-local have = 0
-for _, q in ipairs(Map.ROCKS) do if byId[q.id] then have = have + 1 end end
-check(have == #Map.ROCKS and solid == nP, string.format("每块石头都有碰撞体（%d / %d，零件 %d 块都挡车）", have, #Map.ROCKS, nP))
+local have, nCol, farHave = 0, 0, 0
+for _, q in ipairs(Map.ROCKS) do
+  if q.col then
+    nCol = nCol + 1
+    if byId[q.id] then have = have + 1 end
+  elseif byId[q.id] then farHave = farHave + 1 end
+end
+check(have == nCol and farHave == 0 and solid == nP, string.format("交战区和界外一圈的石头都有碰撞体（%d / %d，零件 %d 块都挡车），远处的岩体没有（%d，一共 %d 块石头）", have, nCol, nP, farHave, #Map.ROCKS))
 if ROCKS then
-  check(st.mesh == #Map.ROCKS and st.ball == 0 and vis == 0, string.format("导入了模型：碰撞体是网格、全透明（网格 %s、圆球 %s、看得见的 %d）", tostring(st.mesh), tostring(st.ball), vis))
+  check(st.mesh == nCol and st.ball == 0 and vis == 0, string.format("导入了模型：碰撞体是网格、全透明（网格 %s、圆球 %s、看得见的 %d）", tostring(st.mesh), tostring(st.ball), vis))
   check(R.workspace:GetAttribute("HoggarRocks") == "mesh", "告诉客户端：石头要它画（HoggarRocks = mesh）")
   -- 大小、位置照 RockMeta：包围盒中心 = 石头的位置 + 转过以后的偏移
   local RM = R.require(R.services.ReplicatedStorage:FindFirstChild("RockMeta"))
   local bad = 0
   for _, q in ipairs(Map.ROCKS) do
     local p = byId[q.id]
-    local L = RM[q.k].lods.M
-    local want = (R.CFrame.new(q.x, q.y, q.z) * R.CFrame.Angles(0, q.yaw, 0)):PointToWorldSpace(V3(L.c[1], L.c[2], L.c[3]) * q.s)
-    if (p.CFrame.Position - want).Magnitude > 0.05 or math.abs(p.Size.X - L.s[1] * q.s) > 0.05 or math.abs(p.Size.Y - L.s[2] * q.s) > 0.05 then bad = bad + 1 end
+    if p then
+      local L = RM[q.k].lods.M
+      local want = (R.CFrame.new(q.x, q.y, q.z) * R.CFrame.Angles(0, q.yaw, 0)):PointToWorldSpace(V3(L.c[1], L.c[2], L.c[3]) * q.s)
+      if (p.CFrame.Position - want).Magnitude > 0.05 or math.abs(p.Size.X - L.s[1] * q.s) > 0.05 or math.abs(p.Size.Y - L.s[2] * q.s) > 0.05 then bad = bad + 1 end
+    end
   end
   check(bad == 0, "碰撞体的位置、大小照 RockMeta（不对的 " .. bad .. " 块）")
 else
-  check(st.ball == #Map.ROCKS and st.mesh == 0 and vis >= #Map.ROCKS, string.format("没导入模型：圆球代替、看得见（圆球 %s、看得见的 %d）", tostring(st.ball), vis))
+  check(st.ball == nCol and st.mesh == 0 and vis >= nCol, string.format("没导入模型：圆球代替、看得见（圆球 %s、看得见的 %d）", tostring(st.ball), vis))
   check(R.workspace:GetAttribute("HoggarRocks") == "ball", "告诉客户端：不用它画（HoggarRocks = ball）")
 end
 do
   -- 一块大的：从旁边水平打一条射线过去，被挡住
   local big = nil
-  for _, q in ipairs(Map.ROCKS) do if q.k == "butte" and q.s > 1.2 then big = q break end end
+  for _, q in ipairs(Map.ROCKS) do if q.k == "butte" and q.s > 1.2 and q.col then big = q break end end
   if big then
     local o = V3(big.x - big.r - 200, big.gy + math.min(12, big.h * 0.4), big.z)
     local hit = R.castRay and R.castRay(o, V3(big.r * 2 + 400, 0, 0))

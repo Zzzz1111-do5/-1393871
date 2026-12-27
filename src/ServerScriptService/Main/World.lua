@@ -78,7 +78,7 @@ local function sign(p, text, height, w, h, color, maxDist)
   local t = Instance.new("TextLabel")
   t.Size = UDim2.fromScale(1, 1)
   t.BackgroundTransparency = 1
-  t.Font = Enum.Font.BuilderSansBold
+  t.Font = Enum.Font.Roboto
   t.TextScaled = true
   t.TextColor3 = color or Color3.new(1, 1, 1)
   t.TextStrokeTransparency = 0.3
@@ -192,14 +192,20 @@ function World.lighting()
     Lighting.EnvironmentSpecularScale = v.spec
     Lighting.ShadowSoftness = v.shadow
     Lighting.ExposureCompensation = v.exp
-    Lighting.FogColor = v.acol
-    Lighting.FogStart = 900
-    Lighting.FogEnd = 100000   -- 视野放到很远（用户 11-22：「视野给我改成无限远」；远处的层次交给大气）
+    Lighting.FogColor = v.fogc or v.acol
+    Lighting.FogStart = v.fogs or 900
+    Lighting.FogEnd = v.foge or 100000
   end) end
   -- 全局风（格/秒）：WindAffectsDrag 的烟尘、地形的草、云都顺着它；暴风雨（客户端 Warfx.lua）在这个基础上往大了插
   if LL then pcall(function() workspace.GlobalWind = LL.WIND[key] end) end
   pcall(function()
-    local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+    -- 距离雾与 Atmosphere 互斥。第一帧就按地图选，避免客户端就绪前远山被天空盒染成深蓝。
+    local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+    if LL and LL.LEGACY_FOG and LL.LEGACY_FOG[key] then
+      if atm then atm.Parent = nil end
+      return
+    end
+    atm = atm or Instance.new("Atmosphere")
     if v then atm.Density, atm.Offset, atm.Color, atm.Decay, atm.Glare, atm.Haze = v.dens, v.off, v.acol, v.adec, v.glare, v.haze end
     atm.Parent = Lighting
   end)
@@ -1188,11 +1194,63 @@ end
 --   原来雪山图开服前只写两边基地一带，其余四千七百多块起伏地块开服以后在后台写十几二十分钟：服务器一直占着、客户端一直在重建地形网格，
 --   没写到的地方是一块块垫底的平地（截图「雪山图这一块一直加载不 这个图非常卡顿」）。对不上（烘的是别的图、旧版本）：清掉，照旧开服现写
 local function bakeKey() return tostring(Map.id) .. "|" .. tostring(Map.TERRAIN_VER) end
+-- 核对地点文件里的地形是不是这张图的（Map.BAKE_CHECK 的图才查）。雾冠河谷（12-21）的地形不是在 Studio 里烘的，是离线照格式写进
+--   地点文件的（tools/mistfall/smoothgrid.py：格式是对着 codex 的文件量出来的，引擎认不认没法离线验证）——
+--   在据点、两边基地、几个路口各打一条竖直的射线，落点的高和地形函数对得上（差不到 6 格）的要有七成。
+--   ray(x, z)：这一点地形顶的高（打不到返回 nil）；不给就真打射线（测试给假的）。返回 对上几处、查了几处
+function World.bakeCheck(ray)
+  local T = workspace.Terrain
+  if not ray then
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Include
+    rp.FilterDescendantsInstances = { T }
+    rp.IgnoreWater = true
+    local top = (Map.MAXH or 600) + 80
+    ray = function(x, z)
+      local r = workspace:Raycast(V(x, top, z), V(0, -(top + 200), 0), rp)
+      return r and r.Position.Y or nil
+    end
+  end
+  local pts = {}
+  for _, p in ipairs(Map.POINTS or {}) do pts[#pts + 1] = { p.x, p.z } end
+  for _, side in ipairs({ "atk", "def" }) do
+    local B = Map.BASES and Map.BASES[side]
+    if B then pts[#pts + 1] = { B.x, B.z } end
+  end
+  for i, r in ipairs(Map.ROADS or {}) do
+    if i > 6 then break end
+    local k = math.max(1, math.floor(#r.x / 2))
+    pts[#pts + 1] = { r.x[k], r.z[k] }
+  end
+  local hit = 0
+  for _, p in ipairs(pts) do
+    local okR, y = pcall(ray, p[1], p[2])
+    if okR and type(y) == "number" and math.abs(y - (Map.voxelHeight or Map.height)(p[1], p[2])) < 6 then hit += 1 end
+  end
+  return hit, #pts
+end
 function World.terrain(onProgress, G, bake)
   local T = workspace.Terrain
   local baked = nil
   pcall(function() baked = T:GetAttribute("Baked") end)
-  if not bake and Map.TERRAIN_VER and baked == bakeKey() then
+  local wrong = nil   -- 版本对得上、核对却没过：照对不上办（清掉现写）
+  if not bake and Map.TERRAIN_VER and baked == bakeKey() and Map.BAKE_CHECK then
+    local hit, n = World.bakeCheck()
+    if n > 0 and hit < math.ceil(n * 0.7) then
+      wrong = string.format("核对了 %d 处、只对上 %d 处", n, hit)
+    else
+      print(string.format("[地形] 地点文件里的地形核对过了（%d 处里对上 %d 处）", n, hit))
+      -- 离线写的地形没有经过下面「现写」那一段：水、各种材质的颜色在这里设
+      pcall(function()
+        T.WaterColor = Map.WATER_COLOR or T.WaterColor
+        local WQ = Map.WATER or {}
+        T.WaterTransparency, T.WaterReflectance = WQ.tr or T.WaterTransparency, WQ.refl or T.WaterReflectance
+        T.WaterWaveSize, T.WaterWaveSpeed = WQ.wave or T.WaterWaveSize, WQ.speed or T.WaterWaveSpeed
+      end)
+      for m, c in pairs(Map.COLORS or {}) do pcall(function() T:SetMaterialColor(MAT[m], c) end) end
+    end
+  end
+  if not bake and Map.TERRAIN_VER and baked == bakeKey() and not wrong then
     print("[地形] 地点文件里已经烘焙好了这张图的地形（" .. baked .. "）：开服不再写")
     if G then G.terrainRest, G.terrainTilesLeft, G.terrainBaked = 0, 0, true end
     pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
@@ -1200,7 +1258,9 @@ function World.terrain(onProgress, G, bake)
     return 0, 0
   end
   if baked ~= nil or bake then
-    if baked ~= nil and not bake then
+    if wrong then
+      warn("[地形] 地点文件里记着烘焙好了（" .. tostring(baked) .. "），可是地形和这张图对不上（" .. wrong .. "）：清掉，开服现写")
+    elseif baked ~= nil and not bake then
       warn("[地形] 地点文件里烘焙的地形是「" .. tostring(baked) .. "」，跟这一局的图（" .. bakeKey() .. "）对不上：清掉，开服现写（卡十几分钟）。"
         .. "要重新烘焙：停止游戏，在 Studio 的命令栏里跑 require(game.ServerScriptService.Main.TerrainBake)() ，跑完存档")
     end
@@ -1209,10 +1269,11 @@ function World.terrain(onProgress, G, bake)
   end
   pcall(function()
     T.WaterColor = Map.WATER_COLOR or RGB(30, 112, 136)   -- 雪山：冷水的深灰蓝
-    T.WaterTransparency = 0.5
-    T.WaterReflectance = 0.5
-    T.WaterWaveSize = 0.15
-    T.WaterWaveSpeed = 8
+    local WQ = Map.WATER or {}   -- 赤桥雪谷（12-19）：河水照 codex 调的那一套（清一点、浪小）
+    T.WaterTransparency = WQ.tr or 0.5
+    T.WaterReflectance = WQ.refl or 0.5
+    T.WaterWaveSize = WQ.wave or 0.15
+    T.WaterWaveSpeed = WQ.speed or 8
     -- 地形草叶：Roblox 不许脚本改 GrassLength、Decoration（文档写着 Not Scriptable，一改就报错，被 pcall 吞了；以前调过的 0.55 / 0.45 / 0.28 / 0.22、
     --   关 Decoration 都没生效）。用户 11-21 嫌草叶盖住车：writeChunk 改写 LeafyGrass（不长草叶）；用户 11-24 又要回来（发了截图）：
     --   海岛图（Map.GRASS）照写 Grass，开关、草长写在地点文件的 Terrain 上（tools/build.luau：Decoration 开、GrassLength 1）
@@ -1668,14 +1729,19 @@ function World.points(f)
     local ring = part(m, V(0.3, Map.POINT_R * 2, Map.POINT_R * 2), CF(p.x, y + 0.2, p.z) * UP, RGB(64, 186, 92), MAT.Neon, CYL)   -- 开局归守方：守方的绿（同 Config.Teams.def）
     ring.Name = "Ring"
     ring.Transparency = 0.82
-    local pole = cyl(m, 34, 0.9, CF(p.x, y + 17, p.z), C.white, MAT.Metal, true)
+    -- 旗杆：平常立在据点正中；图上给了 p.flag（赤桥雪谷 12-19：三个点都在路中间 / 桥面上，立在正中挡车）就立在那里，圈照旧画在正中
+    local fx, fz = (p.flag and p.flag.x) or p.x, (p.flag and p.flag.z) or p.z
+    local fy = (p.flag and p.flag.y) or ((p.flag and Map.ground(fx, fz)) or y)
+    local pole = cyl(m, 34, 0.9, CF(fx, fy + 17, fz), C.white, MAT.Metal, true)
     pole.Name = "Pole"
-    local flag = part(m, V(10, 6, 0.3), CF(p.x + 5.4, y + 30, p.z), RGB(64, 186, 92), MAT.Fabric)
+    local flag = part(m, V(10, 6, 0.3), CF(fx + 5.4, fy + 30, fz), RGB(64, 186, 92), MAT.Fabric)
     flag.Name = "Flag"
     local _, lbl = sign(pole, p.id, 24, 9, 9, Color3.new(1, 1, 1), 9000)
     lbl.Name = "Letter"
-    sandbags(m, V(p.x, 0, p.z), 16, 0.3, 2.4, 3)
-    sandbags(m, V(p.x, 0, p.z), 16, 3.5, 5.6, 3)
+    if not Map.POINT_NO_BAGS then
+      sandbags(m, V(p.x, 0, p.z), 16, 0.3, 2.4, 3)
+      sandbags(m, V(p.x, 0, p.z), 16, 3.5, 5.6, 3)
+    end
     m:SetAttribute("Id", p.id)
     m:SetAttribute("Owner", "def")
     persist(m)

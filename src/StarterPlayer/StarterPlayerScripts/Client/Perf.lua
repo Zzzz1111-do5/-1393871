@@ -25,6 +25,7 @@ function Perf.init(G)
     tablet = L("平板", "tablet"), tacpad = L("战术平板", "tacpad"), menu = L("菜单", "menu"), coach = L("指导", "coach"),
     daynight = L("昼夜", "daynight"), airfx = L("机动云雾", "airfx"), mslcam = L("导弹小窗", "mslcam"),
     farTerrain = L("远处地形", "farTerrain"), pebbles = L("碎石", "pebbles"), duneTiles = L("沙丘网格", "duneTiles"), bigRocks = L("大石头", "bigRocks"),
+    vermilion = L("雪谷的树石", "vermilion"), mistfall = L("河谷的草木", "mistfall"),
   }
 
   local gui = Instance.new("ScreenGui")
@@ -63,6 +64,12 @@ function Perf.init(G)
       end
       return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
     end
+    -- 12-04 用户「文字太尴尬了」：屏幕上只留一行短的「战场地形生成中 25%」；Studio 里那两大段怎么根治的说明只进输出窗口（一次）
+    local warned = false
+    local function shortText(pct)   -- 12-06「ai感强」：再短一点，像游戏里的加载提示
+      local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
+      return L("地形载入", "Loading terrain") .. p
+    end
     task.spawn(function()
       while true do
         local busy = workspace:GetAttribute("TerrainBusy") == true
@@ -71,22 +78,33 @@ function Perf.init(G)
           ng.Name = "TerrainNote"
           ng.ResetOnSpawn = false
           ng.IgnoreGuiInset = true
-          ng.DisplayOrder = 899
+          ng.DisplayOrder = 3
           nl = Instance.new("TextLabel")
-          nl.AnchorPoint = Vector2.new(0.5, 0)
-          nl.Position = UDim2.new(0.5, 0, 0, 92)
-          nl.Size = UDim2.fromOffset(studio and 900 or 320, studio and 44 or 24)
-          nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-          nl.BackgroundTransparency = 0.25
-          nl.TextColor3 = Color3.fromRGB(255, 214, 140)
-          nl.Font = Enum.Font.GothamMedium
-          nl.TextSize = studio and 14 or 13
+          -- 左上角菜单键右边一小行（原来在屏幕上方正中，压着顶栏下面的东西；右下角是小地图）
+          nl.AnchorPoint = Vector2.new(1, 0)
+          nl.Position = UDim2.new(1, -262, 0, 6)   -- 屏幕顶上靠右、让开右上角的小地图：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
+          nl.Size = UDim2.fromOffset(200, 18)
+          nl.BackgroundTransparency = 1   -- 12-04：只是一行灰白小字（原来深色底 + 琥珀字的一块牌子）
+          nl.TextColor3 = Color3.fromRGB(190, 196, 198)
+          nl.TextStrokeTransparency = 0.5
+          nl.TextXAlignment = Enum.TextXAlignment.Right
+          nl.Font = Enum.Font.Roboto
+          nl.TextSize = 12
           nl.TextWrapped = true
           nl.Parent = ng
           ng.Parent = me:WaitForChild("PlayerGui")
         end
         if busy and nl then
-          local t = noteText(workspace:GetAttribute("TerrainPct"))
+          if studio and not warned then
+            warned = true
+            warn("[全面大战场] " .. noteText(nil))
+          end
+          -- 机库在地图名下面显示。窄屏顶上已经有比分条，全屏页面也不叠加这行字。
+          local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+          ng.Enabled = vp ~= nil and vp.X >= 1180 and not G.mobile and G.S ~= nil and G.S.alive == true
+            and G.S.phase ~= "end" and not G.preload and not (G.menuOpen and G.menuOpen())
+            and not G.uiHidden   -- U 藏了界面（拍片）：这行字每秒自己重开一次，原来藏不住（12-19 测 F-117A 座舱时碰上）
+          local t = shortText(workspace:GetAttribute("TerrainPct"))
           if nl.Text ~= t then nl.Text = t end
         elseif not busy and ng then
           ng:Destroy()
@@ -180,10 +198,13 @@ function Perf.init(G)
         dumpAt = os.clock() + 1.6   -- 再过一会儿（面板的数填好了）把整块面板往输出窗口打一份：复制文字就能发，不用截图（三分钟最多一次，同弹出）
       end
     end
+    if not gui.Enabled and not (G.settingsShown and G.settingsShown()) then return end
+    local fps, worstMs = math.floor(n / a + 0.5), math.floor(w * 1000 + 0.5)
+    if G.settingsFrameTime then G.settingsFrameTime(fps, worstMs) end
     if not gui.Enabled then return end
     local lines = {}
-    lines[#lines + 1] = string.format(L("帧率 %d · 最慢一帧 %d 毫秒 · 自动画质 %.2f", "FPS %d · worst %d ms · quality %.2f"),
-      math.floor(n / a + 0.5), math.floor(w * 1000 + 0.5), G.perfK or 1)
+    lines[#lines + 1] = string.format(L("帧率 %d · 最慢一帧 %d 毫秒 · 画质 %.2f", "FPS %d · worst %d ms · quality %.2f"),
+      fps, worstMs, G.perfK or 1)
     -- 脚本：每帧毫秒，大的在前
     local rows, tot = {}, 0
     for k, v in pairs(T) do
@@ -316,12 +337,27 @@ function Perf.init(G)
         else
           bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
         end
-        local br, ra = G.bigRocks, workspace:GetAttribute("HoggarRocks")
-        bits[#bits + 1] = L("大石头：", "rocks: ") .. ((ra == "mesh") and L("模型", "models") or ((ra == "ball") and L("圆球（没导入 rocks.glb）", "balls (rocks.glb not imported)") or "?"))
-          .. ((br and br.on) and string.format(L(" · 画着 %d 块", " · %d drawn"), br.n or 0) or ((br and br.why and ra == "mesh") and (" · " .. tostring(br.why)) or ""))
+        local br, faces = G.bigRocks, G.rockFaces
+        if br and br.on then
+          local lods = br.lods
+          bits[#bits + 1] = L("大石头：", "rocks: ") .. L("模型", "models")
+            .. string.format("  H %d / M %d / L %d", lods.H, lods.M, lods.L)
+        elseif br and workspace:GetAttribute("HoggarRocks") == "mesh" then
+          bits[#bits + 1] = L("大石头：", "rocks: ") .. tostring(br.why or "?")
+        end
+        if faces and (workspace:GetAttribute("HoggarMissingRocks") or "") ~= "" then
+          bits[#bits + 1] = string.format(L("近景砂岩 %d / %d", "Sandstone detail %d / %d"), faces.n, faces.limit)
+        end
       end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
+      -- 赤桥雪谷本机画的（Client/VermilionView.lua）：一棵棵画着多少、远景块、雪山；模型导入了没有（mesh / prim）
+      local vp = G.vpView
+      if vp and vp.on then
+        bits[#bits + 1] = string.format(L("雪谷：树 %d 棵、岩石 %d 块、远景林块 %d、雪山 %d 块（%s，排着 %d 格）", "valley: %d trees, %d rocks, %d forest tiles, %d mountain tiles (%s, queue %d)"),
+          vp.trees or 0, vp.rocks or 0, (vp.tiles or 0) + (vp.far or 0), vp.mount or 0,
+          (vp.mode == "mesh") and L("导入的模型", "imported meshes") or ((vp.mode == "prim") and L("没导入：零件拼的", "not imported: primitives") or L("等模型传到", "waiting for meshes")), vp.queue or 0)
+      end
       -- 卡的那几帧（一帧超过 G.MAX_DT 秒）：游戏只按 0.1 秒往前走，这里数一共多少帧（12-02：不封顶的话卡一下飞机就挪出去几公里，越卡越挪）
       if (G.longFrames or 0) > 0 then
         bits[#bits + 1] = string.format(L("长帧 %d 次（超过 %d 毫秒的一帧只按 %d 毫秒算）", "long frames %d (a frame over %d ms counts as %d ms)"),

@@ -4,7 +4,8 @@
 --   ② 不分高低（用户 11-28「这个不需要引入空气密度差异」）：同样的弹、同样的出手速度，高处低处掉得一样
 --   ③ 爬升掉速（重力沿弹道的分量）：往上 60° 打的比平飞的慢
 --   ④ 急转弯掉速（诱导阻力）：转 90° 去追的比直飞的慢
---   ⑤ 没能量了（发动机关了、掉到 0.3 倍额定速度以下）：导引头放弃、一秒后自毁（原来最低保持 0.22 倍一直飞）
+--   ⑤ 12-05 照战雷：不再「没能量就自毁」——慢下来只是拉不动，飞满卡上的制导时间才炸（原来掉到 0.3 倍额定速度一秒后自毁）
+--   12-05 起 w.speed 是战雷资料卡上的最大速度（封顶，比低空打出去实际到的快），下面的「几倍」都是相对它说的
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3 = T.R, T.V3
@@ -49,9 +50,9 @@ while R.clock() - t0 < w.burn + 6 and alive(a) do
   if not atBurn and R.clock() - t0 >= w.burn then atBurn = k end
 end
 local after = alive(a) and spdOf(a) or 0
-check(peak > 0.85 and peak < 1.31, string.format("出手 0.32 倍，助推到最快 %.2f 倍（第 %.1f 秒）", peak, peakT))
+check(peak > 0.6 and peak <= 1.001, string.format("出手 0.32 倍，助推到最快 %.2f 倍（第 %.1f 秒；不超过卡上的最大速度）", peak, peakT))
 check(peakT > 0.5, "不是一出架就到最快（原来 0.5 秒内到顶）")
-check(atBurn ~= nil and atBurn > 0.75, string.format("续航顶住：烧完那一刻还有 %.2f 倍", atBurn or -1))
+check(atBurn ~= nil and atBurn > peak - 0.08, string.format("续航顶住：烧完那一刻还有 %.2f 倍（最快 %.2f）", atBurn or -1, peak))
 check(alive(a) and after < (atBurn or 0) - 0.08, string.format("烧完再过 6 秒掉到 %.2f 倍（还在飞）", after))
 a.life = 0
 
@@ -82,8 +83,9 @@ print("⑥ 各型数据不一样、双脉冲、红外导引头分代（用户 11
 local sig, dup, miss = {}, {}, {}
 for id, x in pairs(AD.W) do
   if x.kind == "aam" then
-    if not x.mt or not x.dv or not x.out or (x.seeker == "ir" and not x.band) then table.insert(miss, id) end
-    local k = table.concat({ tostring(x.speed), tostring(x.burn), tostring(x.g), tostring(x.bleed), tostring(x.mt), tostring(x.dv) }, "|")
+    -- 12-05：发动机 / 阻力换成按战雷资料卡反推的推力段 thr、阻力 k、满过载速度 vG
+    if not x.thr or not x.k or not x.vG or not x.wt or (x.seeker == "ir" and not x.band) then table.insert(miss, id) end
+    local k = table.concat({ tostring(x.speed), tostring(x.burn), tostring(x.g), tostring(x.bleed), tostring(x.thr[1][2]), tostring(x.life), tostring(x.wt.irccm) }, "|")
     -- 真资料就是同一台发动机、同一个弹体的（AirDefs.BAL 里写了 same：AIM-7M 和 7F，改的是导引头）不算重复
     if sig[k] and x.same ~= sig[k] and AD.W[sig[k]].same ~= id then table.insert(dup, sig[k] .. "=" .. id) end
     sig[k] = id
@@ -102,22 +104,23 @@ run(1.1)
 local before = spdOf(pp)
 run(pw.pulse.t * 0.8)
 local after2 = spdOf(pp)
-check(after2 > before + 0.15, string.format("霹雳-15 第二次脉冲：%.2f → %.2f 倍（再加一截）", before, after2))
+check(after2 > before + 0.03, string.format("霹雳-15 第二次脉冲：%.2f → %.2f 倍（再加一截）", before, after2))
 pp.life = 0
 w = w0
 
-print("⑤ 没能量了：导引头放弃、一秒后自毁")
-local n0 = #R.sent
-local slow = fire(V3(9000, LOW, 6000), fwd * w.speed * 0.34, { age = w.burn + 0.1, aimPt = V3(9000, LOW, -40000) })
-T.runUntil(function() return not alive(slow) end, 12, 1 / 30)
-check(not alive(slow), "掉到 0.3 倍以下：没飞完寿命就自毁了")
-check(slow.aimPt == nil and slow.tgt == nil, "自毁前导引头先放弃")
-local boom = false
-for i = n0 + 1, #R.sent do
-  local s = R.sent[i]
-  if s.name == "Fx" and type(s.args[1]) == "table" then
-    for _, f in ipairs(s.args[1]) do if type(f) == "table" and f.k == "boom" and f.c == "msl" then boom = true end end
-  end
+print("⑤ 不再「没能量就自毁」：慢下来只是拉不动，飞满制导时间才炸")
+do
+  local wr = AD.W.r60   -- 制导时间短的（R-60M 25 秒）
+  local w1 = w
+  w = wr
+  -- 发动机早烧完了、只剩 0.25 倍最大速度：照旧飞着、朝瞄准点修（原来 0.3 倍以下一秒就自毁）
+  local slow = fire(V3(9000, HIGH + 9000, 6000), fwd * wr.speed * 0.25, { age = wr.burn + 0.1, aimPt = V3(9000, HIGH + 9000, -400000) })
+  slow.life = wr.life - (wr.burn + 0.1)
+  run(3)
+  check(alive(slow) and slow.aimPt ~= nil, string.format("只剩 %.2f 倍最大速度：还在飞、还在制导", spdOf(slow)))
+  local left = slow.life
+  T.runUntil(function() return not alive(slow) end, left + 3, 1 / 30)
+  check(not alive(slow), string.format("飞满卡上的制导时间（%d 秒）自毁", wr.life))
+  w = w1
 end
-check(boom, "自毁：空中一小团")
 T.summary()

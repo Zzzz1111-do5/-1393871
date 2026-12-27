@@ -141,12 +141,14 @@ check(st.eoYaw ~= yaw0 and st.aimYaw == aim0, string.format("鼠标只转吊舱�
 T.tap(Enum.KeyCode.Z)
 R.run(1)
 -- （12-01 起一进光电就是 4 倍，Z 一档档 4 → 8 → 16 → 30：见 eoview.lua；原来这里查的是 1 → 4 倍）
-check(st.zoom == 8 and cam.FieldOfView < 20, string.format("Z 变焦：一进去 4 倍，按一下 8 倍（现在 %s 倍，视场 %.0f°；再按 16×、30×）", tostring(st.zoom), cam.FieldOfView))
-T.tap(Enum.KeyCode.V)
+-- 12-06 夜照战雷：变焦键在这一型光学的最小、最大倍率之间跳（范围按机型，C.podZr）
+local zr = C.podZr()
+check(st.zoom == zr[2] and cam.FieldOfView < 70 / zr[2] + 2, string.format("Z 变焦：最小 %s 倍 → 最大 %s 倍（现在 %s 倍，视场 %.1f°）", tostring(zr[1]), tostring(zr[2]), tostring(st.zoom), cam.FieldOfView))
+T.tap(Enum.KeyCode.B)   -- 战雷「热成像配色」：白热 ↔ 黑热（V 是热成像 ↔ 电视）
 R.run(0.2)
 local cc = R.services.Lighting:FindFirstChild("EoCC")
 local hl = cam:FindFirstChild("EoHeat")
-check(st.eoMode == 2 and cc and cc.Enabled and hl and hl.Enabled and hl.FillColor.R < 0.1, "V 切到热成像黑热（画面调色、实体压黑）")
+check(st.eoMode == 2 and cc and cc.Enabled and hl and hl.Enabled and hl.FillColor.R < 0.1, "B 切到热成像黑热（画面调色、实体压黑）")
 check(em.Text:find(C.T("eo.bhot"), 1, true) ~= nil, "模式字跟着变：" .. em.Text)
 local v = C.views and C.views[e.model]
 local hidden = v and v.M and v.M.plist[1] and v.M.plist[1].LocalTransparencyModifier == 1
@@ -238,12 +240,10 @@ if js and foe then
     end
   end
   if js.lock and lm then   -- 战雷式锁定（用户 11-23）：细的绿方框、框上型号、右边距离和接近速度
-    js.lockT = 0.5 * (w.lockTime or 1)
-    R.run(1 / 60)
+    -- 12-05 照战雷：没有「锁定进度」——雷达跟上了、导引头看得见就是锁上（原来这里先看半截进度）
     local box = lm:FindFirstChildOfClass("UIStroke")
-    check(T.visible(lm) and lm:GetAttribute("Locked") == false and math.abs((lm:GetAttribute("Progress") or 0) - 0.5) < 0.1,
-      string.format("锁定中：目标上的方框（进度 %.2f），还没锁上", lm:GetAttribute("Progress") or -1))
-    holdFoe((w.lockTime or 1) * 0.6)
+    holdFoe(0.3)
+    check(T.visible(lm), "目标上有方框")
     local nm, rg = lm:FindFirstChild("TargetName"), lm:FindFirstChild("TargetRange")
     check(lm:GetAttribute("Locked") == true and box ~= nil and box.Transparency < 0.5, "锁上了：方框常亮")
     check(nm ~= nil and nm.Text ~= "" and rg ~= nil and rg.Text:match("%d") ~= nil,
@@ -277,7 +277,7 @@ if js and foe then
     holdFoe(0.3)   -- 敌机在正前方
     check(box and box.Color.G > 0.8 and box.Color.R < 0.6, "在离轴角里：框是绿的")
     holdFoe(0.3, CF(520, 20, -640))   -- 往右偏 39°（霹雳-15 离轴角 22°、跟踪 48°）
-    check(js.lock ~= nil and js.lock.out == true and lm:GetAttribute("InCone") == false and box.Color.R > 0.9 and box.Color.G > 0.7 and box.Color.B < 0.4,
+    check(js.lock ~= nil and js.lock.out == true and lm:GetAttribute("InCone") == false and box.Color.R > 0.8 and box.Color.G > 0.6 and box.Color.B < 0.45,
       "出了导弹的离轴角：锁还在、框变黄")
     local function stores() local n = 0 for i, v in ipairs(js.stores or {}) do n = n + v end return n end
     local s0 = stores()

@@ -30,12 +30,20 @@ function WtHud.init(G)
       if ok and type(r) == "table" then XO = r end
     end
   end
+  local XR = nil   -- 回放里飞进去的那一发：按型号拼的弹 / 导弹模型（XrRound.lua，12-03）
+  do
+    local ms = script.Parent and script.Parent:FindFirstChild("XrRound")
+    if ms then
+      local ok, r = pcall(require, ms)
+      if ok and type(r) == "table" then XR = r end
+    end
+  end
   local V2, V3, UD2 = Vector2.new, Vector3.new, UDim2.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
   local me = Players.LocalPlayer
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD, MONO = Enum.Font.BuilderSansMedium, Enum.Font.RobotoMono
+  local BOLD, MONO = Enum.Font.Roboto, Enum.Font.RobotoMono
   local mobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local OK, HURT, DEAD, GREY = TH.C.GOOD, TH.C.WARN, TH.C.BAD, TH.C.MUTE
@@ -67,6 +75,8 @@ function WtHud.init(G)
     return f
   end
 
+  -- 并列的几样用顿号隔开（中文「、」，别的语言「, 」）：12-06 用户「现在的文字和ui ai感强」——原来一律「 · 」串起来
+  local function sep() return (G.isZh and G.isZh()) and "、" or ", " end
   local function partName(p)
     if p.kind == "crew" then return T("wt.r." .. (p.seat or p.k)) end
     return T("wt.m." .. p.k)
@@ -98,7 +108,7 @@ function WtHud.init(G)
     end
     if m.blow then table.insert(bits, T("wt.blowout")) end
     if m.fire then table.insert(bits, T("wt.onFire")) end
-    return table.concat(bits, " · ")
+    return table.concat(bits, sep()), bits
   end
 
   ---------------------------------------------------------------- 命中提示（打出去的）
@@ -141,7 +151,14 @@ function WtHud.init(G)
     else top, col = T("wt.hit"), PEN end
     hitTop.Text, hitTop.TextColor3 = top, col
     if m.kill then G.wtKillShownAt = os.clock() end   -- Hud.lua 的 G.pop 看到就不再弹第二条「击毁 XX」（屏幕中间只留一处）
-    local sub = details(m)
+    -- 12-04 用户「文字太尴尬了」：击毁了只写那一个词（原来后面跟一长串「炮管损毁 · 观瞄损毁 · 驾驶员阵亡 · ……」）；
+    --   没击毁的最多写三样（伤了谁、坏了什么看命中回放）
+    local sub, bits = details(m)
+    if m.kill then
+      sub = ""
+    elseif bits and #bits > 3 then
+      sub = table.concat(bits, sep(), 1, 3)
+    end
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
     -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
     --   有超压的：「超压」照旧打头（12-01 超压那边的规矩），板的名字跟在后面
@@ -151,10 +168,10 @@ function WtHud.init(G)
       if pn ~= pk then
         local ov = m.ovp and T("wt.ovp") or nil
         if ov and sub:sub(1, #ov) == ov then
-          local rest = sub:sub(#ov + 1):gsub("^%s*·%s*", "")
-          sub = ov .. " · " .. pn .. ((rest ~= "") and (" · " .. rest) or "")
+          local rest = sub:sub(#ov + 1):gsub("^[%s、,]*", "")
+          sub = ov .. sep() .. pn .. ((rest ~= "") and (sep() .. rest) or "")
         else
-          sub = pn .. ((sub ~= "") and (" · " .. sub) or "")
+          sub = pn .. ((sub ~= "") and ("   " .. sub) or "")
         end
       end
     end
@@ -174,7 +191,7 @@ function WtHud.init(G)
         if not seen[k] then seen[k] = true table.insert(bits, T("wta.p." .. k)) end
       end
     end
-    return table.concat(bits, " · ")
+    return table.concat(bits, sep())
   end
   local function showAirHit(m)
     local big = false
@@ -253,7 +270,7 @@ function WtHud.init(G)
   local function line(a, b, color, th)
     local d = b - a
     if d.Magnitude < 0.05 then return end
-    box(V3(th or 0.12, th or 0.12, d.Magnitude), CFrame.lookAt((a + b) / 2, b), color, 0, Enum.Material.Neon)
+    return box(V3(th or 0.12, th or 0.12, d.Magnitude), CFrame.lookAt((a + b) / 2, b), color, 0, Enum.Material.Neon)
   end
   local function entModel(id)
     local f = workspace:FindFirstChild("Ents")
@@ -445,7 +462,50 @@ function WtHud.init(G)
     return out
   end
   local TI, JD = 0.7, 0.95   -- 弹飞进来 0.7 秒；射流钻进去 0.95 秒（都是慢放的）
+  -- 飞进来的那一发（12-03 用户「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」）：按型号拼的模型（XrRound）代替原来那根发光的棍，
+  --   弹头沿来向走到命中点（tip：这一刻弹头在哪）；打上那一刻收起来（之后照旧：射流、弹芯红热往里钻、破片）
+  local function roundAt(A, tip, dv, on)
+    local r = A and A.rd
+    if not r then return false end
+    if on then
+      local c = tip - dv * (r.L * 0.5)
+      XR.place(r, CFrame.lookAt(c, c + dv))
+    end
+    XR.show(r, on)
+    return true
+  end
+  local function roundOf(x)
+    if not XR or x.sub == "ac" then return nil end   -- 机枪 / 机炮的小弹不画（连发往里叠）
+    local ok, r = pcall(XR.build, world, x)
+    return ok and r or nil
+  end
   local xa = nil
+  local xr0 = nil   -- 静止的回放里飞进来的那一发：{ rd, t0, p0, dv, rv 跳弹弹开的方向 }
+  local function xr0Step(t)
+    local A = xr0
+    if not A then return end
+    local q = (t - A.t0) / 0.55
+    if q < 1 then
+      local tip = A.p0 - A.dv * (12 * (1 - q))
+      roundAt(A, tip, A.dv, true)
+      if A.line then   -- 来的那一段跟在弹后面长（原来一开始就整根画好，弹顺着线穿过去）
+        local a0, a1 = A.p0 - A.dv * 9, tip - A.dv * A.rd.L
+        local L = (a1 - a0):Dot(A.dv)
+        A.line.Transparency = (L > 0.05) and 0 or 1
+        if L > 0.05 then A.line.Size, A.line.CFrame = V3(A.line.Size.X, A.line.Size.Y, L), CFrame.lookAt(a0 + A.dv * (L / 2), a0 + A.dv * L) end
+      end
+    elseif A.rv and q < 2.2 then   -- 跳弹：顺着弹开的方向飞走、慢下来
+      local u = (q - 1) / 1.2
+      roundAt(A, A.p0 + A.rv * (6 * (1 - (1 - u) ^ 2)), A.rv, true)
+    else
+      roundAt(A, A.p0, A.dv, false)
+      xr0 = nil
+    end
+    if q >= 1 and A.line and not A.lineDone then   -- 打上了：来的那一段整根
+      A.lineDone = true
+      A.line.Size, A.line.CFrame, A.line.Transparency = V3(A.line.Size.X, A.line.Size.Y, 9), CFrame.lookAt(A.p0 - A.dv * 4.5, A.p0), 0
+    end
+  end
   local function ease(q) q = math.clamp(q, 0, 1) return 1 - (1 - q) ^ 2.4 end
   local function lerp(a, b, q) return a + (b - a) * q end
   local function rng(seed)   -- 确定的伪随机（同一发每次放出来一样）
@@ -549,6 +609,7 @@ function WtHud.init(G)
     local A = { t0 = os.clock(), p0 = p0, dv = dv, core = core, big = big, hitP = hitP }
     A.shell = nb(V3(0.24, 0.24, 1.2), CF(p0 - dv * 12), RGB(255, 205, 130))
     A.trail = nb(V3(0.08, 0.08, 0.1), CF(p0 - dv * 12), RGB(255, 120, 40))
+    A.rd = roundOf(x)
     -- 装甲面的法线（冲击波贴着它扩开）
     local n = xrNormal(x, d, p0, dv, yaw)
     if not n or n.Magnitude < 0.5 then n = -dv end
@@ -681,10 +742,11 @@ function WtHud.init(G)
     if ti < 0 then
       local sp = p0 - dv * (12 * (1 - t / TI))
       A.shell.CFrame = CFrame.lookAt(sp, sp + dv)
-      A.shell.Transparency = 0
-      if seg(A.trail, p0 - dv * 12, sp - dv * 0.6, 0.08) then A.trail.Transparency = 0.2 end
+      A.shell.Transparency = roundAt(A, sp + dv * 0.6, dv, true) and 1 or 0
+      if seg(A.trail, p0 - dv * 12, sp - dv * ((A.rd and A.rd.L or 0) + 0.6), 0.08) then A.trail.Transparency = 0.2 end
     else
       A.shell.Transparency = 1
+      roundAt(A, p0, dv, false)
       if seg(A.trail, p0 - dv * 12, p0, 0.08) then A.trail.Transparency = math.clamp(0.2 + ti * 0.4, 0.2, 0.7) end
     end
     if ti >= 0 then
@@ -909,6 +971,7 @@ function WtHud.init(G)
     n = n.Unit
     A.n = n
     A.shell = nb(V3(K.w, K.w, K.len), CF(p0 - dv * 12), K.col)
+    A.rd = roundOf(x)
     A.trail = nb(V3(0.06, 0.06, 0.1), CF(p0 - dv * 12), RGB(255, 140, 50))
     A.flash = nb(V3(1, 1, 1), CF(p0), RGB(255, 255, 255), Enum.PartType.Ball)
     A.ring = nb(V3(0.05, 1, 1), CFrame.lookAt(p0 + n * 0.06, p0 + n * 1.06) * CFrame.Angles(0, math.pi / 2, 0), RGB(220, 235, 255), Enum.PartType.Cylinder)
@@ -1088,10 +1151,11 @@ function WtHud.init(G)
     if ti < 0 then
       local sp = p0 - dv * (12 * (1 - t / TIk) + K.len * 0.5)
       A.shell.CFrame = CFrame.lookAt(sp, sp + dv)
-      A.shell.Transparency = 0
-      if seg(A.trail, p0 - dv * 12, sp - dv * K.len * 0.5, 0.06) then A.trail.Transparency = 0.25 end
-    elseif seg(A.trail, p0 - dv * 12, p0, 0.06) then
-      A.trail.Transparency = math.clamp(0.25 + ti * 0.5, 0.25, 1)
+      A.shell.Transparency = roundAt(A, sp + dv * K.len * 0.5, dv, true) and 1 or 0
+      if seg(A.trail, p0 - dv * 12, sp + dv * K.len * 0.5 - dv * (A.rd and A.rd.L or K.len), 0.06) then A.trail.Transparency = 0.25 end
+    else
+      roundAt(A, p0, dv, false)
+      if seg(A.trail, p0 - dv * 12, p0, 0.06) then A.trail.Transparency = math.clamp(0.25 + ti * 0.5, 0.25, 1) end
     end
     if ti >= 0 then
       -- ② 打上：白闪、贴着装甲的一圈、弹坑烧红；窗口底色轻轻亮一下
@@ -1282,7 +1346,7 @@ function WtHud.init(G)
     return b
   end
   local function staticShot(d, yaw, p0, dv, x, pen)
-    line(p0 - dv * 9, p0, RGB(255, 120, 40), 0.16)
+    local inL = line(p0 - dv * 9, p0, RGB(255, 120, 40), 0.16)   -- 来的那一段（有弹模型飞进来时跟在弹后面长：xr0Step）
     local r = pen and physOf(x, d, yaw, x.sub) or nil
     if r then
       -- 车里的物理（12-01）：弹芯 / 射流、破片真走的折线一段段画出来，打到的地方一个红点
@@ -1315,6 +1379,7 @@ function WtHud.init(G)
       ball(p0 + dv * 0.3, 1.9, RGB(255, 46, 36), 0.4)
     end
     box(V3(0.5, 0.5, 0.5), CF(p0), RGB(255, 240, 200), 0, Enum.Material.Neon)
+    return inL
   end
   -- 机枪 / 机炮连着打穿同一辆（用户 11-28「机枪连续贯穿车体的话 x光就同一个角度然后一直放各种子弹打进去的x透视吧」）：
   --   1.5 秒内同一辆的下一发小弹不重画、不换角度——这一发的弹道、弹芯、破片接着画进去，打到的乘员 / 模块按现在的状态改色，镜头停住不绕
@@ -1388,6 +1453,7 @@ function WtHud.init(G)
     world:ClearAllChildren()
     table.clear(xrParts)
     xa = nil
+    xr0 = nil
     vp.BackgroundColor3 = VP_BG
     xInfo.Visible = false
     dmgReset()
@@ -1516,7 +1582,12 @@ function WtHud.init(G)
       xa = xkBuild(m, x, d, yaw, p0, dv, hitP, sub)
       xa.step = xkStep
     else
-      staticShot(d, yaw, p0, dv, x, m.r == "pen" or m.kill)
+      local inL = staticShot(d, yaw, p0, dv, x, m.r == "pen" or m.kill)
+      local rd = roundOf(x)
+      if rd then
+        xr0 = { rd = rd, t0 = os.clock(), p0 = p0, dv = dv, line = inL }
+        if inL then inL.Transparency = 1 end   -- 弹飞到哪画到哪（xr0Step）
+      end
       if m.r == "ric" then   -- 跳弹：照装甲面的法线反射，弹开的那一截（渐淡的橙线）
         local nn = xrNormal(x, d, p0, dv, yaw)
         if nn and nn.Magnitude > 0.5 then
@@ -1524,6 +1595,7 @@ function WtHud.init(G)
           local rv = dv - nn * 2 * dv:Dot(nn)
           if rv.Magnitude > 0.1 then
             rv = rv.Unit
+            if xr0 then xr0.rv = rv end
             line(p0, p0 + rv * 4, RGB(255, 150, 60), 0.12)
             line(p0 + rv * 4, p0 + rv * 9, RGB(255, 196, 140), 0.07)
           end
@@ -1545,7 +1617,7 @@ function WtHud.init(G)
     local w, c, rk = resultWord(m, anim)
     xTitle.Text, xTitle.TextColor3 = w, c
     xName = T("wt.xrName", nm, m.dist or 0)
-    if x.face == "ring" then xName = xName .. " · " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
+    if x.face == "ring" then xName = xName .. "   " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
     setInfo(nil)
     xInfo.TextColor3, xInfo.Visible = INFO, not anim
     if not anim and m.pen and m.arm then setInfo(T("wt.mm", m.arm, m.pen)) end
@@ -1576,32 +1648,24 @@ function WtHud.init(G)
 
   ---------------------------------------------------------------- 左下：自己这辆车的车组 / 模块
 
-  local panel = frame(gui, UDim2.fromOffset(254, 96), mobile and UD2(0, 12, 1, -238) or UD2(0, 254, 1, -24), RGB(6, 10, 12), 0.35, V2(0, 1))
+  -- 12-04（去卡通感）：原来深绿底、绿描边、绿色粗字的一块（像终端窗口）——改成中性的深色、不描边；
+  --   完好的字灰白（只有受伤琥珀、失能红才上颜色：docs/style.md「颜色只表示意思」）
+  local panel = frame(gui, UDim2.fromOffset(254, 96), mobile and UD2(0, 12, 1, -238) or UD2(0, 254, 1, -24), RGB(12, 14, 16), 0.4, V2(0, 1))
   panel.Name = "WtCrew"
+  if G.hudParts then G.hudParts.crewPanel = panel end
   panel.Visible = false
-  do
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness, s.Transparency = RGB(120, 200, 140), 1, 0.55
-    s.Parent = panel
-  end
   local crewIcons, modIcons = {}, {}
   local CREW_ROW = { "drv", "gnr", "cmd", "ldr" }
   for i, r in ipairs(CREW_ROW) do
-    local f = frame(panel, UDim2.fromOffset(48, 30), UD2(0, 6 + (i - 1) * 54, 0, 6), RGB(20, 30, 26), 0.2)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 4)
-    c.Parent = f
-    local l = label(f, T("wt.rs." .. r), UD2(1, 0, 1, 0), UD2(), 15, OK, BOLD)
+    local f = frame(panel, UDim2.fromOffset(48, 30), UD2(0, 6 + (i - 1) * 54, 0, 6), RGB(40, 44, 48), 0.35)
+    local l = label(f, T("wt.rs." .. r), UD2(1, 0, 1, 0), UD2(), 14, GREY, BOLD)
     f.Name = "Crew_" .. r
     crewIcons[r] = { f = f, l = l }
   end
   local MOD_ROW = { "engine", "trans", "track", "barrel", "breech", "tdrive", "edrive", "ammo", "fuel" }
   for i, k in ipairs(MOD_ROW) do
-    local f = frame(panel, UDim2.fromOffset(25, 20), UD2(0, 6 + (i - 1) * 27, 0, 42), RGB(20, 30, 26), 0.2)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 3)
-    c.Parent = f
-    local l = label(f, T("wt.ms." .. k), UD2(1, 0, 1, 0), UD2(), 11, OK, BOLD)
+    local f = frame(panel, UDim2.fromOffset(25, 20), UD2(0, 6 + (i - 1) * 27, 0, 42), RGB(40, 44, 48), 0.35)
+    local l = label(f, T("wt.ms." .. k), UD2(1, 0, 1, 0), UD2(), 11, GREY, BOLD)
     f.Name = "Mod_" .. k
     modIcons[k] = { f = f, l = l }
   end
@@ -1619,13 +1683,15 @@ function WtHud.init(G)
     hurtUntil = os.clock() + (dur or 3)
   end
 
-  local function colOf(s) return (s == 0) and DEAD or ((s == 1) and HURT or OK) end
+  local FINE = TH.C.MUTE:Lerp(TH.C.TEXT, 0.5)   -- 完好：灰白（不上颜色）
+  local function colOf(s) return (s == 0) and DEAD or ((s == 1) and HURT or FINE) end
   local function updatePanel()
     local st = G.myVeh
     local em = st and st.em
     local wc = em and em:GetAttribute("WtC")
     if not wc or (G.S and G.S.veh == nil and not st) then panel.Visible = false return end
     if G.wtTankShown and G.wtTankShown() then panel.Visible = false return end   -- 电脑上是战雷那套的损伤示意图（WtTank.lua）
+    if G.boardShown and G.boardShown() then panel.Visible = false return end   -- 战况表开着（Tab）：不从表底下冒出来
     panel.Visible = true
     local d = st.d or (VD.get and VD.get(em:GetAttribute("Model") or ""))
     if not d then panel.Visible = false return end
@@ -1671,7 +1737,8 @@ function WtHud.init(G)
     local afLeft = em:GetAttribute("WtAFLeft")   -- 弹药架起火：几秒内不灭就殉爆（服务器 Wt.lua，用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
     if fire and type(afLeft) == "number" then panelTip.Text, panelTip.TextColor3 = T("wt.tipAmmoFire", afLeft), ((t * 5) % 1 < 0.6) and DEAD or Color3.new(1, 1, 1)
     elseif fire then panelTip.Text, panelTip.TextColor3 = T("wt.tipFire"), ((t * 3) % 1 < 0.6) and DEAD or HURT
-    elseif fix then panelTip.Text, panelTip.TextColor3 = T("wt.tipFixing", math.floor(fix * 100)), HURT
+    elseif fix then panelTip.Text, panelTip.TextColor3 = T("wt.tipFixing", math.ceil((1 - fix) * (em:GetAttribute("WtFixN") or 12))), HURT
+    elseif em:GetAttribute("WtTrk") then panelTip.Text, panelTip.TextColor3 = T((G.drive and G.drive.d and G.drive.d.arch == "wheeled") and "wt.tipWhl" or "wt.tipTrk", math.ceil((1 - em:GetAttribute("WtTrk")) * (em:GetAttribute("WtTrkN") or 12))), HURT
     elseif anyBad then panelTip.Text, panelTip.TextColor3 = T("wt.tipFix"), Color3.new(1, 1, 1)
     else panelTip.Text = "" end
   end
@@ -1777,10 +1844,10 @@ function WtHud.init(G)
       local bits = {}
       if m.ammo then table.insert(bits, T("wt.supAmmo")) end
       if m.crew then table.insert(bits, T("wt.supCrew", T("wt.r." .. m.crew))) end
-      say(table.concat(bits, " · "), OK, 2)
+      say(table.concat(bits, sep()), OK, 2)
     elseif op == "wtFixed" then
       if G.wtVoice then G.wtVoice("fixed") end
-      say(T("wt.fixed"), OK, 2)
+      say(T(m.trk and ((G.drive and G.drive.d and G.drive.d.arch == "wheeled") and "wt.whlFixed" or "wt.trkFixed") or "wt.fixed"), OK, 2)
     elseif op == "wtKilled" then   -- 自己的车被打掉：「被 XX 的 YY 击毁」+ 那一发的 X 光（战雷的击毁回放）
       G.wtKiller = m.kid and { id = m.kid, t = os.clock() } or nil   -- 击杀镜头（⑮）：阵亡效果（DeathFx.lua）的镜头转去看打你的那辆
       local kv = m.kveh and (string.match(T("veh." .. m.kveh), "^(%S+)") or T("veh." .. m.kveh)) or nil
@@ -1815,12 +1882,14 @@ function WtHud.init(G)
         xr.Visible = false
         world:ClearAllChildren()
         xa = nil
+        xr0 = nil
         xrOvp = nil
       elseif xa then
         G.try_(xa.step or xaStep, t - xa.t0, dt)
         if xrOvp then G.try_(ovpStep, t) end
       else
         if xrOvp then G.try_(ovpStep, t) end
+        if xr0 then G.try_(xr0Step, t) end
         if not xrHold then xrSpin += dt * math.rad(6) end   -- 连发叠画时镜头停住（同一个角度）
         local d = CFrame.Angles(0, xrSpin, 0) * xrDir
         local eye = xrC + d * xrDist + V3(0, xrDist * 0.42, 0)

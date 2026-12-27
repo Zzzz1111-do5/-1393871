@@ -142,8 +142,9 @@ R.as("client", function() C.driveLase() end)
 R.run(0.1)
 check(st.fcs.R ~= nil and math.abs(st.fcs.R - trueR) < 12, string.format("激光测距 %s 米（实际 %.0f 米）", tostring(st.fcs.R), trueR))
 for _ = 1, 8 do aimAt(tc) R.run(0.4) end   -- 等炮塔、炮到位（超高角）
-check(#T.texts(string.format("%04d", st.fcs.R or 0)) > 0 and #T.texts(BAL.AMMO[st.fcs.am].sym) > 0,
-  string.format("镜下沿显示测的距离 %04d、弹种 %s", st.fcs.R or 0, BAL.AMMO[st.fcs.am].sym))
+-- 12-04 照战雷的默认瞄准镜：测距的结果是中心线右上的一个数（米），装定的距离写在中心左下；弹种看弹药栏
+check(#T.texts(tostring(st.fcs.R or 0)) > 0 and #T.texts(C.T("gs.sightSet", st.fcs.R or 0)) > 0,
+  string.format("镜里写着测的距离 %d、装定的距离「%s」", st.fcs.R or 0, C.T("gs.sightSet", st.fcs.R or 0)))
 local se = st.fcsSE or 0
 check(se > 0.0015 and se < 0.012, string.format("超高角 %.2f 密位（%.3f°）", se * 1000, math.deg(se)))
 
@@ -171,6 +172,7 @@ do
 end
 local function shoot(wantAmmo)
   local hp0 = tgt.hp
+  local hits0 = G.wtHits or 0   -- 战雷式伤害：没击毁的命中不扣车的血（伤的是乘员、模块），按命中次数认
   local nShots = #G.shots
   lastShell = nil
   R.as("client", function() C.driveTryFire() end)
@@ -180,10 +182,10 @@ local function shoot(wantAmmo)
   for _ = 1, 260 do
     R.run(1 / 60)
     sample()
-    if tgt.hp < hp0 then break end
+    if tgt.hp < hp0 or (G.wtHits or 0) > hits0 then break end
   end
   R.run(0.3)
-  return tgt.hp < hp0, v0, nShots
+  return tgt.hp < hp0 or (G.wtHits or 0) > hits0, v0, nShots
 end
 local pathDump = TEST_ARGS:match("dump=(%S+)")   -- 把镜里看到的曳光弹路线写成 JSON（画图看）
 local dumped = {}
@@ -225,8 +227,20 @@ check(hit, "打中了靶车（剩 " .. math.floor(tgt.hp) .. "）")
 local midAp = report("穿甲弹")
 
 print("④ Q 换破甲弹（M830），测距再打")
-T.tap(Enum.KeyCode.Q)
-R.run(0.1)
+-- 第一发（M829A3）把靶车打毁了（战雷式伤害：弹药殉爆，血量锁不住）：原地换一辆新的——原来接着打残骸，炮弹从残骸里穿过去，这一段一直不过
+if not tgt.alive then
+  G.removeEnt(tgt)
+  R.run(0.3)
+  tgt = G.newVehicle("atk", "ztz99a", G.vehBaseAt(tdef, pick.tx, pick.tz, side))
+  R.run(0.6)
+  tgt.hp = 1e6
+  tc = tgt.root.CFrame.Position + V3(0, 0.6, 0)
+end
+for _ = 1, 6 do   -- Q 一下下轮着换（12-04：弹药表照战雷那辆车——M830、M829A2、M830A1、M829A3、M908；首发弹是 M829A3）
+  T.tap(Enum.KeyCode.Q)
+  R.run(0.1)
+  if st.fcs.am == "m830" then break end
+end
 check(st.fcs.am == "m830", "Q 换成 " .. tostring(st.fcs.am))
 for _ = 1, 17 do aimAt(tc) R.run(0.4) end   -- 换了弹种要重新装填（6 秒多）
 R.as("client", function() C.driveLase() end)
@@ -256,20 +270,28 @@ else
   check(true, "靶车不够远（" .. math.floor(trueR) .. " 米），战斗瞄准距离照样打得中")
 end
 check(tgt.hp <= hpB, "（剩 " .. math.floor(tgt.hp) .. "）")
-print("⑥ SEPv2 的第四种弹：M1028 霰弹（没有弹药数据链，没有 AMP）")
-for _ = 1, 7 do   -- Q 一下下轮着换到霰弹为止（穿甲 → 破甲 → 多用途 → 霰弹 → 金属射流弹……，弹种表加过新弹）
-  if st.fcs.am == "m1028" then break end
-  T.tap(Enum.KeyCode.Q)
-  R.run(0.05)
+print("⑥ 弹药表照战雷那辆车（M1A2 SEP V2）：Q 轮一圈五种，没有霰弹、金属射流弹")
+do
+  local seen, order = {}, {}
+  for _ = 1, 8 do
+    local k = C.driveNextAm(st.d.weapons[1]) or st.fcs.am   -- 12-27：膛里装好了的，Q 换的是下一发
+    if not seen[k] then seen[k] = true order[#order + 1] = k end
+    T.tap(Enum.KeyCode.Q)
+    R.run(0.05)
+  end
+  local n = 0
+  for _ in pairs(seen) do n = n + 1 end
+  check(n == 5 and seen.m830 and seen.m829a2 and seen.m830a1 and seen.m829a3 and seen.m908 and not seen.m1028 and not seen.jet120,
+    "Q 轮到的弹：" .. table.concat(order, "、"))
+  for _ = 1, 20 do R.run(0.4) end   -- 等装填
+  lastShell = nil
+  local nb, bs0 = 0, G.botShot
+  G.botShot = function(...) nb = nb + 1 return bs0(...) end
+  T.remoteAs(me, "Drive", { op = "fire", w = "gun120", am = "m1028", dir = P.vehicle.root.CFrame.LookVector, ty = P.vehicle.ty or 0, gp = P.vehicle.gp or 0 })
+  R.run(0.1)
+  G.botShot = bs0
+  check(nb == 0 and lastShell ~= nil and lastShell.w and lastShell.w.ammo ~= "m1028",
+    "绕过客户端要打霰弹：服务器不认（打出去的是 " .. tostring(lastShell and lastShell.w and lastShell.w.ammo) .. "，弹丸 " .. nb .. " 道）")
 end
-check(st.fcs.am == "m1028", "Q 换到 " .. tostring(st.fcs.am))
-for _ = 1, 17 do aimAt(tc) R.run(0.4) end
-local nb, ns0 = 0, #G.shots
-local bs0 = G.botShot
-G.botShot = function(...) nb = nb + 1 return bs0(...) end
-R.as("client", function() C.driveTryFire() end)
-R.run(0.2)
-G.botShot = bs0
-check(nb == BAL.AMMO.m1028.pellets and #G.shots == ns0, string.format("霰弹打出去一锥 %d 道弹丸，没有飞炮弹（%d 发）", nb, #G.shots - ns0))
 check(#R.errors == 0, "全程没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

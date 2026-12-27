@@ -133,6 +133,30 @@ function WtIcons.init(G)
     f.Parent = parent
     return f
   end
+  -- 12-06（用户「飞机小图标太假」）：飞机的四种（战斗机、攻击机、轰炸机、直升机）上面那几根转过角度的细条拼出来一看就假——
+  --   换成原模型的俯视剪影（ReplicatedStorage.AirTop 的 cls/<兵种><16 | 32>：战斗机苏-35、攻击机 A-10、轰炸机轰-6K、直升机 UH-60 + 四片桨叶），
+  --   一张白图（ImageLabel，名字同方块叫 G），ImageColor3 染色；都是机头朝上的俯视——小地图上按航向转（Hud.lua）。图用不了退回方块拼的
+  local AIRCLS = { fighter = true, attacker = true, bomber = true, heli = true }
+  G.unitTopView = AIRCLS   -- 小地图：这几种按航向转
+  local function airImg(box, cls, px, col)
+    if not (AIRCLS[cls] and G.airTopOn) then return false end
+    local im = Instance.new("ImageLabel")
+    im.Name = "G"
+    im.BackgroundTransparency = 1
+    im.BorderSizePixel = 0
+    im.Size = UDim2.fromScale(1, 1)
+    im.ImageColor3 = col or Color3.new(1, 1, 1)
+    if not G.airTopOn(im, "cls/" .. cls .. ((px <= 16) and "16" or "32")) then   -- 小地图 13、科技树 12 / 14、击杀栏 16 用 16 像素那套；头顶标记 20 用 32 的缩小
+      im:Destroy()
+      return false
+    end
+    im.Parent = box
+    return true
+  end
+  local function fill(box, cls, px, col)
+    if airImg(box, cls, px, col) then return end
+    for _, b in ipairs(SH[cls] or SH.mt) do block(box, b, px, col or Color3.new(1, 1, 1)) end
+  end
   function G.unitGlyph(parent, cls, px, col, name)
     local box = Instance.new("Frame")
     box.Name = name or "UnitGlyph"
@@ -140,7 +164,7 @@ function WtIcons.init(G)
     box.BorderSizePixel = 0
     box.Size = UDim2.fromOffset(px, px)
     box:SetAttribute("Cls", cls)
-    for _, b in ipairs(SH[cls] or SH.mt) do block(box, b, px, col or Color3.new(1, 1, 1)) end
+    fill(box, cls, px, col)
     box.Parent = parent
     return box
   end
@@ -149,7 +173,10 @@ function WtIcons.init(G)
   function G.unitGlyphColor(box, col, tr)
     if lastCol[box] == col and (tr == nil or lastTr[box] == tr) then return end
     for _, f in ipairs(box:GetChildren()) do
-      if f:IsA("Frame") then
+      if f:IsA("ImageLabel") then
+        f.ImageColor3 = col
+        if tr then f.ImageTransparency = tr end
+      elseif f:IsA("Frame") then
         f.BackgroundColor3 = col
         if tr then f.BackgroundTransparency = tr end
       end
@@ -163,7 +190,8 @@ function WtIcons.init(G)
     lastCol[box], lastTr[box] = nil, nil   -- 子元素重画了：颜色缓存作废
     for _, f in ipairs(box:GetChildren()) do f:Destroy() end
     box:SetAttribute("Cls", cls)
-    for _, b in ipairs(SH[cls] or SH.mt) do block(box, b, px, col or Color3.new(1, 1, 1)) end
+    box.Rotation = 0
+    fill(box, cls, px, col)
     return box
   end
 end

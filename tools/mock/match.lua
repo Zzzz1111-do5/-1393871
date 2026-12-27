@@ -16,8 +16,10 @@ T.matchMode = true
 local G = T.boot()
 G.fortsHold = true
 G.navyNoAI = true
+G.noEnterPrep = true   -- 这里隔离匹配与倒计时，带地图预加载的完整出击流程由 enterload.lua 检查
 G.Config.Bots.minPerTeam = 0
 G.Config.Match.wait = 6   -- 测试里匹配等 6 秒（真游戏 60 秒）
+G.Config.Round.prep, G.Config.Round.results = 12, 3
 T.runUntil(function() return G.worldReady end, 900)
 
 local me = T.join("P1", 9801, true)
@@ -75,7 +77,7 @@ local function findAny(name)   -- T.findNamed 只找按钮：倒计时是一块 
 end
 local cdBox = findAny("PrepCountdown")
 check(cdBox ~= nil and cdBox.Visible, "屏幕正中倒计时")
-check(#T.texts("战斗将在") > 0, "写着「战斗将在 N 秒后开始」")
+check(#T.texts("战斗即将开始") > 0, "写着「战斗即将开始  N」（12-06 起不写「战斗将在 N 秒后开始」）")
 local mvP = P.vehicle
 local p0 = mvP.root.Position
 T.key(R.Enum.KeyCode.W, true)
@@ -163,9 +165,14 @@ check(vc.d == 1, "被打掉的那个车组记一次阵亡（" .. tostring(vc.d) 
 local found = false
 for _, r in ipairs(G.aiBoard()) do if r.n == kc.name and r.vk == 1 then found = true end end
 check(found, "记分板上那一行跟着变")
--- 被打掉的车组下一辆还是他开（名单不变长）
+-- 飞机在第 40～60 秒进场，和地面车共用名单。每辆只对应一个人，换车不丢累计成绩。
 R.run(50, 1 / 10)
-check(#G.aiCrews[other] == ts, string.format("对面名单还是 %d 个人（%d）", ts, #G.aiCrews[other]))
+local pilots = 0
+for _, e in ipairs(G.aiAircraft or {}) do
+  if e.team == other and e.alive and e.ai then pilots = pilots + 1 end
+end
+check(#G.aiCrews[other] == ts + pilots, string.format("对面 %d 个地面名额、%d 个机组，名单 %d 人", ts, pilots, #G.aiCrews[other]))
+check(vc.e ~= victim and vc.e and vc.e.ai and vc.e.ai.crew == vc and vc.d == 1, "补位沿用原来的名字和成绩")
 
 print("⑤ 车没了：回到局内选车页")
 local mv = P.vehicle
@@ -180,7 +187,7 @@ local spTxt = nil
 for _, d in ipairs(card and card:GetDescendants() or {}) do if d.Name == "Sp" then spTxt = d.Text end end
 check(spTxt ~= nil and spTxt ~= "", "那一辆卡上写着这一局的账（" .. tostring(spTxt) .. "）")
 check(T.findNamed("HangarTest") == nil, "回到局内选车页：还是没有「试驾」")
-check(spawnGo() and spawnGo().Text:find("加入战斗！", 1, true) == 1, "主按钮是「加入战斗！（重生次数）」（" .. tostring(spawnGo() and spawnGo().Text) .. "）")
+check(spawnGo() and spawnGo().Text:find("加入战斗", 1, true) == 1, "主按钮是「加入战斗  重生次数」（" .. tostring(spawnGo() and spawnGo().Text) .. "）")
 check(T.findNamed("SpawnLeave") ~= nil, "底下有「退出战斗」")
 local holder = C.wtSpawnGui and C.wtSpawnGui:FindFirstChild("Holder", true)
 check(holder ~= nil and #holder:GetChildren() > 0, "右边是大地图（小地图那张挂过来了）")

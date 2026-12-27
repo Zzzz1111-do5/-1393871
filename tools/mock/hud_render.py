@@ -51,7 +51,9 @@ def font_kind(name):
         return 'title'
     if 'Bold' in name:
         return 'bold'
-    if 'Medium' in name or name in ('Gotham', 'BuilderSans', 'SourceSans', 'Roboto', 'Arial', 'Legacy'):
+    if name == 'Roboto':   # 12-05：全游戏的正文换成 Roboto 常规体——用 Inter Regular 代（细一档）
+        return 'reg'
+    if 'Medium' in name or name in ('Gotham', 'BuilderSans', 'SourceSans', 'Arial', 'Legacy'):
         return 'body'
     return 'reg'
 
@@ -170,6 +172,34 @@ def grad_fill(size, base, g):
         out[:, :, ch] = np.interp(u, ts, vs) * base[ch] / 255.0
     arr = np.dstack([out.astype('uint8'), np.full((h, w), 255, 'uint8')])
     return Image.fromarray(arr, 'RGBA')
+
+
+def rotated_box(it, w, h, r, rot, ga):
+    """转过角度的框：圆角、描边跟着一起转（Roblox 的 Rotation 绕自己的中心、顺时针）。先放大 4 倍画平的，转完再缩回来（细条才有抗锯齿）。
+    12-06：原来只有「没圆角、没描边」的框会转——准星上竖着的小胶囊画成横的、斜条的黑描边留在原地是个没转的方框"""
+    K = 4
+    sw = (it.get('stW') or 0) if (it.get('st') and (it.get('stT') or 0) < 0.99) else 0
+    pad = sw + 2
+    Wt, Ht = int(math.ceil((w + 2 * pad) * K)), int(math.ceil((h + 2 * pad) * K))
+    lay = Image.new('RGBA', (Wt, Ht), (0, 0, 0, 0))
+    x0, y0 = pad * K, pad * K
+    x1, y1 = x0 + w * K, y0 + h * K
+    rr = min(r, w / 2, h / 2) * K
+    if sw > 0:   # 描边往外描（外角是圆的：LineJoinMode 默认 Round）
+        a = int(255 * (1 - (it.get('stT') or 0)) * ga)
+        m = Image.new('L', (Wt, Ht), 0)
+        md = ImageDraw.Draw(m)
+        md.rounded_rectangle([x0 - sw * K, y0 - sw * K, x1 + sw * K, y1 + sw * K], radius=rr + sw * K, fill=255)
+        md.rounded_rectangle([x0, y0, x1, y1], radius=rr, fill=0)
+        col = Image.new('RGBA', (Wt, Ht), rgb(it['st']) + (0,))
+        col.putalpha(m.point(lambda v: v * a // 255))
+        lay.alpha_composite(col)
+    bgT = it.get('bgT', 1)
+    if it.get('bg') and bgT is not None and bgT < 0.999:
+        a = int(255 * (1 - bgT) * ga)
+        ImageDraw.Draw(lay).rounded_rectangle([x0, y0, x1, y1], radius=rr, fill=rgb(it['bg']) + (a,))
+    lay = lay.rotate(-rot, resample=Image.BICUBIC, expand=True)
+    return lay.resize((max(1, int(round(lay.width / K))), max(1, int(round(lay.height / K)))), Image.LANCZOS)
 
 
 def grad_mask(w, h, g):
@@ -299,6 +329,88 @@ def apic_img(name, k=2):
     return Image.frombytes('RGBA', (w, h), bytes(px))
 
 
+_actpics = None
+
+
+def actpic_img(name):
+    """src/ReplicatedStorage/ActionPics.lua 的立体图标（编码同弹种图；「#g」= 去色）"""
+    global _actpics
+    import base64, re, os
+    if _actpics is None:
+        _actpics = {}
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'ActionPics.lua')
+        if os.path.exists(p):
+            txt = open(p, encoding='utf-8').read()
+            for nm, w, h, f, pal, d in re.findall(r'(\w+) = \{ w = (\d+), h = (\d+), (?:f = "(\w+)", )?p = "([^"]*)", d = "([^"]*)" \}', txt):
+                _actpics[nm] = (int(w), int(h), f, pal, d)
+    gray = name.endswith('#g')
+    key = name[:-2] if gray else name
+    if key not in _actpics:
+        return None
+    w, h, f, pal, d = _actpics[key]
+    pal, raw = bytearray(base64.b64decode(pal)), base64.b64decode(d)
+    if gray:
+        for q in range(0, len(pal), 4):
+            l = int(pal[q] * 0.299 + pal[q + 1] * 0.587 + pal[q + 2] * 0.114 + 0.5)
+            pal[q], pal[q + 1], pal[q + 2] = l, l, l
+    px = bytearray(w * h * 4)
+    o, i = 0, 0
+    while i < len(raw) and o < w * h:
+        b = raw[i]
+        if b == 0:
+            o += raw[i + 1]; i += 2
+        elif f == 'r' and b == 255:
+            n = raw[i + 1]
+            last = px[(o - 1) * 4:o * 4]
+            for _ in range(n):
+                px[o * 4:o * 4 + 4] = last
+                o += 1
+            i += 2
+        else:
+            q = (b - 1) * 4
+            px[o * 4:o * 4 + 4] = pal[q:q + 4]
+            o += 1; i += 1
+    return Image.frombytes('RGBA', (w, h), bytes(px))
+
+
+_atop = None
+
+
+def atop_img(name):
+    """src/ReplicatedStorage/AirTop.lua 的飞机俯视图（白色，4 位不透明度游程码：0x00 n 透明、0x0F n 不透明、别的一个半透明像素）"""
+    global _atop
+    import base64, re, os
+    if _atop is None:
+        _atop = ({}, {})
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'AirTop.lua')
+        if os.path.exists(p):
+            txt = open(p, encoding='utf-8').read()
+            for nm, s_, x, y, w, h in re.findall(r'\["([^"]+)"\] = \{ (\d+), (\d+), (\d+), (\d+), (\d+) \},', txt):
+                _atop[0][nm] = (int(w), int(h))
+            for nm, d in re.findall(r'\["([^"]+)"\] = "([^"]*)",', txt):
+                _atop[1][nm] = d
+    if name not in _atop[0] or name not in _atop[1]:
+        return None
+    w, h = _atop[0][name]
+    raw = base64.b64decode(_atop[1][name])
+    px = bytearray(w * h * 2)
+    o, i = 0, 0
+    while i < len(raw) and o < w * h:
+        b = raw[i]
+        if b == 0:
+            o += raw[i + 1]; i += 2
+        elif b == 15:
+            for _ in range(raw[i + 1]):
+                if o < w * h:
+                    px[o * 2], px[o * 2 + 1] = 255, 255
+                o += 1
+            i += 2
+        else:
+            px[o * 2], px[o * 2 + 1] = 255, b * 17
+            o += 1; i += 1
+    return Image.frombytes('LA', (w, h), bytes(px))
+
+
 VPIMG = {}   # 视口名 → 图片（命令行 vp:名字=图片.png）
 def quad_layer(it):
     """机头的全息标记：3D 的一块面（hudshot 导出了四个角在屏幕上的位置）——图按透视贴到这四个角上"""
@@ -375,7 +487,18 @@ def main():
         r = it.get('corner') or 0
         rot = it.get('rot') or 0
         bgT = it.get('bgT', 1)
-        if it.get('bg') and bgT is not None and bgT < 0.999:
+        # 转过角度、带圆角或描边的框（准星上的小胶囊、斜条）：整个一起转
+        rotbox = (abs(rot) > 0.5 and not it.get('grad') and not it.get('stGrad') and not it.get('text')
+                  and (r > 0.5 or (it.get('st') and (it.get('stT') or 0) < 0.99)))
+        if rotbox:
+            lay = rotated_box(it, w, h, r, rot, ga)
+            ox, oy = int(round(x + w / 2 - lay.width / 2)), int(round(y + h / 2 - lay.height / 2))
+            if ox < 0 or oy < 0:
+                lay = lay.crop((max(0, -ox), max(0, -oy), lay.width, lay.height))
+                ox, oy = max(0, ox), max(0, oy)
+            if lay.width > 0 and lay.height > 0:
+                ov.alpha_composite(lay, (ox, oy))
+        elif it.get('bg') and bgT is not None and bgT < 0.999:
             a = int(255 * (1 - bgT) * ga)
             col = rgb(it['bg']) + (a,)
             if it.get('grad'):
@@ -391,10 +514,11 @@ def main():
                     cx, cy = x + w / 2, y + h / 2
                     fr = fill.rotate(-rot, resample=Image.BICUBIC, expand=True)
                     ox, oy = int(round(cx - fr.width / 2)), int(round(cy - fr.height / 2))
-                    if ox < 0 or oy < 0:
-                        fr = fr.crop((max(0, -ox), max(0, -oy), fr.width, fr.height))
-                        ox, oy = max(0, ox), max(0, oy)
-                    ov.alpha_composite(fr, (ox, oy))
+                    if -ox < fr.width and -oy < fr.height and ox < W and oy < H:   # 整块在屏幕外面的不画（转了角度的大块渐变：瞄准镜的圆框）
+                        if ox < 0 or oy < 0:
+                            fr = fr.crop((max(0, -ox), max(0, -oy), fr.width, fr.height))
+                            ox, oy = max(0, ox), max(0, oy)
+                        ov.alpha_composite(fr, (ox, oy))
                 else:
                     ov.alpha_composite(fill, (int(x), int(y)))
             elif abs(rot) > 0.5 and r <= 0.5:
@@ -414,8 +538,8 @@ def main():
                 src.putalpha(ImageChops.multiply(src.getchannel('A'), mk))
             ov.alpha_composite(src, (int(round(x)), int(round(y))))
         pic_done = False
-        if (it.get('pic') or it.get('apic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）
-            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else pic_img(it['pic'])
+        if (it.get('pic') or it.get('apic') or it.get('actpic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）/ 立体图标
+            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else (actpic_img(it['actpic']) if it.get('actpic') else pic_img(it['pic']))
             if src is not None:
                 sw, sh = src.size
                 k = min(w / sw, h / sh) if it.get('fit') else None
@@ -437,8 +561,8 @@ def main():
                     im2.putalpha(a_)
                     ov.alpha_composite(im2, (int(round(x + (w - tw) / 2)), int(round(y + (h - th) / 2))))
                     pic_done = True
-        if not pic_done and it.get('icon') and (it.get('iT') or 0) < 0.99:
-            src = icon_img(it['icon'])
+        if not pic_done and (it.get('icon') or it.get('atop')) and (it.get('iT') or 0) < 0.99:
+            src = atop_img(it['atop']) if it.get('atop') else icon_img(it['icon'])
             if src is not None and int(w) > 0 and int(h) > 0:
                 src = src.resize((max(1, int(round(w))), max(1, int(round(h)))), Image.LANCZOS)
                 L, A = src.split()
@@ -459,7 +583,7 @@ def main():
         if it.get('st') and (it.get('stT') or 0) < 0.99 and it.get('text') and not it.get('stB'):
             # 字上的 UIStroke 在游戏里是贴着字形描一圈（这里当光晕画在字后面），不是方框
             textGlow = (rgb(it['st']), int(255 * (1 - (it.get('stT') or 0)) * ga), max(1, int(round(it.get('stW') or 1))))
-        elif it.get('st') and (it.get('stT') or 0) < 0.99:
+        elif it.get('st') and (it.get('stT') or 0) < 0.99 and not rotbox:
             # Roblox 的 UIStroke（Border）往外描：框往外扩一个描边宽，圆角跟着加大
             a = int(255 * (1 - (it.get('stT') or 0)) * ga)
             sw = max(1, int(round(it.get('stW') or 1)))

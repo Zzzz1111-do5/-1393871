@@ -66,7 +66,7 @@ function UI.init(G)
     l.Text = text or ""
     l.TextSize = ts or 16
     l.TextColor3 = color or TEXT
-    l.Font = font or Enum.Font.BuilderSans
+    l.Font = font or Enum.Font.Roboto
     l.TextXAlignment = align or Enum.TextXAlignment.Center
     l.TextWrapped = true
     l.Parent = parent
@@ -83,7 +83,7 @@ function UI.init(G)
     b.Text = text or ""
     b.TextColor3 = TEXT
     b.TextSize = 16
-    b.Font = Enum.Font.BuilderSansMedium
+    b.Font = Enum.Font.Roboto
     b.AutoButtonColor = true
     b.Parent = parent
     round(b, 8)
@@ -100,7 +100,7 @@ function UI.init(G)
         bg.BackgroundColor3, bg.BackgroundTransparency = LINE, 0.86
       end
     end
-    if o.name then o.name.Font, o.name.TextColor3 = Enum.Font.BuilderSans, TEXT end
+    if o.name then o.name.Font, o.name.TextColor3 = Enum.Font.Roboto, TEXT end
   end
   local function hpColor(k) return RGB(232, 84, 72):Lerp(TEXT, math.clamp(k, 0, 1)) end   -- 满血白、快没了红
   G.ui = { frame = frame, round = round, stroke = stroke, label = label, button = button, flatPanel = flatPanel, hpColor = hpColor }
@@ -296,7 +296,7 @@ function UI.init(G)
 
   ---------------------------------------------------------------- 出错红条、开服进度
 
-  local errBar = label(gui, "", UDim2.new(1, -40, 0, 0), UDim2.new(0.5, 0, 0, 6), 14, RGB(255, 220, 220), Enum.Font.BuilderSans, Vector2.new(0.5, 0))
+  local errBar = label(gui, "", UDim2.new(1, -40, 0, 0), UDim2.new(0.5, 0, 0, 6), 14, RGB(255, 220, 220), Enum.Font.Roboto, Vector2.new(0.5, 0))
   errBar.AutomaticSize = Enum.AutomaticSize.Y
   errBar.BackgroundColor3 = RGB(150, 30, 30)
   errBar.BackgroundTransparency = 0.15
@@ -328,7 +328,7 @@ function UI.init(G)
 
   local loading = frame(gui, UDim2.fromScale(1, 1), nil, RGB(10, 14, 18), 0)
   loading.ZIndex = 40
-  local loadText = label(loading, "", UDim2.new(1, 0, 0, 40), UDim2.fromScale(0, 0.5), 22, TEXT, Enum.Font.BuilderSansMedium)
+  local loadText = label(loading, "", UDim2.new(1, 0, 0, 40), UDim2.fromScale(0, 0.5), 22, TEXT, Enum.Font.Roboto)
   loadText.ZIndex = 41
 
   ---------------------------------------------------------------- 部署界面
@@ -367,13 +367,13 @@ function UI.init(G)
     b.Text = ""
     b.TextSize = mobile and 16 or 19
     b.TextColor3 = RGB(10, 10, 12)
-    b.Font = Enum.Font.BuilderSansMedium
+    b.Font = Enum.Font.Roboto
     b.TextXAlignment = Enum.TextXAlignment.Left
     b.Parent = parent
     local pad = Instance.new("UIPadding")
     pad.PaddingLeft = UDim.new(0, 22)
     pad.Parent = b
-    local k = txt(b, "", UDim2.fromOffset(60, 20), UDim2.new(1, -18, 0.5, 0), 11, RGB(120, 120, 124), Enum.Font.BuilderSans, Vector2.new(1, 0.5), Enum.TextXAlignment.Right)
+    local k = txt(b, "", UDim2.fromOffset(60, 20), UDim2.new(1, -18, 0.5, 0), 11, RGB(120, 120, 124), Enum.Font.Roboto, Vector2.new(1, 0.5), Enum.TextXAlignment.Right)
     return b, b, k
   end
   -- 只有字的按钮（页签、换阵营、语言）
@@ -384,7 +384,7 @@ function UI.init(G)
     b.Text = s
     b.TextSize = ts or 13
     b.TextColor3 = DIM
-    b.Font = Enum.Font.BuilderSans
+    b.Font = Enum.Font.Roboto
     b.TextXAlignment = align or Enum.TextXAlignment.Left
     b.AutoButtonColor = false
     b.Parent = parent
@@ -414,7 +414,7 @@ function UI.init(G)
   local tabs = {}
   for i, pg in ipairs({ "kit", "spawn" }) do
     local b = link(deploy, "", UDim2.fromOffset(mobile and 70 or 92, 26), UDim2.fromOffset(M0 + (i - 1) * (mobile and 80 or 104), topY), mobile and 14 or 16)
-    b.Font = Enum.Font.BuilderSansMedium
+    b.Font = Enum.Font.Roboto
     local u = hair(b, UDim2.new(0, 22, 0, 2), UDim2.new(0, 0, 1, 2), 0)
     tabs[pg] = { b = b, u = u }
   end
@@ -432,16 +432,16 @@ function UI.init(G)
   ------------------------------------ 装备页
   local infoY = topY + (mobile and 40 or 66)
   local facDot = frame(kitPage, UDim2.fromOffset(6, 6), UDim2.fromOffset(M0, infoY + 5), WHITE, 0)
-  local facLine = txt(kitPage, "", UDim2.fromOffset(360, 16), UDim2.fromOffset(M0 + 14, infoY), 12, DIM, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
-  local bigName = txt(kitPage, "", UDim2.fromOffset(mobile and 360 or 520, mobile and 34 or 50), UDim2.fromOffset(M0 - 2, infoY + 20), mobile and 28 or 42, WHITE, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
-  local bigDesc = txt(kitPage, "", UDim2.fromOffset(mobile and 360 or 460, 18), UDim2.fromOffset(M0, infoY + (mobile and 56 or 76)), 13, DIM, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+  local facLine = txt(kitPage, "", UDim2.fromOffset(360, 16), UDim2.fromOffset(M0 + 14, infoY), 12, DIM, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+  local bigName = txt(kitPage, "", UDim2.fromOffset(mobile and 360 or 520, mobile and 34 or 50), UDim2.fromOffset(M0 - 2, infoY + 20), mobile and 28 or 42, WHITE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+  local bigDesc = txt(kitPage, "", UDim2.fromOffset(mobile and 360 or 460, 18), UDim2.fromOffset(M0, infoY + (mobile and 56 or 76)), 13, DIM, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   local stats = {}
   for k = 1, 4 do
     local y = infoY + (mobile and 84 or 112) + (k - 1) * 24
-    local a = txt(kitPage, "", UDim2.fromOffset(80, 16), UDim2.fromOffset(M0, y), 11, DIM, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+    local a = txt(kitPage, "", UDim2.fromOffset(80, 16), UDim2.fromOffset(M0, y), 11, DIM, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
     local bg = hair(kitPage, UDim2.fromOffset(180, 2), UDim2.fromOffset(M0 + 86, y + 7), 0.86)
     local fill = frame(bg, UDim2.fromScale(0.5, 1), nil, WHITE, 0.05)
-    local v = txt(kitPage, "", UDim2.fromOffset(84, 16), UDim2.fromOffset(M0 + 274, y), 11, WHITE, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+    local v = txt(kitPage, "", UDim2.fromOffset(84, 16), UDim2.fromOffset(M0 + 274, y), 11, WHITE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
     stats[k] = { a = a, bg = bg, fill = fill, v = v }
     a.Visible, bg.Visible, v.Visible = not mobile, not mobile, not mobile
   end
@@ -451,12 +451,12 @@ function UI.init(G)
   local gsBtn = Instance.new("TextButton")
   gsBtn.Size, gsBtn.Position = UDim2.fromOffset(mobile and 110 or 132, mobile and 30 or 34), UDim2.fromOffset(M0, gsY)
   gsBtn.BackgroundColor3, gsBtn.BackgroundTransparency, gsBtn.BorderSizePixel, gsBtn.AutoButtonColor = RGB(206, 255, 72), 0, 0, true
-  gsBtn.Font, gsBtn.TextSize, gsBtn.TextColor3, gsBtn.Text = Enum.Font.BuilderSansBold, mobile and 13 or 14, RGB(18, 22, 8), ""
+  gsBtn.Font, gsBtn.TextSize, gsBtn.TextColor3, gsBtn.Text = Enum.Font.Roboto, mobile and 13 or 14, RGB(18, 22, 8), ""
   gsBtn.Visible = false
   gsBtn.Parent = kitPage
-  local gsLine = txt(kitPage, "", UDim2.fromOffset(mobile and 230 or 340, 16), UDim2.fromOffset(M0 + (mobile and 120 or 144), gsY + (mobile and 7 or 9)), 11, DIM, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+  local gsLine = txt(kitPage, "", UDim2.fromOffset(mobile and 230 or 340, 16), UDim2.fromOffset(M0 + (mobile and 120 or 144), gsY + (mobile and 7 or 9)), 11, DIM, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   gsLine.Visible = false
-  local gsLv = txt(kitPage, "", UDim2.fromOffset(120, 14), UDim2.fromOffset(M0, gsY + (mobile and 34 or 40)), 10, FAINT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local gsLv = txt(kitPage, "", UDim2.fromOffset(120, 14), UDim2.fromOffset(M0, gsY + (mobile and 34 or 40)), 10, FAINT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   gsLv.Visible = false
 
   gsBtn.Activated:Connect(function()
@@ -486,7 +486,7 @@ function UI.init(G)
   local cards = {}
   local picker = frame(kitPage, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
   picker.Visible = false
-  local pickHead = txt(picker, "", UDim2.fromOffset(300, 16), UDim2.new(0, M0, 1, slotY - SH - 14 - (mobile and 70 or 104) - 22), 12, DIM, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local pickHead = txt(picker, "", UDim2.fromOffset(300, 16), UDim2.new(0, M0, 1, slotY - SH - 14 - (mobile and 70 or 104) - 22), 12, DIM, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   local pickCards = {}
   local function newCard(parent, w, h)
     local b = Instance.new("TextButton")
@@ -511,10 +511,10 @@ function UI.init(G)
     vp.LightColor = RGB(255, 250, 242)
     vp.LightDirection = Vector3.new(-0.35, -1, -0.55)
     vp.Parent = b
-    local idx = txt(b, "", UDim2.fromOffset(40, 14), UDim2.fromOffset(10, 7), 10, FAINT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
-    local cat = txt(b, "", UDim2.fromOffset(w - 50, 14), UDim2.new(1, -10, 0, 7), 10, FAINT, Enum.Font.BuilderSans, Vector2.new(1, 0), Enum.TextXAlignment.Right)
-    local nm = txt(b, "", UDim2.new(1, -60, 0, 16), UDim2.new(0, 10, 1, -(mobile and 20 or 24)), mobile and 11 or 13, WHITE, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
-    local cnt = txt(b, "", UDim2.fromOffset(50, 18), UDim2.new(1, -10, 1, -(mobile and 21 or 26)), mobile and 13 or 16, WHITE, Enum.Font.BuilderSansMedium, Vector2.new(1, 0), Enum.TextXAlignment.Right)
+    local idx = txt(b, "", UDim2.fromOffset(40, 14), UDim2.fromOffset(10, 7), 10, FAINT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+    local cat = txt(b, "", UDim2.fromOffset(w - 50, 14), UDim2.new(1, -10, 0, 7), 10, FAINT, Enum.Font.Roboto, Vector2.new(1, 0), Enum.TextXAlignment.Right)
+    local nm = txt(b, "", UDim2.new(1, -60, 0, 16), UDim2.new(0, 10, 1, -(mobile and 20 or 24)), mobile and 11 or 13, WHITE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+    local cnt = txt(b, "", UDim2.fromOffset(50, 18), UDim2.new(1, -10, 1, -(mobile and 21 or 26)), mobile and 13 or 16, WHITE, Enum.Font.Roboto, Vector2.new(1, 0), Enum.TextXAlignment.Right)
     local bar = frame(b, UDim2.new(1, 0, 0, 2), nil, WHITE, 1)   -- 选中的那格顶上一道白线
     return { b = b, st = st, vp = vp, idx = idx, cat = cat, nm = nm, cnt = cnt, bar = bar, item = nil, wait = false }
   end
@@ -544,7 +544,7 @@ function UI.init(G)
   roleLay.SortOrder = Enum.SortOrder.LayoutOrder
   roleLay.VerticalAlignment = Enum.VerticalAlignment.Center
   roleLay.Parent = roleRow
-  local roleHead = txt(roleRow, "", UDim2.fromOffset(mobile and 34 or 44, 16), nil, 11, FAINT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local roleHead = txt(roleRow, "", UDim2.fromOffset(mobile and 34 or 44, 16), nil, 11, FAINT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   roleHead.LayoutOrder = 0
   local roleBtns = {}
   for i, r in ipairs(Config.RoleKits or {}) do
@@ -565,7 +565,7 @@ function UI.init(G)
   -- 主按钮：选择生成点
   local CW, CH = mobile and 200 or 270, mobile and 48 or 62
   local goSpawn, goSpawnT, goSpawnK = mainButton(kitPage, UDim2.fromOffset(CW, CH), UDim2.new(1, -M0, 1, slotY), Vector2.new(1, 1))
-  local phaseText = txt(deploy, "", UDim2.fromOffset(360, 16), UDim2.new(1, -M0, 1, slotY - CH - 12), 12, DIM, Enum.Font.BuilderSans, Vector2.new(1, 1), Enum.TextXAlignment.Right)
+  local phaseText = txt(deploy, "", UDim2.fromOffset(360, 16), UDim2.new(1, -M0, 1, slotY - CH - 12), 12, DIM, Enum.Font.Roboto, Vector2.new(1, 1), Enum.TextXAlignment.Right)
 
   -- 数量（消耗品：弹匣 + 备弹）
   local function countOf(id)
@@ -634,7 +634,7 @@ function UI.init(G)
   ------------------------------------ 生成点页
   local listW = mobile and 230 or 340
   local listY = topY + (mobile and 40 or 66)
-  local listHead = txt(spawnPage, "", UDim2.fromOffset(listW, 16), UDim2.fromOffset(M0, listY), 12, DIM, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local listHead = txt(spawnPage, "", UDim2.fromOffset(listW, 16), UDim2.fromOffset(M0, listY), 12, DIM, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   local list = Instance.new("ScrollingFrame")
   list.Size = UDim2.new(0, listW, 1, -(listY + 24) - (mobile and 80 or 150))
   list.Position = UDim2.fromOffset(M0, listY + 24)
@@ -659,19 +659,20 @@ function UI.init(G)
   local spawnLayer = nil
   local spawnBtns = {}
   -- 装备一行 + 改装备
-  local kitLine = txt(spawnPage, "", UDim2.fromOffset(mobile and 300 or 520, 16), UDim2.new(0, M0, 1, slotY - 44), 12, DIM, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+  local kitLine = txt(spawnPage, "", UDim2.fromOffset(mobile and 300 or 520, 16), UDim2.new(0, M0, 1, slotY - 44), 12, DIM, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   local editKit = link(spawnPage, "", UDim2.fromOffset(160, 18), UDim2.new(0, M0, 1, slotY), 12, Vector2.new(0, 1))
   editKit.TextColor3 = WHITE
-  editKit.Font = Enum.Font.BuilderSansMedium
+  editKit.Font = Enum.Font.Roboto
   -- 主按钮：出击
   local deployBtn, deployBtnT, deployBtnK = mainButton(spawnPage, UDim2.fromOffset(CW, CH), UDim2.new(1, -M0, 1, slotY), Vector2.new(1, 1))
 
   -- 键位说明放在部署界面最下面（战斗里第一人称不显示键位）
-  local deployHelp = label(deploy, "", UDim2.new(1, -40, 0, 14), UDim2.new(0.5, 0, 1, -16), 11, FAINT, Enum.Font.BuilderSans, Vector2.new(0.5, 0))
+  local deployHelp = label(deploy, "", UDim2.new(1, -40, 0, 14), UDim2.new(0.5, 0, 1, -16), 11, FAINT, Enum.Font.Roboto, Vector2.new(0.5, 0))
   deployHelp.Visible = not G.mobile
   -- 开着菜单（挂载编辑器、部署界面）：鼠标要放出来点东西
   function G.menuOpen()
     return (G.hangarOpen ~= nil and G.hangarOpen()) or (G.pickerOpen ~= nil and G.pickerOpen()) or deploy.Visible
+      or (G.wtMapOpen ~= nil and G.wtMapOpen()) or (G.wtResultsOn and G.wtResultsOn())
       or (G.tacOpen ~= nil and G.tacOpen())   -- 战术平板开着：鼠标放出来点地图、不开枪
       or (G.gunsmithOpen ~= nil and G.gunsmithOpen())   -- 改枪界面
       or (G.garageOpen ~= nil and G.garageOpen())   -- 坦克改装界面（用户 11-21：鼠标不显示——没算进来，步行第一人称时 stepUI 把鼠标图标藏了）
@@ -761,8 +762,8 @@ function UI.init(G)
       row.Text = ""
       row.Parent = list
       frame(row, UDim2.new(0, 2, 1, 0), nil, WHITE, chosen and 0 or 1)
-      txt(row, spawnName(s), UDim2.new(1, -110, 1, 0), UDim2.fromOffset(14, 0), mobile and 12 or 14, s.ok and WHITE or FAINT, chosen and Enum.Font.BuilderSansMedium or Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
-      local tag = txt(row, s.ok and (s.rec and T("deploy.rec") or "") or T("deploy.blocked"), UDim2.fromOffset(90, 16), UDim2.new(1, -12, 0.5, 0), 11, FAINT, Enum.Font.BuilderSansMedium, Vector2.new(1, 0.5), Enum.TextXAlignment.Right)
+      txt(row, spawnName(s), UDim2.new(1, -110, 1, 0), UDim2.fromOffset(14, 0), mobile and 12 or 14, s.ok and WHITE or FAINT, chosen and Enum.Font.Roboto or Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+      local tag = txt(row, s.ok and (s.rec and T("deploy.rec") or "") or T("deploy.blocked"), UDim2.fromOffset(90, 16), UDim2.new(1, -12, 0.5, 0), 11, FAINT, Enum.Font.Roboto, Vector2.new(1, 0.5), Enum.TextXAlignment.Right)
       if s.ok and s.rec then tag.TextColor3 = teamColor(S.team or "atk"):Lerp(WHITE, 0.3) end   -- 推荐：离当前目标最近
       row.Activated:Connect(pick)
       table.insert(spawnBtns, row)
@@ -786,7 +787,7 @@ function UI.init(G)
         st.Transparency = 0.3
         st.Parent = b
         if chosen then
-          local tip = label(spawnLayer, spawnName(s), UDim2.fromOffset(160, 16), UDim2.new(u, 0, v, 12), 12, WHITE, Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0))
+          local tip = label(spawnLayer, spawnName(s), UDim2.fromOffset(160, 16), UDim2.new(u, 0, v, 12), 12, WHITE, Enum.Font.Roboto, Vector2.new(0.5, 0))
           tip.ZIndex = 8
           tip.TextStrokeTransparency = 0.4
           table.insert(spawnBtns, tip)
@@ -872,7 +873,7 @@ function UI.init(G)
     menuBtn.Text = T("menu.open")
     -- 阵营一行
     facDot.BackgroundColor3 = tc
-    facLine.Text = T("faction." .. team .. ".name") .. "   ·   " .. T((team == "def") and "ui.goalDef" or "ui.goalAtk")
+    facLine.Text = T("faction." .. team .. ".name") .. "    " .. T((team == "def") and "ui.goalDef" or "ui.goalAtk")
     -- 换了阵营：装备格的样子（两边的模型不一样）重画
     if lastTeam ~= team then
       lastTeam = team
@@ -916,14 +917,14 @@ function UI.init(G)
     for id, rb in pairs(roleBtns) do
       rb.b.Text = T("kitrole." .. id)
       rb.b.TextColor3 = (id == cur) and WHITE or DIM
-      rb.b.Font = (id == cur) and Enum.Font.BuilderSansMedium or Enum.Font.BuilderSans
+      rb.b.Font = (id == cur) and Enum.Font.Roboto or Enum.Font.Roboto
       rb.u.BackgroundTransparency = (id == cur) and 0 or 1
     end
     -- 标题、说明、数据、大图：看的那一格
     local fs = SLOTS[focus] or SLOTS[1]
     local fid = sel.kit[fs.id]
     bigName.Text = fid and itemName(fid) or T("deploy.none")
-    bigDesc.Text = T("deploy.slot." .. fs.id) .. "   ·   " .. (fid and T("gear." .. fid .. ".desc") or T("deploy.noneDesc"))
+    bigDesc.Text = T("deploy.slot." .. fs.id) .. "    " .. (fid and T("gear." .. fid .. ".desc") or T("deploy.noneDesc"))
     local rows = fid and statRows(fid) or {}
     for k, r in ipairs(stats) do
       local d = rows[k]
@@ -952,7 +953,7 @@ function UI.init(G)
         local it = b[slot] and GMods.ITEM[b[slot]]
         if it and it.model then table.insert(names, T("gm.item." .. b[slot])) end
       end
-      gsLine.Text = (#names > 0) and table.concat(names, " · ") or T("gm.stock")
+      gsLine.Text = (#names > 0) and table.concat(names, "    ") or T("gm.stock")
       local lv, a, nx = GMods.level(fid, player:GetAttribute("GunXp_" .. fid) or 0)
       gsLv.Text = T("gm.lv", lv) .. (nx and "" or ("  " .. T("gm.max")))
     end
@@ -966,7 +967,7 @@ function UI.init(G)
       local id = sel.kit[slot.id]
       if id then table.insert(names, itemName(id)) end
     end
-    kitLine.Text = T("deploy.kitLine", table.concat(names, " · "))
+    kitLine.Text = T("deploy.kitLine", table.concat(names, "    "))
     editKit.Text = T("deploy.editKit")
     if (S.wait or 0) > 0 then
       deployBtnT.Text = T("ui.waitRespawn", S.wait)
@@ -1014,18 +1015,18 @@ function UI.init(G)
   hud.Name = "Hud"
   local topBar = frame(hud, UDim2.fromOffset(460, 74), UDim2.new(0.5, 0, 0, 8), PANEL, 0.35, Vector2.new(0.5, 0))
   round(topBar, 10)
-  local timer = label(topBar, "", UDim2.new(1, 0, 0, 24), UDim2.fromOffset(0, 4), 20, TEXT, Enum.Font.BuilderSansBold)
+  local timer = label(topBar, "", UDim2.new(1, 0, 0, 24), UDim2.fromOffset(0, 4), 20, TEXT, Enum.Font.Roboto)
   local chips = {}
   for i, p in ipairs(Map.POINTS) do
     local c = frame(topBar, UDim2.fromOffset(80, 38), UDim2.fromOffset(10 + (i - 1) * 89, 30), RGB(30, 40, 60), 0.05)
     round(c, 6)
-    local l = label(c, p.id, UDim2.new(0, 26, 1, 0), UDim2.fromOffset(4, 0), 20, Color3.new(1, 1, 1), Enum.Font.BuilderSansBold)
-    local n = label(c, "", UDim2.new(1, -32, 0, 18), UDim2.fromOffset(30, 3), 12, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+    local l = label(c, p.id, UDim2.new(0, 26, 1, 0), UDim2.fromOffset(4, 0), 20, Color3.new(1, 1, 1), Enum.Font.Roboto)
+    local n = label(c, "", UDim2.new(1, -32, 0, 18), UDim2.fromOffset(30, 3), 12, Color3.new(1, 1, 1), Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
     local barBg = frame(c, UDim2.new(1, -36, 0, 5), UDim2.new(0, 30, 1, -10), RGB(0, 0, 0), 0.5)
     local bar = frame(barBg, UDim2.fromScale(0, 1), nil, Config.Teams.atk.color, 0)
     chips[p.id] = { f = c, l = l, n = n, bar = bar }
   end
-  local counts = label(hud, "", UDim2.fromOffset(240, 20), UDim2.new(0.5, 0, 0, 84), 14, TEXT, Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0))
+  local counts = label(hud, "", UDim2.fromOffset(240, 20), UDim2.new(0.5, 0, 0, 84), 14, TEXT, Enum.Font.Roboto, Vector2.new(0.5, 0))
   counts.TextStrokeTransparency = 0.5
 
   -- 血条
@@ -1033,10 +1034,10 @@ function UI.init(G)
   round(hpBg, 4)
   local hpBar = frame(hpBg, UDim2.fromScale(1, 1), nil, RGB(90, 210, 110), 0)
   round(hpBar, 4)
-  local hpText = label(hpBg, "", UDim2.fromScale(1, 1), nil, 12, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium)
-  local roleText = label(hud, "", UDim2.fromOffset(260, 18), UDim2.new(0, 20, 1, -62), 14, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local hpText = label(hpBg, "", UDim2.fromScale(1, 1), nil, 12, Color3.new(1, 1, 1), Enum.Font.Roboto)
+  local roleText = label(hud, "", UDim2.fromOffset(260, 18), UDim2.new(0, 20, 1, -62), 14, TEXT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   roleText.TextStrokeTransparency = 0.5
-  local help = label(hud, "", UDim2.new(0.6, 0, 0, 16), UDim2.new(0.5, 0, 1, -18), 12, MUTE, Enum.Font.BuilderSans, Vector2.new(0.5, 0))
+  local help = label(hud, "", UDim2.new(0.6, 0, 0, 16), UDim2.new(0.5, 0, 1, -18), 12, MUTE, Enum.Font.Roboto, Vector2.new(0.5, 0))
   help.TextStrokeTransparency = 0.6
 
   -- 小地图容器（Hud.lua 摆到右上、画成方形雷达小地图）：CanvasGroup 才能把里面的地图、亮点按框裁掉
@@ -1059,7 +1060,7 @@ function UI.init(G)
 
   ---------------------------------------------------------------- 消息
 
-  local center = label(gui, "", UDim2.new(0.8, 0, 0, 40), UDim2.new(0.5, 0, 0.44, 0), 24, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0.5))
+  local center = label(gui, "", UDim2.new(0.8, 0, 0, 40), UDim2.new(0.5, 0, 0.44, 0), 24, Color3.new(1, 1, 1), Enum.Font.Roboto, Vector2.new(0.5, 0.5))
   center.TextStrokeTransparency = 0.3
   center.ZIndex = 30
   local centerT = 0
@@ -1077,16 +1078,14 @@ function UI.init(G)
   toastList.SortOrder = Enum.SortOrder.LayoutOrder
   toastList.Parent = toasts
   local order = 0
-  -- 跟新界面一个样子（深色、直角、细线）：底是深色，左边一道颜色细条分好消息、坏消息、击杀
-  local KIND_COL = { good = TH.C.GOOD, bad = TH.C.BAD, info = TH.C.MUTE, kill = TH.C.WARN }
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：原来每条消息是一块深色牌子 + 左边一道颜色细条（「信息卡片」的套路）——
+  --   改成一行带描边的字，不垫底、不挂色条；好消息绿、坏消息红、击杀琥珀、别的灰白（战雷的战斗提示也只是一行字）
+  local KIND_COL = { good = TH.C.GOOD, bad = TH.C.BAD, info = TEXT, kill = TH.C.WARN }
   function G.toast(text, kind)
     order += 1
-    local l = label(toasts, text, UDim2.fromOffset(420, 28), nil, 14, TEXT, Enum.Font.BuilderSans)
-    l.BackgroundColor3 = RGB(6, 8, 10)
-    l.BackgroundTransparency = 0.2
+    local l = label(toasts, text, UDim2.fromOffset(420, 20), nil, 13, KIND_COL[kind or "info"] or TEXT, Enum.Font.Roboto)
+    l.TextStrokeTransparency = 0.4
     l.LayoutOrder = order
-    stroke(l, LINE, 1, 0.9)
-    frame(l, UDim2.new(0, 3, 1, 0), nil, KIND_COL[kind or "info"] or KIND_COL.info, 0)
     task.delay(4, function() l:Destroy() end)
   end
   function G.centerMsg(text)
@@ -1101,7 +1100,7 @@ function UI.init(G)
   end
   local function feedAdd(text)
     order += 1
-    local l = label(feed, text, UDim2.fromOffset(340, 22), nil, 14, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Right)
+    local l = label(feed, text, UDim2.fromOffset(340, 22), nil, 14, Color3.new(1, 1, 1), Enum.Font.Roboto, nil, Enum.TextXAlignment.Right)
     l.TextStrokeTransparency = 0.4
     l.LayoutOrder = order
     feedTrim()
@@ -1137,7 +1136,7 @@ function UI.init(G)
       if p.g then
         el = G.unitGlyph(row, p.g, 16, p.col or TEXT, "FeedGlyph")
       else
-        el = label(row, p.t, UDim2.fromOffset(0, 22), nil, p.ts or 14, p.col or TEXT, p.f or Enum.Font.BuilderSansMedium)
+        el = label(row, p.t, UDim2.fromOffset(0, 22), nil, p.ts or 14, p.col or TEXT, p.f or Enum.Font.Roboto)
         el.TextWrapped = false   -- 宽度按字自己撑开（换行的话宽 0 会挤成一竖条）
         el.AutomaticSize = Enum.AutomaticSize.X
         el.TextStrokeTransparency = 0.4
@@ -1207,8 +1206,7 @@ function UI.init(G)
       if G.refillAmmo then G.refillAmmo() end
       return
     end
-    if kind == "stage" then   -- Operation.lua 直接从战况读阶段，中途入场也会显示简报。
-      if not G.stepOperation then G.centerMsg(T(key)) end
+    if kind == "stage" then   -- 换阶段：屏幕中间不再弹「拿下 XX」那一行大字（12-04 用户「文字太尴尬了」；现在打哪个点看顶栏亮着的字母）
       return
     end
     local text = T(key, ...)
@@ -1224,19 +1222,25 @@ function UI.init(G)
   ---------------------------------------------------------------- 战况表（按住 Tab）
 
   -- 跟新界面一个样子：深色、直角、细线（用户：要精致简洁，不要卡通）
-  local board = frame(gui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(6, 8, 10), 0.08, Vector2.new(0.5, 0.5))
+  -- 12-04：战况表放进自己的一层（盖在准星旁的击毁奖励、奖章、命中字上面——原来这些从表上透出来，叠成一团）
+  local boardGui = Instance.new("ScreenGui")
+  boardGui.Name = "Scoreboard"
+  boardGui.ResetOnSpawn = false
+  boardGui.IgnoreGuiInset = gui.IgnoreGuiInset
+  boardGui.DisplayOrder = 30
+  boardGui.Parent = player:WaitForChild("PlayerGui")
+  local board = frame(boardGui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(12, 14, 16), 0.03, Vector2.new(0.5, 0.5))
   board.Visible = false
   board.ZIndex = 20
-  stroke(board, LINE, 1, 0.88)
-  local boardTitle = label(board, "", UDim2.new(1, -48, 0, 40), UDim2.fromOffset(24, 8), 16, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local boardTitle = label(board, "", UDim2.new(1, -48, 0, 40), UDim2.fromOffset(24, 8), 16, TEXT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   boardTitle.ZIndex = 21
   local cols = {}
   for i, t in ipairs({ "atk", "def" }) do
     local c = frame(board, UDim2.new(0.5, -36, 1, -64), UDim2.new((i - 1) * 0.5, 24, 0, 52), RGB(0, 0, 0), 1)
     c.ZIndex = 21
-    local tl = frame(c, UDim2.new(1, 0, 0, 2), nil, teamColor(t), 0)   -- 顶上一道队色细线
+    local tl = frame(c, UDim2.new(1, 0, 0, 1), nil, teamColor(t), 0.2)   -- 顶上一道队色细线（颜色在 drawBoard 里按看的人重算）
     tl.ZIndex = 22
-    local h = label(c, "", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, 6), 14, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+    local h = label(c, "", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, 6), 14, TEXT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
     h.ZIndex = 22
     local list = Instance.new("Frame")
     list.BackgroundTransparency = 1
@@ -1247,7 +1251,7 @@ function UI.init(G)
     local ll = Instance.new("UIListLayout")
     ll.SortOrder = Enum.SortOrder.LayoutOrder
     ll.Parent = list
-    cols[t] = { head = h, list = list }
+    cols[t] = { head = h, list = list, line = tl }
   end
   local boardData = {}
   local drawnData, drawnLang = nil, nil   -- 上次画的是哪一份数据、哪种语言：按 Tab 打开时数据没变就不再整张重建（几十行、上百个字）
@@ -1257,16 +1261,18 @@ function UI.init(G)
     drawnData, drawnLang = boardData, G.lang
     boardTitle.Text = T("ui.scoreboard")
     for t, c in pairs(cols) do
+      -- 12-04：队色线按看的人算（自己这边绿、对面红）——原来建界面时就定了色，那时还不知道自己是哪边，两边颜色是反的
+      if c.line then c.line.BackgroundColor3 = TH.side(t) end
       for _, k in ipairs(c.list:GetChildren()) do if k:IsA("Frame") then k:Destroy() end end
       local rows = {}
       for _, e in ipairs(boardData) do if e.t == t then table.insert(rows, e) end end
       table.sort(rows, function(a, b) return (a.s or 0) > (b.s or 0) end)
-      c.head.Text = T("hud." .. t) .. "   ·   " .. T("team." .. t) .. "   " .. #rows
+      c.head.Text = T("hud." .. t) .. "   " .. #rows   -- 12-06：原来「联军 · 进攻方 1」（阵营名、攻守写两遍）
       local hdr = frame(c.list, UDim2.new(1, 0, 0, 18), nil, PANEL, 1)
       hdr.LayoutOrder = 0
       hdr.ZIndex = 22
       for k, txt in ipairs({ "", T("ui.kills"), T("ui.deaths"), T("ui.captures"), T("ui.score") }) do
-        local l = label(hdr, txt, UDim2.new(k == 1 and 0.44 or 0.14, 0, 1, 0), UDim2.new(k == 1 and 0 or (0.44 + (k - 2) * 0.14), 0, 0, 0), 10, MUTE, Enum.Font.BuilderSans)
+        local l = label(hdr, txt, UDim2.new(k == 1 and 0.44 or 0.14, 0, 1, 0), UDim2.new(k == 1 and 0 or (0.44 + (k - 2) * 0.14), 0, 0, 0), 10, MUTE, Enum.Font.Roboto)
         l.ZIndex = 23
       end
       for i, e in ipairs(rows) do
@@ -1277,7 +1283,7 @@ function UI.init(G)
         local nm = e.n .. (e.bot and (" " .. T("ui.bot")) or "")
         for k, txt in ipairs({ nm, tostring(e.k or 0), tostring(e.d or 0), tostring(e.c or 0), tostring(e.s or 0) }) do
           local l = label(r, txt, UDim2.new(k == 1 and 0.44 or 0.14, 0, 1, 0), UDim2.new(k == 1 and 0 or (0.44 + (k - 2) * 0.14), 0, 0, 0), 12, TEXT,
-            Enum.Font.BuilderSans, nil, k == 1 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
+            Enum.Font.Roboto, nil, k == 1 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
           l.ZIndex = 23
           l.TextTruncate = Enum.TextTruncate.AtEnd
         end
@@ -1295,10 +1301,12 @@ function UI.init(G)
     if io.KeyCode == Enum.KeyCode.Tab then G.uiShow(board, false) end
   end)
   local boardBtn = button(hud, "≡", UDim2.fromOffset(36, 36), UDim2.new(0, 16, 0, 70), RGB(8, 10, 12))   -- 顶栏下面：左上角是 Roblox 自带的菜单、聊天按钮
+  G.hudParts.boardBtn = boardBtn
   boardBtn.BackgroundTransparency = 0.5
   boardBtn.TextColor3 = RGB(200, 206, 210)
   for _, c in ipairs(boardBtn:GetChildren()) do if c:IsA("UICorner") then c:Destroy() end end   -- 直角，跟新界面一样
   boardBtn.TextSize = 22
+  boardBtn.Visible = mobile   -- 12-04：有键盘的按 Tab 看战况表，战斗界面左上角不挂按钮；只有触屏留着这一颗
   -- 开 / 关战况表（v 不给就是切换）：左上「≡」、局内出击页的「数据统计」（WtSpawn.lua）
   function G.boardToggle(v)
     if v == nil then v = not board.Visible end
@@ -1315,21 +1323,21 @@ function UI.init(G)
   results.ZIndex = 25
   stroke(results, LINE, 1, 0.88)
   local resLine = frame(results, UDim2.new(1, 0, 0, 2), nil, LINE, 0)
-  local resCap = label(results, "", UDim2.new(1, -56, 0, 16), UDim2.fromOffset(28, 22), 11, MUTE, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
-  local resTitle = label(results, "", UDim2.new(1, -56, 0, 42), UDim2.fromOffset(28, 40), 34, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
-  local resSub = label(results, "", UDim2.new(1, -56, 0, 20), UDim2.fromOffset(28, 86), 14, MUTE, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+  local resCap = label(results, "", UDim2.new(1, -56, 0, 16), UDim2.fromOffset(28, 22), 11, MUTE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+  local resTitle = label(results, "", UDim2.new(1, -56, 0, 42), UDim2.fromOffset(28, 40), 34, TEXT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+  local resSub = label(results, "", UDim2.new(1, -56, 0, 20), UDim2.fromOffset(28, 86), 14, MUTE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   local resNums = {}
   for i, k in ipairs({ "ui.kills", "ui.deaths", "ui.captures", "ui.score" }) do
     local x = 28 + (i - 1) * 146
     resNums[i] = {
       k = k,
-      n = label(results, "0", UDim2.fromOffset(130, 38), UDim2.fromOffset(x, 124), 30, TEXT, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left),
-      c = label(results, "", UDim2.fromOffset(130, 14), UDim2.fromOffset(x, 164), 11, MUTE, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left),
+      n = label(results, "0", UDim2.fromOffset(130, 38), UDim2.fromOffset(x, 124), 30, TEXT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left),
+      c = label(results, "", UDim2.fromOffset(130, 14), UDim2.fromOffset(x, 164), 11, MUTE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left),
     }
   end
   local resSep = frame(results, UDim2.new(1, -56, 0, 1), UDim2.fromOffset(28, 196), LINE, 0.88)
-  local resXp = label(results, "", UDim2.new(1, -56, 0, 20), UDim2.fromOffset(28, 208), 14, TEXT, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
-  local resNext = label(results, "", UDim2.new(1, -56, 0, 18), UDim2.new(0, 28, 1, -40), 12, MUTE, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
+  local resXp = label(results, "", UDim2.new(1, -56, 0, 20), UDim2.fromOffset(28, 208), 14, TEXT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
+  local resNext = label(results, "", UDim2.new(1, -56, 0, 18), UDim2.new(0, 28, 1, -40), 12, MUTE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
   for _, x in ipairs({ resLine, resCap, resTitle, resSub, resSep, resXp, resNext }) do x.ZIndex = 26 end
   for _, r in ipairs(resNums) do r.n.ZIndex, r.c.ZIndex = 26, 26 end
   if mobile then   -- 手机横屏（844 × 390）：缩一点，别盖住触屏按钮
@@ -1340,7 +1348,6 @@ function UI.init(G)
 
   ---------------------------------------------------------------- 刷新（收到服务器状态时）
 
-  local mapMountedIn = nil
   function G.refresh()
     local S = G.S
     if not S then return end
@@ -1355,19 +1362,20 @@ function UI.init(G)
     if G.refreshFaction then G.refreshFaction(S) end   -- 选阵营界面（Faction.lua）：主菜单点了「进入战斗」还没选、或者点了「换阵营」
     -- 阵亡效果（DeathFx.lua，用户 11-23：死亡不要瞬间切到部署画面）放着的时候部署界面、平显都先不出来
     local dying = G.deathFxOn ~= nil and G.deathFxOn() == true
-    local showDeploy = not S.alive and S.phase ~= "end" and not dying
+    local roundOver = S.phase == "end" and S.showResults ~= false
+    local showDeploy = not S.alive and not roundOver and not dying
     if S.alive then sel.pageUser, sel.slot = nil, nil end   -- 下次阵亡：上次出击过就先给生成点页
     local menuOn = G.menuShown and G.menuShown()
     -- 机库（TechUI.lua，用户 11-25「就跟战雷完全一样 不要让玩家作为个体活动」）：开着 Config.Wt.noInfantry 时盖住步兵部署页，从出击阵容里挑车出击
     if G.hangarSet then G.hangarSet(showDeploy and not menuOn) end   -- 局内选车也是这一页（TechUI.lua：服务器 S.pick 时主按钮「出击」）
     deploy.Visible = showDeploy and not menuOn and not (G.hangarActive and G.hangarActive())   -- 主菜单开着（背景是透明的 3D 场景）：部署界面先不画
     hud.Visible = not showDeploy and not dying
-    results.Visible = S.phase == "end" and not (G.wtResultsOn and G.wtResultsOn())   -- 战雷式结算页（WtBattle.lua）开着就不画这张
+    results.Visible = roundOver and not (G.wtResultsOn and G.wtResultsOn())
       and not (G.inTestDrive and G.inTestDrive())   -- 还在试驾场里：这一局的结算都不弹
     -- 地图放在部署界面或小地图里
     local want = showDeploy and mapHolder or miniClip
-    if mapMountedIn ~= want then
-      mapMountedIn = want
+    local fullMap = (G.wtMapOpen and G.wtMapOpen()) or (G.wtSpawnOn and G.wtSpawnOn())
+    if not fullMap and G.mapRoot.Parent ~= want then
       local _, marks = G.mapMount(want, UDim2.fromScale(1, 1))
       spawnLayer = marks
     end
@@ -1395,23 +1403,23 @@ function UI.init(G)
         c.n.Text = s.locked and "" or ((s.atk > 0 or s.def > 0) and (T("team.atk.short") .. s.atk .. " " .. T("team.def.short") .. s.def) or "")
       end
     end
-    counts.Text = T("team.atk") .. " " .. (S.nAtk or 0) .. "   ·   " .. T("team.def") .. " " .. (S.nDef or 0)
-    roleText.Text = (S.role and T("role." .. S.role) or "") .. "  ·  " .. T("team." .. (S.team or "atk"))
+    counts.Text = T("team.atk") .. " " .. (S.nAtk or 0) .. "    " .. T("team.def") .. " " .. (S.nDef or 0)
+    roleText.Text = (S.role and T("role." .. S.role) or "") .. "    " .. T("team." .. (S.team or "atk"))
     roleText.TextColor3 = teamColor(S.team)
-    if S.phase == "end" then
+    if results.Visible then
       local won = S.winner == S.team
       resLine.BackgroundColor3 = teamColor(S.winner)
       resCap.Text = T("ui.roundOver")
       resTitle.Text = T(won and "ui.youWon" or "ui.youLost")
       resTitle.TextColor3 = won and TEXT or RGB(236, 120, 108)
-      resSub.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
+      resSub.Text = T("result." .. (S.endReason or "complete"))
       local me = S.me or {}
       local vals = { me.k or 0, me.d or 0, me.c or 0, me.s or 0 }
       for i, r in ipairs(resNums) do
         r.n.Text = tostring(vals[i])
         r.c.Text = T(r.k)
       end
-      resXp.Text = T("ui.xp", me.gain or 0) .. "   ·   " .. Lang.rank(G.lang, me.rank or 1)
+      resXp.Text = T("ui.xp", me.gain or 0) .. "    " .. Lang.rank(G.lang, me.rank or 1)
       resNext.Text = T("ui.nextRound", S.left)
     end
   end

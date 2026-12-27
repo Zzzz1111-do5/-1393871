@@ -119,6 +119,40 @@ W.PROF = {
     tur = { f = { 130, 130 }, sf = { 117, 117 }, s = { 48, 48 }, r = { 45, 45 }, t = { 20, 20 } } },
   t3485 = { lay = "w4", crew = 5, drvX = -0.22, hullAm = "floor", hull = { f = { 90, 90 }, s = { 55, 55 }, r = { 45, 45 }, t = { 20, 20 } },
     tur = { f = { 100, 100 }, sf = { 80, 80 }, s = { 75, 75 }, r = { 52, 52 }, t = { 20, 20 } } },
+  -- 12-16 二战的坦克（用户「你把坦克从2战开始吧 每个系」）：视线厚度（毫米，倾角折算过）照公开的装甲厚度 / 倾角估；
+  --   都是均质钢（动能弹、破甲弹一样厚）；五人车组的照 T-34-85 那样写 crew = 5（车体机枪手）
+  --   III 号 J：首上 50 毫米近乎直立、侧 30、后 50；炮塔正面 57 + 防盾 50、侧后 30
+  pz3j = { lay = "w4", crew = 5, drvX = -0.22, hull = { f = { 52, 52 }, s = { 30, 30 }, r = { 50, 50 }, t = { 16, 16 } },
+    tur = { f = { 60, 60 }, sf = { 40, 40 }, s = { 30, 30 }, r = { 30, 30 }, t = { 12, 12 } } },
+  --   IV 号 H：车首 80 毫米、侧 30、后 20；炮塔正面 50（防盾 50）、侧后 30
+  pz4h = { lay = "w4", crew = 5, drvX = -0.22, hull = { f = { 85, 85 }, s = { 30, 30 }, r = { 20, 20 }, t = { 12, 12 } },
+    tur = { f = { 55, 55 }, sf = { 40, 40 }, s = { 30, 30 }, r = { 30, 30 }, t = { 15, 15 } } },
+  --   虎式：车首 100 毫米（首上近乎直立）、侧 80（上）/ 60（下）、后 80、顶 25；炮塔正面 100 + 防盾 100～120、侧后 80
+  tiger1 = { lay = "w4", crew = 5, drvX = -0.22, hull = { f = { 102, 102 }, s = { 80, 80 }, r = { 80, 80 }, t = { 25, 25 } },
+    tur = { f = { 120, 120 }, sf = { 95, 95 }, s = { 80, 80 }, r = { 80, 80 }, t = { 25, 25 } } },
+  --   M4 谢尔曼（M4A4 同）：首上 51 毫米斜 56°（视线约 90）、侧 38、后 38；铸造炮塔正面 76 + 防盾 89、侧后 51
+  sherman = { lay = "w4", crew = 5, drvX = -0.22, hull = { f = { 90, 90 }, s = { 38, 38 }, r = { 38, 38 }, t = { 19, 19 } },
+    tur = { f = { 95, 95 }, sf = { 70, 70 }, s = { 51, 51 }, r = { 51, 51 }, t = { 25, 25 } } },
+  m4a4 = { lay = "w4", crew = 5, drvX = -0.22, hull = { f = { 90, 90 }, s = { 38, 38 }, r = { 38, 38 }, t = { 19, 19 } },
+    tur = { f = { 95, 95 }, sf = { 70, 70 }, s = { 51, 51 }, r = { 51, 51 }, t = { 25, 25 } } },
+  --   M26 潘兴：首上 102 毫米斜 46°（视线约 147）、侧 76 / 51、后 51；炮塔正面 102 + 防盾 114、侧后 76
+  m26 = { lay = "w4", crew = 5, drvX = -0.22, hull = { f = { 145, 145 }, s = { 70, 70 }, r = { 51, 51 }, t = { 22, 22 } },
+    tur = { f = { 165, 165 }, sf = { 110, 110 }, s = { 76, 76 }, r = { 76, 76 }, t = { 25, 25 } } },
+  --   T-34（1942）：首上 45 毫米斜 60°（视线约 90）、侧 45 斜 40°、后 40；铸造炮塔 52～60
+  t34m42 = { lay = "w4", crew = 4, drvX = -0.22, hullAm = "floor", hull = { f = { 90, 90 }, s = { 55, 55 }, r = { 40, 40 }, t = { 18, 18 } },
+    tur = { f = { 62, 62 }, sf = { 55, 55 }, s = { 52, 52 }, r = { 52, 52 }, t = { 18, 18 } } },
+  --   KV-1（1941）：车首 75 毫米（首上斜 30°）、侧 75、后 60、顶 30；炮塔正面 90～95（铸造 / 加厚）、侧后 75
+  kv1 = { lay = "w4", crew = 5, drvX = -0.22, hullAm = "floor", hull = { f = { 85, 85 }, s = { 75, 75 }, r = { 60, 60 }, t = { 30, 30 } },
+    tur = { f = { 95, 95 }, sf = { 90, 90 }, s = { 75, 75 }, r = { 75, 75 }, t = { 30, 30 } } },
+  --   九七式中战车：车首 25 毫米、侧 20～25、后 20；炮塔 25～33（机枪弹近处打得穿侧后）
+  chiha = { lay = "w4", crew = 4, drvX = 0.22, hull = { f = { 27, 27 }, s = { 22, 22 }, r = { 20, 20 }, t = { 10, 10 } },
+    tur = { f = { 33, 33 }, sf = { 28, 28 }, s = { 25, 25 }, r = { 25, 25 }, t = { 10, 10 } } },
+  --   三式中战车：车首 50 毫米、侧 25、后 20；炮塔正面 50、侧后 25
+  chinu = { lay = "w4", crew = 5, drvX = 0.22, hull = { f = { 52, 52 }, s = { 25, 25 }, r = { 20, 20 }, t = { 12, 12 } },
+    tur = { f = { 50, 50 }, sf = { 30, 30 }, s = { 25, 25 }, r = { 25, 25 }, t = { 12, 12 } } },
+  --   T-26（1933）：全车 15 毫米（重机枪近处就打得穿）、顶 6～10；三人车组
+  t26 = { lay = "w4", crew = 3, drvX = 0.22, hull = { f = { 15, 15 }, s = { 15, 15 }, r = { 15, 15 }, t = { 8, 8 } },
+    tur = { f = { 15, 15 }, sf = { 15, 15 }, s = { 15, 15 }, r = { 15, 15 }, t = { 10, 10 } } },
   -- 59 式 / 69-II 式（11-26）：首上 100 毫米斜 60°、侧面 80 毫米；铸造炮塔正面 200 毫米；四人车组、弹在炮塔后壁和车体前右（没有泄压板）
   type59 = { lay = "w4", drvX = -0.22, hull = { f = { 200, 200 }, s = { 80, 80 }, r = { 45, 45 }, t = { 30, 30 } },
     tur = { f = { 210, 210 }, sf = { 160, 160 }, s = { 125, 125 }, r = { 65, 65 }, t = { 30, 30 } } },
@@ -288,6 +322,39 @@ W.AMMO = {
   b30apt = { p0 = 65, fall = 21, t = "ke", spall = 14, n = 4, core = 1.0 }, b30apds = { p0 = 82, fall = 7, t = "ke", spall = 12, n = 3, core = 1.0 },
   b30heipd = { p0 = 8, fall = 2.5, t = "he", spall = 26, n = 7, core = 0, blast = 1.15, tnt = 0.075 },
   refleks = { p0 = 850, t = "ce", spall = 20, n = 14, core = 2.6, tandem = true, tnt = 2.5 },   -- 9M119M「反射」炮射导弹（装药估）
+  -- 直升机机炮弹链里的弹（12-03 用户「操控机枪很鸡肋」：原来这些炮没有表项，全落到 W.KIND.gun 的 8 毫米，连步战车都打不穿）。
+  --   穿深照战雷维基各机型页的弹链表（10 / 100 / 500 / 1000 / 1500 / 2000 米）；lo：最远掉到炮口穿深的几成为止（不写 0.4）
+  m789 = { p0 = 51, t = "ce", spall = 16, n = 4, core = 0.8, tnt = 0.043 },             -- 30×113 M789 双用途破甲弹（AH-64）：51 毫米、不随距离掉；装药 27 克（≈ 43 克 TNT）
+  m56 = { p0 = 4, t = "he", spall = 20, n = 4, core = 0, blast = 0.6, tnt = 0.012, ak = 1.0 },    -- 20×102 M56A3 榴弹燃烧（AH-1、RAH-66）
+  m53 = { p0 = 40, fall = 29, lo = 0.08, t = "ke", spall = 12, n = 2, core = 0.6, ak = 0.6 },     -- 20×102 M53 穿甲燃烧：40 / 36 / 21 / 11 / 6 / 3
+  pgu28 = { p0 = 37, fall = 26, lo = 0.1, t = "ke", spall = 16, n = 3, core = 0.6, tnt = 0.010, ak = 1.0 },   -- 20×102 PGU-28 半穿甲榴弹燃烧：37 / 33 / 20 / 11 / 6 / 4
+  b32 = { p0 = 29, fall = 16, lo = 0.2, t = "ke", spall = 10, n = 1, core = 0.4 },      -- 12.7×108 B-32 穿甲燃烧（米-24V 的 YakB）：29 / 27 / 20 / 13 / 8 / 6
+  bzt127 = { p0 = 29, fall = 16, lo = 0.2, t = "ke", spall = 10, n = 1, core = 0.4 },   -- 12.7×108 BZT-44 穿甲燃烧曳光（同上）
+  z23he = { p0 = 5, t = "he", spall = 20, n = 5, core = 0, blast = 0.7, tnt = 0.018, tr = true, tc = "o", ak = 1.0 },  -- 23×115 榴弹燃烧曳光（直-10；歼-8II、歼-10 的 23-3 型、苏-15 的 GSh-23L 同一种弹）
+  z23ap = { p0 = 35, fall = 16, lo = 0.22, t = "ke", spall = 12, n = 2, core = 0.6, ak = 0.6 },   -- 23×115 穿甲燃烧：35 / 33 / 24 / 17 / 12 / 8
+  m8api = { p0 = 28, fall = 17, lo = 0.15, t = "ke", spall = 10, n = 1, core = 0.4 },   -- 12.7×99 M8 穿甲燃烧（OH-58D 的 M296；估：同级 12.7 毫米）
+  m80 = { p0 = 10, fall = 8, lo = 0.1, t = "ke", spall = 0, n = 0, core = 0.2 },        -- 7.62×51 M80 普通弹（舱门机枪；估）
+  -- 固定翼航炮的弹（12-19 第九十八包，用户「飞机的机炮可以做的真实一点，根据每个飞机不一样的那种去设定一下」）：
+  --   tr 曳光弹（弹带里只有这几发画那道光，战雷那样；tc 曳光的颜色 r 红 / o 橙 / y 黄 / w 白）、ak 打飞机的效果（榴弹 1，穿甲弹炸不开、
+  --   只穿个洞 0.55～0.7）——Air.lua 的 roundW 按它乘这门炮的 vs.air；穿深、装药同上（对车、船、工事照战雷式算）
+  --   30×165（GSh-30-1 / GSh-30-2：苏-27 一族、米格-29、苏-57、苏-25）：OFZ-30 榴弹燃烧 390 克（A-IX-2 48.5 克 ≈ 75 克 TNT）、
+  --   OR-30 杀伤曳光（装药小）、BR-30 穿甲曳光（估：近处 55 毫米）
+  ofz30 = { p0 = 6, t = "he", spall = 22, n = 6, core = 0, blast = 1.0, tnt = 0.075, ak = 1.0 },
+  or30 = { p0 = 6, t = "he", spall = 20, n = 5, core = 0, blast = 0.8, tnt = 0.018, tr = true, tc = "o", ak = 0.75 },
+  br30 = { p0 = 55, fall = 22, lo = 0.3, t = "ke", spall = 14, n = 4, core = 1.0, ak = 0.55 },
+  --   20×102 的 M242 榴弹燃烧曳光（M61：F-15、F-16、F-14、F-22 的弹链里每四发一发）
+  m242 = { p0 = 4, t = "he", spall = 20, n = 4, core = 0, blast = 0.55, tnt = 0.010, tr = true, tc = "r", ak = 0.85 },
+  --   25×137（GAU-22/A，F-35A）：PGU-48/B 易碎穿甲（钨合金，穿进去碎成一片）、PGU-47/U 穿甲爆破（APEX，钻进去再炸）、PGU-32/U 半穿甲榴弹曳光
+  pgu48 = { p0 = 40, fall = 18, lo = 0.2, t = "ke", spall = 24, n = 6, core = 0.7, ak = 0.7 },
+  pgu47 = { p0 = 30, fall = 15, lo = 0.2, t = "ke", sub = "aphe", spall = 18, n = 4, core = 0.7, tnt = 0.03, ak = 0.95 },
+  pgu32 = { p0 = 22, fall = 15, lo = 0.2, t = "ke", sub = "aphe", spall = 16, n = 3, core = 0.6, tnt = 0.02, tr = true, tc = "r", ak = 0.85 },
+  --   30×173（GAU-8/A，A-10）：PGU-14/B 贫铀穿甲燃烧（近处 75 毫米上下，打步战车、装甲车的顶）、PGU-13/B 榴弹燃烧（58 克 TNT）——
+  --   作战弹链四穿一爆；真弹没有曳光，这里榴弹给一道淡白的光（不然打出去什么也看不见，只能等弹着点）
+  pgu14 = { p0 = 75, fall = 22, lo = 0.35, t = "ke", spall = 16, n = 5, core = 1.2, ak = 0.6 },
+  pgu13 = { p0 = 6, t = "he", spall = 24, n = 6, core = 0, blast = 1.0, tnt = 0.058, tr = true, tc = "w", ak = 1.0 },
+  --   30×155（НР-30，歼-6 的三门 30-1 型）：榴弹 410 克（装药约 50 克 TNT）、穿甲曳光（老弹，估）
+  nr30he = { p0 = 6, t = "he", spall = 22, n = 6, core = 0, blast = 0.9, tnt = 0.05, ak = 1.0 },
+  nr30ap = { p0 = 45, fall = 25, lo = 0.25, t = "ke", spall = 14, n = 3, core = 0.9, tr = true, tc = "y", ak = 0.55 },
   m829a3 = { p0 = 800, fall = 30, t = "ke", spall = 16, n = 16, core = 3.2 },
   m830 = { p0 = 600, t = "ce", spall = 20, n = 12, core = 2.4, tnt = 1.9 },   -- 破甲弹的 tnt：装药的高爆效应（炸开薄装甲才有超压；估，120 毫米级）
   m830a1 = { p0 = 500, t = "ce", spall = 22, n = 12, core = 2.0, tnt = 1.9 },
@@ -302,15 +369,20 @@ W.AMMO = {
   bk31 = { p0 = 760, t = "ce", spall = 20, n = 12, core = 2.4, tandem = true, tnt = 2.4 },
   of26 = { p0 = 42, t = "he", spall = 40, n = 20, core = 0, blast = 2.4, tnt = 5.24 },   -- 3OF26：A-IX-2 3.4 公斤 ≈ 5.24 公斤 TNT（战雷资料卡 42 毫米）
   -- 金属射流弹：串联聚能装药（穿深跟距离无关、爆反挡不住多少），射流在车里钻得深（core 米）、破片锥窄而密
-  jet120 = { p0 = 900, t = "ce", spall = 16, n = 18, core = 4.2, tandem = true, jet = true, tnt = 1.9 },   -- 装药估：同口径破甲弹
-  jet125 = { p0 = 950, t = "ce", spall = 16, n = 18, core = 4.4, tandem = true, jet = true, tnt = 2.3 },
-  jet105 = { p0 = 760, t = "ce", spall = 16, n = 16, core = 3.8, tandem = true, jet = true, tnt = 1.27 },
+  -- 12-02 平衡（用户「根据最新的提交给地面载具做一个平衡性调整」）：射流弹原来 105 / 120 / 125 是 760 / 900 / 950——三种弹的炮（M60、豹 1、74 式、
+  --   豹 2、10 式）第三种就是它、研究满就有：战斗等级 7.0 的 M60、豹 1 拿 760 毫米，正面打穿高两三档的车。改成比同口径最好的常规破甲弹
+  --   （105：M456 430；120：M830 600；125：3BK31 串联 760）略高一点：射流的好处（穿深不随距离掉、串联破爆反）留着，不再一枪打穿高档车
+  jet120 = { p0 = 650, t = "ce", spall = 16, n = 18, core = 4.2, tandem = true, jet = true, tnt = 1.9 },   -- 装药估：同口径破甲弹
+  jet125 = { p0 = 800, t = "ce", spall = 16, n = 18, core = 4.4, tandem = true, jet = true, tnt = 2.3 },
+  jet105 = { p0 = 480, t = "ce", spall = 16, n = 16, core = 3.8, tandem = true, jet = true, tnt = 1.27 },
   bm42 = { p0 = 560, fall = 30, t = "ke", spall = 16, n = 16, core = 3.0 },
   bm22 = { p0 = 440, fall = 35, t = "ke", spall = 16, n = 14, core = 2.8 },
   bm15 = { p0 = 410, fall = 40, t = "ke", spall = 16, n = 14, core = 2.8 },
   bk18m = { p0 = 550, t = "ce", spall = 20, n = 12, core = 2.2, tnt = 2.3 },
   dm53 = { p0 = 740, fall = 30, t = "ke", spall = 16, n = 16, core = 3.2 },
   dm33 = { p0 = 520, fall = 30, t = "ke", spall = 16, n = 16, core = 3.0 },
+  dm43 = { p0 = 600, fall = 30, t = "ke", spall = 16, n = 16, core = 3.1 },   -- 12-02：豹 2A5（1995）的 DM43（L/44）；原来同豹 2A4 打 DM33，离了射流弹 10.7 打不动
+  t10ap = { p0 = 680, fall = 30, t = "ke", spall = 16, n = 16, core = 3.1 },  -- 12-02：10 式穿甲弹（日本制钢所 L/44，估）；原来借豹 2A4 的 DM33，11.3 出厂才 490
   dm12 = { p0 = 480, t = "ce", spall = 22, n = 12, core = 2.0, tnt = 1.9 },
   dm13 = { p0 = 290, fall = 55, t = "ke", spall = 14, n = 12, core = 2.6 },
   dm33l7 = { p0 = 420, fall = 35, t = "ke", spall = 16, n = 14, core = 3.0 },
@@ -322,6 +394,38 @@ W.AMMO = {
   br365 = { p0 = 145, fall = 40, t = "ke", spall = 18, n = 12, core = 2.0 },    -- T-34-85：BR-365（10 米 145 毫米，1 公里 115 上下）
   br365p = { p0 = 194, fall = 95, t = "ke", spall = 12, n = 8, core = 1.6 },    -- BR-365P 次口径：近处 194，掉得快（1 公里 100 上下）
   o365 = { p0 = 11, t = "he", spall = 35, n = 16, core = 0, blast = 2.0, tnt = 0.741 },   -- O-365K：TNT 0.741 公斤（战雷资料卡 11 毫米）
+  -- 12-16 二战的坦克炮弹（Ballistics 同名）：tab 六个距离的垂直穿深（10 / 100 / 500 / 1000 / 1500 / 2000 米，毫米；按公开的穿深表 / 同口径同初速的弹估），
+  --   穿甲榴弹（aphe：带装药，穿过去以后再炸一下）的装药照弹的公开资料（TNT 当量，估）
+  br240 = { tab = { 62, 60, 51, 42, 35, 29 }, p0 = 62, t = "ke", sub = "aphe", spall = 22, n = 12, core = 1.6, tnt = 0.02 },
+  o240 = { p0 = 4, t = "he", spall = 30, n = 12, core = 0, blast = 1.2, tnt = 0.118 },
+  br240p = { tab = { 86, 80, 56, 36, 23, 15 }, p0 = 86, t = "ke", sub = "ap", spall = 10, n = 6, core = 1.2 },
+  pzgr39_50 = { tab = { 98, 95, 84, 72, 62, 53 }, p0 = 98, t = "ke", sub = "aphe", spall = 22, n = 14, core = 1.8, tnt = 0.03 },
+  sprgr38_50 = { p0 = 5, t = "he", spall = 30, n = 12, core = 0, blast = 1.3, tnt = 0.17 },
+  pzgr40_50 = { tab = { 149, 141, 112, 83, 62, 46 }, p0 = 149, t = "ke", sub = "ap", spall = 10, n = 6, core = 1.3 },
+  t1aphe57 = { tab = { 25, 24, 22, 19, 16, 14 }, p0 = 25, t = "ke", sub = "aphe", spall = 20, n = 10, core = 1.4, tnt = 0.04 },
+  t90he57 = { p0 = 6, t = "he", spall = 32, n = 14, core = 0, blast = 1.4, tnt = 0.24 },
+  t3heat57 = { p0 = 55, t = "ce", spall = 18, n = 8, core = 1.6, tnt = 0.24 },
+  m61apcbc = { tab = { 104, 101, 91, 80, 70, 62 }, p0 = 104, t = "ke", sub = "aphe", spall = 24, n = 16, core = 2.2, tnt = 0.07 },
+  m48he = { p0 = 10, t = "he", spall = 35, n = 16, core = 0, blast = 1.6, tnt = 0.67 },
+  m72ap = { tab = { 91, 88, 77, 64, 54, 45 }, p0 = 91, t = "ke", sub = "ap", spall = 18, n = 12, core = 2.0 },
+  pzgr39_75 = { tab = { 143, 139, 124, 108, 94, 82 }, p0 = 143, t = "ke", sub = "aphe", spall = 24, n = 16, core = 2.4, tnt = 0.04 },
+  sprgr34_75 = { p0 = 10, t = "he", spall = 35, n = 16, core = 0, blast = 1.6, tnt = 0.69 },
+  pzgr40_75 = { tab = { 190, 182, 148, 113, 86, 66 }, p0 = 190, t = "ke", sub = "ap", spall = 12, n = 8, core = 1.6 },
+  hlgr38b = { p0 = 100, t = "ce", spall = 20, n = 10, core = 2.0, tnt = 0.51 },
+  t1aphe75 = { tab = { 87, 85, 77, 67, 59, 51 }, p0 = 87, t = "ke", sub = "aphe", spall = 24, n = 14, core = 2.2, tnt = 0.06 },
+  t90he75 = { p0 = 12, t = "he", spall = 35, n = 16, core = 0, blast = 1.6, tnt = 0.84 },   -- 12-19：穿深按装药查表（0.84 公斤 → 12 毫米；原来写 10，overpressure.lua 那一条不过）
+  t2heat75 = { p0 = 100, t = "ce", spall = 20, n = 10, core = 2.0, tnt = 0.5 },
+  br350a = { tab = { 78, 76, 69, 60, 52, 46 }, p0 = 78, t = "ke", sub = "aphe", spall = 24, n = 14, core = 2.2, tnt = 0.15 },
+  of350m = { p0 = 10, t = "he", spall = 35, n = 16, core = 0, blast = 1.6, tnt = 0.62 },
+  br350b = { tab = { 86, 84, 77, 69, 62, 55 }, p0 = 86, t = "ke", sub = "aphe", spall = 24, n = 14, core = 2.2, tnt = 0.15 },
+  br350p = { tab = { 130, 123, 96, 70, 52, 38 }, p0 = 130, t = "ke", sub = "ap", spall = 12, n = 8, core = 1.5 },
+  pzgr39_88 = { tab = { 162, 159, 148, 134, 121, 109 }, p0 = 162, t = "ke", sub = "aphe", spall = 26, n = 18, core = 2.6, tnt = 0.11 },
+  sprgr_88 = { p0 = 13, t = "he", spall = 38, n = 18, core = 0, blast = 1.8, tnt = 0.9 },
+  pzgr40_88 = { tab = { 231, 222, 186, 149, 119, 95 }, p0 = 231, t = "ke", sub = "ap", spall = 12, n = 8, core = 1.7 },
+  hlgr39 = { p0 = 110, t = "ce", spall = 20, n = 10, core = 2.0, tnt = 0.7 },
+  m82apcbc = { tab = { 180, 176, 160, 143, 128, 115 }, p0 = 180, t = "ke", sub = "aphe", spall = 26, n = 18, core = 2.6, tnt = 0.14 },
+  m71he = { p0 = 13, t = "he", spall = 38, n = 18, core = 0, blast = 1.8, tnt = 0.93 },
+  m304hvap = { tab = { 254, 245, 209, 172, 141, 116 }, p0 = 254, t = "ke", sub = "ap", spall = 12, n = 8, core = 1.8 },
   br412 = { p0 = 195, fall = 40, t = "ke", spall = 24, n = 16, core = 2.4 },    -- SU-100：BR-412 尖头穿甲榴弹（10 米 195 毫米上下；带装药，破片多一点）
   br412d = { p0 = 200, fall = 45, t = "ke", spall = 20, n = 14, core = 2.4 },   -- 59 式：钝头穿甲弹（1 公里 175 毫米上下）
   bk5m = { p0 = 380, t = "ce", spall = 22, n = 12, core = 2.0, tnt = 1.3 },
@@ -363,6 +467,7 @@ W.WPN = {
   gun73 = { p0 = 300, t = "ce", spall = 20, n = 10, core = 1.8, tnt = 0.4 },
   m409 = { p0 = 500, t = "ce", spall = 24, n = 12, core = 2.4, tnt = 3.8 },   -- M551 的 152 毫米多用途破甲弹
   tow2 = { p0 = 900, t = "ce", spall = 20, n = 14, core = 2.6, tandem = true, tnt = 3.0 },   -- 陶式 2A 串联破甲（前级引爆爆反）
+  hf114l = { p0 = 1000, t = "ce", spall = 22, n = 16, core = 2.8, tandem = true, tnt = 9.4 },   -- AGM-114L 长弓地狱火（M-SHORAD，12-11 第七十七包）：9 公斤串联破甲，TNT 当量照战雷 AGM-114 的卡   -- 陶式 2A 串联破甲（前级引爆爆反）
   tow1 = { p0 = 600, t = "ce", spall = 20, n = 12, core = 2.2, tnt = 2.4 },                  -- 11-27：M2 的 BGM-71C 改进型陶式（单装药，估）
   hj73 = { p0 = 425, t = "ce", spall = 20, n = 10, core = 1.8, tnt = 1.6 },                  -- 11-27：86 式的红箭-73（仿 9M14，估）
   -- 11-27：M2 / M2A2 的 M242 25 毫米 M791 脱壳穿甲曳光弹。二审：原来每公里掉 16（1 公里 60、2 公里 44），掉得比公开数快——
@@ -386,14 +491,20 @@ W.WPN = {
   sfk1000 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.6 },
   sadats = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.6 },     -- 只做了对空那一半（破片）
   saim120 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.7 },    -- AIM-120C（约 20 公斤破片战斗部）
+  spac2 = { p0 = 45, t = "he", spall = 40, n = 9, core = 0, blast = 2.6 },      -- 12-09：爱国者的 GEM-T（91 公斤破片杀伤战斗部，公开资料；破片数、冲击按比例估）
+  -- 12-11 第七十五包：M270 的 GMLRS 现在是看得见的火箭弹，直接砸在车上也算（原来只会在地上炸）：约 90 公斤的单一杀爆弹头，
+  --   直接命中掀得动薄顶甲；穿深、破片数、冲击按比例估（同上面几型破片战斗部）
+  mlrs = { p0 = 60, t = "he", spall = 44, n = 16, core = 0, blast = 3.2 },
   sqw2 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },       -- 前卫-2（约 1.4 公斤战斗部）
   sfim92 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },     -- 毒刺（约 1 公斤战斗部）
   -- 航空火箭弹（12-02 晚用户「火箭弹杀伤力偏低」：原来都落到 W.KIND.rkt——破甲 120 毫米、6 块破片，打坦克只能刮层漆）。
   --   照战雷常挂的那一型：S-8KOM 破甲杀伤 400 毫米、海德拉 M247 破甲 300 毫米；飞龙-90、老式 FFAR 估
-  s8 = { p0 = 400, t = "ce", spall = 24, n = 10, core = 1.8, tnt = 1.2 },
-  hydra = { p0 = 300, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.4 },
-  hydra7 = { p0 = 300, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.4 },
-  fl90 = { p0 = 330, t = "ce", spall = 24, n = 10, core = 1.7, tnt = 1.3 },     -- 估
+  --   12-05：装药（TNT 当量）换成战雷资料卡上的数（tools/wt/airweapons.json）：S-8KO 1.4、Hydra-70 M247 1.2、90-1 式 1.1、FFAR 巨鼠 1.2 公斤
+  --   （原来 S-8 和海德拉的写反了）；破甲深度卡上没有，照旧（海德拉 M247 改成 290：战雷里的数）
+  s8 = { p0 = 400, t = "ce", spall = 24, n = 10, core = 1.8, tnt = 1.4 },
+  hydra = { p0 = 290, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.2 },
+  hydra7 = { p0 = 290, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.2 },
+  fl90 = { p0 = 330, t = "ce", spall = 24, n = 10, core = 1.7, tnt = 1.1 },     -- 破甲深度估
   ffar = { p0 = 180, t = "ce", spall = 22, n = 8, core = 1.3, tnt = 1.2 },      -- 估：2.75 英寸 FFAR 破甲型
 }
 -- 按武器的种类给（上面两张表都没有的）：导弹、火箭弹按破甲弹，炸弹、炮弹按杀爆
@@ -412,6 +523,78 @@ W.KIND = {
   -- 11-29：反坦克导弹（kind = "atgm"）原来没有这一行——没写表项的导弹落到 gun（8 毫米）；兜底按单装药破甲 600 毫米
   atgm = { p0 = 600, t = "ce", spall = 20, n = 12, core = 2.2, tnt = 2.4 },
 }
+
+---------------------------------------------------------------- 战雷弹药表里的弹（12-04：每辆车的弹药照战雷那一辆，Ballistics.WS = WtShells.lua）
+-- 穿深照战雷资料卡：动能弹六个距离的表（tab）、破甲弹 / 导弹的射流穿深、榴弹的高爆穿深；装药的 TNT 当量照资料卡。
+-- 战雷没有公开对应的数、照同类弹估的：破片锥半角 spall、破片数 n、弹芯 / 射流往里钻多远 core、爆炸倍数 blast。
+-- 上面手写的同名弹：穿深、当量、串联换成战雷的数，破片那几项不动。
+do
+  local ok, WS = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("WtShells")) end)
+  if ok and type(WS) == "table" then
+    local function tpl(r)
+      local ty, cal = r.ty or "", r.cal or 100
+      local big = cal >= 120
+      if r.est then   -- 弹带里的一发
+        if r.rc == 1 then return { t = "he", spall = 22, n = 6, core = 0, blast = (cal >= 35 and 1.2) or 1.0 } end
+        if r.rc == 2 then return { t = "ke", spall = 12, n = 3, core = 1.0, sub = "ac" } end
+        if r.rc == 3 then return { t = "ke", spall = 12, n = 3, core = 1.2, sub = "ac" } end
+        return { t = "ke", spall = 14, n = 4, core = 1.0, sub = "ac" }
+      end
+      if ty == "APFSDS" then return { t = "ke", spall = 16, n = big and 16 or 14, core = (cal >= 120 and 3.1) or 2.9, sub = "fs" } end
+      if ty == "APDS" then return { t = "ke", spall = 14, n = 12, core = 2.6, sub = "ds" } end
+      if ty == "APCR" then return { t = "ke", spall = 12, n = 8, core = 1.6, sub = "ap" } end
+      if ty == "APHE" or ty == "APHEBC" or ty == "APCBC" then return { t = "ke", spall = 24, n = 16, core = 2.4, sub = "aphe" } end
+      if ty == "HEATFS" or ty == "HEAT" then return { t = "ce", spall = 20, n = big and 12 or 10, core = big and 2.2 or 2.0 } end
+      if ty == "HEAT MP" or ty == "HE-OR" then return { t = "ce", spall = 22, n = 12, core = 2.0 } end
+      if ty == "HESH" then return { t = "hesh", spall = 22, n = 14, core = 0 } end
+      if ty == "Smoke" then return { t = "he", spall = 0, n = 0, core = 0, blast = 0.2 } end
+      if ty == "ATGM" then return { t = "ce", spall = 20, n = 12, core = 2.2 } end
+      if ty == "ATGM (tandem)" then return { t = "ce", spall = 20, n = 14, core = 2.6, tandem = true } end
+      if ty == "ATGM-HE" or ty == "ATGM-VT" then return { t = "he", spall = 50, n = 26, core = 0, blast = 4.0 } end
+      if ty == "SAM" then return { t = "he", spall = 30, n = 6, core = 0, blast = 1.6 } end
+      if ty == "VOG" then return { t = "he", spall = 24, n = 7, core = 0, blast = 1.2 } end
+      -- 榴弹（HE / HE-TF / HE-VT）：爆炸倍数按口径
+      return { t = "he", spall = (cal >= 100 and 40) or 35, n = (cal >= 120 and 20) or (cal >= 100 and 18) or 16, core = 0,
+        blast = (cal >= 150 and 2.6) or (cal >= 120 and 2.4) or (cal >= 100 and 2.2) or (cal >= 85 and 2.0) or 1.6 }
+    end
+    for key, r in pairs(WS.A) do
+      if not r.belt then
+        local a = W.AMMO[key]
+        local T = tpl(r)
+        if not a then
+          a = T
+          W.AMMO[key] = a
+        end
+        a.sub = a.sub or T.sub   -- 弹种写明（原来按「每公里掉多少」推脱壳穿甲弹：换成穿深表以后没有那个数了）
+        if a.t == "ke" then
+          if r.tab then a.tab, a.p0, a.fall = r.tab, r.tab[1], nil end
+        elseif a.t == "ce" then
+          if r.jet then a.p0 = r.jet[1] end
+          a.tandem = (r.ty == "ATGM (tandem)") or a.tandem or nil
+        elseif a.t == "hesh" then
+          if r.tab then a.p0 = r.tab[1] end
+        else
+          if r.he then a.p0 = r.he end
+        end
+        -- 装药：维基资料卡上的 TNT 当量只留两位有效数字（5.2）；原来表里有更细的数（5.24，战雷维基讲高爆机制那一页）、两边对得上的留细的
+        if r.tnt and not (a.tnt and math.abs(a.tnt - r.tnt) <= 0.03 * r.tnt + 0.06) then a.tnt = r.tnt end
+        a.p0 = a.p0 or 1
+        a.wt = r
+      end
+    end
+    -- 弹带本身（配弹、资料卡显示穿深用）：带里穿得最深的那一发
+    for key, r in pairs(WS.A) do
+      if r.belt and not W.AMMO[key] then
+        local best
+        for _, k in ipairs(r.belt) do
+          local a = W.AMMO[k]
+          if a and (not best or (a.t == "ke" and (best.t ~= "ke" or a.p0 > best.p0))) then best = a end
+        end
+        W.AMMO[key] = best
+      end
+    end
+  end
+end
 -- 按武器号给的装药（公斤 TNT 当量；12-01 超压用）：炸弹、空地导弹、火箭弹、炮兵、舰炮、高炮、航炮（这些武器表有 id，但没有自己的穿深表项，
 --   落到上面按种类的那一行）；比按种类的、W.AMMO / W.WPN 里写的都先查。来源：
 --   · 战雷维基各炸弹页：Mk 82 AIR 117.59、Mk 84 578.61（同一个弹体的制导炸弹照用）；OFAB-250sv 装药 97 公斤
@@ -420,6 +603,8 @@ W.KIND = {
 W.TNT = {
   mk82 = 117.59, gbu12 = 117.59, gbu38 = 117.59, pgm = 117.59,   -- 平板呼叫的精确打击按 GBU-12
   gbu31 = 578.61,                                                  -- JDAM 挂 Mk 84 弹体
+  mk84 = 578.61, gbu10 = 578.61,   -- 12-19：Mk 84 自己原来漏了（落到按种类的 100 公斤）；GBU-10 是 Mk 84 + 宝石路 II
+  gbu27 = 286.4,                   -- 战雷维基：GBU-27 装药 242.7 公斤三硝基甲苯铝粉混合炸药，当量 286.4 公斤（BLU-109 钻地弹体，壳厚药少）
   gbu32 = 230,      -- 估：Mk 83 弹体 202 公斤 H6 炸药（× 1.13）
   gbu39 = 23,       -- 估：小直径炸弹 16 公斤 AFX-757（× 1.4）
   b250 = 97,        -- 估：照战雷维基 OFAB-250sv 的装药
@@ -431,9 +616,9 @@ W.TNT = {
   yj91 = 25, agm88 = 25,     -- 估：反辐射导弹的破片战斗部（HARM 66 公斤）
   akd10 = 5, agm114 = 5,     -- 估：地狱火一类 9 公斤战斗部
   shturm = 3, vikhr = 4, hot3 = 3, tow = 3, hj8 = 2.5,   -- 估：直升机的反坦克导弹
-  hydra = 1.4, s8 = 1.0, fl90 = 1.2,                     -- 航空火箭弹（S-8、飞龙-90 估）
+  hydra = 1.2, s8 = 1.4, fl90 = 1.1,                     -- 航空火箭弹（12-05：战雷资料卡的 TNT 当量）
   how155 = 6.86,    -- M107
-  mlrs = 10,        -- 估：游戏里每发的伤害、溅射跟 155 榴弹同一档（不按真的 M31 单一弹头 90 公斤）
+  mlrs = 27,        -- 估（12-11 第七十五包）：M31A1 单一弹头约 90 公斤、里面约 23 公斤 PBXN-109（× 1.17）——原来按 155 榴弹同一档给的 10
   naval127 = 3.6,   -- 估：127 毫米舰炮杀爆弹
   flak35 = 0.11,    -- 估：35 毫米燃烧榴弹 112 克
   a42 = 0.075, gunrun = 0.06, zh23 = 0.018, m197 = 0.012,   -- 航炮的榴弹（2A42 同 3UOF8；GAU-8 燃烧榴弹 58 克、23 / 20 毫米估）
@@ -452,15 +637,31 @@ local function widOf(w)
   end
   return w and vehWid[w]
 end
+W.widOf = widOf   -- 12-03：X 光回放要知道是哪件武器打的（Wt.lua xr.wid → 客户端 XrRound 拼这一型的模型）
 function W.ammoOf(w)
   if not w then return W.KIND.gun end
   return (w.ammo and W.AMMO[w.ammo]) or (w.id and W.WPN[w.id]) or (w.base and w.base.id and W.WPN[w.base.id])
     or W.WPN[widOf(w) or ""] or W.WPN[widOf(w.base) or ""] or W.KIND[w.kind] or W.KIND.gun
 end
+-- tab：战雷资料卡上六个距离的穿深（10 / 100 / 500 / 1000 / 1500 / 2000 米，垂直）——中间线性插，2000 米以外照最后一段接着掉（不小于 0）
+local TABD = { 10, 100, 500, 1000, 1500, 2000 }
+W.TABD = TABD
+function W.tabAt(tab, distM)
+  local d = distM or 10
+  if d <= TABD[1] then return tab[1] end
+  for i = 2, 6 do
+    if d <= TABD[i] then
+      return tab[i - 1] + (tab[i] - tab[i - 1]) * (d - TABD[i - 1]) / (TABD[i] - TABD[i - 1])
+    end
+  end
+  return math.max(0, tab[6] + (tab[6] - tab[5]) * (d - 2000) / 500)
+end
 function W.pen(w, distM)
   local a = W.ammoOf(w)
   local p = a.p0
-  if a.fall and distM then p = math.max(a.p0 * 0.4, a.p0 - a.fall * distM / 1000) end
+  if a.tab then
+    if distM then p = W.tabAt(a.tab, distM) end
+  elseif a.fall and distM then p = math.max(a.p0 * (a.lo or 0.4), a.p0 - a.fall * distM / 1000) end
   return p, a
 end
 
@@ -492,6 +693,10 @@ function W.hePen(tnt)
     end
   end
   return T[#T][2]
+end
+-- 资料卡上没写高爆穿深的弹（几型地空导弹）：按装药查表
+for _, a in pairs(W.AMMO) do
+  if type(a) == "table" and a.wt and a.t == "he" and a.wt.he == nil and a.tnt then a.p0 = W.hePen(a.tnt) end
 end
 -- kill / hurt：超压必死、开始伤的压力（千帕）；apheMin：穿甲爆破弹算超压的最小装药（公斤 TNT）；
 --   brZ：高爆穿深贴着炸是满的，炸点离装甲远了线性降到 brZ·∛C 米处为 0（估：战雷只说「对装甲车辆的最大伤害半径按 TNT 当量重算了」，

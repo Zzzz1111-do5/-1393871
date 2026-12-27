@@ -82,6 +82,12 @@ def prim(kind, size):
         bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'Y'), verts=bm.verts)   # Z → X
         d = min(sy, sz)
         bmesh.ops.scale(bm, vec=(sx, d, d), verts=bm.verts)
+    elif kind == 'Wedge':   # Roblox 楔形：斜面从后上（+Z 顶）到前下（−Z 底）——导弹的弹翼、尾翼（WeaponModels）
+        x0, x1, y0, y1, z0, z1 = -sx / 2, sx / 2, -sy / 2, sy / 2, -sz / 2, sz / 2
+        vs = [bm.verts.new(c) for c in ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (x0, y1, z1), (x1, y1, z1))]
+        for f in ((0, 1, 2, 3), (3, 2, 5, 4), (0, 3, 4), (1, 5, 2), (0, 4, 5, 1)):
+            bm.faces.new([vs[i] for i in f])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     else:
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
@@ -112,7 +118,7 @@ for p in J['parts']:
         continue   # 游戏里看不见那辆车时画的框：这里用原模型代替
     if p.get('tr', 0) >= 0.995:
         continue
-    kind = p.get('shape') or 'Block'
+    kind = p.get('shape') or ('Wedge' if p.get('cls') == 'WedgePart' else 'Block')
     if p.get('mesh') == 'Sphere':
         kind = 'Sphere'
     me = prim(kind, p['size'])
@@ -182,6 +188,11 @@ co.matrix_world = C @ Mr
 scn.camera = co
 
 scn.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE'
+if os.environ.get('VP_CYCLES'):   # 没有显卡库（libEGL）的机器：EEVEE 起不来，用 Cycles CPU 渲（慢一点）
+    scn.render.engine = 'CYCLES'
+    scn.cycles.device = 'CPU'
+    scn.cycles.samples = int(os.environ.get('VP_SAMPLES', '24'))
+    scn.cycles.use_denoising = True
 scn.view_settings.view_transform = 'Standard'
 scn.render.film_transparent = True
 scn.render.resolution_x, scn.render.resolution_y = W, H

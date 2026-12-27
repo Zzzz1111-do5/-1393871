@@ -643,6 +643,228 @@ SPEC = {
     # F-2A（bohmerang 的「Mitsubishi F-2 - Fighter Jet - Free」，CC BY-NC-SA：作者写明只许个人用、不许商用——用户 12-01 发的 Sketchfab 页
     #   「f2换成他」；原来科技树的 F-2A 借 F-16C 的模型）：同作者苏-57、苏-35、米格-29 一样的结构——机身一个网格（舵面是单独的连通块）、座舱盖、座舱、
     #   平显、仪表玻璃（instrGlass）、翼尖 / 翼下的发射导轨和挂架（rails）；起落架两套（landingOn 放下的 + 打开的舱门、landingOff 关好的门板）
+    # ———— 12-18 用户「目前战斗机整体建模太过粗糙 感觉经过了减面」：转换时本来就不减面，是原模型粗（歼-10 2.3 万面、歼-16 1.8 万面……），
+    #   换成 mgg8 那一整套（CC0 公共领域，Blender 程序化建的博物馆 / 部队真机，面数是原来的 3～10 倍；F-15 早就用的是他的）。
+    #   他的模型导出时按材质合成了几块（节点名没用），但每个零件还是单独的连通块：舵面、起落架、座舱盖、外挂都按 comp 的范围挑
+    #   （范围按网页版坐标量：x 前、y 左、z 上，米；ground + selg：z 从放下的机轮最低点量）；翼下的导弹、挂架、副油箱去掉（游戏按挂载另画）。
+    #   新键名（<型号>m）：没导入新模型的照旧用原来那一版（ImportedAir 的 old 表，见 main）
+    # 歼-10C（mgg8 的「Chengdu J-10 — 65357」，CC0）：解放军空军 65357 号机的涂装；起落架放着（收的时候按 air_anim.GEAR 的规矩转进机身：
+    #   前起落架往后、主起落架往前），鸭翼、前缘襟翼、内外两段升降副翼、方向舵都是单独的块
+    'j10m': {
+        'ids': ['j10'],
+        'credit': 'J-10C：Chengdu J-10 — 65357，作者 mgg8（https://sketchfab.com/3d-models/chengdu-j-10-65357-6060d4d53f2c4e80abdf4059b912db3a），'
+                  'CC0 公共领域（不用署名，照样写上出处）。（改动：转成 Roblox 坐标，去掉翼下的导弹、挂架、副油箱，舵面、座舱盖做成会动的块）',
+        'fwd': '+z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'nopyl': True, 'clean': True,   # mgg8 的模型都是真实尺寸（米），面朝向本来就对（clean）
+        'gear_mode': {'nx': 1.0, 'n': 'a', 'm': 'f'},
+        'pit': [[4.55, 0.0, 3.08]],
+        'noz': [[-8.0, 0.0, 2.12, 0.5]],
+        'comp': [
+            # 外挂：机腹、翼下的副油箱和挂架，翼下的导弹、导轨、挂架（|y| 2.6～4.0、机翼下面）
+            {'node': '.', 'sel': {'x': [-1.5, -0.9], 'ay': [0, 0.1], 'z': [0.6, 1.0]}, 'drop': True},
+            {'node': '.', 'sel': {'x': [-1.9, -1.3], 'ay': [1.7, 2.05], 'z': [0.7, 1.1]}, 'drop': True},
+            {'node': '.', 'sel': {'x': [-2.2, -1.7], 'ay': [1.75, 2.0], 'z': [1.25, 1.45]}, 'drop': True},
+            {'node': '.', 'sel': {'x': [-1.3, -1.0], 'ay': [0, 0.06], 'z': [1.05, 1.25]}, 'drop': True},
+            {'node': '.', 'sel': {'x': [-5.5, -2.4], 'ay': [2.6, 4.0], 'z': [0.85, 1.37]}, 'drop': True},
+            # 起落架（主起落架、前起落架：机轮、支柱、撑杆、挂着的门）
+            {'node': '.', 'sel': {'x': [-1.3, -0.4], 'ay': [0.35, 0.45], 'z': [0.9, 1.3]}, 'g': 'GDoor', 'k': 'gdoor'},   # 主起落架舱门（开着的薄板）：收到一半藏
+            {'node': '.', 'sel': {'x': [-2.1, -0.6], 'ay': [0.4, 1.5], 'z': [0.0, 1.32], 'zmax': 1.36}, 'gear': True},
+            {'node': '.', 'sel': {'x': [2.1, 3.4], 'ay': [0, 0.3], 'z': [0.0, 1.3], 'zmax': 1.3}, 'gear': True},
+            # 舵面（上下两半各是一块，范围按两半的中心都框进来）
+            {'node': '.', 'sel': {'x': [1.9, 2.8], 'ay': [1.2, 1.7], 'z': [2.3, 2.6]}, 'g': 'Can', 'k': 'can', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-2.8, -2.4], 'ay': [3.2, 3.7], 'z': [1.4, 1.52]}, 'g': 'Slat', 'k': 'slat', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-4.9, -4.5], 'ay': [1.7, 2.1], 'z': [1.48, 1.6]}, 'g': 'ElvI', 'k': 'elevon', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-4.9, -4.5], 'ay': [3.5, 3.8], 'z': [1.38, 1.5]}, 'g': 'ElvO', 'k': 'elevon', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-7.6, -7.1], 'ay': [0, 0.05], 'z': [4.1, 4.5]}, 'g': 'Rud', 'k': 'rud'},
+            # 座舱盖：玻璃连后面的框（后铰链往上掀；前风挡的框不动）
+            {'node': '.', 'sel': {'x': [3.9, 4.6], 'ay': [0, 0.05], 'z': [2.95, 3.2]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [4.85, 4.95], 'ay': [0, 0.05], 'z': [3.0, 3.15]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+        ],
+    },
+    # 苏-35S（mgg8 的「Sukhoi Su-35S — 07 red」，CC0；换掉 bohmerang 那架 3.3 万面、CC BY-NC-SA 的）：前缘襟翼、襟副翼、全动平尾、两个方向舵是单独的块；
+    #   翼尖是电子战吊舱（留着），翼下的挂架、导轨去掉；起落架照苏-27 一族往前收；座舱盖的玻璃和风挡是一整块：一起往上掀
+    'su35m': {
+        'ids': ['su35'],
+        'credit': '苏-35S：Sukhoi Su-35S — 07 red，作者 mgg8（https://sketchfab.com/3d-models/sukhoi-su-35s-07-red-9b65952dbfe540e19e23cda4eb00d697），'
+                  'CC0 公共领域（不用署名，照样写上出处）。（改动：转成 Roblox 坐标，去掉翼下的挂架，舵面、座舱盖做成会动的块）',
+        'fwd': '+z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'clean': True,
+        'gear_mode': {'nx': 1.0, 'n': 'f', 'm': 'f'}, 'nopyl': True,
+        'pit': [[5.35, 0.0, 3.6]],
+        'noz': [[-9.2, 1.21, 2.24, 0.55]],
+        'comp': [
+            # 推力矢量（117S：两个喷口的斜面朝外各歪 32°，AirModels nozVec 的 pl）：外筒、里面三圈、外面一圈小调节片一起偏
+            {'node': '.', 'sel': {'x': [-9.3, -8.0], 'ay': [0.6, 1.85], 'z': [1.6, 2.9]}, 'g': 'Noz', 'k': 'noz', 'split': 'y', 'extra': {'A': 15, 'tv': 'pl', 'cant': 32}},
+            {'node': '.', 'sel': {'x': [-4.5, -2.2], 'ay': [3.0, 5.0], 'z': [1.7, 2.06]}, 'drop': True},
+            {'node': '.', 'sel': {'x': [3.5, 4.6], 'ay': [0, 0.03], 'z': [1.4, 1.8]}, 'g': 'GDoor', 'k': 'gdoor'},   # 前起落架舱门（里面漆成红的那块）
+            {'node': '.', 'sel': {'x': [-3.5, -2.2], 'ay': [1.7, 2.4], 'z': [0.0, 1.5], 'zmax': 1.95}, 'gear': True},
+            {'node': '.', 'sel': {'x': [2.2, 3.5], 'ay': [0, 0.3], 'z': [0.0, 1.7], 'zmax': 2.0}, 'gear': True},
+            {'node': '.', 'sel': {'x': [-2.3, -1.8], 'ay': [4.3, 4.8], 'z': [2.2, 2.35]}, 'g': 'Slat', 'k': 'slat', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.0, -4.6], 'ay': [3.6, 4.0], 'z': [2.3, 2.4]}, 'g': 'Flp', 'k': 'flaperon', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-7.6, -7.1], 'ay': [3.3, 3.6], 'z': [2.15, 2.22]}, 'g': 'Stab', 'k': 'stab', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-7.2, -6.8], 'ay': [2.0, 2.2], 'z': [3.8, 4.1]}, 'g': 'Rud', 'k': 'rud', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [5.5, 5.9], 'ay': [0, 0.05], 'z': [3.4, 3.65]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [4.1, 4.9], 'ay': [0, 0.05], 'z': [3.6, 3.8]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [4.9, 5.1], 'ay': [0.35, 0.5], 'z': [3.35, 3.5]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [6.0, 6.2], 'ay': [0, 0.05], 'z': [3.45, 3.6]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+        ],
+    },
+    # 苏-57（mgg8 的「Sukhoi Su-57 — 054」，CC0；换掉 bohmerang 那架）：前缘涡流控制器（LEVCON）、前缘襟翼、襟副翼、副翼、全动平尾、全动垂尾是单独的块；
+    #   弹舱在机身里（没有外挂）；起落架往前收
+    'su57m': {
+        'ids': ['su57', 't50'],   # T-50（苏-57 原型机）也换成这一架（原来那架是 bohmerang 的同一套网格挪了位置）
+        'credit': '苏-57：Sukhoi Su-57 — 054，作者 mgg8（https://sketchfab.com/3d-models/sukhoi-su-57-054-3b5c6ecdbc54480384411551457217a6），'
+                  'CC0 公共领域（不用署名，照样写上出处）。（改动：转成 Roblox 坐标，舵面、座舱盖做成会动的块）',
+        'fwd': '+z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'clean': True,
+        'gear_mode': {'nx': 1.0, 'n': 'f', 'm': 'f'},
+        'pit': [[5.6, 0.0, 2.85]],
+        'noz': [[-8.45, 1.39, 2.07, 0.55]],
+        'comp': [
+            # 推力矢量（AL-41F1 全向）：外筒和里面三圈一起偏
+            {'node': '.', 'sel': {'x': [-8.5, -7.2], 'ay': [1.3, 1.5], 'z': [1.95, 2.15]}, 'g': 'Noz', 'k': 'noz', 'split': 'y', 'extra': {'A': 15, 'tv': '3d'}},
+            {'node': '.', 'sel': {'x': [-2.6, -2.1], 'ay': [2.1, 2.25], 'z': [1.4, 1.7]}, 'g': 'GDoor', 'k': 'gdoor'},   # 主起落架舱门（竖着开的薄板）
+            {'node': '.', 'sel': {'x': [-3.1, -1.9], 'ay': [2.2, 2.8], 'z': [0.0, 1.65], 'zmax': 1.95}, 'gear': True},
+            {'node': '.', 'sel': {'x': [2.8, 3.8], 'ay': [0, 0.3], 'z': [0.0, 1.4], 'zmax': 1.5}, 'gear': True},
+            {'node': '.', 'sel': {'x': [2.6, 3.0], 'ay': [1.6, 1.9], 'z': [1.9, 2.0]}, 'g': 'Lev', 'k': 'lev', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-2.4, -2.0], 'ay': [4.6, 4.9], 'z': [1.93, 2.0]}, 'g': 'Slat', 'k': 'slat', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.9, -5.5], 'ay': [3.9, 4.2], 'z': [2.05, 2.1]}, 'g': 'Flp', 'k': 'flaperon', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.8, -5.5], 'ay': [5.5, 5.8], 'z': [2.04, 2.09]}, 'g': 'Ail', 'k': 'ail', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-7.1, -6.6], 'ay': [3.5, 3.8], 'z': [2.08, 2.14]}, 'g': 'Stab', 'k': 'stab', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-6.3, -5.9], 'ay': [2.7, 3.0], 'z': [3.3, 3.55]}, 'g': 'Fin', 'k': 'fin', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [5.8, 6.2], 'ay': [0, 0.05], 'z': [2.6, 2.8]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [4.8, 5.05], 'ay': [0, 0.05], 'z': [2.8, 2.9]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [5.3, 5.5], 'ay': [0.45, 0.6], 'z': [2.7, 2.8]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+        ],
+    },
+    # 米格-29A（mgg8 的「Mikoyan-Gurevich MiG-29A — 105」，CC0；换掉 bohmerang 那架）：襟翼、副翼（两段）、全动平尾、两个方向舵是单独的块；
+    #   翼下的挂架去掉；起落架：前起落架往后、主起落架往前收。
+    #   原模型是波兰空军 105 号机（游戏里米格-29 在俄、德两棵树上）：波兰的红白方格国徽、进气道边上的红「105」、垂尾上的画像和波兰文字
+    #   都是贴在蒙皮上的单面薄片（flat，见 build），按范围去掉；背上两片垂尾中间那个圆徽章画在贴图里（mig_fus_paint_top 256×1024：
+    #   椭圆 + 两把交叉的刀），用四周的底色填掉（texfix 的 disc / seg）
+    'mig29m': {
+        'ids': ['mig29'],
+        'credit': '米格-29：Mikoyan-Gurevich MiG-29A — 105，作者 mgg8（https://sketchfab.com/3d-models/mikoyan-gurevich-mig-29a-105-e0d827805fcc4502985a22ef0fcc05c9），'
+                  'CC0 公共领域（不用署名，照样写上出处）。（改动：转成 Roblox 坐标，去掉翼下的挂架和波兰空军的国徽、机号、垂尾画像、背上的徽章，'
+                  '舵面、座舱盖做成会动的块）',
+        'fwd': '+z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'clean': True,
+        'gear_mode': {'nx': 0.0, 'n': 'a', 'm': 'f'}, 'chunk': 15000, 'nopyl': True,
+        'pit': [[3.55, 0.0, 2.98]],
+        'noz': [[-7.1, 0.89, 1.51, 0.48]],
+        'texfix': [{'mats': r'^mig_fus_paint_top$', 'disc': [[127.5, 357, 102, 111]], 'seg': [[66, 255, 214, 476, 7], [192, 246, 40, 496, 7]]}],
+        'comp': [
+            {'node': '.', 'sel': {'x': [-3.95, -3.3], 'ay': [4.0, 4.7], 'z': [1.75, 2.0], 'flat': 0.9}, 'drop': True},   # 机翼上下的红白方格
+            {'node': '.', 'sel': {'x': [-7.2, -5.2], 'ay': [1.6, 1.97], 'z': [2.0, 4.2], 'flat': 0.9}, 'drop': True},    # 垂尾：方格、画像、字
+            {'node': '.', 'sel': {'x': [-0.1, 0.9], 'ay': [0.95, 1.15], 'z': [1.1, 1.8], 'flat': 0.9}, 'drop': True},    # 进气道边上的「105」
+            {'node': '.', 'sel': {'x': [-4.5, 0.5], 'ay': [2.0, 5.0], 'z': [0.9, 1.72]}, 'drop': True},
+            {'node': '.', 'sel': {'x': [-0.45, -0.25], 'ay': [1.1, 1.35], 'z': [0.95, 1.45]}, 'g': 'GDoor', 'k': 'gdoor'},   # 主起落架舱门
+            {'node': '.', 'sel': {'x': [-2.6, -1.5], 'ay': [1.0, 1.8], 'z': [0.0, 1.5], 'zmax': 1.6}, 'gear': True},
+            {'node': '.', 'sel': {'x': [1.0, 2.3], 'ay': [0, 0.3], 'z': [0.0, 1.4], 'zmax': 1.8}, 'gear': True},
+            {'node': '.', 'sel': {'x': [-4.5, -4.0], 'ay': [2.5, 3.0], 'z': [1.9, 2.0]}, 'g': 'Flp', 'k': 'flap', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.0, -4.4], 'ay': [4.1, 4.5], 'z': [1.84, 1.92]}, 'g': 'Ail', 'k': 'ail', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.0, -4.7], 'ay': [5.1, 5.35], 'z': [1.76, 1.82]}, 'g': 'Ail', 'k': 'ail', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-7.2, -6.8], 'ay': [2.6, 3.0], 'z': [1.7, 1.76]}, 'g': 'Stab', 'k': 'stab', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-6.9, -6.6], 'ay': [1.75, 1.85], 'z': [2.9, 3.1]}, 'g': 'Rud', 'k': 'rud', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [3.2, 3.6], 'ay': [0, 0.05], 'z': [2.9, 3.15]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+        ],
+    },
+    # 歼-16（mgg8 的「Sukhoi Su-30SM — 45 blue」改的，CC0）：歼-16 就是双座的侧卫（苏-30MKK / 歼-11B 一路下来），涂装也是深灰——
+    #   去掉苏-30SM 的鸭翼（歼-16 没有）、俄罗斯红星、蓝色机号（texfix）；前缘襟翼、襟副翼、全动平尾、两个方向舵会动；翼下挂架去掉
+    'j16m': {
+        'ids': ['j16'],
+        'credit': '歼-16：Sukhoi Su-30SM — 45 blue，作者 mgg8（https://sketchfab.com/3d-models/sukhoi-su-30sm-45-blue-18b3e9dd311d4d22928c27128c265bca），'
+                  'CC0 公共领域（不用署名，照样写上出处）。（改动：转成 Roblox 坐标，去掉鸭翼、翼下挂架、俄罗斯国徽和机号，舵面、座舱盖做成会动的块）',
+        'fwd': '+z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'nopyl': True, 'clean': True,
+        'gear_mode': {'nx': 1.0, 'n': 'f', 'm': 'f'},
+        'pit': [[5.55, 0.0, 3.85], [4.2, 0.0, 3.92]],
+        'noz': [[-9.6, 1.21, 2.24, 0.55]],
+        'texfix': [{'mats': r'^su30_', 'nored': True, 'noblue': True, 'd': 8}],
+        'comp': [
+            # 俄文的字（几何贴花）：两片垂尾外侧的白字、背上座舱后面的白字、发动机舱两边的黑字
+            {'node': '.', 'sel': {'x': [-7.0, -5.7], 'ay': [2.1, 2.2], 'z': [3.35, 3.55], 'flat': 0.9}, 'drop': True},
+            {'node': '.', 'sel': {'x': [0.6, 1.35], 'ay': [0.25, 0.45], 'z': [3.35, 3.6], 'flat': 0.9}, 'drop': True},
+            {'node': '.', 'sel': {'x': [-2.7, -2.0], 'ay': [1.65, 1.75], 'z': [1.45, 1.7], 'flat': 0.9}, 'drop': True},
+            {'node': '.', 'sel': {'x': [1.0, 1.6], 'ay': [2.0, 2.5], 'z': [2.2, 2.45]}, 'drop': True},   # 鸭翼
+            {'node': '.', 'sel': {'x': [-4.6, -2.2], 'ay': [3.3, 6.4], 'z': [1.7, 2.06]}, 'drop': True},   # 翼下挂架
+            {'node': '.', 'sel': {'x': [3.5, 4.6], 'ay': [0, 0.03], 'z': [1.4, 1.8]}, 'g': 'GDoor', 'k': 'gdoor'},   # 前起落架舱门（里面漆成红的那块）
+            {'node': '.', 'sel': {'x': [-3.8, -2.5], 'ay': [1.7, 2.4], 'z': [0.0, 1.5], 'zmax': 1.95}, 'gear': True},
+            {'node': '.', 'sel': {'x': [1.9, 3.3], 'ay': [0, 0.3], 'z': [0.0, 1.7], 'zmax': 2.0}, 'gear': True},
+            {'node': '.', 'sel': {'x': [-2.7, -2.2], 'ay': [4.3, 4.8], 'z': [2.2, 2.35]}, 'g': 'Slat', 'k': 'slat', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.4, -5.0], 'ay': [3.6, 4.0], 'z': [2.3, 2.4]}, 'g': 'Flp', 'k': 'flaperon', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-8.0, -7.5], 'ay': [3.3, 3.6], 'z': [2.15, 2.22]}, 'g': 'Stab', 'k': 'stab', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-7.6, -7.2], 'ay': [2.0, 2.2], 'z': [3.8, 4.1]}, 'g': 'Rud', 'k': 'rud', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [4.6, 5.0], 'ay': [0, 0.05], 'z': [3.5, 3.8]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.7}},
+            {'node': '.', 'sel': {'x': [2.75, 2.85], 'ay': [0, 0.05], 'z': [3.95, 4.1]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.7}},
+            {'node': '.', 'sel': {'x': [3.17, 3.26], 'ay': [0, 0.05], 'z': [3.98, 4.1]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.7}},
+            {'node': '.', 'sel': {'x': [4.33, 4.43], 'ay': [0, 0.05], 'z': [3.82, 3.95]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.7}},
+            {'node': '.', 'sel': {'x': [6.08, 6.18], 'ay': [0, 0.05], 'z': [3.38, 3.48]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.7}},
+            {'node': '.', 'sel': {'x': [4.3, 4.6], 'ay': [0.4, 0.5], 'z': [3.5, 3.65]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.7}},
+        ],
+    },
+    # 歼-8II（mgg8 的「Shenyang J-8 — 0001」，CC0；换掉 Rhine_Lab_Muelsyse 那架 3.2 万面的）：两侧进气、实心雷达罩的歼-8II，
+    #   解放军空军涂装（垂尾的八一军徽留着）；机头两边的红「0001」、机身左边的「中国航空博物馆」是几何贴花（一个数字四五千个三角形），去掉（flat）；
+#   尾喷口原模型套着红色的停放堵盖，去掉。
+    #   襟翼、副翼、全动平尾、方向舵是单独的块；座舱盖的玻璃和前风挡是一整块：连框一起往上掀；翼下挂架去掉；起落架都往前收
+    'j8m': {
+        'ids': ['j8'],
+        'credit': '歼-8II：Shenyang J-8 — 0001，作者 mgg8（https://sketchfab.com/3d-models/shenyang-j-8-0001-9fea3e7c9dd34452ae1cba14c5e9eb4c），'
+                  'CC0 公共领域（不用署名，照样写上出处）。（改动：转成 Roblox 坐标，去掉翼下的挂架、机头的机号、博物馆的字和尾喷口的堵盖，舵面、座舱盖做成会动的块）',
+        'fwd': '+z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'nopyl': True, 'clean': True,
+        'gear_mode': {'nx': 1.0, 'n': 'f', 'm': 'f'},
+        'pit': [[5.35, 0.0, 3.3]],
+        'noz': [[-8.4, 0.56, 2.33, 0.42]],
+        'comp': [
+            {'node': '.', 'sel': {'x': [4.7, 6.0], 'ay': [0.45, 0.56], 'z': [2.15, 2.8], 'flat': 0.9}, 'drop': True},   # 「0001」
+            {'node': '.', 'sel': {'x': [-3.8, 0.3], 'ay': [0.65, 1.1], 'z': [2.4, 3.0], 'wmax': 0.65, 'flat': 0.9}, 'drop': True},   # 机身左边蓝色的「中国航空博物馆」
+            {'node': '.', 'sel': {'x': [-4.0, -1.0], 'ay': [2.5, 3.0], 'z': [1.3, 2.0]}, 'drop': True},                # 翼下挂架
+            {'node': '.', 'sel': {'x': [-8.45, -8.3], 'ay': [0.4, 0.7], 'z': [2.2, 2.45]}, 'drop': True},             # 尾喷口的红堵盖（地面停放用）
+            {'node': '.', 'sel': {'x': [-2.6, -1.5], 'ay': [0.55, 0.9], 'z': [1.1, 1.65]}, 'g': 'GDoor', 'k': 'gdoor'},   # 主起落架舱门
+            {'node': '.', 'sel': {'x': [-2.8, -1.7], 'ay': [1.2, 2.4], 'z': [0.0, 2.06], 'zmax': 2.06, 'zlomax': 1.9}, 'gear': True},
+            {'node': '.', 'sel': {'x': [4.2, 5.4], 'ay': [0, 0.25], 'z': [0.0, 1.95], 'zlomax': 1.9}, 'gear': True},
+            {'node': '.', 'sel': {'x': [-5.0, -4.5], 'ay': [2.0, 2.3], 'z': [2.0, 2.12]}, 'g': 'Flp', 'k': 'flap', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.0, -4.6], 'ay': [3.7, 4.0], 'z': [1.95, 2.05]}, 'g': 'Ail', 'k': 'ail', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-8.1, -7.7], 'ay': [1.9, 2.2], 'z': [1.97, 2.06]}, 'g': 'Stab', 'k': 'stab', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-9.6, -9.3], 'ay': [0, 0.02], 'z': [4.0, 4.25]}, 'g': 'Rud', 'k': 'rud'},
+            # 座舱盖：玻璃（连前风挡）、两道拱框、两边的窗框、前框、把手
+            {'node': '.', 'sel': {'x': [5.5, 5.8], 'ay': [0, 0.05], 'z': [3.3, 3.45]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [4.88, 4.96], 'ay': [0, 0.05], 'z': [3.35, 3.45]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [5.6, 5.66], 'ay': [0, 0.05], 'z': [3.3, 3.4]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [5.6, 5.7], 'ay': [0.15, 0.25], 'z': [3.15, 3.2]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [6.35, 6.4], 'ay': [0, 0.02], 'z': [3.13, 3.17]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [4.9, 4.98], 'ay': [0, 0.05], 'z': [3.2, 3.28]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [5.05, 5.1], 'ay': [0, 0.05], 'z': [3.39, 3.43]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+            {'node': '.', 'sel': {'x': [5.95, 6.05], 'ay': [0.05, 0.15], 'z': [3.28, 3.36]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.8}},
+        ],
+    },
+    # 歼-6（mgg8 的「Mikoyan-Gurevich MiG-19S 'Farmer-C' — 0138」改的，CC0；换掉 andertan 那架 1.5 万面的）：歼-6 就是国产的米格-19S。
+    #   原模型是越南空军的四色迷彩、黄星红条国徽、机头白色「0138」：迷彩重涂成银灰（texfix repaint：蒙皮接缝留着），国徽和机号是几何贴花，去掉；
+    #   襟翼、副翼、全动平尾、方向舵、座舱盖（连前风挡）是单独的块；起落架：主起落架往里收进机翼，前起落架往前收；
+    #   主起落架舱里侧那扇开着的门收到一半藏起来
+    'j6m': {
+        'ids': ['j6'],
+        'credit': '歼-6：Mikoyan-Gurevich MiG-19S ‘Farmer-C’ — 0138，作者 mgg8（https://sketchfab.com/3d-models/mikoyan-gurevich-mig-19s-farmer-c-0138-c5a7fdbf52b24612b36e147cd8ca77ac），'
+                  'CC0 公共领域（不用署名，照样写上出处）。（改动：同一个型号的米格-19S 迷彩重涂成银灰、去掉越南空军的国徽和机号，'
+                  '转成 Roblox 坐标，舵面、座舱盖做成会动的块）',
+        'fwd': '+z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'clean': True, 'chunk': 15000,
+        'gear_mode': {'nx': 3.0, 'n': 'f', 'm': 'in'},
+        'pit': [[3.85, 0.0, 2.4]],
+        'noz': [[-4.3, 0.35, 1.51, 0.28]],
+        'texfix': [{'mats': r'^mig19_paint_', 'repaint': [176, 180, 184], 'm': 9}],
+        'comp': [
+            {'node': '.', 'sel': {'x': [-2.8, -1.75], 'ay': [0.65, 0.78], 'z': [1.5, 1.95], 'flat': 0.9}, 'drop': True},   # 黄星红条国徽
+            {'node': '.', 'sel': {'x': [4.75, 6.0], 'ay': [0.48, 0.7], 'z': [1.3, 1.85], 'flat': 0.9}, 'drop': True},     # 「0138」
+            {'node': '.', 'sel': {'x': [0.4, 1.3], 'ay': [0.9, 1.1], 'z': [1.0, 1.35]}, 'g': 'GDoor', 'k': 'gdoor'},       # 主起落架舱里侧的门
+            {'node': '.', 'sel': {'x': [0.2, 1.1], 'ay': [1.75, 2.45], 'z': [0.0, 1.4], 'zmax': 1.35}, 'gear': True},
+            {'node': '.', 'sel': {'x': [4.5, 5.1], 'ay': [0, 0.16], 'z': [0.0, 1.0], 'zmax': 1.02}, 'gear': True},
+            {'node': '.', 'sel': {'x': [-0.1, 0.1], 'ay': [1.6, 1.8], 'z': [1.35, 1.45]}, 'g': 'Flp', 'k': 'flap', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-2.05, -1.85], 'ay': [3.45, 3.6], 'z': [1.18, 1.28]}, 'g': 'Ail', 'k': 'ail', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-4.0, -3.85], 'ay': [1.3, 1.4], 'z': [1.78, 1.86]}, 'g': 'Stab', 'k': 'stab', 'split': 'y'},
+            {'node': '.', 'sel': {'x': [-5.4, -5.25], 'ay': [0, 0.02], 'z': [2.95, 3.1]}, 'g': 'Rud', 'k': 'rud'},
+            # 座舱盖：玻璃（连前风挡）、顶上的框条、两边窗框、前后拱框
+            {'node': '.', 'sel': {'x': [3.9, 4.05], 'ay': [0, 0.05], 'z': [2.35, 2.5]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [4.15, 4.27], 'ay': [0, 0.05], 'z': [2.6, 2.7]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [3.9, 4.0], 'ay': [0.33, 0.43], 'z': [2.18, 2.25]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [4.22, 4.32], 'ay': [0, 0.05], 'z': [2.38, 2.48]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+            {'node': '.', 'sel': {'x': [2.93, 3.0], 'ay': [0, 0.05], 'z': [2.3, 2.42]}, 'g': 'Canopy', 'k': 'canopy', 'extra': {'A': 0.75}},
+        ],
+    },
     'f2': {
         'ids': ['f2'],
         'credit': 'F-2A：Mitsubishi F-2 - Fighter Jet - Free，作者 bohmerang（https://sketchfab.com/3d-models/mitsubishi-f-2-fighter-jet-free-d3d7244554974f499b106e6c11fe3aaf），'
@@ -653,6 +875,89 @@ SPEC = {
         'gearon': [r'^F-2-landingOn_6$', r'^F-2-landingOnLight_7$'], 'gearoff': [r'^F-2-landingOff_5$'],
         'pitnode': [r'^F-2-cockpit_2$'], 'pithud': [r'^F-2-hud_3$'],
         'nodes': {},
+    },
+    # F-117A「夜鹰」（xFORTUNAx 的「F-117A Nighthawk - Game-Ready Jet」，CC-BY 4.0；用户 12-19：「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」）：
+    #   作者照参考图自己在 Blender 里建的（给手机游戏 Air Superiority 做的），真实尺寸（米：长 20.07、翼展 13.04、放着起落架高 3.84），面朝向本来就对（clean）；
+    #   节点分得很细：机身蒙皮（轮舱、弹舱在蒙皮上是真开了洞的，里面有舱顶）、四片升降副翼、两片 V 尾、座舱盖（框 + 玻璃）、整套座舱内饰
+    #   （仪表板三块显示器 + 下面一块小的、遮光罩、中央杆、左油门、两边控制台、弹射座椅）、两扇弹舱门 + 弹舱里面（白色舱壁、加强筋、两根黑色挂架梁）、
+    #   三条起落架（支柱、撑杆、机轮各一个节点，带刹车管、扭力臂、着陆灯）+ 三扇轮舱门（原模型里门关着、腿放着：门照 gdh 放起落架时打开）。
+    #   原模型坐标：机头 −z、头顶 +y、右边 +x；地面 y = −1.62。下面带 s 的键（as / bs / ps / tos / ws、eye_src、pitscr）都是原模型坐标
+    #   舵面：升降副翼是后掠 46° 的长方形（铰链垂直于自己的弦），铰链按前缘那根圆柱的轴线直接给（作者定的节点支点正好在它中点上）；
+    #     V 尾一片一个节点：真机是下面一小截垂尾根固定、上面整片绕一根顺着垂尾后掠的转轴转——在 |y| 0.95 处切一刀，下面留作固定的根
+    #   弹舱门：真机两个并排的弹舱各一扇门、铰链在机身中线的龙骨上，往下开到竖直（两扇门背靠背垂在中间，弹从两边的挂架放下去）——
+    #     原模型是一个通舱、两扇门在中线对接，照真机绕中线那条边转
+    #   起落架：真机三条腿都往前收（前起落架往前上方；主起落架往前上方、略往里），前轮舱一扇门铰链在左边，主轮舱前面一扇大门铰链在靠机身中线的
+    #     那一边、后面一小块门板固定在支柱上，放下起落架以后门都开着；轮舱、门里面、支柱、机轮是亮白色。
+    #     原模型作者把它做反了：支柱往后斜（主起落架 38°、前起落架 21°）、轮舱开口在支点后面（主轮舱门 z −0.28 … 2.08、支点 z 0.10；
+    #     前轮舱门 z −6.87 … −4.83、支点 z −6.55），只能往后收；门的转轴也在另一边（主轮舱门外侧、前轮舱门右边）。照真机对调（xform）：
+    #     主起落架（支柱、撑杆、机轮）按轮舱前后的中线 z = 0.90 镜像——支点到了轮舱后头（z 1.70）、支柱往前斜、叉臂在支柱后面拖着机轮（z 0.75）；
+    #     前起落架镜像的话支柱上两盏着陆灯就朝后了：改成绕支点往前转 42.4°（往后斜 21° → 往前斜 21°，机轮离地高度不变）、整条往后挪 1.40 米
+    #     （支点 z −5.15、机轮 z −5.65），两盏灯先各自往回转 42.4°（转完还是水平朝前）；后面的折叠撑杆不跟着转，平移到支柱上原来那个接头的新位置。
+    #     往前收好以后整条腿躺在轮舱里、门关上盖住（keep = 'closed'：门全关上才藏）；
+    #     支柱旁边挂着的小门板（原模型和腿一个节点，镜像以后正好在支柱后面，就是真机固定在支柱上的那块后门板）跟着腿转会甩到机腹外面：
+    #     单独挑出来（tag），不跟着转，收好以后贴着蒙皮翻上去（sdoor）
+    'f117': {
+        'ids': ['f117'],
+        'credit': credit('F-117A', 'F-117A Nighthawk - Game-Ready Jet', 'xFORTUNAx', 'f14948348c2f4489aa91f72ce6756b54', 'f-117a-nighthawk-game-ready-jet')
+                  + '（改动：转成 Roblox 坐标，升降副翼、V 尾、座舱盖、弹舱门、起落架、轮舱门拆成会动的块；座舱屏幕贴实时画面）',
+        'fwd': '-z', 'up': '+y', 'scale': 1.0, 'ground': True, 'selg': True, 'clean': True, 'chunk': 15000,
+        'pitnode': [r'^cockpit_int'],
+        # 座舱玻璃：真机镀了一层金膜（把雷达波挡在座舱外面），看上去是琥珀色的——原模型是淡蓝灰的普通玻璃
+        'matfix': {'F117_glass': {'c': [0.62, 0.50, 0.24, 0.30]}},
+        'xform': [
+            {'node': r'^gear_m_|^gear_w_', 'ops': [('mirz', 0.90)]},
+            {'node': r'^gear_m_[lr]_', 'sel': {'ax': [2.115, 2.15], 'y': [-0.47, -0.12], 'z': [-0.34, 0.07]}, 'tag': 'gplate_m', 'ops': [('move', [0, 0, -0.16])]},
+            # 前起落架的两盏着陆灯（灯筒 + 灯罩）：先绕自己的中心往回转，下一条跟着支柱往前转完还是水平朝前
+            {'node': r'^gear_n_27', 'sel': {'x': [0.04, 0.08], 'y': [-0.50, -0.38], 'z': [-6.52, -6.45]}, 'ops': [('rotx', -42.372, [-0.438, -6.47])]},
+            {'node': r'^gear_n_27', 'sel': {'x': [-0.08, -0.04], 'y': [-0.57, -0.46], 'z': [-6.49, -6.41]}, 'ops': [('rotx', -42.372, [-0.515, -6.435])]},
+            {'node': r'^gear_n_27', 'unless': {'x': [0.09, 0.11], 'y': [-0.5, -0.4], 'z': [-6.55, -6.45]},
+             'ops': [('rotx', 42.372, [-0.02, -6.55]), ('move', [0, 0, 1.40])]},
+            {'node': r'^gear_n_27', 'sel': {'x': [0.09, 0.11], 'y': [-0.5, -0.4], 'z': [-6.55, -6.45]}, 'tag': 'gplate_n', 'ops': [('move', [0, 0, 1.40])]},
+            {'node': r'^gear_n_brace', 'ops': [('move', [0, 0.023, 1.021])]},
+        ],
+        'legs': [
+            {'g': 'GearN', 'ps': [0.0, -0.02, -5.15], 'ws': [0.0, -1.31, -5.65], 'tos': [0.0, 0.22, -6.51], 'steer': 'strut', 'keep': 'closed'},
+            {'g': 'GearL', 'mir': True, 'ps': [-2.03, -0.02, 1.70], 'ws': [-2.03, -1.25, 0.75], 'tos': [-2.03, 0.26, 0.17], 'keep': 'closed'},
+        ],
+        'nodes': {
+            r'^elevon_i_l': ('ElvIL', 'elevon', {'as': [-3.243, 0.105, 2.582], 'bs': [-4.668, 0.083, 4.057]}),
+            r'^elevon_i_r': ('ElvIR', 'elevon', {'as': [3.243, 0.105, 2.582], 'bs': [4.668, 0.083, 4.057]}),
+            r'^elevon_o_l': ('ElvOL', 'elevon', {'as': [-4.736, 0.0805, 4.125], 'bs': [-6.145, 0.026, 5.536]}),
+            r'^elevon_o_r': ('ElvOR', 'elevon', {'as': [4.736, 0.0805, 4.125], 'bs': [6.145, 0.026, 5.536]}),
+            r'^canopy_': ('Canopy', 'canopy', {'A': 0.7}),
+            r'^bay_l': ('BayL', 'bay', {'as': [-0.01, -0.1425, -2.89], 'bs': [-0.01, -0.1425, 1.69], 'A': 1.52}),
+            r'^bay_r': ('BayR', 'bay', {'as': [0.01, -0.1425, -2.89], 'bs': [0.01, -0.1425, 1.69], 'A': 1.52}),
+            # 轮舱门（原模型里关着）：主轮舱门绕靠机身中线的那条边、前轮舱门绕左边那条边往下开到竖直
+            r'^door_m_l': ('GDoorML', 'gdh', {'as': [-1.456, -0.145, -0.282], 'bs': [-1.456, -0.145, 2.082], 'A': 1.5}),
+            r'^door_m_r': ('GDoorMR', 'gdh', {'as': [1.456, -0.145, -0.282], 'bs': [1.456, -0.145, 2.082], 'A': 1.5}),
+            r'^door_n': ('GDoorN', 'gdh', {'as': [-0.294, -0.145, -6.872], 'bs': [-0.294, -0.145, -4.828], 'A': 1.5}),
+        },
+        'comp': [
+            # 支柱旁边挂着的小门板（xform 里挑出来的）：主起落架外侧那块 0.60 × 0.44 米、前起落架右边那块 0.46 × 0.70 米，收好以后往机身中线那边翻平
+            {'node': r'^gplate_m', 'sel': {}, 'sdoor': 'GDoorS', 'split': 'y', 'side': 'in', 'axis': 'top'},
+            {'node': r'^gplate_n', 'sel': {}, 'sdoor': 'GDoorSN', 'side': 'in', 'axis': 'top'},
+            # 撑杆、作动筒（收的时候真机折起来）：起落架一动就藏
+            {'node': r'^gear_m_brace|^gear_n_brace', 'sel': {}, 'grp': 'GearB'},
+            {'node': r'^gear_n_27', 'sel': {}, 'leg': 'GearN'},
+            {'node': r'^gear_m_[lr]_|^gear_w_', 'sel': {}, 'leg': 'Gear', 'split': 'y'},
+        ],
+        'surf': [
+            {'g': 'RV', 'k': 'rv', 't': 'box', 'r': [0.95, 2.06], 'x': [-10.2, -3.2], 'w': [2.98, 3.95], 'cut': True, 'pf': 0.5},
+        ],
+        # 两个扁的「鸭嘴」排气口（宽 1.6 米、高 0.24 米，里面一排导流片）：没有加力，这里只给尾气 / 热源的位置
+        'noz': [[-5.9, 0.92, 1.80, 0.16]],
+        # 眼位：坐垫面 y 0.675、头靠前面 z −4.41 → 眼睛在坐垫上面 0.82 米、头靠前 0.2 米
+        'eye_src': [0.0, 1.50, -4.62],
+        'pitscr': {
+            # 仪表板往后仰 18°（法线 0, 0.31, 0.95）：左右两块多功能显示器、中间一块大的红外搜索跟踪显示器（真机 IRADS 的画面在这里）、
+            #   下面中间一块小的；遮光罩上面的平显原模型没做（真机是 F/A-18 那种凯撒平显）——按位置补一块组合玻璃
+            'mfdL': {'c': [-0.235, 1.1075, -5.2335], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.166, 'h': 0.166, 'page': 'f117l'},
+            'mfdC': {'c': [0.0, 1.1265, -5.2395], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.186, 'h': 0.186, 'page': 'f117c'},
+            'mfdR': {'c': [0.235, 1.1075, -5.2335], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.166, 'h': 0.166, 'page': 'f117r'},
+            'low': {'c': [0.0, 0.9365, -5.178], 'n': [0, 0.310, 0.951], 'u': [0, 0.951, -0.310], 'w': 0.116, 'h': 0.116, 'page': 'f117d'},
+            # 平显组合玻璃：立在遮光罩（顶面 y 1.345）前半截上，从眼睛看过去上沿在水平线上面 3°、下沿在下面 11°
+            'hud': {'c': [0.0, 1.445, -5.34], 'n': [0, 0, 1], 'u': [0, 1, 0], 'w': 0.15, 'h': 0.19, 'page': 'hud'},
+        },
     },
 }
 
@@ -684,6 +989,21 @@ def shifted(base, dx, **kw):
     S.update(kw)
     return S
 
+
+# 歼-11（12-18）：mgg8 没有歼-11 / 苏-27SK（他的苏-27P1M 是乌克兰的数码迷彩），借同一族的苏-35S 机身——去掉俄罗斯红星、机号，涂成浅灰（texfix）
+import copy as _copy   # noqa: E402
+SPEC['j11m'] = _copy.deepcopy(SPEC['su35m'])
+SPEC['j11m'].update({
+    'ids': ['j11'],
+    'credit': '歼-11：Sukhoi Su-35S — 07 red，作者 mgg8（https://sketchfab.com/3d-models/sukhoi-su-35s-07-red-9b65952dbfe540e19e23cda4eb00d697），'
+              'CC0 公共领域（不用署名，照样写上出处）。（改动：同一族的苏-35S 机身改成解放军的浅灰涂装、去掉俄罗斯国徽和机号，去掉翼下挂架，舵面、座舱盖做成会动的块）',
+    'texfix': [{'mats': r'^su35_', 'nored': True, 'noblue': True, 'gray': 0.12, 'd': 8}],
+})
+# 垂尾顶上的红「07」、垂尾根上的俄文字是几何贴花（单面薄片）：按范围去掉（放在最前面，先于舵面的规则）
+SPEC['j11m']['comp'][:0] = [
+    {'node': '.', 'sel': {'x': [-7.05, -6.65], 'ay': [2.1, 2.25], 'z': [5.1, 5.4], 'flat': 0.9}, 'drop': True},
+    {'node': '.', 'sel': {'x': [-6.2, -5.2], 'ay': [2.1, 2.2], 'z': [2.85, 3.35], 'flat': 0.9}, 'drop': True},
+]
 
 # T-50（苏-57 原型机，bohmerang 的「Sukhoi Su-57 Felon (P) - Fighter Jet - Free」，同一个作者、同一套网格：机头多一根试飞空速管、原型机的涂装）
 SPEC['t50'] = shifted('su57', -0.74, ids=['t50'],
@@ -883,6 +1203,66 @@ def components(P, T):
     return roots[TT[:, 0]]
 
 
+def rerig(prims, rules):
+    """原模型的零件先挪一挪 / 对调（SPEC 的 xform，原模型坐标）：F-117 的起落架作者做成往后收的（支柱往后斜、轮舱开在支点后面），
+    真机三条腿都往前收——主起落架按轮舱前后的中线对调（镜像），前起落架绕支点往前转成前倾（镜像的话支柱上的着陆灯就朝后了）。
+    规则 { node 节点名正则, sel 只挑这些连通块（按原来的包围盒中心：x / ax（|x|）/ y / z 各给 [下, 上]）, unless 这个范围里的不算, tag 挑出来另成一个节点
+    （路径后面接上这个名字，后面的 comp / nodes 规则按它找）, ops 依次做 }；ops：
+      ('mirz', z0) 按 z = z0 的平面镜像（绕向跟着反过来）；('move', [dx, dy, dz])；
+      ('rotx', 度, [y0, z0]) 绕过 (y0, z0)、平行 x 轴的轴转（右手，正的 = 机轮往机头方向摆）；('spinx', 度) 绕这一块自己包围盒的中心转"""
+    out = []
+    for p in prims:
+        rs = [r for r in rules if any(re.search(r['node'], n) for n in names_of(p['path']))]
+        if not rs:
+            out.append(p)
+            continue
+        P, N, T = p['P'].copy(), p['N'].copy(), p['T'].copy()
+        lab = components(P, T)
+        tags = {}
+        comps = []
+        for l in np.unique(lab):
+            m = lab == l
+            vi = np.unique(T[m].reshape(-1))
+            comps.append((l, m, vi, (P[vi].min(0) + P[vi].max(0)) / 2))
+        for r in rs:
+            sel, uns = r.get('sel') or {}, r.get('unless')
+            for l, m, vi, c0 in comps:
+                kv = (('x', c0[0]), ('ax', abs(c0[0])), ('y', c0[1]), ('z', c0[2]))
+                if any(k in sel and not (sel[k][0] <= v <= sel[k][1]) for k, v in kv):
+                    continue
+                if uns and all(not (k in uns) or (uns[k][0] <= v <= uns[k][1]) for k, v in kv):   # unless：这个范围里的不动
+                    continue
+                if r.get('tag'):
+                    tags[l] = r['tag']
+                for op in r.get('ops', []):
+                    if op[0] == 'mirz':
+                        P[vi, 2] = 2 * op[1] - P[vi, 2]
+                        N[vi, 2] *= -1
+                        T[m] = T[m][:, ::-1]
+                    elif op[0] == 'move':
+                        P[vi] += np.asarray(op[1], dtype=np.float64)
+                    elif op[0] in ('rotx', 'spinx'):
+                        th = math.radians(op[1])
+                        c_, s_ = math.cos(th), math.sin(th)
+                        y0, z0 = op[2] if op[0] == 'rotx' else ((P[vi].min(0) + P[vi].max(0)) / 2)[1:3]
+                        y, z = P[vi, 1] - y0, P[vi, 2] - z0
+                        P[vi, 1], P[vi, 2] = y0 + y * c_ - z * s_, z0 + y * s_ + z * c_
+                        ny, nz = N[vi, 1].copy(), N[vi, 2].copy()
+                        N[vi, 1], N[vi, 2] = ny * c_ - nz * s_, ny * s_ + nz * c_
+                    else:
+                        raise ValueError('不认识的 xform 操作 ' + str(op[0]))
+        groups = {}
+        for l, m, vi, c0 in comps:
+            groups.setdefault(tags.get(l), []).append(m)
+        for tag, ms in groups.items():
+            m = np.any(ms, axis=0)
+            vi, inv = np.unique(T[m].reshape(-1), return_inverse=True)
+            q = dict(p)
+            q.update({'path': p['path'] + ('/' + tag if tag else ''), 'P': P[vi], 'N': N[vi], 'UV': p['UV'][vi], 'T': inv.reshape(-1, 3)})
+            out.append(q)
+    return out
+
+
 def inbox(lo, hi, sel):
     """连通块的包围盒（网页版坐标，z 没减地面）在不在 sel 的范围里：x / ay（|y|）/ z 给 [下, 上]，zmax 最高点低于它"""
     c = (lo + hi) / 2
@@ -1035,11 +1415,108 @@ def carve_rects(P, N, UV, T, rects):
     return np.concatenate(outP), np.concatenate(outN), np.concatenate(outUV), T2, walls, info
 
 
+def _inpaint(a, mask, it=400):
+    """mask 里的像素用四周没被挡住的像素一圈圈往里填（每圈取相邻已知像素的平均）"""
+    a = a.astype(np.float64).copy()
+    known = ~mask
+    for _ in range(it):
+        if known.all():
+            break
+        acc = np.zeros_like(a)
+        cnt = np.zeros(mask.shape)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            k_ = np.roll(np.roll(known, dy, 0), dx, 1)
+            v_ = np.roll(np.roll(a, dy, 0), dx, 1)
+            acc += v_ * k_[..., None]
+            cnt += k_
+        new = (~known) & (cnt > 0)
+        if not new.any():
+            break
+        a[new] = acc[new] / cnt[new][:, None]
+        known = known | new
+    return a
+
+
+def _smooth(a, mask, it=150):
+    """填好的那块再反复取四邻平均（只动 mask 里的像素）：一圈圈往里填会把穿过去的细线（蒙皮接缝）拉成斜的条纹，抹平成渐变"""
+    ys, xs = np.nonzero(mask)
+    if not len(ys):
+        return a
+    y0, y1 = max(ys.min() - 1, 0), min(ys.max() + 2, mask.shape[0])
+    x0, x1 = max(xs.min() - 1, 0), min(xs.max() + 2, mask.shape[1])
+    sub, mk = a[y0:y1, x0:x1].copy(), mask[y0:y1, x0:x1]
+    for _ in range(it):
+        avg = (np.roll(sub, 1, 0) + np.roll(sub, -1, 0) + np.roll(sub, 1, 1) + np.roll(sub, -1, 1)) * 0.25
+        sub[mk] = avg[mk]
+    a = a.copy()
+    a[y0:y1, x0:x1] = sub
+    return a
+
+
+def _dilate(m, r):
+    out = m.copy()
+    for _ in range(r):
+        o = out.copy()
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            o |= np.roll(np.roll(out, dy, 0), dx, 1)
+        out = o
+    return out
+
+
+def texfix(data, ops):
+    """底色贴图（PNG / JPEG 字节）按 ops 改，返回 (PNG 字节, mime)。op：
+    nored / noblue 去掉很饱和的红 / 蓝的东西（国徽的红星、机号）：连外面一圈白边（d 像素）一起用四周的底色填掉；
+    disc [[cx, cy, r 或 rx, ry], …] / seg [[x0, y0, x1, y1, 半宽], …]（原图像素坐标）：画在贴图上的徽章（圆、斜着的线条）整块用四周的底色填掉；
+    gray k 去饱和（0 全灰、1 不变），lift 往亮里提（0～1，银色的老飞机）"""
+    from PIL import Image
+    img = Image.open(io.BytesIO(data)).convert('RGBA')
+    a = np.asarray(img).astype(np.float64)
+    rgb, al = a[..., :3], a[..., 3:]
+    for op in ops:
+        R_, G_, B_ = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        m = np.zeros(R_.shape, dtype=bool)
+        if op.get('nored'):
+            m |= (R_ - np.maximum(G_, B_) > 55) & (R_ > 110)
+        if op.get('noblue'):
+            m |= (B_ - np.maximum(R_, G_) > 70) & (B_ > 120)
+        if m.any():   # 连外面一圈：往外扩 d 像素，再远一点（d + 8）以内很白的像素也算（国徽的白边，星角尖）
+            dd = int(op.get('d', 4))
+            m = _dilate(m, dd) | _dilate((rgb.min(axis=-1) > 185) & _dilate(m, dd + 8), 2)
+        if op.get('disc') or op.get('seg'):
+            yy, xx = np.mgrid[0:R_.shape[0], 0:R_.shape[1]].astype(np.float64)
+            for d_ in op.get('disc', []):   # [cx, cy, r] 圆；[cx, cy, rx, ry] 椭圆（贴图横竖比例不一样时画出来的圆）
+                cx, cy, rx = d_[:3]
+                ry = d_[3] if len(d_) > 3 else rx
+                m |= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1.0
+            for x0, y0, x1, y1, w in op.get('seg', []):
+                dx, dy = x1 - x0, y1 - y0
+                u = np.clip(((xx - x0) * dx + (yy - y0) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+                m |= (xx - x0 - u * dx) ** 2 + (yy - y0 - u * dy) ** 2 <= w * w
+        if m.any():
+            rgb = _smooth(_inpaint(rgb, m), m)
+        if op.get('repaint'):   # 整个重涂成一种颜色：大块的迷彩（色块）去掉，细的蒙皮接缝、铆钉留着（亮度减去 m×m 中值滤波，中值滤波保留色块的硬边、不出光晕）
+            from scipy.ndimage import median_filter
+            L_ = rgb @ np.array([0.299, 0.587, 0.114])
+            det = L_ - median_filter(L_, size=int(op.get('m', 7)), mode='nearest')
+            rgb = np.array(op['repaint'], dtype=np.float64)[None, None, :] + det[..., None]
+        if 'gray' in op:
+            L_ = rgb @ np.array([0.299, 0.587, 0.114])
+            rgb = L_[..., None] + (rgb - L_[..., None]) * float(op['gray'])
+        if op.get('lift'):
+            rgb = rgb + (255.0 - rgb) * float(op['lift'])
+    out = np.concatenate([np.clip(rgb, 0, 255), al], axis=-1).astype(np.uint8)
+    bio = io.BytesIO()
+    Image.fromarray(out, 'RGBA').save(bio, 'PNG', optimize=True)
+    return bio.getvalue(), 'image/png'
+
+
 def build(key, path):
     """读下载的 GLB，按 SPEC 做成网页版烘焙模型那样的 (meta, binb, credit)，外加节点部件的铰链表（网页版坐标）"""
     S = SPEC[key]
     J, BIN = load_glb(path)
     prims = gather(J, BIN)
+    if S.get('xform'):
+        prims = rerig(prims, S['xform'])
     Rm, t, s = frame(prims, S)
     nodes = S.get('nodes', {})
     # 两套起落架网格（sf_gear.py）：地面 = 放下的机轮最低点；legs / doors / nozzles / selg 的范围都按离地高度量（z 减了地面）
@@ -1052,7 +1529,16 @@ def build(key, path):
     zoff = np.array([0.0, 0.0, zg if (zg is not None and S.get('selg')) else 0.0])
     G = {'legs': {}, 'doors': {}, 'closed': {}, 'flaps': {}, 'odoors': {}, 'noz': {}, 'sdoors': {}, 'sdspec': {}}   # 部件名 → 顶点（网页版坐标、地面 z = 0）
     legs, doors, flaps = [], [], []
+
+    def src2web(P):   # 原模型坐标 → 网页版坐标（地面 z = 0）
+        q = (np.asarray(P, dtype=np.float64) @ Rm.T + t) * s
+        q[..., 2] -= (zg or 0.0)
+        return [float(v) for v in q]
     for L in S.get('legs', []):
+        L = dict(L)
+        for k_s, k_w in (('ps', 'p'), ('tos', 'to'), ('ws', 'w')):   # 支点、收好以后机轮中心、放下时机轮中心：按原模型坐标给的（原模型作者定的节点支点）
+            if k_s in L:
+                L[k_w] = src2web(L.pop(k_s))
         legs.append(L)
         if L.get('mir'):
             R_ = dict(L)
@@ -1245,6 +1731,12 @@ def build(key, path):
                 for r in rules:
                     if not inbox(lo_, hi_, r['sel']):
                         continue
+                    if 'flat' in r['sel']:   # 只挑贴在蒙皮上的单面薄片（mgg8 的国徽、机号、画像、字是几何贴花）：法线都朝一边（面积加权的法线和 / 总面积）
+                        T_ = p['T'][m]
+                        cr_ = np.cross(P[T_[:, 1]] - P[T_[:, 0]], P[T_[:, 2]] - P[T_[:, 0]])
+                        tot_ = np.linalg.norm(cr_, axis=1).sum()
+                        if tot_ <= 0 or np.linalg.norm(cr_.sum(0)) / tot_ < r['sel']['flat']:
+                            continue
                     rest[m] = False
                     if r.get('drop'):
                         break
@@ -1322,8 +1814,12 @@ def build(key, path):
         p_, frames = SG.leg_frames(G['legs'][L['g']], L, log=print)
         # hu：gear 低于它就藏起来——腿收到位（win 的起点）以后关门那段时间腿已经在舱里，藏掉免得舱太浅的地方（米格-29 翼根）蒙皮盖不住
         ex_ = {} if L.get('keep') else {'hu': round(L.get('win', (0.2, 1.0))[0] + 0.01, 3)}   # keep：没有舱门的（苏-25），收好的腿留在舱里不藏
+        if L.get('keep') == 'closed':   # 轮舱够深、门关上能盖住整条腿的（F-117）：关门的那段时间腿照样画着，门全关上（gear 到 0）才藏——飞行中不白画这几万个三角形
+            ex_ = {'hu': 1}
         if L.get('steer'):
             ex_['st'] = 1
+            if L['steer'] == 'strut':   # 支柱是斜的（F-117 前起落架往后斜 21°）：转向绕支柱自己的轴（机轮中心 → 支点），不是绕竖直轴
+                ex_['sa'] = [round(float(v), 4) for v in SG.unit(np.asarray(L['p'], dtype=np.float64) - np.asarray(L['w'], dtype=np.float64))]
         xsurf[L['g']] = SG.kf_entry(p_, frames, extra=ex_)
     for D in doors:
         if D['g'] not in G['doors'] or D['g'] not in G['closed']:
@@ -1393,10 +1889,21 @@ def build(key, path):
             return None
         sm = J.get('samplers', [{}])[tx['sampler']] if 'sampler' in tx else {}
         return [src, WRAPI.get(sm.get('wrapS', 10497), 0), WRAPI.get(sm.get('wrapT', 10497), 0)]
-    for im in J.get('images', []):
+    # 底色贴图改一改（texfix：借别国同族的模型——国徽、机号、涂装要去掉 / 换掉）：哪张图是哪些材质的底色
+    tfix = S.get('texfix') or []
+    img_mats = {}
+    for m in (J.get('materials') or []):
+        t_ = (m.get('pbrMetallicRoughness') or {}).get('baseColorTexture')
+        if t_ and 'source' in J['textures'][t_['index']]:
+            img_mats.setdefault(J['textures'][t_['index']]['source'], []).append(m.get('name', ''))
+    for ii, im in enumerate(J.get('images', [])):
         bv = J['bufferViews'][im['bufferView']]
         data = BIN[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']]
-        imgs.append({'o': off + sum(len(b) for b in blobs), 'n': len(data), 'm': im.get('mimeType', 'image/png')})
+        mime = im.get('mimeType', 'image/png')
+        ops = [f for f in tfix if any(re.search(f['mats'], n) for n in img_mats.get(ii, []))]
+        if ops:
+            data, mime = texfix(data, ops)
+        imgs.append({'o': off + sum(len(b) for b in blobs), 'n': len(data), 'm': mime})
         blobs.append(data)
     mats = []
     for m in (J.get('materials') or [{}]):
@@ -1475,6 +1982,10 @@ def build(key, path):
             parts[pidx[g]] = {'n': g, 'p': list((spec[2] if len(spec) > 2 else {})['p'])}
             continue
         Q = VBa[np.unique(T3[sel].reshape(-1)), 0:3].astype(np.float64)
+        if len(spec) > 2 and spec[2].get('as') is not None:   # 铰链两端按原模型坐标给的（见 hinge 的 given）
+            ex_ = dict(spec[2])
+            ex_['a'], ex_['b'] = toweb(ex_.pop('as')), toweb(ex_.pop('bs'))
+            spec = (spec[0], spec[1], ex_)
         surf[g] = hinge(g, spec, Q)
     surf.update(xsurf)
     print('  %s：%d 个三角形、%d 种材质、%d 张贴图；全长 %.2f 米、翼展 %.2f 米、高 %.2f 米；节点活动部件 %s' % (
@@ -1521,6 +2032,16 @@ def hinge(g, spec, Q):
     side = 0 if abs(Q[:, 1].mean()) < 0.15 else (1 if Q[:, 1].mean() < 0 else -1)   # y < 0 是右边
     if k == 'gdoor':   # 原模型里开着的起落架舱门：不转，起落架收到一半藏起来
         return {'k': 'gdoor', 's': 0, 'a': [0.0, 0.0, 0.0], 'b': [1.0, 0.0, 0.0], 'sg': 1}
+    if k == 'noz':   # 整个尾喷口一起偏（mgg8 的：外筒、里面几圈、调节片小块合在一起挑，不分调节片开合）：支点在喷口前沿那一圈的中心，轴朝正后
+        xf = Q[:, 0].max()
+        front = Q[Q[:, 0] > xf - 0.12]
+        pf = [xf, float((front[:, 1].min() + front[:, 1].max()) / 2), float((front[:, 2].min() + front[:, 2].max()) / 2)]
+        e = {'k': 'noz', 'p': [round(float(x), 4) for x in pf], 'a': [-1.0, 0.0, 0.0], 'A': 15}
+        e.update({k_: v for k_, v in extra.items() if k_ not in ('split',)})
+        return e
+    # 铰链两端直接给（SPEC 里 as / bs 按原模型坐标量的，build 换成网页版坐标的 a / b）：舵面是斜着的长方形、按包围盒量不准的
+    #   （F-117 后掠 46° 的升降副翼：最靠里的 15% 全是后缘那个角）、原模型作者自己定了转轴的舱门（F-117 弹舱门、前轮舱门）
+    given = extra.get('a') is not None and extra.get('b') is not None
     if k in ('rud', 'fin'):
         lo_, hi_ = Q[:, 2].min(), Q[:, 2].max()
         e0 = Q[Q[:, 2] < lo_ + 0.15 * (hi_ - lo_)]
@@ -1530,7 +2051,11 @@ def hinge(g, spec, Q):
         lo_, hi_ = ay.min(), ay.max()
         e0 = Q[ay < lo_ + 0.15 * (hi_ - lo_)]
         e1 = Q[ay > hi_ - 0.15 * (hi_ - lo_)]
-    if k in ('ail', 'flap', 'flaperon', 'elevon', 'elev', 'rud'):
+    if given:
+        if k not in ('ail', 'flap', 'flaperon', 'elevon', 'elvy', 'elev', 'rud', 'fin', 'slat', 'lev', 'stab', 'can', 'rv', 'canopy', 'gdh', 'abrk', 'bay', 'bayS'):
+            raise ValueError('不认识的动法 ' + k)
+        a, b = np.asarray(extra['a'], dtype=np.float64), np.asarray(extra['b'], dtype=np.float64)
+    elif k in ('ail', 'flap', 'flaperon', 'elevon', 'elev', 'rud'):
         a, b = e0[np.argmax(e0[:, 0])], e1[np.argmax(e1[:, 0])]
     elif k in ('slat', 'lev'):   # 前缘襟翼、LEVCON（苏-57 翼根可动边条）：绕自己的后缘转
         a, b = e0[np.argmin(e0[:, 0])], e1[np.argmin(e1[:, 0])]
@@ -1566,12 +2091,14 @@ def hinge(g, spec, Q):
         probe, want = Q.mean(0), A.DOWN + np.array([0, (1.0 if Q[:, 1].mean() >= 0 else -1.0) * 0.5, 0])
     elif k == 'abrk':   # 背上的往上掀、肚皮下的往下翻
         probe, want = Q.mean(0) - np.array([0.3, 0, 0]), (A.UP if Q[:, 2].mean() > 1.8 else A.DOWN)
+    elif k in ('bay', 'bayS'):   # 弹舱门：门的中间往下翻
+        probe, want = Q.mean(0), A.DOWN
     elif k in ('slat', 'lev'):   # 前缘往下
         probe, want = Q[np.argmax(Q[:, 0])], A.DOWN
     else:
         probe, want = Q[np.argmin(Q[:, 0])], A.DOWN
     e = {'k': k, 's': side, 'a': [round(float(x), 4) for x in a], 'b': [round(float(x), 4) for x in b], 'sg': A.probe_sign(np.asarray(a), np.asarray(b), probe, want)}
-    e.update({k_: v for k_, v in extra.items() if k_ not in ('split',)})
+    e.update({k_: v for k_, v in extra.items() if k_ not in ('split', 'a', 'b', 'as', 'bs')})
     return e
 
 
@@ -1648,6 +2175,10 @@ def main(argv):
         X.ALIAS[i] = key
     if S.get('lift'):   # 没有放下的起落架：机腹最低点离地多高（米），游戏里用零件拼的起落架
         X.LIFT[key] = S['lift']
+    if S.get('chunk'):   # 一块网格的三角形上限调小：给 glbfix 补反面留余量（Roblox 一块最多 2 万个）
+        X.CHUNKK[key] = S['chunk']
+    if S.get('clean'):   # 原模型面朝向本来就对：不走 orient.fix 的投票（见 air2glb.CLEAN）
+        X.CLEAN.add(key)
     if S.get('gunsplit'):   # 直升机机头炮塔：按连通块拆出来跟着瞄准转（同 air2glb.GUNSPLIT，网页版坐标）
         X.GUNSPLIT[key] = S['gunsplit']
     if S.get('stub'):   # 直升机短翼：挂点挂在这里（同 air2glb.HELI_STUB，游戏坐标：格）
@@ -1658,6 +2189,8 @@ def main(argv):
         lo = np.min([np.array(p['c']) - np.array(p['s']) / 2 for p in cp], 0)
         hi = np.max([np.array(p['c']) + np.array(p['s']) / 2 for p in cp], 0)
         info['pit'] = [[0.0, round(float(hi[1] - 0.3 * B.S), 3), round(float(lo[2] + 0.42 * (hi[2] - lo[2])), 3)]]
+    if S.get('nopyl'):   # 翼下的挂架去掉了：AirModels 照普通挂点另画挂架（AirDefs 的 own 不算）
+        info['nopyl'] = 1
     tris = sum(len(o[6]) for o in out)
     print('  %s：%d 个三角形、%d 块，长 %.1f 翼展 %.1f 高 %.1f 格；活动部件 %s' % (key, tris, len(out), info['len'], info['w'], info['h'],
                                                             ', '.join('%s(%s)' % (g, e.get('k')) for g, e in sorted((info.get('surf') or {}).items()))))
@@ -1669,7 +2202,8 @@ def main(argv):
         os.makedirs(pdir, exist_ok=True)
         POSES = {'down': {'gear': 1, 'thr': 80}, 'g07': {'gear': 0.7}, 'g04': {'gear': 0.4}, 'g015': {'gear': 0.15}, 'g005': {'gear': 0.05},
                  'up': {'gear': 0, 'thr': 125, 'pit': 1},
-                 'ctrl': {'gear': 1, 'thr': 125, 'pit': 1, 'rol': 1, 'yaw': 1, 'flap': 1, 'can': 1}}
+                 'ctrl': {'gear': 1, 'thr': 125, 'pit': 1, 'rol': 1, 'yaw': 1, 'flap': 1, 'can': 1},
+                 'bay': {'gear': 0, 'thr': 80, 'bay': 1, 'bayS': 1, 'yaw': -1}}   # 弹舱门全开（F-117、歼-20 这些内埋弹舱的）
         for nm, c in POSES.items():
             B.write_glb(S.get('kname', key), meta2, binb2, info, AP.pose(out, info, c), os.path.join(pdir, '%s_%s.glb' % (key, nm)), prefix='A_')
         print('  姿势：' + pdir)
@@ -1694,9 +2228,12 @@ def main(argv):
     alias = parse_tbl(m_alias.group(1))
     oldt = parse_tbl(m_old.group(1))
     for i in S['ids']:
+        prev = alias.get(i)
         alias[i] = kname
         if kname != key and key in old:   # 老版本（原来的键名）那一行留着，old 表里记上：没导入新版本的照旧用老的
             oldt[i] = [key] + [k for k in (oldt.get(i) or []) if k not in (key, kname)]
+        if prev and prev != kname:   # 换了一个模型（12-18 mgg8 那一批：新键名）：原来那个排进 old 表最前面，没导入新的照旧用它
+            oldt[i] = [prev] + [k for k in (oldt.get(i) or []) if k not in (prev, kname)]
     old[kname] = '    %s = %s,\n' % (kname, B.lua(info))
     body = '\n  alias = ' + B.lua(alias) + ',\n  old = ' + B.lua(oldt) + ',\n  m = {\n'
     for k_ in sorted(old):

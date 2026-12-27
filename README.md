@@ -1,5 +1,97 @@
 # 全面大战场 / Island Assault
 
+## 阿哈加尔载具对局
+
+本分支以第 92 包 `6aaff27` 为基础。默认地图是阿哈加尔，突破、统治和征服三种任务轮换。文末保留旧版登陆战的开发资料。
+
+- **已有导入模型或烘焙地形的地点**，先保存副本，再用 [ScriptsUpdate.rbxmx](ScriptsUpdate.rbxmx) 更新《全面大战场》。具体步骤见 [导入说明](docs/import_guide.txt) 中的「三、只换脚本」。
+- **新建测试地点**，用 Roblox Studio 打开 [RobloxTotalBattlefield.rbxlx](RobloxTotalBattlefield.rbxlx)。未导入原模型时会显示替代模型，未烘焙的地形由服务器在运行时生成。
+
+在机库选中载具后点「开战」。匹配期间可查看排队人数、所选载具和倒计时。进入据点后，比分条下方显示从本队角度计算的进度。触屏点小地图展开，地面载具按 B 展开，点右上角的关闭键收起。结算时可以滚动查看双方名单和自己的队内名次。
+
+### 阿哈加尔画质
+
+默认仍是上午 11 点。沙地保留暖色日照，背光面偏冷。远处的沙丘减少了泛光和模糊。镜头在沙丘地块边缘轻微移动时，周围的网格会保持稳定。设置里的「交战区沙色」只调整内圈地形。
+
+已导入的岩石根据屏幕分辨率、岩体大小和画质选择网格。没有导入的种类在近处用程序生成的砂岩棱面，远处保留简化形状。F7 性能面板显示各档网格的数量和近景砂岩的用量。
+
+| 画质 | 缺少模型时最多细画的岩石 | 效果与细节 |
+| --- | ---: | --- |
+| 低 | 0 | 关闭场景阴影、泛光、景深和太阳光束 |
+| 中 | 5 | 恢复阴影、泛光和轻微景深 |
+| 高 | 10 | 大岩石保留更多细节 |
+| 极高 | 14 | 把高精度网格保留到更远处 |
+| 手机自动 | 3 | 保留调色，关闭泛光、景深和太阳光束 |
+
+手机各档均关闭太阳光束。Roblox 手动画质在 1 至 3 档时，游戏会关闭泛光、太阳光束和景深。已有模型和烘焙地形的工程可用脚本包升级，运行时会应用新的光照。新打包的完整地点在编辑模式下也采用白天光照。
+
+### 光电吊舱界面
+
+侧栏用相机图标和标题标出当前界面，标签与等宽数字分列显示。空行自动隐藏，状态栏收起时标题和数据保持原位。窄屏使用双栏，短竖屏把状态并入标题行。图标由 Roblox 界面组件绘制，无需另行上传图片。按键与操作方式保持原样。
+
+### 第二张图《赤桥雪谷》
+
+4 × 4 公里的阿尔卑斯河谷，地图是 codex 做的。三点统治：A 采石场、B 河心赤桥、C 风车。河只能从三座桥和两处浅滩过，桥可以炸断，房屋可以炸塌，树木和电线杆可以撞倒。
+
+- 这张图用自己的地点文件 [TotalBattlefield_VermilionPass.rbxl](TotalBattlefield_VermilionPass.rbxl)：游戏的脚本加上 codex 做好的整张地图（缩到游戏的比例 1 米 = 2.8 格），打开就能玩，不用导入模型。
+- 用 Studio 打开后先烘焙地形（插件自动做）再保存。步骤、上线前要开的设置见 [导入说明](docs/import_guide.txt) 的「第一百包」，上线方法见 [docs/places.md](docs/places.md)。
+- 转换工具在 `tools/vermilion/`，数据格式和各模块的分工写在 [docs/ai_collab.md](docs/ai_collab.md) 的「B 第一百包」。
+
+```sh
+python3 tools/mock/run.py tools/mock/vermilionmap.lua
+python3 tools/mock/run.py tools/mock/vermilion.lua mesh=1 nav=1
+python3 tools/mock/run.py tools/mock/vermilionclient.lua
+python3 tools/mock/run.py tools/mock/vermilionclient.lua noimp=1
+python3 tools/mock/run.py tools/mock/vermilionvox.lua
+python3 tools/mock/run.py tools/mock/vermilionspawn.lua
+python3 tools/mock/run.py tools/mock/vermilionfar.lua
+python3 tools/mock/run.py tools/mock/vermilionfar.lua noimp=1
+python3 tools/mock/run.py tools/mock/vermilionai.lua min=6
+```
+
+最后一项让电脑按正式流程打一局（排队、匹配、开战、中途炸断红桥）。模拟器的射线逐个零件检测，这张图有七千多个碰撞体，这一项要跑半小时左右。
+
+模型导入、帧率和多人同步尚未在 Studio 中验证。
+
+### 第三张图《雾冠河谷》
+
+800 × 550 米的雨林河谷，近战图，地图是 codex 做的。一条河从北边的瀑布流进南边的海。三点统治：A 双帘瀑布、B 榕心洲、C 白沙湾。水深 1.7 米以内的河段车能蹚过去，小树和椰树可以撞倒，大灌木丛挡电脑的视线，隔几分钟下一阵雨。
+
+- 这张图用自己的地点文件 [TotalBattlefield_Mistfall.rbxl](TotalBattlefield_Mistfall.rbxl)：游戏的脚本加上 codex 摆好的雨林，地形已经写在文件里。Studio 打开就能玩，不用导入模型，不用烘焙，线上也不需要「允许网格 / 图像 API」。
+- 上线方法见 [docs/places.md](docs/places.md)，说明见 [导入说明](docs/import_guide.txt) 的「第一百零二包」。
+- 转换工具在 `tools/mistfall/`，地形格式和各模块的分工写在 [docs/ai_collab.md](docs/ai_collab.md) 的「B 第一百零二包」。
+
+```sh
+python3 tools/mock/run.py tools/mock/mistfallmap.lua
+python3 tools/mock/run.py tools/mock/mistfallai.lua
+python3 tools/mock/run.py tools/mock/mistfallview.lua
+python3 tools/mock/run.py tools/mock/mistfallwash.lua
+```
+
+### 回归测试
+
+在装有 Python 3 和 Lua 5.4 运行库的环境里，从仓库根目录运行。去掉 `touch` 或 `mobile` 参数可检查桌面布局。
+
+```sh
+python3 tools/mock/run.py tools/mock/queue.lua touch
+python3 tools/mock/run.py tools/mock/spawnpage.lua mobile
+python3 tools/mock/run.py tools/mock/objectives.lua touch
+python3 tools/mock/run.py tools/mock/settings.lua touch
+python3 tools/mock/run.py tools/mock/match.lua
+python3 tools/mock/run.py tools/mock/visuals.lua
+python3 tools/mock/run.py tools/mock/visuals.lua touch
+python3 tools/mock/run.py tools/mock/podpanel.lua
+python3 tools/mock/run.py tools/mock/rockfaces.lua
+python3 tools/mock/run.py tools/mock/dunedetail.lua
+python3 tools/mock/run.py tools/mock/hoggarclient.lua
+python3 tools/mock/run.py tools/mock/hoggarclient.lua noimp=1
+python3 tools/mock/run.py tools/mock/hoggarfar.lua
+```
+
+发布前还需在 Studio 和真机核对地形载入、多点触控、画面帧率和多人同步。模拟器只能近似计算界面位置和游戏时序。
+
+## 旧版登陆战开发资料
+
 百人同服的攻防登岛战。原来的「军事大亨」已经整个换掉。名字里不带 Roblox（平台规则）和 Battlefield（EA 的商标），2026-11-18 从「Roblox全面大战场」改过来。
 
 - 两个虚构的阵营：**登陆联军**（COALITION LANDING FORCE，进攻方）和**岛屿守备军**（ISLAND GARRISON COMMAND，防守方）。不用真实国家的名字、国旗、军徽（降低被审核下架的风险）；坦克、飞机、军舰还是真实型号。

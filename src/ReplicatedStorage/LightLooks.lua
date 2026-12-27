@@ -12,7 +12,7 @@
 --       霾 Haze（文档：远处、地平线上都起作用，一样挡视线）11-22 那次也减了半（白天 0.7 → 0.3、夜里 1.1 → 0.5，a03a290 的 DayNight）——
 --       复核时也退回那个量级：钢城白天 0.35、训练场 0.3、各图夜里 0.5；黄昏 / 清晨 0.6～0.8（原来没有单独一份，按昼夜混合约 0.4～0.75；
 --       Haze > 0 太阳周围那圈金光 Glare 才有效）；沙海、雪山白天 0.8（用户 11-25 / 11-26 调过的是 0.9 / 1.0，没超）。
---       远处一层层淡下去（空气透视）就靠这点大气 + 地面上的远处景深（FarBlur 0.06，用户 11-22「远处模糊这样」、11-25 压淡，DayNight.lua）；
+--       远处一层层淡下去（空气透视）就靠这点大气 + 地面上的远处景深（FarBlur，阿哈加尔 0.026、其他图 0.06，DayNight.lua）；
 --       Offset 留住远处的轮廓（雪山 0.24：远山的山脊线不糊进天里）。颜色、Decay、Glare 照规格（各图一套）。
 --       tools/mock/lightreal.lua 查着：每张图白天 Density ≤ 0.1；钢城、训练场白天霾 ≤ 0.4，各图夜里 ≤ 0.5，一天里任何时候 ≤ 0.8
 --     - Glare 要 Haze > 0 才有效，Decay 要 Haze、Glare 都 > 0（夜里 Glare 0：Decay 不起作用，照样写一份免得插值跳）
@@ -88,25 +88,24 @@ SNOW.night = { bright = 2.0, amb = RGB(16, 20, 30), oamb = RGB(52, 62, 90), top 
 -- 清晨（照钢城的改法推）：日出前后的粉色高山（alpenglow）
 SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, haze = 0.8, ccS = 0.06 })
 
----------------------------------------------------------------- 阿哈加尔（12-01，撒哈拉腹地的火山山地）：照原来沙海那套（规格 5.2）——沙砾把光反上来（Bottom 暖）、
---   太阳刺眼；远处一层赭黄的尘霾（Haze、Decay 偏暖）：几公里外的火山岩柱一层层淡进霾里，看不到地图的尽头；夜里撒哈拉的星空很亮、月光冷
+---------------------------------------------------------------- 阿哈加尔
+-- 暖色留给日照和沙地反光。背光面吃灰蓝色天光，白色物体不再被日光和全屏滤色反复染黄。
+-- 沙子用哑光，降低高光溢出；远山靠距离雾分层，保留地平线和近处纹理。
 local HOGGAR = {}
--- 12-01 照用户给的战雷 Mi-28 截图：天是偏蓝的灰（地平线发白、一层淡淡的灰蓝霾，不是赭黄），沙子是饱和的金黄、岩石浅赭
--- 12-01 用户「现在有点塑料感」：沙子、岩石是哑光的——环境反射（EnvironmentSpecularScale）0.7 → 0.35，原来地面、岩面泛一层天光的亮，像塑料；
---   天光（OutdoorAmbient、EnvironmentDiffuseScale）低一点、调色对比高一点：背光面、岩缝暗下去，有体积
-HOGGAR.day = { bright = 3.4, amb = RGB(28, 25, 22), oamb = RGB(104, 96, 86), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
-  diff = 0.48, spec = 0.35, exp = -0.1, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
-  glare = 0.4, haze = 0.8, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
-  ccB = 0, ccC = 0.15, ccS = 0.06, ccTint = RGB(255, 245, 228) }
-HOGGAR.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(114, 84, 68), top = RGB(255, 148, 76), bot = RGB(100, 62, 44),
-  diff = 0.45, spec = 0.35, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
-  glare = 1.0, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
-  ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 232, 212) }
-HOGGAR.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 44), top = RGB(176, 180, 210), bot = RGB(12, 10, 10),
-  diff = 0.25, spec = 0.5, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
-  glare = 0, haze = 0.45, bloomI = 1.1, bloomS = 34, bloomT = 0.95, rays = 0, raysSpread = 0.5,
-  ccB = 0, ccC = 0.1, ccS = -0.14, ccTint = RGB(236, 232, 244) }
-HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 186, 138), acol = RGB(230, 184, 150), adec = RGB(138, 96, 86), glare = 0.75, haze = 0.8, ccS = 0.05 })
+HOGGAR.day = { bright = 3.15, amb = RGB(30, 32, 39), oamb = RGB(94, 103, 118), top = RGB(255, 242, 219), bot = RGB(103, 83, 64),
+  diff = 0.52, spec = 0.32, exp = -0.16, shadow = 0.18, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
+  glare = 0.4, haze = 0.8, bloomI = 0.18, bloomS = 16, bloomT = 1.65, rays = 0.035, raysSpread = 0.48,
+  ccB = 0, ccC = 0.105, ccS = 0.035, ccTint = RGB(255, 253, 249) }
+HOGGAR.dusk = { bright = 2.45, amb = RGB(30, 28, 37), oamb = RGB(107, 94, 111), top = RGB(255, 158, 97), bot = RGB(106, 69, 52),
+  diff = 0.46, spec = 0.34, exp = 0.04, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
+  glare = 0.8, haze = 0.8, bloomI = 0.32, bloomS = 22, bloomT = 1.35, rays = 0.105, raysSpread = 0.75,
+  ccB = 0, ccC = 0.105, ccS = 0.055, ccTint = RGB(255, 244, 234) }
+HOGGAR.night = { bright = 1.9, amb = RGB(13, 15, 22), oamb = RGB(43, 48, 63), top = RGB(176, 188, 216), bot = RGB(16, 15, 19),
+  diff = 0.25, spec = 0.42, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
+  glare = 0, haze = 0.45, bloomI = 0.46, bloomS = 24, bloomT = 1.16, rays = 0, raysSpread = 0.5,
+  ccB = 0, ccC = 0.09, ccS = -0.12, ccTint = RGB(237, 242, 255) }
+HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 120), acol = RGB(230, 184, 150),
+  adec = RGB(138, 96, 86), glare = 0.7, rays = 0.08, ccS = 0.035, ccTint = RGB(255, 247, 244) })
 
 -- 阿哈加尔的距离雾（12-01 夜，用户截图「远处一片蓝」「在1600米 能够看到全部的景象」）：这张图 65 公里见方，飞机在几公里高往外看几十公里。
 --   Roblox 的大气（Atmosphere）没有「多远起雾、多远雾满」这种控制，而且是把远处的东西往「它背后那块天」上融——地平线以下背后是天空盒的
@@ -121,10 +120,44 @@ HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(232, 170, 128), 1200,
 HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(226, 190, 170), 1200, 88000
 HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200, 88000
 
-L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR }
+---------------------------------------------------------------- 赤桥雪谷（12-19：codex 的阿尔卑斯河谷，秋天）
+-- 谷里是秋天的林子、草场，四周是雪山：太阳暖一点（codex 在 Blender 里就是一盏偏暖的日光，东南方三十多度高），背光面吃偏冷的天光；
+--   雪只在山上——曝光不像雪山那样压一档多，只压一点（雪峰不过曝、谷里不发灰）。大气淡（0.075）：四公里宽的谷看得到对面，
+--   十公里外的雪山靠大气一层层淡下去（山比地平线高，融进去的是天的颜色，不像阿哈加尔的平地融成一片蓝——用大气，不用距离雾）
+--   12-19 晚（用户「codex 直接做了一个 roblox 版本的，你直接沿用那个吧」）：白天这一套换成 codex 在他的 Roblox 工程里调的
+--   （VermilionPass_Ready.rbxl 的 Lighting / Atmosphere「Autumn haze」/ ColorCorrection「Late light」）：亮度 2.72、环境光 76,88,97、
+--   天光 119,136,157、漫反射 0.54、高光 0.74、曝光 +0.02、阴影 0.22、大气颜色 195,222,247、衰减 231,186,150、偏移 0.138、眩光 0.136、
+--   对比 0.093、饱和 0.13、色调 255,247,237。只有两项没照抄：他的大气密度 0.221、霾 1.02——两三公里外就灰成一片，
+--   用户 11-22 要过「视野无限远」（各图白天密度 ≤ 0.1、霾 ≤ 0.8，tools/mock/lightreal.lua 查着），这里取到上限 0.1 / 0.8
+local VERMILION = {}
+VERMILION.day = { bright = 2.72, amb = RGB(76, 88, 97), oamb = RGB(119, 136, 157), top = RGB(255, 243, 224), bot = RGB(72, 68, 56),
+  diff = 0.54, spec = 0.74, exp = 0.02, shadow = 0.22, dens = 0.1, off = 0.138, acol = RGB(195, 222, 247), adec = RGB(231, 186, 150),
+  glare = 0.136, haze = 0.8, bloomI = 0.4, bloomS = 22, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
+  ccB = 0, ccC = 0.093, ccS = 0.13, ccTint = RGB(255, 247, 237) }
+-- 黄昏：雪峰染成橙粉（alpenglow），谷里先暗下来
+VERMILION.dusk = with(SNOW.dusk, { bot = RGB(76, 66, 70), exp = 0.02, off = 0.16, ccS = 0.12 })
+VERMILION.night = with(SNOW.night, { bot = RGB(16, 18, 26), exp = 0.42 })
+VERMILION.dawn = with(VERMILION.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, ccS = 0.07 })
+
+---------------------------------------------------------------- 雾冠河谷（12-21：codex 的雨林河谷，清晨）
+-- 白天这一套照 codex 的工程（Mistfall_Rainforest.rbxlx 的 Lighting / Atmosphere「Morning mist」/ ColorCorrection「Grade」）：
+--   亮度 3.04、环境光 66,81,76、天光 121,147,156、色偏 39,23,7 / 5,12,7、漫反射 0.89、高光 1、曝光 +0.046、阴影 0.285、
+--   大气颜色 200,223,218、衰减 170,180,146、偏移 0.123、眩光 0.225、泛光 0.165 / 26 / 1.58、光束 0.086 / 0.841、
+--   对比 0.103、饱和 0.083、色调 255,250,234。同赤桥雪谷，两项没照抄：他的大气密度 0.259、霾 1.38（几百米外就白成一片）——
+--   用户 11-22 要过「视野无限远」，取到上限 0.1 / 0.8；林子里的雾气靠他摆的那一百多团雾（Cloud forest 那一组零件）
+local MISTFALL = {}
+MISTFALL.day = { bright = 3.04, amb = RGB(66, 81, 76), oamb = RGB(121, 147, 156), top = RGB(39, 23, 7), bot = RGB(5, 12, 7),
+  diff = 0.89, spec = 1, exp = 0.046, shadow = 0.285, dens = 0.1, off = 0.123, acol = RGB(200, 223, 218), adec = RGB(170, 180, 146),
+  glare = 0.225, haze = 0.8, bloomI = 0.165, bloomS = 26, bloomT = 1.58, rays = 0.086, raysSpread = 0.841,
+  ccB = 0.006, ccC = 0.103, ccS = 0.083, ccTint = RGB(255, 250, 234) }
+MISTFALL.dusk = with(SNOW.dusk, { bot = RGB(40, 46, 40), exp = 0.05, off = 0.14, ccS = 0.1 })
+MISTFALL.night = with(SNOW.night, { bot = RGB(10, 16, 14), exp = 0.42 })
+MISTFALL.dawn = with(MISTFALL.dusk, { top = RGB(255, 204, 170), acol = RGB(226, 200, 190), adec = RGB(120, 120, 140), glare = 0.6, ccS = 0.07 })
+
+L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION, mistfall = MISTFALL }
 L.LEGACY_FOG = { hoggar = true }   -- 这些图不用 Atmosphere、用 Lighting 的距离雾
 -- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
-for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR }) do
+for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL }) do
   for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
     local v = P[k]
     if v.fogc == nil then v.fogc = v.acol end
@@ -135,10 +168,10 @@ end
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40, hoggar = 27 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点
+L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 39, mistfall = 14.6 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照 codex 的工程（39°）
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
-L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7), mistfall = Vector3.new(4, 0, 3) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
 
 -- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
 function L.keyFor(Map, p)

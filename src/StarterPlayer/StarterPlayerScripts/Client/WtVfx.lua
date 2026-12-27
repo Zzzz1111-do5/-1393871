@@ -121,6 +121,7 @@ function WtVfx.init(G)
     return s
   end
 
+  G.vehSpots = spotsOf   -- VehFx.lua（灭火剂从哪喷）
   local fx = setmetatable({}, { __mode = "k" })   -- [视图] = 这辆车的特效
   local function build(v)
     local d = v.def
@@ -332,7 +333,7 @@ function WtVfx.init(G)
   note.Position = UDim2.new(0.5, 0, 0, 66)
   note.Size = UDim2.fromOffset(420, 22)
   note.BackgroundTransparency = 1
-  note.Font = Enum.Font.BuilderSansMedium
+  note.Font = Enum.Font.Roboto
   note.TextSize = 16
   note.TextColor3 = RGB(255, 170, 90)
   note.TextStrokeTransparency = 0.4

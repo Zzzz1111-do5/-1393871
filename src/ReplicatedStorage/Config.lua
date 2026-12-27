@@ -10,11 +10,15 @@ Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存�
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
 Config.Save = { gap = 7, auto = 60, closeWait = 25 }
 Config.Tick = 0.1                     -- 推演步长（秒）：占领、AI、炮弹、导弹
+-- 玩法：wt 载具对战（战雷那种）；rts 建国（沙盘指挥，Main/Rts、Client/Rts、docs/rts_design.md）。
+--   12-07 用户「直接给我改成红警那样的」切到过 rts；12-08 用户「你还是改回之前那个战雷的那种吧」切回 wt（建国的脚本留着没删，不加载）。
+--   Workspace 属性 GameMode 能临时改（Studio 里给 Workspace 加个字符串属性 GameMode = rts 就是建国）
+Config.Mode = "wt"
 -- 地图：只有阿哈加尔（MapHoggar，12-01 换掉太卡的雪山）。岛图、沙漠风暴、沙海、钢城 11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」）；
 --   Config.Map 是现在这张；跟着地图变的数（阶段表）由 Config.useMap(id) 换（服务器、客户端换地图时都调）
 Config.Map = "hoggar"
 Config.MapDefault = "hoggar"
-Config.RangeMap = "hoggar"   -- 训练场服务器（Places.lua）开的那张
+Config.RangeMap = "vermilion"   -- 训练场服务器（Places.lua）开的那张；12-19 用户「训练场自动默认那个小镇地图吧」：赤桥雪谷（原来 hoggar）
 -- 选地图投票（用户 11-23：「三张地图改成投票制，进去投票选地图」）：进服在选地图界面投票（能改票）——第一票投出后 time 秒按票数最多的开（平票随机挑），
 --   在场的人都投了就再等 grace 秒（还能改）提前开；没人投：空服几秒、有人不投 MapWaitMax 秒后按 MapDefault 开
 Config.MapVote = { time = 25, grace = 3 }   -- 有人在却没人投：等他选（11-28 晚起不再进来二十秒就替人定，见 init.server.lua waitMap）
@@ -48,6 +52,14 @@ Config.StagesByMap = {
     { id = "dam", points = { "D" }, time = 6 * 60 },
     { id = "bordj", points = { "E" }, time = 7 * 60 },
   },
+  -- 赤桥雪谷（12-19）：三个点一直都开着（统治：Map.CONQUEST，Round.lua），这里只有一个阶段
+  vermilion = {
+    { id = "pass", points = { "A", "B", "C" }, time = 25 * 60 },
+  },
+  -- 雾冠河谷（12-21）：同样三个点一直开着（统治）；图小，一局 18 分钟
+  mistfall = {
+    { id = "valley", points = { "A", "B", "C" }, time = 18 * 60 },
+  },
   snow = {
     { id = "sawmill", points = { "A" }, time = 6 * 60 },
     { id = "radar", points = { "B" }, time = 6 * 60 },
@@ -80,7 +92,7 @@ Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方�
 
 -- 占领：圈里数双方的人（步兵、地面载具；飞机、舰艇不算；机器人也算）
 Config.Capture = {
-  r = 70,          -- 据点半径（和 Map.POINT_R 一样）
+  r = 70,          -- 没有指定 Map.POINT_R 的地图才用这个半径
   height = 45,     -- 据点上下可占领的高度（格）
   slow = 45,       -- 攻方多 1 人：几秒占完
   fast = 15,       -- 攻方多 3 人以上：几秒占完
@@ -334,7 +346,8 @@ Config.WtVoice = { off = false, voiceId = "1", volume = 1.4 }
 --   （用户 11-25：「除了m1a1和a2 其他载具不要做第一人称模式」）；only = nil 就全开（测试内饰的老测试用）
 --   11-27：同族变型（VehDefs 的 like：M1、IPM1、科技树的 M1A1、M1A1 HC 退到 m1a1，M1A2、SEP、SEPv3 退到 m1a2——同一个模型、同一套车内）
 --   查不到自己的就看 like 那一型（Interior.lua 的 fpAllowed）；原来拆开以后这 7 项的车内整个没了
-Config.FirstPerson = { only = { m1a1 = true, m1a2 = true } }
+--   12-19：加 F-117A（用户「你把f117下载个很逼真的模型坐进去吧」——原模型自带整套座舱，V 进出）
+Config.FirstPerson = { only = { m1a1 = true, m1a2 = true, f117 = true } }
 -- 地面车的舱盖、车门（用户 11-29「坦克的盖子不要打开」，同战雷）：一直关着——不开舱盖、车长不探身、不画爬进车的小人（Hatch.lua）；
 --   open = true 才照 HatchDefs 开合（测试 ia_hatch 打开）
 Config.Hatch = { open = false }
@@ -382,6 +395,18 @@ function Config.VehicleCap(cat, teamN)
 end
 
 ---------------------------------------------------------------- 机器人
+
+-- 电脑开的飞机、直升机（AIAir.lua，用户 12-07「你现在把这个游戏给我做到真实 好玩 一百倍」：照战雷的地面历史战，天上有人开飞机、直升机）——
+--   每队同时几架：cap 战斗机（截击敌机）、cas 攻击机（打地面车）、heli 武装直升机（远处悬停发反坦克导弹）；一种任务一局最多派「架数 × lives」架次，
+--   被毁（或者打光了回去）redo 秒后再派；开战 firstAt 秒后才来第一批。这一队真人满了（Wt.teamSize）就不补
+--   距离、高度都是米：detect 发现敌机、gunR 机炮开打、evadeR 导弹近到多少开始躲、flareR 开始放诱饵弹、jetAlt 巡航离地、jetMinAgl 最低离地、
+--   casAlt 攻击机投弹 / 进入的离地高度、heliAgl 直升机悬停离地、heliGunR / heliRktR 直升机机炮 / 火箭弹开打；mslGap / agmGap 两发之间至少几秒；
+--   capG / casG 最大过载（g）；heliRetreat 直升机血剩几成回去
+--   12-08（用户「挂导弹要能影响隐身 你把rcs做的细节一点」）：detect 只是「管多远的事」——真看得见要么在目视距离 eyeR（看直升机 eyeHeli）以内，
+--   要么自己的雷达照得到（机头扇区、作用距离 × 目标这一刻的 RCS，Rcs.lua）；咬着的看不见了按记忆追 memT 秒
+Config.AIAir = { on = true, cap = 1, cas = 1, heli = 1, lives = 3, redo = 60, firstAt = 40,
+  detect = 9000, eyeR = 4000, eyeHeli = 3000, memT = 4, gunR = 1000, evadeR = 4500, flareR = 3500, jetAlt = 1500, jetMinAgl = 220, jetCeil = 9000, orbitR = 3000,
+  casAlt = 900, heliAgl = 45, heliGunR = 1500, heliRktR = 2000, mslGap = 7, agmGap = 6, capG = 7, casG = 5.5, heliRetreat = 0.35 }
 
 Config.Bots = {
   minPerTeam = 0,        -- 每队保底人数：真人不够用 AI 补（用户 11-18：把 AI 士兵去掉——0 就一个都不出；代码留着，改回 18 就恢复）
@@ -479,6 +504,9 @@ Config.Battle = {
   illum = { every = { 14, 24 }, alive = 3, height = { 105, 135 }, burn = 32, fall = 2.6, sea = 0.6, first = 6 },
   -- bld 房子炸塌：血量 = 占地面积 × hpPerArea（hpMin～hpMax）；k 按爆炸种类的伤害倍数；血掉到 fire 以下着火
   bld = { hpPerArea = 1.5, hpMin = 700, hpMax = 4000, fire = 0.55, k = { nade = 0.3, shell = 1, rkt = 0.8, msl = 1, bomb = 1.4 } },
+  -- bridge 桥炸断（赤桥雪谷 12-19，Main/VermilionBuild.lua）：hp 每座的血（石拱桥 / 钢桁架桥 / 木栈桥），k 按爆炸种类的伤害倍数——
+  --   主要靠炸弹（一颗 500 磅 1100、2000 磅 2600：石拱桥要三颗 2000 磅 / 六颗 500 磅），导弹、火箭弹、炮弹只能慢慢磨，手雷不算
+  bridge = { hp = { viaduct = 6000, truss = 7500, causeway = 3000 }, k = { nade = 0, shell = 0.15, rkt = 0.3, msl = 0.5, bomb = 1 } },
   -- storm 暴风雨：开战后 at 秒（随机范围）有 chance 的机会来一场、持续 dur 秒、前后 ramp 秒变大变小
   storm = { chance = 0.85, at = { 150, 420 }, dur = { 150, 230 }, ramp = 25 },
 }

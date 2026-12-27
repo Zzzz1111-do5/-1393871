@@ -67,6 +67,20 @@ task.spawn(function()
   pg.DescendantAdded:Connect(fit)
   for _, d in ipairs(pg:GetDescendants()) do fit(d) end
 end)
+-- 建国（沙盘指挥，用户 12-07）：模式是 rts（Config.Mode，Workspace 属性 GameMode 可改；12-08 起默认 wt）时交给 Client/Rts，下面原来的载具对战模块不加载
+do
+  local mode = workspace:GetAttribute("GameMode") or G.Config.Mode
+  if mode == "med" then
+    local ok, err = pcall(function() require(script:WaitForChild("Med")).init(G) end)
+    if not ok then warn("[铁冠] 客户端启动出错：" .. tostring(err)) end
+    return
+  end
+  if mode == "rts" then
+    local ok, err = pcall(function() require(script:WaitForChild("Rts")).init(G) end)
+    if not ok then warn("[沙盘建国] 建国模式（客户端）启动出错：" .. tostring(err)) end
+    return
+  end
+end
 local Remotes = RS:WaitForChild("Remotes")
 for _, name in ipairs({ "State", "Act", "Shoot", "Msg", "Fx", "Drive", "Err", "Board" }) do
   G.R[name] = Remotes:WaitForChild(name)
@@ -155,7 +169,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -170,7 +184,10 @@ for _, e in ipairs(initErrs) do
 end
 
 task.delay(25, function()
-  if not G.S then G.toast("Server data has not arrived after 25 s — the server script may have stopped. Check the Output window.", "bad") end
+  if not G.S then   -- 服务器的数据 25 秒还没到（服务器脚本多半停了：开发时看输出窗口）
+    warn("[全面大战场] 服务器的数据 25 秒还没到——服务器脚本可能停了，看输出窗口")
+    G.toast((G.L and G.L("连接服务器超时", "Connection to the server timed out")) or "Connection to the server timed out", "bad")
+  end
 end)
 
 G.R.Err.OnClientEvent:Connect(function(msg) G.showError("server " .. tostring(msg)) end)
@@ -214,7 +231,11 @@ local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function
   { "coach", function(dt) if G.stepCoach then G.stepCoach(dt) end end },   -- 新手指导：按键提示、三步卡、目标箭头、队友 / 空车标记
   { "daynight", function(dt) if G.stepDayNight then G.stepDayNight(dt) end end },   -- 昼夜更替（DayNight.lua）
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
-  { "mslcam", function(dt) if G.stepMslCam then G.stepMslCam(dt) end end } }   -- 导弹视角小窗
+  { "mslcam", function(dt) if G.stepMslCam then G.stepMslCam(dt) end end },   -- 导弹视角小窗
+  { "mslmarks", function(dt) if G.stepMslMarks then G.stepMslMarks(dt) end end },   -- 开飞机时标敌方导弹（镜头这一帧都摆完了再投到画面上）
+  { "vehsnd", function(dt) if G.stepVehSnd then G.stepVehSnd(dt) G.stepEngineSnd() end end },   -- 炮塔电机、履带吱呀、火、修车、憋气……（VehSnd.lua）；熄火的音调往下掉（EngineSnd.lua）
+  { "uisnd", function(dt) if G.stepUiSnd then G.stepUiSnd(dt) end end },   -- 按钮、提示、环境声（UiSnd.lua）
+  { "airsnd", function(dt) if G.stepAirSound then G.stepAirSound(dt) end end } }   -- 别的飞机的发动机声（镜头 = 听的人，这一帧摆完了）
 RunService.RenderStepped:Connect(function(dt)
   if dt > MAX_DT then   -- 卡的那一帧：游戏只往前走 MAX_DT 秒（见上面 G.MAX_DT）
     G.longFrames = (G.longFrames or 0) + 1

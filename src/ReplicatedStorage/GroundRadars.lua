@@ -9,7 +9,8 @@
 --       跟踪 16 公里、左右各 90°、至少 36 公里 / 时；铠甲-S1 搜索 50 公里（360° × 60°、2 秒一圈）、跟踪 30 公里、光电 23 公里；
 --       M163 的 AN/VPS-2 只有跟踪（测距）、7 公里、最近 100 米、炮塔转到哪跟到哪；M-SHORAD 的 RPS-42 四块阵面 360°、30 公里、最近 100 米。
 --     战雷里没有的（07 式、625、LD-2000、密集阵、爱国者）按公开资料估，写「估」
---   数照公开资料 / 战雷；游戏量程同机载雷达（Radars.lua）：K·√真实公里（作战区只有十几公里，按根号压缩）
+--   数照公开资料 / 战雷；游戏量程 = 真实公里（12-05 起同机载雷达 Radars.lua 不再按根号压缩：地图是真实比例，地空弹的射程 / 速度已经是战雷卡上的真实单位——
+--     猎豹的雷达就是 15 公里、铠甲搜索 50 / 跟踪 30 公里，屏上写的公里数就是战雷的数）
 --   字段：km 搜索雷达作用距离（公里；没有搜索雷达的写 nil）、tkm 跟踪雷达（能锁）的作用距离、rwr 敌方告警器上的代号、
 --     notch 速度门（目标径向速度低于它、又贴着地面飞的看不见：悬停在地杂波里的直升机，格 / 秒）、name / en 雷达名字；
 --     per 搜索雷达转一圈几秒（扫描线扫过才更新）；sec 扇区雷达（不转一圈，车头左右各几度来回扫：爱国者的相控阵）；
@@ -20,8 +21,7 @@
 --     boot 开机预热几秒（12-02 用户「没有雷达开机关机这个机制」：按 0 开机先自检、发射机预热，这几秒里不发射、看不到目标；游戏里的数，越大越老越慢）；
 --     short 雷达屏上面一行写的短型号
 local GR = {}
-GR.K = 3220   -- 同 Radars.lua RD.K：游戏量程 = K·√真实公里（格）
-GR.M = 2.8    -- 1 米多少格
+GR.M = 2.8    -- 1 米多少格；游戏量程 = 真实公里 × 1000 × M（格）
 GR.MUN_K = 0.45   -- 导弹、炸弹截面小：发现 / 锁定距离乘几
 GR.LOW = 100      -- 贴地多少米以下算在地杂波里（速度门、多路径：战雷 wiki「about 100 m above ground」）
 
@@ -63,6 +63,16 @@ GR.DEF = {
   nasams = { boot = 5, short = "AN/MPQ-64F1", km = 75, tkm = 40, per = 2, el = 55, smin = 1, arc = 180, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "NSM", notch = 15,
     name = "AN/MPQ-64F1「哨兵」雷达（连里的雷达车，数据链传过来；估）", en = "AN/MPQ-64F1 Sentinel (battery radar via datalink; est.)" },
 }
+-- 雷达波段 { 搜索, 跟踪 }（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua：隐身外形主要对付 X 波段，
+--   S / L 波段的搜索雷达看隐身机大几倍、Ku 波段小一点）。猎豹的 MPDR-12 是 S 波段搜索、阿尔比斯 Ku 波段跟踪；爱国者 MPQ-53 / 65 是 C 波段；
+--   NASAMS 的 MPQ-64 哨兵 X 波段；M-SHORAD 的 RPS-42 S 波段；密集阵 Ku 波段；ADATS X 波段（公开资料）。
+--   铠甲 1RS1 搜索 / 1RS2 跟踪、红旗-17（道尔那一路）、FK-2000、07 式、625、LD-2000、95 式、M163 是估的
+GR.BAND = {
+  gepard1a1 = { "S", "Ku" }, gepard1a2 = { "S", "Ku" }, mshorad = { "S", "S" }, cram = { "Ku", "Ku" }, patriot = { "C", "C" },
+  nasams = { "X", "X" }, adats = { "X", "X" },
+  pantsir = { "S", "Ku" }, fk2000 = { "S", "Ku" }, hq17 = { "C", "Ku" }, pgz07 = { "X", "Ku" }, pgl625 = { "X", "Ku" }, ld2000 = { "X", "Ku" },
+  pgz95 = { "X", "X" }, m163 = { "X", "X" },
+}
 -- 这一型的雷达（量程换成格）；没有雷达返回 nil
 local cache = {}
 function GR.of(id)
@@ -75,14 +85,16 @@ function GR.of(id)
   c = {
     id = id, rwr = d.rwr, notch = d.notch or 22, name = d.name, en = d.en, km = d.km, tkm = d.tkm, boot = d.boot or 3, short = d.short or d.rwr,
     search = d.km ~= nil,
-    range = d.km and math.floor(GR.K * math.sqrt(d.km)) or 0,       -- 搜索雷达看得到多远（格）
-    track = math.floor(GR.K * math.sqrt(d.tkm or d.km or 1)),       -- 能锁多远（格）
+    range = d.km and math.floor(d.km * 1000 * M) or 0,              -- 搜索雷达看得到多远（格）
+    track = math.floor((d.tkm or d.km or 1) * 1000 * M),            -- 能锁多远（格）
     per = d.per or 1, sec = d.sec, el = d.el or 30,
     smin = (d.smin or 0.3) * 1000 * M,                               -- 搜索最近（格）
     arc = d.arc or 180, tmin = (d.tmin or 100) * M,                  -- 跟踪区（炮塔左右各几度）、跟踪最近（格）
     vmin = (d.vmin or 15) * M,                                       -- 速度门（格 / 秒）
     iff = d.iff == true, mun = d.mun == true,
-    eo = d.eo and math.floor(GR.K * math.sqrt(d.eo)) or nil,         -- 光电跟踪（格）
+    eo = d.eo and math.floor(d.eo * 1000 * M) or nil,                -- 光电跟踪（格）
+    band = (GR.BAND[id] and GR.BAND[id][1]) or "X",                  -- 搜索 / 跟踪雷达的波段（Rcs.lua 按它算隐身机的 RCS）
+    tband = (GR.BAND[id] and GR.BAND[id][2]) or "X",
   }
   c.emit = math.max(c.range, c.track)   -- 敌方告警器收得到多远（开着雷达就在发射）
   cache[id] = c

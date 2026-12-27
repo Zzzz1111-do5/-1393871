@@ -15,6 +15,41 @@ pcall(function() VL = require(game:GetService("ReplicatedStorage"):WaitForChild(
 local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没出来时的底色（原贴图的平均色）
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈（ImportTurn.lua）：摆的时候转回来
 local TM = require(RS:WaitForChild("TankMods"))   -- 坦克改装：爆反块、主动防御、车顶加特林（用户 11-19）
+local VD = require(RS:WaitForChild("VehDefs"))   -- 支腿怎么折（VehDefs.legCF，12-11 第七十六包）
+local VehFx = require(script.Parent:WaitForChild("VehFx"))   -- 排气口在哪（VehFx.exhaustOf，12-27 第一百零四包）
+-- 按原模型拟合的车体外形（ArmorMeta：车体凸多面体）——车灯贴在真车头、车尾表面上用（12-12 用户「坦克灯光位置不对」）
+local ARMOR = nil
+local function armorMeta()
+  if ARMOR == nil then
+    local ok, r = pcall(function() return require(RS:WaitForChild("ArmorMeta", 3)) end)
+    ARMOR = (ok and type(r) == "table") and r or false
+  end
+  return ARMOR or nil
+end
+-- 车体多面体在 (x, y) 这条前后线上：车头表面的 z（−Z 朝前，越小越靠前）、车尾表面的 z；这条线碰不到车体返回 nil
+local function hullFaceZ(am, x, y)
+  local zf, zb = nil, nil
+  for _, poly in ipairs(am.h or {}) do
+    local lo, hi, inside = -math.huge, math.huge, true
+    for i = 1, #poly - 5, 6 do
+      local nx, ny, nz, dd = poly[i], poly[i + 1], poly[i + 2], poly[i + 3]
+      local r = dd - nx * x - ny * y
+      if math.abs(nz) < 1e-4 then
+        if r < 0 then inside = false break end
+      elseif nz < 0 then
+        lo = math.max(lo, r / nz)
+      else
+        hi = math.min(hi, r / nz)
+      end
+    end
+    if inside and lo <= hi and lo > -math.huge and hi < math.huge then
+      zf = zf and math.min(zf, lo) or lo
+      zb = zb and math.max(zb, hi) or hi
+    end
+  end
+  return zf, zb
+end
+VehModels.hullFaceZ = hullFaceZ
 local IM = nil
 do
   local ok, r = pcall(function() return require(RS:WaitForChild("ImportedMeta", 3)) end)
@@ -144,21 +179,32 @@ function VehModels.build(d, team, mods, paint)
 
   local W, L, H, hh, clear = d.W, d.L, d.H, d.hullH, d.clear
   local extra = {}   -- 原模型的炮塔 / 炮转轴、悬架行程（View 用）
+  -- 原模型上逐块切出来的爆反（12-04，tools/models/erasplit.py；用户：「把那一块建模单独截取 然后做出爆反效果」）：
+  --   eraG[组] = 平时画的合成块（同一区同一侧的砖合成一个网格：没挨打的车只多这几块零件）；
+  --   eraT[块号] = 那一块砖自己的网格（模板名、元数据）——这一组有块被炸掉了才克隆出来换上（VehModels.eraBlown）
+  local eraG, eraT, eraSpawn = {}, {}, nil
 
   ---------------------------------------------------------------- 原模型
   local ikey, info, folder = importedFor(d)
   if ikey then
     local function v3(t) return V(t[1], t[2], t[3]) end
+    -- 整车偏移（元数据 off，12-11 第七十五包：M270 原模型整车往右偏了 1.1 格——tools/models/llmsplit.py 写的）：
+    --   原模型坐标里的位置（各块的中心、炮塔转轴、炮耳轴、车轮、补的小件）都加上它，挪回车中心；大小、相对偏移不加
+    local OFF = info.off and v3(info.off) or V()
+    local function v3o(t) return v3(t) + OFF end
     -- 同一个原模型的几型车各自的外观微调（VariantLooks：炮管长短粗细、车顶机枪换手动的、补的小件、整车色调；用户 11-29）
     local LK = VL and VL.get(d.id) or nil
     local lkGun = LK and LK.gun
     local lkHide = LK and LK.hide or {}
     local lkManual = LK and LK.rws == "manual"
-    local tpiv = info.tur and v3(info.tur) or d.turret.pivot
-    local gpiv = info.gun and v3(info.gun) or (tpiv + d.gun.pivot)
+    -- 原模型里抬着的发射架（爱国者：VehDefs gun.rest = 原模型发射箱的仰角，12-09 第七十四包）：绕型号表里量的铰链转回放平当零位（行军姿势），
+    --   转轴也用型号表的（元数据里那个耳轴是网页版估的，不在铰链上）
+    local gRest = d.gun and d.gun.rest
+    local tpiv = (gRest and d.turret.pivot) or (info.tur and v3o(info.tur)) or d.turret.pivot
+    local gpiv = (gRest and (d.turret.pivot + d.gun.pivot)) or (info.gun and v3o(info.gun)) or (tpiv + d.gun.pivot)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
-    local rpiv = info.rws and info.rws.p and v3(info.rws.p) or nil
-    local rgpiv = info.rws and info.rws.g and v3(info.rws.g) or nil
+    local rpiv = info.rws and info.rws.p and v3o(info.rws.p) or nil
+    local rgpiv = info.rws and info.rws.g and v3o(info.rws.g) or nil
     -- 坦克不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）：原模型里拆出来的机枪（RwsGun）不画，
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
@@ -173,7 +219,7 @@ function VehModels.build(d, team, mods, paint)
     local zs = {}
     for _, g in ipairs(names) do
       local w = info.wheels[g]
-      local c = v3(w.c)
+      local c = v3o(w.c)
       local wi = #wheels + 1
       wheels[wi] = { x = c.X, z = c.Z, r = c.Y, rad = math.max(w.r, 0.3), side = (c.X < 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false }
       wix[g] = wi
@@ -208,6 +254,8 @@ function VehModels.build(d, team, mods, paint)
     local carve = { cav = {}, glass = {}, inside = {} }
     local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
     local hasAgl = nil     -- 车头的自动榴弹发射器单独拆出来了（BMPT 的 Agl1 / Agl2）
+    local legs = nil       -- 切出来的支腿（爱国者，元数据 g = "Leg"）：{ [第几条] = { h = 铰链, side = 左 −1 右 +1 } }
+    local ammoVis = nil    -- 发射架上看得见的弹（M-SHORAD：毒刺前盖 mk = "sam"、地狱火 mk = "atgm"）：{ [mk] = { [第几个] = { 零件… } } }
     -- carve.py 改过的块换了新名字（rep = 它顶替的旧块）：导入了新块就不用旧块；没重新导入的照旧用旧块
     local replaced = {}
     for name, p in pairs(info.parts) do
@@ -221,8 +269,20 @@ function VehModels.build(d, team, mods, paint)
     for name, p in pairs(info.parts) do
       if p.g == "RwsGun" and folder:FindFirstChild("V_" .. ikey .. "__" .. name) then splitIn = true break end
     end
+    -- 真车没有这些爆反块的同模型型号（VehDefs 的 noEra：T-72 乌拉尔 / A / B、T-80B、M1A2 早期型……）：切出来的爆反块不画——
+    --   块底下的车体表面原模型是完整的（T-72 的光首上、艾布拉姆斯的光裙板）；侧裙板本身那几组（eo）照画
+    local noEraLook = d.noEra == true
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
+      if p.k == "era" then   -- 一块块的砖：先只记下模板，炸到这一组才用
+        if src and src:IsA("BasePart") then
+          eraT[p.ek] = eraT[p.ek] or {}
+          table.insert(eraT[p.ek], { src = src, p = p })
+        end
+        src = nil
+      elseif p.k == "erag" and noEraLook and not p.eo then
+        src = nil
+      end
       if p.s0 and not splitIn then p = setmetatable({ s = p.s0, c = p.c0 }, { __index = p }) end
       if p.old and splitIn then src = nil end   -- 整块拆走了的旧块（元数据标 old）：导入了拆过的新块就不画它
       -- k = int：原模型自带的车内（M1A1 的炮塔内饰，拆成 Int_* 十几块）不放进车模——坐进车里时内饰（InteriorAbrams）自己克隆、按组摆（炮尾后坐、握把摆）
@@ -237,7 +297,7 @@ function VehModels.build(d, team, mods, paint)
           if sz.Z >= 2.5 * math.max(sz.X, sz.Y) then
             local kl, kd = lkGun.len or 1, lkGun.dia or 1
             mp.Size = V(sz.X * kd, sz.Y * kd, sz.Z * kl)
-            local c0 = v3(p.c)
+            local c0 = v3o(p.c)
             gunScaled = V(c0.X, c0.Y, gpiv.Z + (c0.Z - gpiv.Z) * kl)
           end
         end
@@ -248,10 +308,12 @@ function VehModels.build(d, team, mods, paint)
           mp.Material = p.met and Enum.Material.Metal or Enum.Material.SmoothPlastic
           if p.a then mp.Transparency = 1 - p.a end
         end
-        local c = gunScaled or v3(p.c)
+        local c = gunScaled or v3o(p.c)
         local grp, off, wi = "hull", CF(c), nil
         if p.g == "Turret" or (noMg and p.g == "Rws") then grp, off = "turret", CF(c - tpiv)
-        elseif p.g == "Gun" then grp, off = "gun", CF(c - gpiv)
+        elseif p.g == "Gun" then
+          grp, off = "gun", CF(c - gpiv)
+          if gRest then off = CFrame.Angles(-math.rad(gRest), 0, 0) * off end   -- 绕铰链压平（见上面 gRest）
         elseif p.g == "Gun1" or p.g == "Gun2" then   -- 双联炮单独拆出来的两根炮管（blveh.json split；BMPT）：跟着炮俯仰、各自后坐（View vehRecoil）
           grp, off, wi = "gun", CF(c - gpiv), (p.g == "Gun1") and 1 or 2
           nBarrels = math.max(nBarrels or 0, wi)
@@ -267,7 +329,21 @@ function VehModels.build(d, team, mods, paint)
           local w = wheels[wi]
           grp, off = "wheel", CF(c - V(w.x, w.r, w.z))
         end
+        -- 支腿（爱国者，tools/models/legsplit.py，12-11 第七十六包）：横梁 Leg_A、千斤顶 Leg_J 各一块，绕铰链折起 / 放下（View 的 leg 组）。
+        --   零件表里 off 是收起来的样子（行军：科技树、装甲查看器这些不认 leg 组的照 off 摆，看到的就是收起来的），
+        --   第 5 项是放下时相对铰链的 CFrame、第 6 项是不是千斤顶
+        local legLoc = nil
+        if p.g == "Leg" and p.hp and p.lg and d.legs then
+          local h = v3o(p.hp)
+          legs = legs or {}
+          legs[p.lg] = legs[p.lg] or { h = h, side = (h.X < 0) and -1 or 1 }
+          grp, wi, legLoc = "leg", p.lg, CF(c - h)
+        end
         off = off * TURN   -- 绕这块自己的中心补回导入时转掉的半圈
+        if legLoc then
+          legLoc = legLoc * TURN
+          off = VD.legCF(d, legs[wi].h, legs[wi].side, 0, p.lk == "j") * legLoc
+        end
         mp.CFrame = off
         -- 从原车挖出来的内腔（tools/models/carve.py，用户 11-23「在原车内部雕刻出来内饰」）：k = cav 内壁（平时藏着，坐进车里 Interior 显示）、
         --   glass 车窗玻璃（透明：车里看出去、车外看进来）、inside 原模型自带的简易内饰（坐进车里时藏起来，换成真内饰）
@@ -290,8 +366,35 @@ function VehModels.build(d, team, mods, paint)
           if p.ax then mp:SetAttribute("RadarAx", TURN:Inverse():VectorToWorldSpace(v3(p.ax))) end
         end
         mp.Parent = m
-        table.insert(parts, { mp, grp, off, wi })
+        table.insert(parts, { mp, grp, off, wi, legLoc, legLoc and p.lk == "j" or nil })
+        if p.mk and p.mi then   -- 打掉以后要藏起来的弹（View 照车模属性 Sf / Af）
+          ammoVis = ammoVis or {}
+          ammoVis[p.mk] = ammoVis[p.mk] or {}
+          ammoVis[p.mk][p.mi] = ammoVis[p.mk][p.mi] or {}
+          table.insert(ammoVis[p.mk][p.mi], mp)
+        end
+        if p.k == "erag" then
+          eraG[p.eg] = eraG[p.eg] or { parts = {} }
+          table.insert(eraG[p.eg].parts, mp)
+        end
       end
+    end
+    -- 一块砖的网格（可能两三种材质各一块）克隆出来摆好：返回 { { 零件, 组, 相对位置 }… }（接进零件表，View 以后照样跟着车体 / 炮塔摆）
+    eraSpawn = function(ek)
+      local out = {}
+      for _, t in ipairs(eraT[ek] or {}) do
+        local mp = Tint.fix(t.src:Clone(), t.src)
+        mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+        mp.Size = v3(t.p.s)
+        local c = v3o(t.p.c)
+        local grp, off = "hull", CF(c)
+        if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
+        off = off * TURN
+        mp.CFrame = off
+        mp.Parent = m
+        table.insert(out, { mp, grp, off })
+      end
+      return out
     end
     -- 原模型没有机枪的（悍马 M998 软篷）：篷顶上补一挺零件拼的 M2——座圈、枪盾、枪架跟着炮塔转，枪身跟着俯仰，
     --   枪口正好在服务器算的炮口上（耳轴前 d.gun.len；用户：很多载具的机枪塔没法旋转、开火位置要对）
@@ -319,7 +422,7 @@ function VehModels.build(d, team, mods, paint)
     -- 补的小件（VariantLooks.add）：红外探照灯、激光测距机、侧裙板、导弹发射筒……按组跟着炮塔、炮、车体
     if LK and LK.add then
       for _, a in ipairs(LK.add) do
-        local at, sz = v3(a.at), v3(a.s)
+        local at, sz = v3o(a.at), v3(a.s)
         local col = (a.col == "dark" and C.dark) or (type(a.col) == "table" and RGB(a.col[1], a.col[2], a.col[3])) or C.base
         local mat = (a.mat and MAT[a.mat]) or MAT.Metal
         local shape, rot = nil, CFrame.new()
@@ -338,7 +441,29 @@ function VehModels.build(d, team, mods, paint)
         if sa then pcall(function() sa.Color = tc end) end
       end
     end
-    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl,
+    -- 火箭炮打过的管口（M270，12-11 第七十六包）：原模型的管口露着火箭头、和管子是同一块网格（藏不掉）——每个管口备一块黑的短圆柱
+    --   （罩住火箭头：比管子外径小一点、从弹头尖往后 0.31 格），平时透明；View 照车模属性 Tf（打了几个管子）把前 Tf 个显出来，换完发射箱再藏回去
+    local tubeCaps = nil
+    if d.mlrs and d.mlrs.tubes and d.gun then
+      tubeCaps = {}
+      for i, tp in ipairs(d.mlrs.tubes) do
+        local cp = Instance.new("Part")
+        cp.Name = "TubeCap" .. i
+        cp.Shape = Enum.PartType.Cylinder
+        cp.Size = V(0.33, 1.18, 1.18)   -- 圆柱的轴是 X：长 0.33、直径 1.18（管子外径 1.24）
+        cp.Color = RGB(17, 16, 15)
+        cp.Material = MAT.SmoothPlastic
+        cp.Anchored, cp.CanCollide, cp.CanQuery, cp.CanTouch = true, false, false, false
+        cp.CastShadow = false
+        cp.Transparency = 1
+        local off = CF(tp.X, tp.Y, tp.Z + 0.145) * CFrame.Angles(0, math.rad(90), 0)   -- 型号表的管口 = 弹头尖（俯仰轴系）；X 轴转到 −Z
+        cp.CFrame = off
+        cp.Parent = m
+        table.insert(parts, { cp, "gun", off })
+        tubeCaps[i] = cp
+      end
+    end
+    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl, legs = legs, tubeCaps = tubeCaps, ammoVis = ammoVis,
       rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
@@ -636,10 +761,12 @@ function VehModels.build(d, team, mods, paint)
   -- 排气（用户 11-20：载具照 UE5 的水平升级）：车尾两侧两个排气口——柴油机加油门、换挡那一下喷一股浓黑烟，怠速淡淡一缕；
   --   燃气轮机（M1 系列、T-80 系列：VehDefs 的 turbine）是淡灰的热气。浓淡在 View.lua 按油门 / 加速度调
   --   （原来写死 m1a1 / m1a2：拆出来的 M1、IPM1、M1A1 HC、M1A2 / SEP / SEPv3 照样是燃气轮机，同 Drive.lua 的发动机声）
+  --   12-27 第一百零四包：排气口按真车的位置（VehFx.lua 的 EX 表：T-72 左翼子板、T-80 / M1 车尾正中、BMP / 布雷德利车头右侧……），
+  --     原来每辆车都是车尾左右各一个
   local exhaust = {}
   local turbine = d.turbine == true
-  for _, s2 in ipairs({ -1, 1 }) do
-    local p = hull(V(0.2, 0.2, 0.2), CF(s2 * W * 0.3, hh * 0.92, L * 0.44), C.base)
+  for _, ex in ipairs(VehFx.exhaustOf(d)) do
+    local p = hull(V(0.2, 0.2, 0.2), ex.cf, C.base)
     p.Transparency = 1
     local pe = Instance.new("ParticleEmitter")
     pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -655,7 +782,8 @@ function VehModels.build(d, team, mods, paint)
     pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, turbine and 0.82 or 0.45), NumberSequenceKeypoint.new(0.5, turbine and 0.9 or 0.7),
       NumberSequenceKeypoint.new(1, 1) })
     pe.Color = ColorSequence.new(turbine and RGB(150, 150, 146) or RGB(34, 33, 31))
-    pe.EmissionDirection = Enum.NormalId.Top
+    pe.EmissionDirection = ex.dir
+    pcall(function() pe.WindAffectsDrag = true end)
     pe.LightInfluence = 1
     pe.Parent = p
     table.insert(exhaust, pe)
@@ -692,17 +820,52 @@ function VehModels.build(d, team, mods, paint)
     return p
   end
   local wheeled = d.arch == "wheeled"
+  -- 12-12 用户「坦克灯光位置不对」：原来按方盒子（车宽 0.36、车体高 0.62、车头最前面）摆，斜的车头前面灯是悬空的、
+  --   有的又陷进车身里。用了原模型的车：照 ArmorMeta 里拟合的车体外形，前灯贴在履带正上方的车头表面上（履带车：履带顶往上一点；
+  --   轮式车：车体半高），尾灯贴在车尾表面上；找不到表面的（没有外形数据、零件拼的车）照旧按盒子摆
+  local am = extra.imported and armorMeta() and armorMeta()[extra.imported] or nil
+  local lampAt = {}
+  if am and am.h then
+    local kx = nil
+    if am.k and am.k[1] then kx = (am.k[1][1] + am.k[1][2]) / 2 end   -- 履带（连侧裙）宽度的中间
+    local ys = am.ys or d.hullH * 0.45
+    local function probe(front, xs, yv)
+      for _, xk in ipairs({ 1, 0.85, 0.7, 0.55 }) do
+        for _, dy in ipairs({ 0, 0.25, -0.2, 0.5 }) do
+          local x, y = xs * xk, yv + dy
+          local zf, zb = hullFaceZ(am, x, y)
+          if front and zf then return x, y, zf - 0.06 end
+          if not front and zb then return x, y, zb + 0.06 end
+        end
+      end
+      return nil
+    end
+    local fx = wheeled and d.W * 0.34 or (kx or d.W * 0.36)
+    local fy = wheeled and d.hullH * 0.55 or (ys + 0.3)
+    local tx = wheeled and d.W * 0.38 or (kx and kx * 0.95 or d.W * 0.38)
+    local ty = wheeled and d.hullH * 0.5 or (ys + 0.55)
+    -- 左右分开量：拟合的外形不是严格对称的（M1A2 左前角比右前角短一截，照右边镜像过去左灯悬空）
+    for sd = -1, 1, 2 do
+      local ax, ay, az = probe(true, sd * fx, fy)
+      local bx, by, bz = probe(false, sd * tx, ty)
+      if ax then lampAt["front" .. sd] = { ax, ay, az } end
+      if bx then lampAt["back" .. sd] = { bx, by, bz } end
+    end
+  end
   for sd = -1, 1, 2 do
-    local fl = lampPart(CF(sd * d.W * 0.36, d.hullH * 0.62, -d.L / 2 - 0.05), wheeled and RGB(255, 244, 214) or RGB(255, 186, 120), wheeled and 0.55 or 0.3)
+    local fa, ba = lampAt["front" .. sd], lampAt["back" .. sd]
+    local fpos = fa and CF(fa[1], fa[2], fa[3]) or CF(sd * d.W * 0.36, d.hullH * 0.62, -d.L / 2 - 0.05)
+    local fl = lampPart(fpos, wheeled and RGB(255, 244, 214) or RGB(255, 186, 120), wheeled and 0.55 or 0.3)
     if wheeled then
       local sl = Instance.new("SpotLight")
       sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Front, 55, 70, 3.2, RGB(255, 240, 210), false   -- 自己开的才投影子（View.lua）
       sl.Parent = fl
     end
-    local tl = lampPart(CF(sd * d.W * 0.4, d.hullH * 0.55, d.L / 2 + 0.05), RGB(255, 40, 30), 0.32)
+    local tpos = ba and CF(ba[1], ba[2], ba[3]) or CF(sd * d.W * 0.4, d.hullH * 0.55, d.L / 2 + 0.05)
+    local tl = lampPart(tpos, RGB(255, 40, 30), 0.32)
     -- 尾灯的光（12-02 测试员：原来是 6 格的点光，穿过车体把车底、车后照成一大片 7 米 × 4 米的红椭圆，夜里特别显眼）：
     --   换成朝后的聚光——光锥在车后，车底在锥外；照到灯后半米一米的地上两小团（同真车）。灯本身的 Neon 照旧发红晕
-    local h = d.hullH * 0.55
+    local h = ba and ba[2] or d.hullH * 0.55
     local reach = (wheeled and 1.6 or 1.0) * 2.8
     local sl2 = Instance.new("SpotLight")
     sl2.Name = "Tail"
@@ -758,6 +921,8 @@ function VehModels.build(d, team, mods, paint)
       local cf, w, h, t = TM.blockCF(L, b, CF(), 0, own and 1 or th)
       local g = (b[1] == "t") and "turret" or "hull"
       local e = { g = g, off = rel(b[1], cf), w = w, h = h, t = t, own = own, parts = {}, off2 = not fitted }   -- off2：这一格没贴（不画、炸不着）
+      -- 从模型里切出来的那一块（EraMeta 这一行的第 19～22 项：块号、组、后面是不是空的、离后面的车体表面多远）：导入了切过的模型（这一组的合成块在）才算
+      if own and b[19] and eraG[b[20]] and eraT[b[19]] then e.ek, e.eg, e.open, e.bk = b[19], b[20], b[21] == 1, b[22] end
       if fitted and extra.imported then
         local col = RGB(b[14], b[15], b[16])
         local base = rel(b[1], cf)
@@ -800,7 +965,7 @@ function VehModels.build(d, team, mods, paint)
             put(V(0.07, 0.17, 0.17), CF(sx * (w / 2 - 0.2), h / 2 - 0.17, t / 2 + 0.03) * CFrame.Angles(0, math.pi / 2, 0), RGB(48, 46, 40), MAT.Metal, CYL)
           end
         end
-        if mm and mm.era == "arat2" then
+        if mm and mm.era == "arat2" and not (own and b[19]) then   -- 12-04：从模型里切出来的那 64 块本身就带着外面的弯瓦（SEPv2 的模型是 TUSK II 的样子），不再叠
           -- ARAT-2（M32）：叠在 M19 外面的弯瓦（中间往里凹，像屋顶的筒瓦）——两片斜板拼出弯度，上下两道边筋
           local c2 = col:Lerp(RGB(150, 134, 98), 0.4)
           local z0 = t / 2 + 0.16
@@ -1042,7 +1207,10 @@ function VehModels.build(d, team, mods, paint)
     imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
     nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
     agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
-    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
+    legs = extra.legs,   -- 切出来的支腿（爱国者）：View 按展开程度绕铰链摆（leg 组）
+    tubeCaps = extra.tubeCaps,   -- 火箭炮打过的管口盖的黑圆柱（M270）：View 照 Tf 显
+    ammoVis = extra.ammoVis,   -- 发射架上看得见的弹（M-SHORAD 的毒刺前盖、地狱火）：View 照 Sf / Af 藏打掉的
+    era = era, eraL = L, eraG = eraG, eraSpawn = eraSpawn, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
     slat = (next(slatParts) ~= nil) and slatParts or nil }
 end
 
@@ -1067,6 +1235,47 @@ function VehModels.eraBlown(M, i)
     return p
   end
   local w, h, t = e.w, e.h, e.t
+  -- 从模型里切出来的块（12-04）：这一组头一回有块被炸——合成的那块藏起来，换成一块块的（被炸的这块不放；先前已经炸掉的也不放）；
+  --   以后这一组再有块被炸，把那一块自己的零件藏起来。块没了露出底下原模型的车体表面，留一片熏黑、两三片翻卷的残片；
+  --   侧裙板（open：后面是空的）整节没了，只在上沿留两截扯断的挂架
+  if e.ek and M.eraG and M.eraSpawn then
+    local G = M.eraG[e.eg]
+    if G and not G.split then
+      G.split = true
+      for _, mp in ipairs(G.parts) do
+        mp.Transparency = 1
+        mp.Size = Vector3.new(0.05, 0.05, 0.05)   -- 缩成一点：别处就算把透明度改回来也看不见
+      end
+      for j, ej in pairs(M.era) do
+        if ej.eg == e.eg and j ~= i and not ej.blown and not ej.off2 then
+          for _, it in ipairs(M.eraSpawn(ej.ek)) do
+            table.insert(ej.parts, it[1])
+            table.insert(out, it)
+          end
+        end
+      end
+    end
+    for _, p in ipairs(e.parts) do
+      p.Transparency = 1
+      p.Size = Vector3.new(0.05, 0.05, 0.05)
+    end
+    if e.open then
+      for sx = -1, 1, 2 do
+        put(V(0.1, 0.22, 0.1), CF(sx * w * 0.36, h / 2 - 0.1, 0) * CFrame.Angles(0, 0, math.rad(sx * 24)), RGB(40, 38, 35), Enum.Material.CorrodedMetal)
+      end
+    elseif e.bk and e.bk >= 0 then
+      -- 后面贴着一片和它平行的车体表面（tools/models/erasplit.py 量的，离块里面那一面 e.bk 格）：熏黑的一片正好贴在那个面上，上面两三片翻卷的残片
+      local z0 = -t / 2 - e.bk
+      local m2 = math.min(w, h)
+      put(V(w * 1.1, h * 1.1, 0.03), CF(0, 0, z0 + 0.02), RGB(22, 20, 18), Enum.Material.Slate, 0.35)
+      for k = 1, 3 do
+        local a = (i * 13 + k * 29) % 17 / 17
+        put(V(m2 * 0.3, m2 * 0.2, 0.04), CF((a - 0.5) * w * 0.7, ((k % 2) - 0.5) * h * 0.6, z0 + 0.09) * CFrame.Angles(math.rad(30 + 35 * a), math.rad(25 * k - 50), 0),
+          RGB(62, 58, 50), Enum.Material.CorrodedMetal)
+      end
+    end   -- 后面是弯的 / 斜的（炮塔上的楔形块、裙片）：不贴底板——块没了，露出来的就是原模型的炮塔和支座
+    return out
+  end
   -- 原模型自带、凸出来的爆反盒（BMPT 侧裙那一排，用户 11-29「侧面贴的那几个 你看建模能看出来」）：那块藏不掉（跟车身是一整块网格）——
   --   整块罩一层焦黑炸裂的残壳（比盒子大一圈、熏黑、表面翻起几片），一眼看得出少了哪块
   if e.own and t > 0.2 then

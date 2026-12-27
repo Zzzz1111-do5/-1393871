@@ -33,6 +33,8 @@ function ArmorFx.init(G)
     apsBoom = { { id = EXP, vol = 0.9, s = { 1.15, 1.3 }, reg = { 0.02, 0.9 }, eq = { 3, 2, 0 } } },
   }
 
+  local function mixOr(name) return (G.mixHas and G.mixHas(name) and G.realSound and G.realSound("tubeThump") and G.realSound("boomS")) and name or SND[name] end   -- 真录音叠的（SfxMix.lua）；没载上用上面的
+
   -- 一个地方冒一团烟（粒子一次喷出来，烟自己慢慢散）
   local function smokeAt(p, n, color, size, life, count)
     local holder = part(nil, V(0.2, 0.2, 0.2), CF(p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
@@ -168,6 +170,73 @@ function ArmorFx.init(G)
     end)
   end
 
+  -- 从模型里切出来的那一块本身飞出去（12-04，用户「把那一块建模单独截取 然后做出爆反效果」）：克隆那块砖的网格（M.eraSpawn），
+  --   熏黑，从它在车上的位置顺着朝外的方向崩出去——照真重力飞一条抛物线、一边翻，落地蹦一下停住、两秒后淡掉。
+  --   返回 true 表示飞的是真的那块（调用方就不再画那片通用的盖板）
+  local function flyBrick(v, M, ce, n)
+    if plateN >= 8 or not (M.eraSpawn and ce.ek) then return false end
+    local frame = (ce.g == "turret") and (v.tF or v.hullF) or v.hullF
+    if not frame then return false end
+    local items = M.eraSpawn(ce.ek)
+    if #items == 0 then return false end
+    plateN += 1
+    local root0 = frame * ce.off   -- 块的中心（Z 朝外）
+    local rel = {}
+    for k, it in ipairs(items) do
+      local mp = it[1]
+      rel[k] = root0:ToObjectSpace(frame * it[3])
+      mp.Parent = G.fxFolder or workspace
+      mp.CastShadow = true
+      -- 熏黑：零件颜色压暗，带贴图的把贴图的色调也压暗
+      mp.Color = mp.Color:Lerp(Color3.new(0.04, 0.04, 0.04), 0.6)
+      local sa = mp:FindFirstChildOfClass("SurfaceAppearance")
+      if sa then pcall(function() sa.Color = Color3.new(0.38, 0.36, 0.34) end) end
+      mp.CFrame = frame * it[3]
+    end
+    local side = Vector3.new(math.random() - 0.5, 0.25 + math.random() * 0.45, math.random() - 0.5)
+    local vel = n * (18 + math.random() * 12) + side * 9
+    if v.hullF and type(v.speed) == "number" then vel += v.hullF.LookVector * v.speed end   -- 车在跑：带着车速
+    local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5).Unit * (5 + math.random() * 9)
+    local t, cf = 0, root0
+    local gy = root0.Position.Y - 4
+    if G.groundUnder then
+      local _, gp = G.groundUnder(root0.Position + V(0, 1, 0), 24)
+      if typeof(gp) == "Vector3" then gy = gp.Y end
+    end
+    local lift = math.max(ce.t or 0.2, 0.12) * 0.5 + 0.05
+    local conn
+    conn = RunService.Heartbeat:Connect(function(dt)
+      t += dt
+      if t > 4.5 or not items[1][1].Parent then
+        conn:Disconnect()
+        plateN -= 1
+        for _, it in ipairs(items) do if it[1].Parent then it[1]:Destroy() end end
+        return
+      end
+      if t < 3.2 then
+        vel += V(0, -GRAV * dt, 0)
+        local np = cf.Position + vel * dt
+        if np.Y < gy + lift then
+          np = V(np.X, gy + lift, np.Z)
+          vel = V(vel.X * 0.35, math.abs(vel.Y) * 0.22, vel.Z * 0.35)
+          spin *= 0.35
+          if vel.Magnitude < 2.5 then vel, spin = V(0, 0, 0), V(0, 0, 0) end
+        end
+        if spin.Magnitude > 1e-3 then
+          cf = CFrame.new(np) * CFrame.fromAxisAngle(spin.Unit, spin.Magnitude * dt) * (cf - cf.Position)
+        else
+          cf = (cf - cf.Position) + np
+        end
+        for k, it in ipairs(items) do it[1].CFrame = cf * rel[k] end
+      else
+        local a = math.clamp((t - 3.2) / 1.3, 0, 1)
+        for _, it in ipairs(items) do it[1].Transparency = a end
+      end
+    end)
+    G.eraBrickFx = (G.eraBrickFx or 0) + 1   -- 测试用
+    return true
+  end
+
   -- 炮管挨打（服务器 Wt.lua G.wtBarrelHit）：没打烂——一蓬火星、「当」的一声；打烂了（kill）——炮管炸开：一下白闪、一小团火、
   --   一大蓬火星、几片钢片飞出去、一团黑烟、「嘭」一声叠金属的尖响（用户 11-29「打烂炮管要有单独特效」）
   G.fxExtra.barrelHit = function(e)
@@ -185,7 +254,7 @@ function ArmorFx.init(G)
         VLe.emit("eraSoot", 0.6, CFrame.lookAt(p + n * 0.6, p + n * 2 + V(0, 1, 0)), 4)
       end
       debris(p + n * 0.2, n, 7, RGB(58, 56, 52), 0.3)
-      if G.sfx then G.sfx(SND.era, p, { must = true }) end
+      if G.sfx then G.sfx(mixOr("era"), p, { must = true }) end
       if G.sfx then G.sfx("clang", p, { vol = 1.2, rmin = 12, rmax = 400 }) end
       if G.shake and nearMe(p, 40) then G.shake((G.drive and G.drive.id == e.id) and 0.35 or 0.12) end
     else
@@ -218,11 +287,22 @@ function ArmorFx.init(G)
       smokeAt(p + n * 0.8, n, RGB(70, 68, 64), 5, 3.2, 14)
     end
     if tl <= 2 then
-      local col = RGB(78, 82, 62)   -- 爆反盒的钢板（橄榄绿、蒙着土）
-      flyPlate(p + n * 0.25, n, u, tonumber(e.w) or 1.2, tonumber(e.h) or 0.8, col)
+      -- 这块是从模型里切出来的（车的模型已经建好、导入了切过的网格）：飞出去的就是它本身；不然还是一片盖板那么大的钢板
+      local v = e.id and G.viewById and G.viewById(e.id)
+      local M = v and v.M
+      local ce = M and M.era and tonumber(e.i) and M.era[tonumber(e.i)]
+      local real = false
+      if ce and ce.ek then
+        local okB, r = pcall(flyBrick, v, M, ce, n)
+        real = okB and r == true
+      end
+      if not real then
+        local col = RGB(78, 82, 62)   -- 爆反盒的钢板（橄榄绿、蒙着土）
+        flyPlate(p + n * 0.25, n, u, tonumber(e.w) or 1.2, tonumber(e.h) or 0.8, col)
+      end
       debris(p + n * 0.2, n, 5, RGB(64, 62, 54), 0.4)
     end
-    if G.sfx then G.sfx(SND.era, p, { must = true }) end
+    if G.sfx then G.sfx(mixOr("era"), p, { must = true }) end
     if G.shake and nearMe(p, 70) then
       local mine = G.drive and G.drive.id == e.id
       G.shake(mine and 0.5 or 0.22)
@@ -324,7 +404,7 @@ function ArmorFx.init(G)
       if G.flash then G.flash(lp, RGB(255, 214, 150), 22, 5, 0.18) end
       emit("apsFlash", CF(lp), 1)
       emit("apsPuff", CFrame.lookAt(lp, lp + dir), 6)
-      if G.sfx then G.sfx(SND.apsPop, lp, { must = true }) end
+      if G.sfx then G.sfx(mixOr("apsPop"), lp, { must = true }) end
       local hitAt = p
       if sys == "trophy" then   -- 一锥白热的爆炸成形弹丸射向来袭弹
         emit("apsFrag", CFrame.lookAt(lp, p), 14)
@@ -345,7 +425,7 @@ function ArmorFx.init(G)
         local fd = (sys == "arenam") and V(0, -1, 0) or dir
         emit("apsSpark", CFrame.lookAt(hitAt, hitAt + fd), 18)
         debris(hitAt, tv, 6, RGB(80, 80, 76), 0.35)
-        if G.sfx then G.sfx(SND.apsBoom, hitAt, { must = true }) end
+        if G.sfx then G.sfx(mixOr("apsBoom"), hitAt, { must = true }) end
         if G.shake and nearMe(hitAt, 70) then G.shake((G.drive and G.drive.id == e.id) and 0.3 or 0.12) end
       end)
     end)
@@ -366,6 +446,7 @@ function ArmorFx.init(G)
   G.fxExtra.essPuff = function(e)
     local p = e.p
     if typeof(p) ~= "Vector3" then return end
+    if G.smokeAddC then G.smokeAddC(p, 9, 30) end   -- 挡视线（同服务器 ESS：半径 9、30 秒）：远处车辆那一层按它藏（FarSee）
     VLe = VLe or G.vfx
     if not VLe then return end
     if not essDef then

@@ -1,4 +1,4 @@
--- 开坦克时屏幕上画了什么（模拟器）：python3 tools/mock/run.py tools/mock/hudshot.lua out=<文件.json> [kind=tank|ifv|ship|inf] [hp=0.5] [erax=1,2,5] [fire=1] [noedit=1]
+-- 开坦克时屏幕上画了什么（模拟器）：python3 tools/mock/run.py tools/mock/hudshot.lua out=<文件.json> [kind=tank|ifv|ship|inf] [hp=0.5] [erax=1,2,5] [fire=1] [swing=25] [noedit=1] [rkt=1] [pitch=-8]
 --   kind=ads：步兵开镜（第一人称，M4 + ACOG；[gun=sniper] 狙击枪、[build=改枪码] 换瞄具）——看 Scope.lua 的镜片那一层（用户 11-21：瞄准镜照使命召唤做）；
 --     tools/weapons/gunrender.mjs ads=… 拍同一个开镜画面的 3D 背景，hud_render.py 叠上去
 --   kind=jet / heli：开飞机（空中出发，前方一架敌机、地上一辆敌车）[id=j20] [alt=700]——看开飞机的界面（AirHud，用户 11-19 照 MWT 截图改）
@@ -49,7 +49,23 @@ if kind == "jet" or kind == "heli" then
   local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
   local ft = G.Config.Vehicles[foeSide].tank[1]
   pcall(function() G.newVehicle(foeSide, ft, G.vehBaseAt(VD.get(ft), x - 160, z - 1500, V3(0, 0, 1))) end)
-  local e = G.spawnAircraft(mySide, id, cf, nil, P)
+  -- [rkt=1]：能挂火箭弹的挂点全挂火箭弹、进去就选着它（看火箭准星）；[pitch=-8]：机头压几度（落点落在画面里）
+  local load = nil
+  local pitch = tonumber(TEST_ARGS:match("pitch=(%-?[%d%.]+)") or "")
+  if pitch then cf = cf * R.CFrame.Angles(math.rad(pitch), 0, 0) end
+  local loadKind = (TEST_ARGS:find("rkt=1", 1, true) and "rkt") or (TEST_ARGS:find("bomb=1", 1, true) and "bomb") or nil   -- [bomb=1]：同 rkt=1，挂不制导的炸弹
+  if loadKind then
+    local ADx = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
+    load = {}
+    for i, sx in ipairs(ADx.get(id).st or {}) do
+      for _, o in ipairs(sx.opts or {}) do
+        local wo = ADx.W[o]
+        if wo and wo.kind == loadKind and not wo.guided and not load[i] then load[i] = o end
+      end
+    end
+  end
+  if TEST_ARGS:find("maim=1", 1, true) and C.flyMouseAim then C.flyMouseAim(true) end   -- [maim=1]：战雷式鼠标瞄准（看鼠标圈）
+  local e = G.spawnAircraft(mySide, id, cf, load, P)
   me.Character:PivotTo(cf * CF(4, 0, 0))
   T.act("enterVeh", e.id)
   R.run(0.2)
@@ -74,6 +90,16 @@ if kind == "jet" or kind == "heli" then
   if hpK and e and e.alive then
     G.damageEnt(e, e.maxHp * (1 - hpK), { team = foeSide, name = "test" })
     R.run(0.6)
+  end
+  -- [wtap=39609495]：直接写部件血（WtaP，顺序同服务器 WtAir.lua：左翼 右翼 尾翼 发动机… / 直升机 旋翼 尾 发动机 油箱 飞行员 操纵），
+  --   看左下损伤图上色（12-06 俯视剪影）；[wfire=1] 起火、[wwing=L] 左翼断了
+  local wtap = TEST_ARGS:match("wtap=(%d+)")
+  if wtap and e and e.model then
+    e.model:SetAttribute("WtaP", wtap)
+    if TEST_ARGS:find("wfire=1", 1, true) then e.model:SetAttribute("WtaFire", true) end
+    local ww = TEST_ARGS:match("wwing=(%a)")
+    if ww then e.model:SetAttribute("WtaWing", ww) end
+    R.run(1.3)   -- 挨打那一下的白光闪完
   end
   local AD = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
   local st2 = C.fly
@@ -113,6 +139,13 @@ if kind == "jet" or kind == "heli" then
     R.run(0.25)
     where("挪开以后")
     check(st2.lock ~= nil and st2.lock.out == true, "敌机出了离轴角：锁还在、算在发射角度外")
+  end
+  if load and st2 then
+    local ADx = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
+    for i, w in ipairs(st2.wl or {}) do
+      if ADx.W[w] and ADx.W[w].kind == loadKind then st2.wi = i end
+    end
+    R.run(0.5)
   end
   local wiN = tonumber(TEST_ARGS:match("wi=(%d+)") or "")   -- wi=2：选第二种弹（比如歼-20 的霹雳-10 红外弹：不用雷达也能锁）
   if wiN and st2 then
@@ -230,7 +263,7 @@ elseif kind ~= "inf" and kind ~= "jet" and kind ~= "heli" and kind ~= "ads" then
   local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
   local list = G.Config.Vehicles[mySide][kind] or G.Config.Vehicles[mySide].tank
   local foeSide = mySide == "def" and "atk" or "def"
-  local tid = list[1]
+  local tid = TEST_ARGS:match("id=([%w_]+)") or list[1]   -- [id=leo1]：指定型号（12-06：看老式光学镜子的圆框）
   local d = VD.get(tid)
   local hrp = me.Character.HumanoidRootPart
   local p = hrp.Position
@@ -286,6 +319,21 @@ elseif kind ~= "inf" and kind ~= "jet" and kind ~= "heli" and kind ~= "ads" then
       check(C.drive.mode == MODES[want], "瞄准镜换到 " .. want .. "（现在第 " .. tostring(C.drive.mode) .. " 档）")
     end
     R.run(1)
+    -- [zoom=2]：瞄准镜拨到第几档倍率；[range=1600]：装定距离（PageUp 一下一百米）；[lase=1]：测一次距（12-06：对官方开镜截图用）
+    local zl = tonumber(TEST_ARGS:match("zoom=(%d+)") or "")
+    if zl and C.driveZoomStep then
+      R.as("client", function() C.driveZoomStep(zl) end)
+      R.run(1.2)
+    end
+    local rg = tonumber(TEST_ARGS:match("range=(%d+)") or "")
+    if rg then
+      for _ = 1, math.floor(rg / 100 + 0.5) do T.tap(Enum.KeyCode.PageUp) R.run(0.05) end
+      R.run(0.4)
+    end
+    if TEST_ARGS:find("lase=1", 1, true) and C.driveLase then
+      R.as("client", function() C.driveLase() end)
+      R.run(1.5)
+    end
   end
   -- erax=1,2,5：这几块爆反算炸掉了（看视角图上爆反的缺口）
   local ex = TEST_ARGS:match("erax=([%d,]+)")
@@ -337,8 +385,44 @@ end
 
 -- clean=1：截图前收起新手三步卡、开局的作战简报（只为了截图好看）
 if TEST_ARGS:find("clean=1", 1, true) then
+  -- 正式服是战雷式（Config.Wt.noInfantry）：屏幕上不挂按键提示那一行（Coach.lua）；老测试默认当步兵出生，截图前切回正式服的样子
+  T.C.forceInfantry = nil
+  R.run(0.4)
   for _, d in ipairs(me.PlayerGui:GetDescendants()) do
     if d.Name == "CoachCard" or d.Name == "OperationBrief" then d.Visible = false end
+  end
+end
+-- swing=25：截图前把镜头往右甩这么多度、只等 0.3 秒（炮塔还在转）——看坦克准星的三个标记都在的样子
+--   （大圈 + 里面的半透明小圈在镜头瞄的地方，不透明小圈还在后面跟；12-06）
+do
+  local sw = tonumber(TEST_ARGS:match("swing=(%-?[%d%.]+)") or "")
+  if sw and C.drive then
+    C.drive.camYaw = C.drive.camYaw - math.rad(sw)
+    R.run(tonumber(TEST_ARGS:match("swingt=([%d%.]+)") or "") or 0.3)
+  end
+end
+-- airs=1（12-06「飞机小图标太假」）：旁边放几架自己人的飞机（一架朝东飞的歼-20、一架朝东南的 A-10、一架直升机），击杀栏塞一条飞机打飞机的——
+--   看小地图上飞机的俯视剪影按航向转、击杀栏的飞机图标
+if TEST_ARGS:find("airs=1", 1, true) and kind ~= "jet" and kind ~= "heli" then
+  local me2 = G.P[me]
+  local hrp = me2 and me2.char and me2.char:FindFirstChild("HumanoidRootPart")
+  local base = (C.drive and C.drive.root and C.drive.root.Position) or (hrp and hrp.Position)
+  if base then
+    local function put(id, dx, dz, yawDeg, alt)
+      local d = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs")).get(id)
+      if not d then return nil end
+      local cf = CF(base.X + dx, base.Y + (alt or 300), base.Z + dz) * R.CFrame.Angles(0, -math.rad(yawDeg), 0)
+      return G.spawnAircraft(me2.team, id, cf, nil, nil)
+    end
+    put("j20", 2200, -1600, 90)     -- 离远一点：方形大地图一个像素一百多格，近了全压在自己的箭头底下
+    put("a10c", -2600, -400, 135)
+    put("ah64e", 900, 2400, 0, 60)
+    R.run(0.8)
+  end
+  if C.onMsg then
+    C.onMsg("feed", "ui.killedVeh", "甲", { k = "tree.cn_j20" }, "乙", { k = "tree.us_a10c" })
+    C.onMsg("feed", "ui.killedVeh", "丙", { k = "tree.us_ah64e" }, "丁", { k = "tree.cn_h6k" })
+    R.run(0.2)
   end
 end
 -- 排版：算每个显示着的界面元素在屏幕上的方框

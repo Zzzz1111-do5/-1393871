@@ -17,13 +17,23 @@ function WtBattle.init(G)
   local V2, UD2 = Vector2.new, UDim2.new
   local RGB = Color3.fromRGB
   local me = Players.LocalPlayer
-  local cam = workspace.CurrentCamera
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD, MED, BLACK = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans, Enum.Font.BuilderSansBold
+  local BOLD, MED, BLACK = Enum.Font.Roboto, Enum.Font.Roboto, Enum.Font.Roboto   -- 12-04：不用最粗的那一档了
   local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local WHITE, MUTE, INK = TH.C.TEXT, TH.C.MUTE, TH.C.INK
   local GOOD, BAD, GOLD = TH.C.GOOD, TH.C.BAD, TH.C.WARN
+
+  -- 聊天窗（12-04）：Roblox 自带的默认在左上角——那里现在是档位 / 转速 / 速度（坦克）、飞行参数表（飞机）。
+  --   战雷的聊天记录在屏幕左边中间偏下、损伤图上面：把自带的聊天窗挪到左边中间、收窄收矮（位置只能选 上 / 中 / 下，没法再细调）
+  pcall(function()
+    local cw = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+    if cw then
+      cw.HorizontalAlignment = Enum.HorizontalAlignment.Left
+      cw.VerticalAlignment = Enum.VerticalAlignment.Center
+      cw.HeightScale, cw.WidthScale = 0.6, 0.8
+    end
+  end)
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "WtBattle"
@@ -57,19 +67,13 @@ function WtBattle.init(G)
   end
 
   ---------------------------------------------------------------- SP 那一块
-  local chip = frame(gui, UD2(0, 260, 0, 26), UD2(0.5, 0, 0, 80), RGB(8, 12, 14), 0.32, V2(0.5, 0))
+  -- 12-04（去卡通感）：一行带描边的字（原来圆角深色底 + 金色描边的小牌子）
+  local chip = frame(gui, UD2(0, 260, 0, 26), UD2(0.5, 0, 0, 80), RGB(8, 12, 14), 1, V2(0.5, 0))
   chip.Name = "WtSp"
   chip.Visible = false
-  do
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 4)
-    c.Parent = chip
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness, s.Transparency = GOLD, 1, 0.7
-    s.Parent = chip
-  end
-  local chipT = label(chip, "", UD2(1, -16, 1, 0), UD2(0, 8, 0, 0), 13, WHITE, BOLD)
+  local chipT = label(chip, "", UD2(1, -16, 1, 0), UD2(0, 8, 0, 0), 13, WHITE, MED)
   chipT.RichText = true
+  chipT.TextStrokeTransparency = 0.45
   local gainT = label(gui, "", UD2(0, 160, 0, 18), UD2(0.5, 0, 0, 110), 15, GOLD, BLACK, V2(0.5, 0))
   gainT.Name = "WtSpGain"
   gainT.Visible = false
@@ -91,7 +95,7 @@ function WtBattle.init(G)
     local txt, col
     if c == 0 then txt, col = T("wtm.free"), GOOD
     else txt, col = T("wtm.cost", c), (c <= (w.sp or 0)) and GOLD or BAD end
-    if n >= 1 then txt ..= " · " .. T("wtm.backup") end   -- 已经出过一次：这次是备用
+    if n >= 1 then txt ..= "    " .. T("wtm.backup") end   -- 已经出过一次：这次是备用
     return txt, col
   end
   G.wtTagOf = function(id, cat) local S = G.S return (S and S.wt) and tagOf(id, cat, S.wt, S) or nil end   -- 测试用
@@ -108,7 +112,7 @@ function WtBattle.init(G)
     local S = G.S
     local w = S and S.wt
     if not w then return nil end
-    return T("wtm.sp", w.sp or 0) .. "  ·  " .. T("wtm.lineup", #(w.order or {}), w.max or 5)
+    return T("wtm.sp", w.sp or 0) .. "    " .. T("wtm.lineup", #(w.order or {}), w.max or 5)
   end
 
   ---------------------------------------------------------------- 出击栏（战雷：阵亡以后在出击界面直接选车，人在车里出生）
@@ -186,7 +190,7 @@ function WtBattle.init(G)
     -- 卡上的字、描边只跟服务器推的战况（G.S，一秒两次）有关：没来新的就不每帧重写几十张卡（11-27 M3 丝滑）
     if S == stripS and G.lang == stripLang and cardGen == stripGen then return end
     stripS, stripLang, stripGen = S, G.lang, cardGen
-    stripTitle.Text = T("wtm.lineupTitle") .. "   ·   " .. (G.wtSpLine() or "")
+    stripTitle.Text = T("wtm.lineupTitle") .. "    " .. (G.wtSpLine() or "")
     for _, c in ipairs(cards) do
       local txt, col = tagOf(c.id, c.cat, S.wt, S)
       c.tag.Text, c.tag.TextColor3 = txt, col
@@ -196,116 +200,210 @@ function WtBattle.init(G)
   end
 
   ---------------------------------------------------------------- 结算页
-  local res = frame(gui, UD2(1, 0, 1, 0), nil, RGB(4, 6, 8), 0.22)
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：结算页的底原来透 22%——后面的提示条、小地图、小队名单、屏幕中间的大字全透出来叠成一团；
+  --   改成完全不透。标题不用 46 号最粗的字，下面那道金线去掉；表头的队色线 1 像素；奖励两行用白 / 灰字（原来整行金黄）
+  local res = frame(gui, UD2(1, 0, 1, 0), nil, RGB(10, 12, 14), 0)
   res.Name = "WtResults"
+  res.Active = true
   res.Visible = false
-  local resScale = Instance.new("UIScale")
-  resScale.Parent = res
-  local ban = frame(res, UD2(1, 0, 0, 104), UD2(0, 0, 0, 64), INK, 0.3)
-  do
-    local g = Instance.new("UIGradient")
-    g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.2),
-      NumberSequenceKeypoint.new(0.75, 0.2), NumberSequenceKeypoint.new(1, 1) })
-    g.Parent = ban
-  end
-  local banLine = frame(ban, UD2(0.5, 0, 0, 2), UD2(0.5, 0, 1, -2), GOLD, 0, V2(0.5, 0))
-  local banT = label(ban, "", UD2(1, 0, 0, 56), UD2(0, 0, 0, 8), 46, WHITE, BLACK)
+  -- 遮罩始终铺满屏幕。矮屏只让名次表滚动，标题、个人奖励和倒计时保持可见。
+  local body = frame(res, UD2(), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
+  body.Name = "Summary"
+  local banT = label(body, "", UD2(), nil, 30, WHITE, BOLD)
   banT.Name = "Title"
-  local banS = label(ban, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 68), 15, MUTE, MED)
-  local COLS = { { "#", 26 }, { "wtm.cName", 150 }, { "wtm.cScore", 58 }, { "wtm.cVk", 48 }, { "wtm.cAk", 48 }, { "wtm.cK", 48 }, { "wtm.cC", 48 }, { "wtm.cD", 48 } }
-  local TW = 0
-  for _, c in ipairs(COLS) do TW += c[2] end
-  local NROW = 10
-  local function makeTable(x)
-    local o = { root = frame(res, UD2(0, TW + 16, 0, 34 + NROW * 24 + 8), UD2(0.5, x, 0, 196), RGB(10, 14, 16), 0.3, V2(0.5, 0)), rows = {} }
-    o.title = label(o.root, "", UD2(1, -16, 0, 22), UD2(0, 8, 0, 4), 15, WHITE, BLACK, nil, LEFT)
-    o.bar = frame(o.root, UD2(1, 0, 0, 2), UD2(0, 0, 0, 0), WHITE, 0)
-    local hx = 8
-    for _, c in ipairs(COLS) do
-      label(o.root, (c[1] == "#") and "#" or T(c[1]), UD2(0, c[2], 0, 14), UD2(0, hx, 0, 28), 11, MUTE, MED, nil, (c[2] >= 100) and LEFT or Enum.TextXAlignment.Center)
-      hx += c[2]
-    end
-    for i = 1, NROW do
-      local r = { f = frame(o.root, UD2(1, -8, 0, 22), UD2(0, 4, 0, 34 + 10 + (i - 1) * 24), WHITE, 1), c = {} }
-      local cx = 4
-      for j, c in ipairs(COLS) do
-        r.c[j] = label(r.f, "", UD2(0, c[2], 1, 0), UD2(0, cx, 0, 0), (j == 2) and 13 or 13, WHITE, (j == 2) and MED or BOLD, nil, (c[2] >= 100) and LEFT or Enum.TextXAlignment.Center)
-        if j == 2 then r.c[j].TextTruncate = Enum.TextTruncate.AtEnd end
-        cx += c[2]
-      end
-      o.rows[i] = r
-    end
-    return o
-  end
-  local GAPX = (TW + 16) / 2 + 12
-  local tA, tB = makeTable(-GAPX), makeTable(GAPX)
-  local rewards = label(res, "", UD2(0, 900, 0, 22), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 28), 16, GOLD, BOLD, V2(0.5, 0))
-  -- 科技树的明细（TechUI.lua G.treeResultText）：研究点、记在哪辆上、改装、乘员经验
-  local treeT = label(res, "", UD2(0, 1100, 0, 36), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 54), 13, GOLD, MED, V2(0.5, 0))
+  local banS = label(body, "", UD2(), nil, 14, MUTE, MED)
+  banS.Name = "Reason"
+  local tables = Instance.new("ScrollingFrame")
+  tables.Name = "Teams"
+  tables.BackgroundTransparency, tables.BorderSizePixel, tables.ScrollBarThickness = 1, 0, 4
+  tables.ScrollingDirection = Enum.ScrollingDirection.Y
+  tables.ScrollBarImageColor3 = MUTE
+  tables.ClipsDescendants = true
+  tables.Parent = body
+  local rewards = label(body, "", UD2(), nil, 14, WHITE, MED)
+  local treeT = label(body, "", UD2(), nil, 12, MUTE, MED)
   treeT.Name = "TreeResult"
   treeT.TextWrapped = true
-  local nextT = label(res, "", UD2(0, 600, 0, 18), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 96), 13, MUTE, MED, V2(0.5, 0))
+  treeT.TextTruncate = Enum.TextTruncate.AtEnd
+  local nextT = label(body, "", UD2(), nil, 13, WHITE, MED)
+  nextT.Name = "Countdown"
 
-  local board = {}
+  local keys = { "#", "wtm.cName", "wtm.cScore", "wtm.cVk", "wtm.cAk", "wtm.cK", "wtm.cC", "wtm.cD" }
+  local function makeCells(parent, header)
+    local cells = {}
+    for i = 1, #keys do
+      local l = label(parent, "", UD2(), nil, header and 11 or 13, MUTE, MED, nil, i == 2 and LEFT or nil)
+      l.TextTruncate = Enum.TextTruncate.AtEnd
+      cells[i] = l
+    end
+    return cells
+  end
+  local function makeTable(name)
+    local root = frame(tables, UD2(), nil, RGB(15, 19, 22), 0)
+    root.Name = name
+    local head = frame(root, UD2(1, 0, 0, 16), UD2(0, 0, 0, 24), INK, 1)
+    return {
+      root = root, header = makeCells(head, true), rows = {},
+      title = label(root, "", UD2(1, -16, 0, 22), UD2(0, 8, 0, 2), 14, WHITE, BOLD, nil, LEFT),
+      bar = frame(root, UD2(1, 0, 0, 1), nil, WHITE, 0.3),
+    }
+  end
+  local tA, tB = makeTable("Allies"), makeTable("Opponents")
+  local board, lastBoard, lastTeam, lastLang, lastView, lastResult
   local baseBoard = G.onBoard
   G.onBoard = function(d)
-    board = (type(d) == "table") and d or board
+    if type(d) == "table" then board = d end
     if baseBoard then return baseBoard(d) end
   end
-  local function fill(o, team, list, myName)
-    local c = teamColor(team)
-    o.bar.BackgroundColor3 = c
-    o.title.Text = T("hud." .. team)
-    o.title.TextColor3 = c:Lerp(WHITE, 0.3)
+
+  local function fill(o, team, width, rowH)
     local rows = {}
-    for _, r in ipairs(list) do if r.t == team then table.insert(rows, r) end end
-    table.sort(rows, function(a, b) return (a.s or 0) > (b.s or 0) end)
-    for i, R in ipairs(o.rows) do
-      local r = rows[i]
-      R.f.Visible = r ~= nil
-      if r then
-        local mine = r.id == me.UserId or (r.id == nil and r.n == myName)
-        R.f.BackgroundTransparency = mine and 0.82 or ((i % 2 == 0) and 0.95 or 1)
-        local vals = { tostring(i), r.n or "?", tostring(r.s or 0), tostring(r.vk or 0), tostring(r.ak or 0), tostring(r.k or 0), tostring(r.c or 0), tostring(r.d or 0) }
-        for j, l in ipairs(R.c) do
-          l.Text = vals[j]
-          l.TextColor3 = mine and GOLD or ((j == 2) and WHITE or MUTE:Lerp(WHITE, 0.4))
+    for _, r in ipairs(board or {}) do
+      if r.t == team then table.insert(rows, r) end
+    end
+    table.sort(rows, function(a, b)
+      if (a.s or 0) ~= (b.s or 0) then return (a.s or 0) > (b.s or 0) end
+      if a.n ~= b.n then return (a.n or "") < (b.n or "") end
+      return (a.id or 0) < (b.id or 0)
+    end)
+    local col = teamColor(team)
+    o.bar.BackgroundColor3 = col
+    o.title.Text = T(o == tA and "result.home" or "result.away")
+    o.title.TextColor3 = col:Lerp(WHITE, 0.3)
+    -- 小屏保留名次、玩家、得分和占点。姓名单独截断，不挤进右边的数字。
+    local widths = width >= 460 and { 28, 0, 64, 55, 44, 44, 44, 52 } or { 24, 0, 48, 0, 0, 0, 38, 0 }
+    local spare = width - 16
+    for _, w in ipairs(widths) do spare -= w end
+    widths[2] = math.max(32, spare)
+    local function setCells(cells, values, mine)
+      local x = 8
+      for j, l in ipairs(cells) do
+        local w = widths[j]
+        l.Visible = w > 0
+        if w > 0 then
+          l.Size, l.Position = UD2(0, w, 1, 0), UD2(0, x, 0, 0)
+          if values then
+            l.Text = tostring(values[j] or 0)
+            l.TextColor3 = mine and GOLD or (j == 2 and WHITE or MUTE:Lerp(WHITE, 0.4))
+          else
+            l.Text = j == 1 and "#" or T(keys[j])
+          end
+          x += w
         end
       end
     end
+    setCells(o.header)
+    for i, r in ipairs(rows) do
+      local row = o.rows[i]
+      if not row then
+        local f = frame(o.root, UD2(), nil, WHITE, 1)
+        row = { f = f, c = makeCells(f, false) }
+        o.rows[i] = row
+      end
+      local mine = r.id == me.UserId
+      if mine then o.title.Text ..= "    " .. T("result.rank", i) end
+      row.f.Visible, row.f.Name = true, mine and "Me" or "Row"
+      row.f.Position, row.f.Size = UD2(0, 0, 0, 42 + (i - 1) * rowH), UD2(1, 0, 0, rowH)
+      row.f.BackgroundTransparency = mine and 0.88 or ((i % 2 == 0) and 0.97 or 1)
+      setCells(row.c, { i, r.n or "?", r.s, r.vk, r.ak, r.k, r.c, r.d }, mine)
+    end
+    for i = #rows + 1, #o.rows do o.rows[i].f.Visible = false end
+    local h = 46 + #rows * rowH
+    o.root.Size = UD2(0, width, 0, h)
+    return h
   end
-  G.wtResultsOn = function()   -- UI.lua 原来的结算卡看这个收起
+
+  G.wtResultsOn = function()
     local S = G.S
-    -- 还在试驾场里：这一局的结算（任务失败 / 完成）不弹（用户 11-25 晚「训练场为什么会有missionfailed」）
-    return S ~= nil and S.phase == "end" and not S.pve and S.wt ~= nil and not (G.inTestDrive and G.inTestDrive())
+    return S ~= nil and S.phase == "end" and S.showResults ~= false and not S.pve
+      and S.wt ~= nil and not (G.inTestDrive and G.inTestDrive())
   end
   local function stepResults(S)
     local on = G.wtResultsOn()
-    res.Visible = on
+    if on ~= res.Visible then
+      res.Visible = on
+      lastResult, lastView, lastBoard = nil, nil, nil
+      if on then tables.CanvasPosition = V2() end
+    end
     if not on then return end
-    local vp = cam.ViewportSize
-    resScale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.55, 1.2)
-    local won = S.winner == S.team
-    banT.Text = T(won and "wtm.win" or "wtm.lose")
-    banT.TextColor3 = won and RGB(236, 240, 236) or RGB(240, 120, 104)
-    banLine.BackgroundColor3 = won and GOLD or BAD
-    banS.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
+    local vp = workspace.CurrentCamera.ViewportSize
     local mine = S.team or "atk"
-    fill(tA, mine, board, me.DisplayName)
-    fill(tB, (mine == "atk") and "def" or "atk", board, me.DisplayName)
-    local m, w = S.me or {}, S.wt or {}
+    local other = mine == "atk" and "def" or "atk"
+    local compact = vp.Y < 520 or vp.X < 960
+    if lastBoard ~= board or lastView ~= vp or lastTeam ~= mine or lastLang ~= G.lang then
+      lastBoard, lastView, lastTeam, lastLang = board, vp, mine, G.lang
+      lastResult = nil
+      local w = math.min(1088, vp.X - (compact and 24 or 64))
+      local h = math.min(540, vp.Y - (compact and 20 or 56))
+      local top, footer = compact and 56 or 94, compact and 76 or 102
+      body.Size = UD2(0, w, 0, h)
+      banT.TextSize = compact and 20 or 30
+      banT.Size = UD2(1, 0, 0, compact and 26 or 48)
+      banS.Position = UD2(0, 0, 0, compact and 26 or 48)
+      banS.Size = UD2(1, 0, 0, 22)
+      banS.TextSize = compact and 12 or 14
+      tables.Position, tables.Size = UD2(0, 0, 0, top), UD2(1, 0, 0, h - top - footer)
+      local gap = compact and 10 or 24
+      local stack = w < 480
+      local tw = stack and w - 6 or math.floor((w - gap - 6) / 2)
+      local rowH = compact and 20 or 25
+      local ha, hb = fill(tA, mine, tw, rowH), fill(tB, other, tw, rowH)
+      tB.root.Position = stack and UD2(0, 0, 0, ha + gap) or UD2(0, tw + gap, 0, 0)
+      tables.CanvasSize = UD2(0, 0, 0, stack and (ha + gap + hb) or math.max(ha, hb))
+      rewards.TextSize = compact and 12 or 14
+      rewards.Size, rewards.Position = UD2(1, 0, 0, 21), UD2(0, 0, 1, -footer + 4)
+      treeT.Size, treeT.Position = UD2(1, 0, 0, footer - 50), UD2(0, 0, 1, -footer + 26)
+      nextT.Size, nextT.Position = UD2(1, 0, 0, 20), UD2(0, 0, 1, -20)
+    end
+    if lastResult == S then return end
+    lastResult = S
+    local won = S.winner == mine
+    banT.Text = T(won and "wtm.win" or "wtm.lose")
+    banT.TextColor3 = won and WHITE or BAD
+    local why = T("result." .. (S.endReason or "complete"))
+    local loser = T(won and "result.away" or "result.home")
+    if S.endReason == "tickets" then why = T("result.lostTickets", loser)
+    elseif S.endReason == "reserves" then why = T("result.noVehicles", loser) end
+    banS.Text = (S.mission and (T("wtm.mi." .. S.mission) .. "     ") or "") .. why
+    local m, w = S.me or {}, S.wt
     rewards.Text = T("wtm.rewards", m.s or 0, m.gain or 0, w.earned or 0, w.vk or 0, w.ak or 0)
     treeT.Text = G.treeResultText and G.treeResultText() or ""
-    nextT.Text = T("ui.nextRound", S.left or 0)
+    nextT.Text = T(S.returnToHangar and "result.queue" or "ui.nextRound", S.left or 0)
   end
 
   ---------------------------------------------------------------- 击杀信息（战雷左边那一栏）：「玩家A [豹 2A6] 击毁 玩家B [T-72B3]」
   --   服务器 WtMatch.lua 车被打掉时发 { op = "wtFeed", k 打的人, kt 他那队, kv 他开的车, v 车里的人, vt 那队, vv 那辆车, air 打下来的是飞机, why 殉爆 / 起火 / 超压 }；
   --   我方蓝、敌方红；最多 7 行，8 秒后淡掉；自己相关的那行底色亮一点
+  --   12-04（照战雷的坦克界面，用户「弄ui」）：开坦克时这一栏在右下角小地图的正上方、字靠右、新的在最下面（贴着小地图）往上顶，
+  --   不垫底色（字自带描边）。别的时候（飞机、没上车）照旧在左边
   local FEED_N = 7
   local feedBox = frame(gui, UD2(0, 460, 0, FEED_N * 22), UD2(0, 16, 0.36, 0), INK, 1)
   feedBox.Name = "WtKillFeed"
   local feedRows, feedList = {}, {}
+  local feedRight = false
+  local function feedSlot(i)   -- 第 i 行（1 最新）摆在哪
+    if feedRight then return UD2(0, 0, 0, (FEED_N - i) * 22) end
+    return UD2(0, 0, 0, (i - 1) * 22)
+  end
+  local function feedLayout()
+    local mb = G.wtMiniBox
+    local right = mb ~= nil
+    local key = right and (mb.w .. "|" .. mb.m) or "L"
+    if feedBox:GetAttribute("Lay") == key then return end
+    feedBox:SetAttribute("Lay", key)
+    feedRight = right
+    if right then
+      feedBox.AnchorPoint, feedBox.Position = V2(1, 1), UD2(1, -mb.m, 1, -(mb.m + mb.w + 6))
+    else
+      feedBox.AnchorPoint, feedBox.Position = V2(0, 0), UD2(0, 16, 0.36, 0)
+    end
+    for i, R in ipairs(feedRows) do
+      R.f.Position = feedSlot(i)
+      R.l.TextXAlignment = right and Enum.TextXAlignment.Right or LEFT
+      R.l.TextStrokeTransparency = right and 0.45 or 1
+      R.bt = nil   -- 底色下一帧按新的摆法重算
+    end
+  end
   for i = 1, FEED_N do
     local r = frame(feedBox, UD2(1, 0, 0, 20), UD2(0, 0, 0, (i - 1) * 22), INK, 0.6)
     local l = label(r, "", UD2(1, -12, 1, 0), UD2(0, 6, 0, 0), 13, WHITE, BOLD, nil, LEFT)
@@ -325,9 +423,10 @@ function WtBattle.init(G)
     local side = me:GetAttribute("Side")
     local function who(name, team, veh, tk)
       local col = (team == side) and BLUE or RED
-      local nm = name or T("wtm.ai")
       local v = vehName(veh, tk)
-      return string.format('<font color="%s">%s</font>%s', hex(col), nm, v and string.format(' <font color="#C8CDD0">[%s]</font>', v) or "")
+      -- 没有玩家名的（电脑车）：照战雷只写车名（原来写一个「AI」：12-06 用户「现在的文字和ui ai感强」）
+      if not name or name == "AI" then return string.format('<font color="%s">%s</font>', hex(col), v or "?") end
+      return string.format('<font color="%s">%s</font>%s', hex(col), name, v and string.format(' <font color="#C8CDD0">[%s]</font>', v) or "")
     end
     local verb = T(m.air and "wtm.shotDown" or ((m.why == "ammo") and "wtm.ammoRack" or ((m.why == "fire") and "wtm.burned"
       or ((m.why == "ovp") and "wtm.ovp" or "wtm.destroyed"))))   -- ovp：超压打死的（12-01，服务器 Wt.lua after）
@@ -347,6 +446,7 @@ function WtBattle.init(G)
         local a = math.clamp((t - e.t - 7.5) / 1.5, 0, 1)
         if R.a ~= a then R.a = a R.l.TextTransparency = a end
         local bt = (e.mine and 0.35 or 0.6) + a * 0.4
+        if feedRight then bt = 1 end   -- 小地图上方那种：不垫底色（字自带描边，同战雷的战斗日志）
         if R.bt ~= bt then R.bt = bt R.f.BackgroundTransparency = bt end
       end
     end
@@ -362,9 +462,9 @@ function WtBattle.init(G)
     if G.reducedMotion and G.reducedMotion() then return end
     for i, R in ipairs(feedRows) do feedNow[i] = R.f.Position end
     for i, R in ipairs(feedRows) do
-      feedStart[i] = (i == 1) and UD2(0, -18, 0, -22) or feedNow[i - 1]
+      feedStart[i] = (i == 1) and (feedRight and UD2(0, 18, 0, FEED_N * 22) or UD2(0, -18, 0, -22)) or feedNow[i - 1]
       R.f.Position = feedStart[i]
-      TweenService:Create(R.f, SLIDE, { Position = UD2(0, 0, 0, (i - 1) * 22) }):Play()
+      TweenService:Create(R.f, SLIDE, { Position = feedSlot(i) }):Play()
     end
   end
   G.wtFeedSlide = function() return feedStart, feedRows, UD2 end   -- 测试用：上一次各行从哪开始滑、各行（UD2：测试拿来摆位置）
@@ -390,12 +490,14 @@ function WtBattle.init(G)
   end)
   -- 战场奖章：屏幕上方一条——左边一道琥珀细条 + 名字 + 加了多少分，几个一起来就排队
   --   （统一外观 docs/style.md：不再画金色圆章、星星、22 号金字；用户 11-25「四不像」）
-  local award = frame(gui, UD2(0, 260, 0, 44), UD2(0.5, 0, 0, 150), TH.C.PANEL, TH.A.panel, V2(0.5, 0))
+  --   12-04 用户「目前游戏ui ai感卡通感很强」：深色牌子 + 左边一道色条是「信息卡片」的套路——改成屏幕上方正中两行字
+  --   （名字 15 号白字、下面一行灰色小字写加了多少分），带描边，不垫底
+  local award = frame(gui, UD2(0, 260, 0, 40), UD2(0.5, 0, 0, 150), TH.C.PANEL, 1, V2(0.5, 0))
   award.Name = "WtAward"
   award.Visible = false
-  frame(award, UD2(0, 3, 1, 0), UD2(0, 0, 0, 0), GOLD, 0)
-  local awName = label(award, "", UD2(1, -18, 0, 22), UD2(0, 14, 0, 3), 16, WHITE, BOLD, nil, LEFT)
-  local awPts = label(award, "", UD2(1, -18, 0, 16), UD2(0, 14, 0, 24), 13, GOLD, TH.F.mono, nil, LEFT)
+  local awName = label(award, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 2), 15, WHITE, BOLD, nil, Enum.TextXAlignment.Center)
+  local awPts = label(award, "", UD2(1, 0, 0, 16), UD2(0, 0, 0, 22), 12, MUTE, TH.F.mono, nil, Enum.TextXAlignment.Center)
+  awName.TextStrokeTransparency, awPts.TextStrokeTransparency = 0.4, 0.5
   local awQueue, awUntil = {}, 0
   local function nextAward()
     local a = table.remove(awQueue, 1)
@@ -417,7 +519,7 @@ function WtBattle.init(G)
       local t = os.clock()
       local k = math.clamp(1 - (awUntil - t) / 0.25, 0, 1)   -- 刚出来的 0.25 秒：从大缩到正常
       local pop = 1 - math.clamp((t - (awUntil - 2.6)) / 0.25, 0, 1)
-      award.Size = UD2(0, 260 * (1 + 0.06 * pop), 0, 44 * (1 + 0.06 * pop))
+      local _p = pop
       if t > awUntil then nextAward() end
       local _ = k
     end
@@ -426,6 +528,7 @@ function WtBattle.init(G)
     if type(m) ~= "table" or m.op ~= "wtFeed" then return end
     table.insert(feedList, 1, { txt = feedLine(m), t = os.clock(), mine = m.vid == me.UserId or m.k == me.DisplayName })
     while #feedList > FEED_N do table.remove(feedList) end
+    feedLayout()
     redrawFeed()
     slideFeed()
   end)
@@ -438,7 +541,7 @@ function WtBattle.init(G)
   cdBox.Name = "PrepCountdown"
   cdBox.Visible = false
   local cdTitle = label(cdBox, "", UD2(1, 0, 0, 22), UD2(0.5, 0, 0, 0), 18, MUTE, MED, V2(0.5, 0), Enum.TextXAlignment.Center)
-  local cdNum = label(cdBox, "", UD2(1, 0, 0, 56), UD2(0.5, 0, 0, 24), 52, WHITE, BLACK, V2(0.5, 0), Enum.TextXAlignment.Center)
+  local cdNum = label(cdBox, "", UD2(1, 0, 0, 56), UD2(0.5, 0, 0, 24), 40, WHITE, TH.F.mono, V2(0.5, 0), Enum.TextXAlignment.Center)
   cdNum.TextStrokeTransparency, cdTitle.TextStrokeTransparency = 0.55, 0.7
   local function myTest()
     local st = G.drive or G.myVeh
@@ -454,13 +557,16 @@ function WtBattle.init(G)
   local cdLast = nil
   local function stepCountdown(S)
     local on = S ~= nil and S.phase == "prep" and S.inMatch == true and (G.drive ~= nil or G.myVeh ~= nil) and not myTest()
-      and not ((G.menuShown and G.menuShown()) or (G.boardShown and G.boardShown()))
+      and not ((G.menuShown and G.menuShown()) or (G.boardShown and G.boardShown()) or (G.wtMapOpen and G.wtMapOpen()))
     cdBox.Visible = on
     if not on then cdLast = nil return end
     local n = math.max(0, math.ceil(S.left or 0))
     if n ~= cdLast then
       cdLast = n
-      cdTitle.Text = T("wtm.prepTitle")
+      local small = workspace.CurrentCamera.ViewportSize.Y < 500
+      cdBox.Position = UD2(0.5, 0, small and 0.40 or 0.26, 0)
+      cdTitle.TextSize, cdNum.TextSize = small and 14 or 18, small and 20 or 40
+      cdTitle.Text = S.mission and T("wtm.mi." .. S.mission) or T("wtm.prepTitle")
       cdNum.Text = T("wtm.prepIn", n)
       cdNum.TextColor3 = (n <= 3) and GOLD or WHITE
     end
@@ -469,7 +575,8 @@ function WtBattle.init(G)
   ---------------------------------------------------------------- 每帧
   local chipTxt, chipY, chipW = nil, nil, nil
   G.frameConn("WtBattle", function()
-    if #feedList > 0 then G.try_(redrawFeed) end
+    if feedBox.Visible == res.Visible then feedBox.Visible = not res.Visible end   -- 结算页开着：击杀记录收起（原来压在结算表上）
+    if #feedList > 0 then feedLayout() G.try_(redrawFeed) end
     for i = #artyMarks, 1, -1 do
       local a = artyMarks[i]
       if os.clock() > a.till then a.p:Destroy() table.remove(artyMarks, i) end
@@ -497,8 +604,8 @@ function WtBattle.init(G)
     if show then
       local y = ((G.hudLayout and G.hudLayout.scoreBottom) or 64) + 8
       local free = w.free and S.phase == "battle"
-      local txt = string.format('<font color="%s">%s</font>   ·   %s%s', hex(GOLD), T("wtm.sp", w.sp or 0), T("wtm.lineup", #(w.order or {}), w.max or 5),
-        free and ("   ·   " .. T("wtm.firstFree")) or "")
+      local txt = string.format('<font color="%s">%s</font>    %s%s', hex(GOLD), T("wtm.sp", w.sp or 0), T("wtm.lineup", #(w.order or {}), w.max or 5),
+        free and ("    " .. T("wtm.firstFree")) or "")
       -- 字、位置、宽度没变就不重设（11-27：原来每帧重设一遍字，界面每帧重排）；字宽照旧每帧量（字体刚载好时宽度会变）
       if txt ~= chipTxt then chipTxt = txt chipT.Text = txt end
       if y ~= chipY then

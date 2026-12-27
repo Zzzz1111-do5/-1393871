@@ -291,7 +291,9 @@ for _, g in ipairs({ { "hq17", "cn_hq17", "shq17" }, { "fk2000", "cn_fk2000", "s
       end
       -- 靶机放多远：12-02 合并以后防空车的雷达照战雷（GroundRadars：跟踪雷达有最近距离 tmin——红旗-17、NASAMS 500 米），放在最近距离外面 500 格、至少 1000 格
       local rdr = GR.of(id)
-      local slant = math.max(1000, (rdr and rdr.tmin or 0) + 500)
+      -- 12-05：导弹照战雷的卡飞（毒刺 13 G、前卫-2 / HN-6 12 G，从零加速，过载按速度²）——三四百米的靶机还没等它快起来就错过去了
+      --   （真弹、战雷里这些弹的最近射程也是几百米到一公里多）：靶机放到一公里半（4200 格）
+      local slant = math.max(4200, (rdr and rdr.tmin or 0) + 500)
       local p0 = V3(vp.X, gy + 320, vp.Z) + fwd * math.sqrt(slant * slant - 320 * 320) - right * 100
       local foe = G.newEnt({ kind = "air", team = (e.team == "atk") and "def" or "atk", cat = "air", hp = 900, size = V3(16, 6, 24), cf = R.CFrame.lookAt(p0, p0 + right), air = true })
       foe.model:SetAttribute("Model", "j20")
@@ -334,12 +336,21 @@ for _, g in ipairs({ { "hq17", "cn_hq17", "shq17" }, { "fk2000", "cn_fk2000", "s
       fireFor(0.1)
       R.run(0.3)
       local L = launched[1]
-      check(#launched == 1 and L.s.tgt == foe and L.s.w == AD.W[wid], string.format("%s：发了 %d 枚 %s，目标是锁住的那架", id, #launched, wid))
+      -- 12-04：换了型的地空导弹（猎豹 1A2 的 FIM-92K）是原来那型的一份克隆（base 指回原来那张表）
+      check(#launched == 1 and L.s.tgt == foe and (L.s.w == AD.W[wid] or L.s.w.base == AD.W[wid]), string.format("%s：发了 %d 枚 %s，目标是锁住的那架", id, #launched, wid))
       check(mag0 == VD.W[wid].mag and e.wst[wid].mag == mag0 - 1, string.format("%s：%d → %d 枚", id, mag0, e.wst[wid].mag))
       if L then
         check(L.off < 0.3, string.format("%s：从型号表写的发射口出去（差 %.2f 格）", id, L.off))
         if def.sam.up then
           check(L.vel.Unit:Dot(L.up) > 0.6 and L.vel.Unit.Y > 0.6, string.format("%s：垂直发射——往上弹出去（向上 %.2f）", id, L.vel.Unit.Y))
+        elseif def.turret.erect then
+          -- 12-09 第七十四包：起竖式发射架（NASAMS、爱国者）是固定仰角发射——方位对着目标、仰角照发射架，出去以后弹自己转弯
+          local to = fly.p - L.pos
+          local h1 = V3(L.vel.X, 0, L.vel.Z).Unit
+          local h2 = V3(to.X, 0, to.Z).Unit
+          local el = math.deg(math.asin(clamp(L.vel.Unit.Y, -1, 1)))
+          check(h1:Dot(h2) > 0.97 and math.abs(el - def.turret.erect.deg) < 12, string.format("%s：方位对着目标、按发射架的 %d° 出去（方位差 %.0f°，仰角 %.0f°）",
+            id, def.turret.erect.deg, math.deg(math.acos(clamp(h1:Dot(h2), -1, 1))), el))
         else
           local to = (fly.p - L.pos).Unit
           check(L.vel.Unit:Dot(to) > 0.9, string.format("%s：朝着目标出去（夹角 %.0f°）", id, math.deg(math.acos(clamp(L.vel.Unit:Dot(to), -1, 1)))))

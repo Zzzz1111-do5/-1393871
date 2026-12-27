@@ -4,7 +4,8 @@
 --   ② 读完判毁；判毁以后几秒内回到机库（试驾的阵亡画面 2.4 秒）
 --   ③ 读秒还没完就飞出作战区外 12000 格：直接判毁
 --   ④ 客户端判了坠毁、服务器没判（那一包丢了）：3 秒后自己回机库
---   ⑤ 地面车开出战场区域（训练场地形边上往里 1200 格）：正中读秒，读完判毁
+--   ⑤ 地面车开出战场区域（训练场地形边上往里 1200 格）：照战雷（12-06）屏幕上大红字「返回战场！」读 30 秒（车的 Oob 属性，OobWarn.lua 画），
+--      开回来就停、字收起来；再开出去读完判毁
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3, CF, Enum = T.R, T.V3, T.CF, T.Enum
@@ -142,7 +143,7 @@ else
   check(false, "第三次试驾坐进飞机")
 end
 
-print("⑤ 地面车开出战场区域：正中读秒，读完判毁")
+print("⑤ 地面车开出战场区域：大红字「返回战场！」读 30 秒，读完判毁")
 local gKey
 for _, k in ipairs(G.treeLineup(P)) do
   local it = TT.byKey[k]
@@ -157,15 +158,24 @@ if gKey then
   check(eg ~= nil and sd ~= nil, "坐进了试驾的地面车（" .. tostring(eg and eg.def and eg.def.id) .. "）")
   if eg and sd then
     local lim = Zones.RANGE.R
-    local x, z = RM.X + lim - 900, RM.Z
-    local cf = CF(x, Map.height(x, z) + eg.def.H / 2 + 0.5, z)
-    sd.root = cf
-    G.moveEnt(eg, cf)
-    eg.syncBudget = 1e6
-    local n0 = #R.sent
+    local function put(x, z)
+      local cf = CF(x, Map.height(x, z) + eg.def.H / 2 + 0.5, z)
+      sd.root = cf
+      G.moveEnt(eg, cf)
+      eg.syncBudget = 1e6
+    end
+    put(RM.X + lim - 900, RM.Z)
     R.run(1.5)
-    local n, last = msgs(n0, "ui.oobT")
-    check(n >= 1 and last ~= nil and last <= 10, "出了战场区域：正中读秒（" .. tostring(last) .. "）")
+    local left = eg.model:GetAttribute("Oob")
+    check(type(left) == "number" and left <= 30 and left >= 27, "出了战场区域：车上记着还剩几秒（" .. tostring(left) .. "，从 30 读起）")
+    local cl = C.oobWarnLeft and C.oobWarnLeft()
+    check(cl == left, "客户端照着画「返回战场！」（" .. tostring(cl) .. "）")
+    put(RM.X + lim - 2000, RM.Z)
+    R.run(1.5)
+    check(eg.alive and eg.model:GetAttribute("Oob") == nil and (C.oobWarnLeft and C.oobWarnLeft()) == nil, "开回来：读秒停了、字收起来")
+    put(RM.X + lim - 900, RM.Z)
+    R.run(20)
+    check(eg.alive, "出去 20 秒还没判毁（战雷读 30 秒）")
     T.runUntil(function() return not eg.alive end, 14, 1 / 10)
     check(not eg.alive, "读完判毁")
   end

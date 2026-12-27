@@ -177,10 +177,16 @@ end
 check(okGen >= 10, "有坦克炮的车都定了火控是哪一代（" .. okGen .. " 辆）")
 local m1 = TT.byKey.us_m1a2 or TT.byKey.us_m1a1
 if m1 then
+  -- 12-04：改装照战雷那辆车的改装表——没有「火控升级」那三级了；火控是哪一代看激光测距仪 / 测距仪研究了没有（WtMods.fx 的 gen）
   local L = WM.list(m1)
-  local nF = 0
-  for _, m in ipairs(L) do if m.key == "fcs1" or m.key == "fcs2" or m.key == "fcs3" then nF = nF + 1 end end
-  check(nF == 3, m1.key .. " 的改装树里有三级火控升级（" .. nF .. "）")
+  local nF, lrf = 0, nil
+  for _, m in ipairs(L) do
+    if m.key == "fcs1" or m.key == "fcs2" or m.key == "fcs3" then nF = nF + 1 end
+    if m.fx and m.fx.lrf then lrf = m.key end
+  end
+  check(nF == 0 and lrf ~= nil, m1.key .. " 的改装树：没有三级火控升级，有激光测距仪那一项（" .. tostring(lrf) .. "）")
+  local g0, g1 = WM.fx(m1, {}).gen, WM.fx(m1, WM.all(m1)).gen
+  check(g0 ~= nil and g1 ~= nil and g0 <= 1 and g1 > g0, string.format("%s 原厂没有激光测距：火控第 %s 代；装满：第 %s 代", m1.key, tostring(g0), tostring(g1)))
   local P0, P3 = WM.fcsParams(WM.fcsGen(m1), 0), WM.fcsParams(WM.fcsGen(m1), 3)
   check(P3.sig < P0.sig and P3.rangeT < P0.rangeT and P3.lead >= P0.lead, "升满三级：测距快、散布小、提前量更好")
 end

@@ -39,7 +39,7 @@ function VehHud.init(G)
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local INK, TXT, MUTE = TH.C.BG, TH.C.TEXT, TH.C.MUTE
   local AMBER, OK, BAD, CYAN = TH.C.WARN, TH.C.GOOD, TH.C.BAD, TH.C.HUD
-  local MONO, BOLD, MED = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans
+  local MONO, BOLD, MED = Enum.Font.RobotoMono, Enum.Font.Roboto, Enum.Font.Roboto
   local WHITE = Color3.new(1, 1, 1)
 
   local function frame(parent, size, pos, color, alpha, anchor)
@@ -885,13 +885,13 @@ function VehHud.init(G)
     for i, r in ipairs(TK.rows) do
       local wid = d.weapons[i]
       if wid then
-        local w = VD.W[wid]
+        local w = VD.wOf(d, wid)
         local ammo = vs and vs.ammo and vs.ammo[wid]
         if rowsOn then setRow(r, tostring(i), T("vw." .. wid), ammo and string.format("%d / %d", ammo[1], ammo[2]) or "∞", i == st.wi, ammo and ammo[1] + ammo[2] == 0) end
         if i == st.wi and w then
           selAmmo = ammo and tostring(ammo[1] + ammo[2]) or "∞"
           local l = (st.next[wid] or 0) - os.clock()
-          local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+          local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
           relK = 1 - math.clamp(l / math.max(full, 0.01), 0, 1)
           ready, left = l <= 0, math.max(0, l)
           if lastNext[wid] and (st.next[wid] or 0) > lastNext[wid] + 0.05 and (w.dmg or 0) > 150 then kickT = os.clock() end
@@ -1021,7 +1021,7 @@ function VehHud.init(G)
     local aim = st.aimPt or (gcf.Position + gcf.LookVector * 200)
     local pt = gcf.Position + gcf.LookVector * math.max(30, (aim - gcf.Position).Magnitude)
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local penC, penT = nil, nil
     if wtMode then
       -- 战雷那套：准星（穿深指示按毫米算）、底部弹药栏、左下损伤图都在 WtTank.lua
@@ -1029,6 +1029,7 @@ function VehHud.init(G)
       -- 炮管标记画在这一刻开炮的真落点（Drive gunImpact，用户 11-27「坦克准心对标战雷」）；炮口被挡时 WtTank 画叉
       local gh = st.gunHit
       G.wtTankStep(st, { p = gh and gh.p or pt, o = gh and gh.o or gcf.Position, blocked = gh and gh.blocked or false,
+        q = st.gunWant and st.gunWant.p,   -- 炮转到位以后会指着的点（半透明小圈）
         relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })
     else
       if w then penC, penT = penState(w, gcf.Position, pt, st.em) end
@@ -1187,12 +1188,12 @@ function VehHud.init(G)
     local d = st.d
     local vs = G.S and G.S.veh
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local ammo = vs and vs.ammo and wid and vs.ammo[wid]
     local relK, ready, left = 1, true, 0
     if w then
       local l = (st.next[wid] or 0) - os.clock()
-      local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+      local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
     -- 炮口烟：开炮后 0.06 秒涌上来，一秒多散掉
@@ -1240,13 +1241,13 @@ function VehHud.init(G)
     if not G.wtTankStep then return end
     local d = st.d
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local vs = G.S and G.S.veh
     local ammo = vs and vs.ammo and wid and vs.ammo[wid]
     local relK, ready, left = 1, true, 0
     if w then
       local l = (st.next[wid] or 0) - os.clock()
-      local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+      local full = (G.driveRelFull and G.driveRelFull(wid)) or ((ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate)
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
     G.wtTankStep(st, { relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })

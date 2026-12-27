@@ -93,6 +93,43 @@ R.run(0.4)
 local main = 0
 for _, s in ipairs(shots) do if s.shell and s.w ~= VD.W.coax then main = main + 1 end end
 check(main >= 1, "开了一炮（" .. main .. " 发）")
+
+print("④ 两挺机枪的车（59 式：并列机枪 + 车顶高射机枪）：按住空格一起打")
+--   用户 12-04「空格要能同时操控所有机枪」（原来只打第一挺，车顶那挺要换武器才打得出去）
+do
+  local d59 = VD.get("type59")
+  local hasBoth = d59 ~= nil and table.concat(d59.weapons, ","):find("coax", 1, true) ~= nil and table.concat(d59.weapons, ","):find("hmg", 1, true) ~= nil
+  check(hasBoth, "59 式有并列机枪和高射机枪（" .. table.concat(d59 and d59.weapons or {}, "、") .. "）")
+  T.remoteAs(me, "Drive", { op = "exit", hangar = true })
+  R.run(1.5)
+  T.act("testDrive", "cn_59")
+  T.runUntil(function() return P.alive and P.vehicle ~= nil and P.vehicle.def and P.vehicle.def.id == "type59" and C.drive ~= nil and C.drive.d and C.drive.d.id == "type59" end, 120)
+  local e2 = P.vehicle
+  check(e2 ~= nil and e2.def and e2.def.id == "type59", "坐进 59 式（" .. tostring(e2 and e2.def and e2.def.id) .. "）")
+  if e2 and e2.def and e2.def.id == "type59" then
+    R.run(2)
+    local list = C.driveMgList and C.driveMgList() or {}
+    check(#list == 2, "空格管的机枪：" .. table.concat(list, "、"))
+    local m0 = { coax = e2.wst.coax and e2.wst.coax.mag, hmg = e2.wst.hmg and e2.wst.hmg.mag }
+    shots = {}
+    T.key(Enum.KeyCode.Space, true)
+    R.run(1.0)
+    T.key(Enum.KeyCode.Space, false)
+    R.run(0.3)
+    local nC, nH, nS = 0, 0, 0
+    for _, s in ipairs(shots) do
+      if s.w == VD.W.coax or (s.w and s.w.base == VD.W.coax) then nC = nC + 1
+      elseif s.w == VD.W.hmg or (s.w and s.w.base == VD.W.hmg) then nH = nH + 1
+      elseif s.shell then nS = nS + 1 end
+    end
+    check(nC >= 4 and nH >= 3, string.format("按住空格 1 秒：并列机枪 %d 发、高射机枪 %d 发", nC, nH))
+    check(nS == 0, "主炮没打（" .. nS .. " 发）")
+    check(e2.wst.coax.mag < m0.coax and e2.wst.hmg.mag < m0.hmg, string.format("两挺各扣各的弹（并列 %s → %s、高射 %s → %s）", tostring(m0.coax), tostring(e2.wst.coax.mag), tostring(m0.hmg), tostring(e2.wst.hmg.mag)))
+    local nAfter2 = #shots
+    R.run(0.5)
+    check(#shots == nAfter2, "松开空格两挺都停")
+  end
+end
 G.botShot, G.launch = bs0, la0
 check(#R.errors == e0, "没有报错：" .. table.concat(R.errors, " | ", e0 + 1):sub(1, 800))
 T.summary()

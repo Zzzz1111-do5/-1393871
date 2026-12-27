@@ -632,7 +632,8 @@ function Armory.init(G)
   FIRE.bal = function(S, E, src, o, dir, aim)
     local w = VD.W[E.wid]
     local ww, a = G.tankWeaponOf(E.wid, w, E.am)
-    ww, a = G.beltRound(S.belt, E.wid, w, ww, a)
+    local trf
+    ww, a, trf = G.beltRound(S.belt, E.wid, w, ww, a)
     if a and a.pellets then
       local pw = ww.pelletW
       if not pw then
@@ -648,7 +649,7 @@ function Armory.init(G)
     elseif a then
       local v0, drag, gs = BAL.launchArgs(a)
       local d = aimDir(S, o, dir, aim, v0, gs, drag)
-      G.launch({ kind = "shell", pos = o, vel = d * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = src, ignore = {},
+      G.launch({ kind = "shell", pos = o, vel = d * v0, grav = true, gscale = gs, drag = drag, tracer = G.trOf and G.trOf(a, trf) or a.tr, cls = a.cls, w = ww, src = src, ignore = {},
         life = 60, sab = BAL.sabotOf and BAL.sabotOf(a) or nil })
     end
   end
@@ -700,9 +701,16 @@ function Armory.init(G)
     if not aim then return false end
     local w = VD.W[E.wid]
     local dist = flatDist(aim, o)
-    local sc = (w.scatter or 10) + dist * 0.01
+    local sc = (w.scatter or 10) + dist * (w.scatterK or 0.01)
     local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * sc
     local x, z = aim.X + math.cos(a) * r, aim.Z + math.sin(a) * r
+    if w.rkt and G.mlrsFire then   -- 火箭炮（M270，12-11 第七十五包）：同 Armor.lua——看得见的火箭弹，出去的方向按射程抬（VehDefs.mlrsElev），照弧线落到点上
+      local h = V(aim.X - o.X, 0, aim.Z - o.Z)
+      h = (h.Magnitude > 1) and h.Unit or V(0, 0, -1)
+      local el = math.rad(VD.mlrsElev(w, dist))
+      G.mlrsFire(o, h * math.cos(el) + V(0, math.sin(el), 0), groundAt(x, z), w, src, {}, nil)
+      return
+    end
     G.shell(groundAt(x, z), w, src, w.flight + dist / 700, o)
   end
   -- 航炮：同 Air.lua stepGuns（一发一发、高斯散布）

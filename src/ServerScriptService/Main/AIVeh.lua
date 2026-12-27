@@ -35,6 +35,7 @@ function AIVeh.init(G)
   -- 电脑车不再无限补（12-02 晚，测试员对照战雷、用户转来）：照战雷每个电脑车组一套阵容——每队一局最多派「车位 × LIVES」辆，派完就没了
   local LIVES = A.lives or 3
   local spawnedN = { atk = 0, def = 0 }
+  local aiSpawnN = 0   -- 赤桥雪谷：去中间那个点的电脑车两处车场轮着出
 
   local serial = 0
 
@@ -75,7 +76,32 @@ function AIVeh.init(G)
     return best
   end
   -- 据点外一圈找块能停车的平地（攻方停在自己来的那一侧）
+  -- 桥面上的位置（赤桥雪谷：B 在钢桥正中，Map.deckAt）：四面 14 格以内都还是桥面（或者差不多高的岸）才算——车身整个在桥面里、掉头有余地
+  local function deckOk(x, z)
+    local dy = Map.deckAt and Map.deckAt(x, z)
+    if not dy then return true end
+    return Map.height(x + 14, z) >= dy - 6 and Map.height(x - 14, z) >= dy - 6 and Map.height(x, z + 14) >= dy - 6 and Map.height(x, z - 14) >= dy - 6
+  end
   local function holdSpot(p, from)
+    -- 地图自己定了守在哪的（Map.pointHold，赤桥雪谷：B 的钢桥炸断以后守在自己来的那一岸的桥头）
+    if Map.pointHold then
+      for _ = 1, 8 do
+        local hx, hz = Map.pointHold(p.id, from and from.X, from and from.Z)
+        if not hx then break end
+        if Map.isLand(hx, hz) and (not G.spotClear or G.spotClear(hx, hz, 7, 13, 8)) then return V(hx, 0, hz) end
+      end
+    end
+    -- 点在桥面上：沿着桥的中线、在自己来的那一头排开（桥是东西向的；随便朝一个方向挑十有八九落在桥外面的河里）
+    local dyP, br = nil, nil
+    if Map.deckAt then dyP, br = Map.deckAt(p.x, p.z) end
+    if dyP and br then
+      local side = (from and from.X < p.x) and -1 or 1
+      for _ = 1, 12 do
+        local x = p.x + side * (30 + math.random() * 50)   -- 都在占领圈里（半径 90）
+        local z = (br.z or p.z) + (math.random() - 0.5) * 16
+        if Map.isLand(x, z) and deckOk(x, z) and (not G.spotClear or G.spotClear(x, z, 7, 13, 8)) then return V(x, 0, z) end
+      end
+    end
     for _ = 1, 16 do
       local a = math.random() * math.pi * 2
       if from then   -- 朝着来的方向 ±60°
@@ -84,7 +110,7 @@ function AIVeh.init(G)
       end
       local r = 50 + math.random() * 60
       local x, z = p.x + math.cos(a) * r, p.z + math.sin(a) * r
-      if Map.isLand(x, z) and Map.slope(x, z) < 0.35 and (not G.spotClear or G.spotClear(x, z, 7, 13, 8)) then return V(x, 0, z) end
+      if Map.isLand(x, z) and Map.slope(x, z) < 0.35 and deckOk(x, z) and (not G.spotClear or G.spotClear(x, z, 7, 13, 8)) then return V(x, 0, z) end
     end
     return V(p.x, 0, p.z)
   end
@@ -178,6 +204,7 @@ function AIVeh.init(G)
     return c
   end
   G.aiCrews = crews   -- 测试用
+  G.aiCrewFor = crewFor   -- 电脑开的飞机、直升机（AIAir.lua）也从这份名单里出人：记分板、结算页一起排
   function G.aiBoard()
     local out = {}
     for _, team in ipairs({ "atk", "def" }) do
@@ -222,6 +249,21 @@ function AIVeh.init(G)
     if not id then return nil end
     local d = VD.get(id)
     if (G.conquest and G.conquest()) or Map.BASES then   -- 征服、沙海（固定在主基地出生）：从自己基地车场的空车位出车
+      if Map.PADS then   -- 赤桥雪谷：一边两处车场——挑离要去的据点近的那一处的空位（去 A 的从北边出、去 C 的从南边出；去 B 的两处轮着）
+        local best, bd = nil, math.huge
+        for i, p in ipairs(G.pads or {}) do
+          if p.team == team and p.kind == "veh" and not p.sea and clearAt(p.base.Position, 16) then
+            local c = p.base.Position
+            local dd = math.sqrt((c.X - goal.x) ^ 2 + (c.Z - goal.z) ^ 2) + i * 0.01
+            if math.abs(goal.z) < 600 then dd = ((aiSpawnN + (p.zone or 1)) % 2) * 5000 + i end
+            if dd < bd then best, bd = p, dd end
+          end
+        end
+        if not best then return nil end
+        aiSpawnN += 1
+        local e = G.newVehicle(team, id, G.vehBaseAt(d, best.base.Position.X, best.base.Position.Z, best.base.LookVector))
+        return setup(e, team, goal, best.base.Position, "go")
+      end
       for _, p in ipairs(G.pads or {}) do
         if p.team == team and p.kind == "veh" and not p.sea and clearAt(p.base.Position, 16) then
           local e = G.newVehicle(team, id, G.vehBaseAt(d, p.base.Position.X, p.base.Position.Z, p.base.LookVector))
@@ -440,7 +482,37 @@ function AIVeh.init(G)
         if e.lcac and e.lcac.alive then G.moveEnt(e.lcac, G.lcacUnder(nb)) end
       end
     else
-      if Map.height(np.X, np.Z) < -2 and not d.amphib then A0.v = 0 e.model:SetAttribute("Sp", 0) return 0 end   -- 前面是海：不往下开
+      -- 前面是海：不往下开。在桥面上（Map.deckAt，赤桥雪谷）再加一条：车身两侧、车头探出桥边（下面比桥面低一大截）也不往前开——
+      --   原来只看车身中心，桥面窄，在桥上掉头时半个车身探出去、整车歪到桥外面卡死（12-19 模拟对局里测出来的）
+      local wet = Map.height(np.X, np.Z) < -(Map.WADE and (Map.WADE - 0.4) or 2) and not d.amphib   -- 能蹚水的图（雾冠河谷 Map.WADE）：比玩家的限浅 0.4 格
+      if not wet and Map.deckAt then
+        local dy = Map.deckAt(p.X, p.Z)
+        if dy then
+          local hw = (d.W or 10) * 0.5 + 1.5
+          local rx, rz = -nl.Z, nl.X
+          local fk = ((v >= 0) and 1 or -1) * (d.L or 20) * 0.45
+          local fx, fz = np.X + nl.X * fk, np.Z + nl.Z * fk
+          if Map.height(np.X + rx * hw, np.Z + rz * hw) < dy - 6 or Map.height(np.X - rx * hw, np.Z - rz * hw) < dy - 6
+            or Map.height(fx + rx * hw, fz + rz * hw) < dy - 6 or Map.height(fx - rx * hw, fz - rz * hw) < dy - 6 then wet = true end
+        else
+          -- 从桥底下 / 桥旁边的低处往桥面那一块里开（两栖车在河里游到桥底下、车在原来桥底下的岸坡上）：桥面比这儿高一大截，上不去——
+          --   不拦的话下一步整车被摆到桥面上（凭空跳上去）
+          --   （看往前走的那一头：车头 / 车尾中间和两个角——车头一探进桥面那一块，摆车的时候那一头就照桥面的高度翘起来）
+          local fk = ((v >= 0) and 1 or -1) * (d.L or 20) * 0.45
+          local hw = (d.W or 10) * 0.5
+          local fx, fz = np.X + nl.X * fk, np.Z + nl.Z * fk
+          local g0 = math.max(Map.height(p.X, p.Z), 0) + 6
+          local dn = Map.deckAt(fx, fz) or Map.deckAt(fx - nl.Z * hw, fz + nl.X * hw) or Map.deckAt(fx + nl.Z * hw, fz - nl.X * hw)
+          if dn and dn > g0 then wet = true end
+        end
+      end
+      if wet then
+        -- 停住，车头原地转向要去的方向（原来停住就不转了：面朝水边的车想掉头也动不了，一直卡着）；旁边有别的车 / 残骸时不转（会蹭上）
+        A0.v = 0
+        e.model:SetAttribute("Sp", 0)
+        if #obs == 0 and (nl - look).Magnitude > 1e-4 then G.moveEnt(e, G.vehBaseAt(d, p.X, p.Z, nl) * CF(0, d.H / 2, 0)) end
+        return 0
+      end
       -- 前面是楼（Map.bldAt，车身半宽）就停住（卡住了 think 里会往旁边倒一下）；已经卡在楼边上的让它开出来
       if Map.bldAt then
         local hw = (d.W or 10) * 0.5
@@ -576,7 +648,7 @@ function AIVeh.init(G)
   end
 
   local function fire(e, wid)
-    local d, w, st = e.def, VD.W[wid], e.wst[wid]
+    local d, w, st = e.def, VD.wOf(e.def, wid), e.wst[wid]   -- 机枪照战雷那一辆车（射速、弹带，VehDefs.wOf）
     local t = now()
     if not st or t < st.next then return end
     if w and w.kind == "atgm" then return end   -- 反坦克导弹（⑥）要人一直压着十字线导引：电脑车不用
@@ -608,10 +680,11 @@ function AIVeh.init(G)
       A0.lastShot = t
       local ww, a = w, nil
       if G.tankWeaponOf then ww, a = G.tankWeaponOf(wid, w, e.ai.ammo) end
-      if G.beltRound then ww, a = G.beltRound(e, wid, w, ww, a) end   -- 弹带（BMPT）：一发一发轮
+      local trf
+      if G.beltRound then ww, a, trf = G.beltRound(e, wid, w, ww, a) end   -- 弹带（BMPT）：一发一发轮（trf：这一发画不画曳光）
       if a then   -- 坦克炮：真实初速、重力、空气阻力（Ballistics.lua），带曳光
         local v0, drag, gs = BAL.launchArgs(a)
-        G.launch({ kind = "shell", pos = mz.Position, vel = dir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model },
+        G.launch({ kind = "shell", pos = mz.Position, vel = dir * v0, grav = true, gscale = gs, drag = drag, tracer = G.trOf and G.trOf(a, trf) or a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model },
           life = 60, sab = BAL.sabotOf and BAL.sabotOf(a) or nil })   -- sab：脱壳弹（客户端画弹托飞开、细的弹芯）   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       else
         G.launch({ kind = "shell", pos = mz.Position, vel = dir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model },
@@ -620,7 +693,10 @@ function AIVeh.init(G)
       G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）
     else
       if G.mgShot and w.kind == "gun" then   -- 车上机枪照真弹道（12-02 晚，Weapons.lua G.mgShot）：瞄的误差照旧，枪本身的散布那边再加
-        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid)
+        e.mgN = e.mgN or {}
+        local nB = (e.mgN[wid] or 0) + 1   -- 弹带：第几发（照战雷默认弹带定是不是曳光弹，12-06 夜）
+        e.mgN[wid] = nB
+        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid, nil, nil, { tr = BAL.mgTracer(w.trc, nB), vid = e.id })
       else
         G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
       end
@@ -642,10 +718,37 @@ function AIVeh.init(G)
     local wid = (tgt.kind == "inf") and (mg or main) or (main or mg)
     if not wid then return end
     local w = VD.W[wid]
+    if BAL.GUN[wid] and BAL.aiAmmo then   -- 12-04：每辆车的弹药照战雷那辆车（第一种常是破甲弹）——打车挑穿得最深的炮弹，打人挑榴弹
+      local hard = tgt.kind ~= "inf"
+      local ck = wid .. (hard and "#h" or "#s")
+      e.ai.amPick = e.ai.amPick or {}
+      if e.ai.amPick[ck] == nil then e.ai.amPick[ck] = BAL.aiAmmo(wid, d.id, hard) or false end
+      e.ai.ammo = e.ai.amPick[ck] or nil
+    end
     local base = G.vehBaseOf(e)
     local pos = targetPos(tgt) or tgt.pos
+    -- 机枪弹要飞一会儿（12-06 夜起服务器按飞行时间判，Weapons.lua G.mgShot）：车长 / 炮长照目标跑的方向打提前量、按距离往上抬枪口
+    --   （0.5 g t²：7.62 毫米 300 米约 0.9 米、600 米 4.5 米）。目标速度按前后两次看到的位置估（水平的；跑得比 60 格 / 秒还快的不算）
+    local mgDrop = 0
+    if w and w.kind == "gun" and G.mgShot and pos then
+      local A0 = e.ai
+      local tNow = now()
+      local tv = A0.tv
+      if not tv or tv.ref ~= tgt.ref then
+        tv = { ref = tgt.ref, p = pos, t = tNow, v = V() }
+        A0.tv = tv
+      elseif tNow - tv.t > 0.08 then
+        local v1 = (pos - tv.p) / (tNow - tv.t)
+        tv.v = tv.v:Lerp(V(v1.X, 0, v1.Z), 0.5)
+        tv.p, tv.t = pos, tNow
+      end
+      local m = BAL.mgSpec(wid, w)
+      local tf = BAL.mgTof(m, (pos - base.Position).Magnitude / BAL.S)
+      if tv.v.Magnitude < 60 then pos = pos + tv.v * tf end
+      mgDrop = 0.5 * BAL.G * tf * tf
+    end
     if d.rws and VD.mgWhich(d, wid) == "rws" then   -- 遥控武器站：机枪塔自己转向目标、M2 自己俯仰，对准了开火（主炮不跟着转）
-      local myW, mpW = VD.rwsAim(d, base, e.ty, pos + V(0, (tgt.kind == "inf") and 1.5 or 1, 0))
+      local myW, mpW = VD.rwsAim(d, base, e.ty, pos + V(0, ((tgt.kind == "inf") and 1.5 or 1) + mgDrop, 0))
       e.my = (e.my or 0) + approach(0, angDiff(myW, e.my or 0), d.rws.trav * dt)
       e.mp = approach(e.mp or 0, mpW, d.rws.rate * dt)
       e.model:SetAttribute("My", math.floor(e.my * 2 + 0.5) / 2)
@@ -656,7 +759,7 @@ function AIVeh.init(G)
     local l = base:PointToObjectSpace(pos + V(0, (tgt.kind == "inf") and 1.5 or 1, 0)) - d.turret.pivot
     local horiz = math.sqrt(l.X * l.X + l.Z * l.Z)
     local wantYaw = math.deg(math.atan2(l.X, -l.Z))
-    local drop = 0
+    local drop = mgDrop
     local se = 0
     if w.kind == "shell" then
       if BAL.GUN[wid] then   -- 坦克炮：车长、炮长有激光测距，按真实弹道算超高角（Ballistics.lua；默认弹种）
@@ -766,6 +869,12 @@ function AIVeh.init(G)
         end
       end
       if gp then
+        -- 圈会变的点（赤桥雪谷的 B：桥断了圈放大到两岸桥头，修好了缩回桥中间）：原来挑的位置落进了河里 / 落到了圈外面，重挑（两秒看一次）
+        if Map.pointR and A0.hold and not A0.pin and gp.x and t >= (A0.holdChk or 0) then
+          A0.holdChk = t + 2
+          local rr = Map.pointR(gp.id) or Map.POINT_R or 110
+          if not Map.isLand(A0.hold.X, A0.hold.Z) or (flat(A0.hold - V(gp.x, 0, gp.z))).Magnitude > math.max(rr, 110) + 5 then A0.hold = nil end
+        end
         A0.hold = A0.hold or holdSpot(gp, e.root.CFrame.Position)
         local here = e.root.CFrame.Position
         if A0.state == "hold" and engage and t < (A0.scootT or 0) and A0.scootTo then

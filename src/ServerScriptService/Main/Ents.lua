@@ -11,6 +11,7 @@ function Ents.init(G)
   local Config, Map = G.Config, G.Map
   local V = Vector3.new
   local GRAV = V(0, -workspace.Gravity * 0.55, 0)   -- 弹道用的重力（比角色的轻一点，火箭弹、手雷飞得远一点）
+  local AirDefsX = require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))   -- shellStep：照真弹道飞的航炮弹（s.xd）
   local HitSurf = require(game:GetService("ReplicatedStorage"):WaitForChild("HitSurf"))
   -- 碰撞组（客户端殉爆飞出去的钢板碎块用，WreckFx.lua，11-27 审查 13）：VfxChunk 只跟地形、建筑（Default）碰，不碰角色和车（VfxActor）。
   --   客户端自己也注册（谁先都行）；这里注册好的会复制到客户端（万一客户端不让注册、不让改）。服务器上没有零件放进这两个组，不影响别的
@@ -501,6 +502,20 @@ function Ents.init(G)
   end
 
   local shotN = 0
+  -- 车上武器表（VehDefs.W）没有 id：反查键（12-03 导弹自转：客户端 Fx 要知道车载反坦克导弹是哪一型，借外形最像的机载型号画、转着飞）
+  local vehWid = nil
+  local function shotWid(s)
+    local w = s.w
+    if not w then return nil end
+    if w.id then return w.id end
+    if s.kind == "shell" then return nil end   -- 炮弹不发（客户端按 w 找机载武器，炮的键跟机载的撞名会认错）
+    if not vehWid then
+      vehWid = {}
+      local ok, VD = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("VehDefs")) end)
+      if ok and type(VD) == "table" and VD.W then for k, t in pairs(VD.W) do vehWid[t] = k end end
+    end
+    return vehWid[w] or (w.base and vehWid[w.base]) or nil
+  end
   function G.launch(s)
     s.t = 0
     s.p0 = s.p0 or s.pos   -- 出膛点：战雷式伤害按飞了多远算穿深（Wt.lua）
@@ -508,8 +523,8 @@ function Ents.init(G)
     s.id = shotN
     table.insert(shots, s)
     G.fx({ k = "shot", id = s.id, p = s.pos, v = s.vel, kind = s.kind, g = s.grav and true or false, gs = s.gscale, tg = s.tgId or (s.target and s.target.id) or nil,
-      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
-      tm = (MUN[s.kind] and s.src) and s.src.team or nil })   -- tm：导弹、炸弹、火箭弹是哪一队的（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
+      f = s.w and s.w.fx or nil, w = shotWid(s), by = s.byEnt, dr = s.drag, xd = s.xd, tr = s.tracer, tc = s.tc, ej = s.ejT, sb = s.sab,
+      tm = (MUN[s.kind] and s.src) and s.src.team or nil })   -- tm：导弹、炸弹、火箭弹是哪一队的（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua；航炮、机关炮弹带里的曳光弹 true、别的 false：客户端只画曳光弹那道光，12-19）、tc 曳光颜色；ej 抛射：几秒后才点火
     return s
   end
 
@@ -532,6 +547,39 @@ function Ents.init(G)
     end)
   end
 
+  -- 火箭炮的火箭弹（M270 的 GMLRS，12-11 第七十五包）：从箱口 o 顺着发射箱方向 d0 出去，照 VehDefs.rocketPath 的弧线飞到 tgt——
+  --   每步先把位置摆到弧线上、速度设成到下一步位置的差（同 Nuke.lua 的核导弹；弧线、总时间发给客户端 rkPath，客户端照同一个式子画，
+  --   不用一帧帧校正），stepShots 接着照速度打射线：打着车、房子、地面照常炸（车按战雷式伤害，地上按材质）。飞完弧线还没碰到东西
+  --   （落点按地形高度算，差一点点）就顺着最后的方向接着飞到碰上为止（最多 2 秒）。kind = missile：防空车、C-RAM 的雷达看得见、打得下来
+  local VDr = nil
+  local function rkStep(s, dt)
+    s.age = (s.age or 0) + dt
+    if s.rkDone then return false end
+    local x0, x1 = (s.age - dt) / s.rkTf, s.age / s.rkTf
+    local p0 = VDr.rocketAt(s.rkP, s.rkTf, s.rkXb, math.max(0, x0))
+    if x1 >= 1 then
+      local _, v1 = VDr.rocketAt(s.rkP, s.rkTf, s.rkXb, 1)
+      s.pos, s.vel = p0, v1
+      s.rkDone = true
+      s.life = s.t + 2
+      return false
+    end
+    local p1 = VDr.rocketAt(s.rkP, s.rkTf, s.rkXb, x1)
+    s.pos = p0
+    s.vel = (p1 - p0) / math.max(dt, 1e-3)
+    return false
+  end
+  G.rkStep = rkStep   -- 测试用
+  function G.mlrsFire(o, d0, tgt, w, src, ignore, byEnt)
+    VDr = VDr or require(game:GetService("ReplicatedStorage"):WaitForChild("VehDefs"))
+    local P, tf, xb = VDr.rocketPath(o, d0, tgt)
+    local _, v0 = VDr.rocketAt(P, tf, xb, 0)
+    local s = G.launch({ kind = "missile", pos = o, vel = v0, w = w, src = src, ignore = ignore or {}, life = tf + 2,
+      step = rkStep, age = 0, byEnt = byEnt, rkP = P, rkTf = tf, rkXb = xb, rkTgt = tgt })
+    G.fx({ k = "rkPath", id = s.id, a = P[1], b = P[2], c = P[3], d = P[4], tf = tf, xb = xb })
+    return s
+  end
+
   local function stepShots(dt)
     -- 这一帧在飞的敌方弹药（炮弹扫过它们就打掉）：没有就不查
     local muns = nil
@@ -547,7 +595,7 @@ function Ents.init(G)
       local done = false
       if s.killed then   -- 被防空车打掉了（G.killShot）：收掉
         done = true
-      elseif G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
+      elseif G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and not s.efp and G.apsCheck(s, dt) then   -- efp：陶 2B 往下打的自锻弹丸，拦不了   -- 被坦克的主动防御打掉了（Aps.lua）
         done = true
       elseif s.step then   -- 自己带导引的弹（机载导弹、制导炸弹、火箭弹）：每步先由它改速度；返回 true 是已经炸了
         G.blastDir = s.vel   -- 导引弹自己引爆时（step 里调 G.explode）爆反按这个来向找块
@@ -572,11 +620,42 @@ function Ents.init(G)
         local m, mp = munHit(s, s.vel * dt, dt, muns)
         if m and G.killShot(m, mp, s.src) then done = true end
       end
+      -- 近炸 / 定时引信的坦克炮弹（12-04 照战雷的弹药：HE-VT、HE-TF——DTB12-125、3OF82、DM11、M1147……）：从敌方飞机 / 直升机旁边
+      --   proxAir 格以内飞过就炸（引信的作用半径战雷资料卡上没有，估 3 米多）
+      if not done and s.kind == "shell" and s.w and s.w.proxAir and s.src and s.src.team then
+        local a, st0 = s.pos, s.vel * dt
+        local L = st0.Magnitude
+        if L > 1e-3 then
+          local u = st0 / L
+          for _, x in ipairs(G.ents) do
+            if x.alive and x.air and x.root and x.team ~= s.src.team then
+              local c = x.root.CFrame.Position
+              local tt = math.clamp((c - a):Dot(u), 0, L)
+              local pp = a + u * tt
+              if (c - pp).Magnitude <= s.w.proxAir + x.root.Size.Magnitude * 0.25 then
+                G.blastDir = s.vel
+                G.explode(pp, s.w, s.src)
+                G.blastDir = nil
+                G.proxBursts = (G.proxBursts or 0) + 1   -- 测试用
+                done = true
+                break
+              end
+            end
+          end
+        end
+      end
       if not done then
-        if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
-        -- 空气阻力（坦克炮弹，Ballistics.lua：a = −k·v·|v|，k 每格）：脱壳穿甲弹每公里掉五六十米 / 秒，破甲弹掉一百多
-        if s.drag then s.vel -= s.vel * math.min(0.5, s.drag * s.vel.Magnitude * dt) end
-        local step = s.vel * dt
+        local step
+        if s.xd then   -- 照真弹道飞的航炮弹（Air.lua 的直升机机炮，12-03）：阻力按解析解积分（AirDefs.shellStep），步长大小不影响弹道
+          local np, nv = AirDefsX.shellStep(s.pos, s.vel, dt, s.drag, -GRAV.Y * (s.gscale or 1))
+          step = np - s.pos
+          s.vel = nv
+        else
+          if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
+          -- 空气阻力（坦克炮弹，Ballistics.lua：a = −k·v·|v|，k 每格）：脱壳穿甲弹每公里掉五六十米 / 秒，破甲弹掉一百多
+          if s.drag then s.vel -= s.vel * math.min(0.5, s.drag * s.vel.Magnitude * dt) end
+          step = s.vel * dt
+        end
         if G.treeSeg and s.kind ~= "grenade" then G.treeSeg(s, s.pos, s.pos + step) end   -- 钢城：炮弹、火箭弹、导弹飞过树干就打断（Trees.lua）
         params.FilterDescendantsInstances = s.ignore or {}
         local res
@@ -675,6 +754,7 @@ function Ents.init(G)
           G.fx({ k = "spark", p = res.Position, n = res.Normal, h = "m", s = 1 })
           done = true
         elseif res and s.kind == "shell" then   -- 炮弹：直接命中算足伤害，再炸一圈（三成）
+          if s.w.smokeShell and G.smokeAt then G.smokeAt(res.Position, s.w.smokeShell) end   -- 烟幕弹（12-04 照战雷：M416、3D3、XM410E1）：落点起一团烟
           local hitE = res.Instance and G.eraShell and G.entOf(res.Instance)
           local ek = hitE and G.eraShell(hitE, s, res.Position)   -- 重型爆反挡穿甲弹（Era.lua）
           if ek then G.dmgK = { [hitE] = ek } end

@@ -24,6 +24,15 @@ function Air.init(G)
   local pending = { atk = {}, def = {} }   -- 被毁的占着名额：[cat] = { 冷却到什么时候 }
   G.aircraft = aircraft
 
+  -- RCS（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua）：从 p 看飞机实体 t 这一刻的雷达作用距离倍数（对 5 m²）——
+  --   外形、三维方位、还挂着的外挂（Stores）、空挂架、弹舱门、起落架、损伤、波段。不是飞机（来袭弹的替身、车）的返回 1。
+  --   电脑战斗机（AIAir.lua）发现 / 锁定、防空车锁定复核（GroundRadar.lua）、雷达弹导引头截获（下面 arhStep / sarhStep）都按它
+  local RCm = AD.Rcs
+  function G.rcsK(t, p, band)
+    if not (RCm and t and t.def and t.model and t.root and t.root.Parent) then return 1 end
+    return RCm.rangeK(RCm.emAt(t.model, t.root.CFrame, p, band or "X", AD))
+  end
+
   ---------------------------------------------------------------- 地面（含甲板）
 
   -- (x, z) 处能落地的面多高：地形、甲板
@@ -45,7 +54,7 @@ function Air.init(G)
 
   local function used(team, cat)
     local n = 0
-    for _, e in ipairs(aircraft) do if e.alive and e.team == team and e.vcat == cat then n += 1 end end
+    for _, e in ipairs(aircraft) do if e.alive and e.team == team and e.vcat == cat and not e.ai then n += 1 end end   -- 电脑开的（AIAir.lua）不占玩家的名额
     local t = now()
     local list = pending[team][cat] or {}
     for i = #list, 1, -1 do if list[i] <= t then table.remove(list, i) else n += 1 end end
@@ -300,7 +309,7 @@ function Air.init(G)
         if hrp then hrp.AssemblyLinearVelocity = (e.vel or V()) * 0.25 + V(0, (e.def.kind == "jet") and 20 or 0, 0) end
         P.chute = now()
         char:SetAttribute("Chute", true)
-        if e.def.kind == "jet" then G.fx({ k = "eject", p = (cf * CF(0, e.def.H * 0.4, e.def.canopy and e.def.canopy.z or 0)).Position, id = e.id }) end
+        if e.def.kind == "jet" then G.fx({ k = "eject", p = (cf * CF(0, e.def.H * 0.4, e.def.canopy and e.def.canopy.z or 0)).Position, id = e.id, v = e.vel }) end
       else
         local side = cf * CF(-(e.def.W * 0.5 + 5), 0, 0)
         local x, z = side.Position.X, side.Position.Z
@@ -381,9 +390,11 @@ function Air.init(G)
         -- 天上被打下来不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」，同战雷）：客户端的残骸（Fly.lua wreckStart / wreckMove）
         --   着火冒烟往下掉、砸到地上才炸；撞地 / 出界判毁的 crash() 自己先炸过了
         G.fx({ k = "airWreck", id = self.id, p = self.root.CFrame.Position, v = self.vel or V() })
-        local list = pending[self.team][self.vcat] or {}
-        table.insert(list, now() + (CATS[self.vcat].cd or 75))
-        pending[self.team][self.vcat] = list
+        if not self.ai then   -- 电脑开的（AIAir.lua）被毁不给玩家记冷却
+          local list = pending[self.team][self.vcat] or {}
+          table.insert(list, now() + (CATS[self.vcat].cd or 75))
+          pending[self.team][self.vcat] = list
+        end
         local function kill(Q)
           Q.vehicle = nil
           if Q.char then
@@ -441,6 +452,14 @@ function Air.init(G)
   end
 
   -- 上飞机：自己队的、离机身够近；有人开的运输直升机还有空座就坐后面
+  -- 太阳在哪（客户端 DayNight.lua 隔一会儿报一次 Lighting:GetSunDirection()：服务器不渲染，自己的 Lighting 不跟钟点走）——
+  --   飞行中的红外弹看它（irDistract）。各客户端是同一个钟点、同一张图的纬度，报上来的是同一个方向，记最新的就行
+  G.ACT.sunDir = function(_, d)
+    if typeof(d) ~= "Vector3" then return end
+    local m = d.Magnitude
+    if m ~= m or m < 0.9 or m > 1.1 then return end
+    G.sunDir, G.sunT = d / m, now()
+  end
   local enter0 = G.ACT.enterVeh
   G.ACT.enterVeh = function(P, entId)
     local e = type(entId) == "string" and G.entById[entId] or nil
@@ -521,7 +540,22 @@ function Air.init(G)
       e.laseBlocked = hit ~= nil and (hit.Position - p).Magnitude > 20
     end
     if e.laseBlocked then e.lase = nil return end
-    e.lase = { p = p, tgt = tg, t = tn }
+    -- 烟幕（12-04，照战雷：激光穿不过烟幕）：照射器到照射点中间隔着烟团，光斑打不到目标上（smoked）——半主动激光的导引头就没有光斑可看，
+    --   对方的激光告警也不响；驾束弹（旋风）不看光斑、只跟光束，目标那头有烟不碍事（论坛实测），所以这一条报告照样留着
+    local smoked = G.smokeBlocks ~= nil and G.smokeBlocks(o, p) == true
+    if smoked then G.laseSmoked = (G.laseSmoked or 0) + 1 end   -- 测试用
+    e.lase = { p = p, tgt = tg, t = tn, o = o, smoked = smoked }
+    -- 被照的车带激光告警：一照上就报（战雷：照射一开告警器就响，不用等导弹飞近）。没报车的 id 时找照射点旁边 14 格以内的敌车
+    if G.lwsPing and not smoked and tn >= (e.lasePingT or 0) then
+      e.lasePingT = tn + 0.5
+      local vt = tg
+      if not vt then
+        for _, v in ipairs(G.vehicles or {}) do
+          if v.alive and v.root and v.team ~= e.team and (v.root.CFrame.Position - p).Magnitude < 14 then vt = v break end
+        end
+      end
+      if vt and vt.team ~= e.team and vt.def and not vt.air then G.lwsPing(vt, o) end
+    end
   end
   -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
   -- 来袭导弹告警（12-02 晚）：红外弹只有装了导弹逼近告警（AD.MAWS）的飞机才知道；雷达 / 指令制导的照旧（雷达告警器收得到制导雷达）
@@ -534,14 +568,58 @@ function Air.init(G)
     end
     G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = shId, w = wid })
   end
+  -- 返回：照射点、照着的车（没有 nil）、照射器离照射点多远（格）、照射器在哪、光束被烟幕挡在半路（光斑没打到那一点上）
   local function laseOf(s)
     local e = s.byEnt and G.entById[s.byEnt]
     local L = e and e.alive and e.lase
     if not L or now() - L.t > 0.35 then return nil end
-    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then return L.tgt.root.CFrame.Position, L.tgt end
-    return L.p, nil
+    local o = (e.root and e.root.CFrame.Position) or L.o
+    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then
+      local tp = L.tgt.root.CFrame.Position
+      return tp, L.tgt, (tp - o).Magnitude, o, L.smoked == true
+    end
+    return L.p, nil, (L.p - o).Magnitude, o, L.smoked == true
+  end
+  -- 半自动指令弹的瞄准线（12-05 照战雷：陶式、HOT、突击、攻击、红箭-8 跟着瞄准具的十字走，不是打出去自己找目标）：
+  --   自己的指令弹在飞时，客户端每 0.1 秒报一次瞄准点（Fly.lua：吊舱的瞄准点 / 按 Y 跟踪着的车 / 准心对着的地方；转角、遮挡客户端查过）。
+  --   不是激光：不触发激光告警、目标那头的烟不碍事；0.35 秒没再报 = 瞄准线断了
+  local function sight(e, p, id)
+    if typeof(p) ~= "Vector3" or p.X ~= p.X or p.Magnitude > 1e6 then
+      e.sight = nil
+      return
+    end
+    if (p - e.root.CFrame.Position).Magnitude > LASE_R then e.sight = nil return end
+    local tg = (type(id) == "string") and G.entById[id] or nil
+    if tg and (not tg.alive or not tg.root or (tg.root.CFrame.Position - p).Magnitude > 90) then tg = nil end
+    e.sight = { p = p, tgt = tg, t = now() }
+  end
+  -- 这枚指令弹的发射机现在瞄着哪：瞄准点、瞄着的车（没有 nil）、瞄准具在哪；没在瞄返回 nil
+  local function sightOf(s)
+    local e = s.byEnt and G.entById[s.byEnt]
+    local L = e and e.alive and e.sight
+    if not L or now() - L.t > 0.35 then return nil end
+    local o = e.root.CFrame.Position
+    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then return L.tgt.root.CFrame.Position, L.tgt, o end
+    return L.p, nil, o
+  end
+  G.airSight = sight   -- 测试用
+  -- 弹上的导引头到光斑中间有没有地形挡着（0.3 秒查一次，一条射线；同 lase 里照射器那一条）
+  local function seekerLos(s, sp)
+    if (s.losT or -1) > s.age then return s.losOk ~= false end
+    s.losT = s.age + 0.3
+    local to = sp - s.pos
+    local hit = workspace:Raycast(s.pos, to, laseRay)
+    s.losOk = not (hit ~= nil and (hit.Position - sp).Magnitude > 20)
+    return s.losOk
+  end
+  -- 激光弹的状态变了告诉客户端（平显上那一行：惯性 IOG / 跟踪 TRK / 丢失；惯性的带上它飞向的那一点，客户端算还有几秒到）
+  local function lsrSet(s, m)
+    if s.lsr == m then return end
+    s.lsr = m
+    if s.id then G.fx({ k = "shotLsr", id = s.id, m = m, p = (m == "iog") and s.iogPt or nil }) end
   end
   G.airLaseOf = laseOf   -- 测试用
+  G.airLase = lase       -- 测试用
 
   -- 导弹：助推到额定速度、之后慢慢减速；比例导引（带提前量）、过载有限；导引头看不到目标就丢失；近炸
   -- 主动雷达弹（霹雳-15、AIM-120……；战雷式，用户 11-24 夜：「雷达扫描图……为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」）：
@@ -584,6 +662,19 @@ function Air.init(G)
     local fov = s.vel.Magnitude > 1 and s.vel.Unit:Dot(los) > math.cos(math.rad(40))
     local notched = math.abs(tgtVel(ref):Dot(los)) < (w.notch or 50) and dist > 250
     s.notched = notched
+    -- 12-08：导引头看不看得见按目标这一刻的 RCS——开机距离 w.act 是对 5 m² 说的；隐身机（迎头、没挂外挂、弹舱关着）要飞得更近才咬得上，
+    --   咬上之前有数据链就照旧按发射机的跟踪飞，没有就往估的拦截点飞（同置零）
+    local seeR = w.act * G.rcsK(ref, s.pos, "X")
+    s.faint = dist > seeR and dist > 250
+    if fov and not notched and s.faint then
+      local sh = s.byEnt and G.entById[s.byEnt]
+      local dl = sh ~= nil and sh.alive and sh.radarTgt == ref.id and now() - (sh.radarT or -9) < 1.3 + (sh.radarTws or 0)
+      if dl then
+        if s.tgt ~= ref and not (s.tgt and s.tgt.decoy) then s.tgt, s.tgId, s.aimPt = ref, ref.id, nil end
+        return
+      end
+      fov = false
+    end
     if fov and not notched then
       s.notchT = 0
       if s.tgt ~= ref then s.tgt, s.tgId, s.aimPt = ref, ref.id, nil end   -- 开机咬上 / 重新咬上
@@ -597,6 +688,64 @@ function Air.init(G)
     end
   end
   G.airArhStep = arhStep   -- 测试用
+  -- 半主动雷达弹（12-05 照战雷：「发射以后发射机的雷达要一直锁着目标」——AIM-7、R-27R / ER、阿斯派德、R-98MR）：
+  --   发射机的雷达单目标跟踪着它（客户端 STT 每半秒报一次 lockOn；边扫边跟不算照射）——导引头才有回波可跟；
+  --   照射断了（解锁、被置零 / 地杂波甩掉、发射机没了）0.6 秒：导引头丢目标——带惯导的（卡上写 SARH+IOG+DL：R-27R / ER）朝最后估的拦截点飞，
+  --   别的直飞；照射回来、目标还在弹头前面 60° 以内：重新接上。
+  --   卡上的 Lock range（导引头截获距离：R-27R 25 公里、AIM-7F 80 公里）：比它远时导引头看不见回波，带惯导 + 数据链的照样朝目标飞，别的要等飞近
+  local function sarhStep(s, dt)
+    local w, ref = s.w, s.sref
+    if not ref then return end
+    if not ref.alive or not ref.root then
+      s.sref = nil
+      return
+    end
+    local sh = s.byEnt and G.entById[s.byEnt]
+    local lit
+    if s.cmdSam then
+      -- 防空车的指令 / 驾束弹（铠甲 95Ya6、红旗-17、FK-2000、ADATS；12-05 照战雷资料卡的制导方式）：火控得一直跟踪着目标
+      --   （客户端 AaFcs.lua 每 0.3 秒报 samTrack），断了一秒弹就失控；重新跟上、目标还在弹头前面——接回来
+      lit = sh ~= nil and sh.alive and sh.samTrkId == ref.id and workspace:GetServerTimeNow() - (sh.samTrkT or -9) < 1.0
+    else
+      lit = sh ~= nil and sh.alive and sh.radarTgt == ref.id and sh.radarTws == nil and now() - (sh.radarT or -9) < 1.3
+    end
+    local rp = ref.root.CFrame.Position
+    local dist = (rp - s.pos).Magnitude
+    s.lit = lit
+    -- 12-08：截获距离（卡上的 Lock range，对 5 m²）按目标这一刻的 RCS（从弹这儿看；导引头收的是发射机照过去的回波，X 波段）
+    local lockR = w.seekLock and (w.seekLock * G.rcsK(ref, s.pos, "X")) or math.huge
+    if lit and (w.iog or dist <= lockR) then
+      s.unlitT = nil
+      if s.tgt ~= ref and not (s.tgt and s.tgt.decoy) then
+        local dir = s.vel.Magnitude > 1 and s.vel.Unit or nil
+        if not dir or dir:Dot((rp - s.pos) / math.max(dist, 1)) > math.cos(math.rad(60)) then
+          s.tgt, s.tgId, s.aimPt = ref, ref.id, nil
+          G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
+        end
+      end
+    elseif s.tgt == ref then
+      s.unlitT = (s.unlitT or 0) + dt
+      if s.unlitT > 0.6 then
+        s.tgt, s.tgId = nil, nil
+        s.aimPt = w.iog and (rp + tgtVel(ref) * math.min(dist / math.max(s.vel.Magnitude, 1), 6)) or nil
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
+      end
+    end
+  end
+  G.airSarhStep = sarhStep   -- 测试用
+
+  -- 红外导引头从 from 看 t 这一架，看不看得见（12-05 照战雷资料卡：后半球 / 全向的截获距离、目标开没开加力——AirDefs.irRange）；
+  --   slack：服务器复核客户端的锁定时放宽一点（两边的位置差一两帧）。来袭导弹 / 炸弹的替身（没有型号表）不按这条卡
+  local function irSees(w, from, t, slack)
+    if not (t and t.root) then return false end
+    if not t.def then return true end
+    local to = t.root.CFrame.Position - from
+    local dist = to.Magnitude
+    if dist < 1 then return true end
+    local thr = t.model and t.model:GetAttribute("Thr") or nil
+    return dist <= AD.irRange(w, t.root.CFrame.LookVector:Dot(to / dist), thr, AD.irK(t.def)) * (slack or 1)
+  end
+  G.airIrSees = irSees   -- 地空弹（Armor.lua）、测试也用
 
   -- 不锁就打出去的导弹自己找目标（用户 11-28 夜「然后有的导弹不需要雷达锁定就能发射吧」，照战雷）：
   --   主动雷达弹（w.act：AIM-120、R-77、霹雳-12 / 15……）——「疯狗」：先直飞，1.5 秒后开导引头，咬弹头前方 40°、开机距离 1.3 倍以内
@@ -608,16 +757,19 @@ function Air.init(G)
     local dir = s.vel.Magnitude > 1 and s.vel.Unit or V(0, 0, -1)
     local arh = s.search == "arh"
     local cosA = math.cos(math.rad(arh and 40 or (w.caged and 5 or 12)))
-    local rng = arh and math.max(w.act or 2600, 1500) * 1.3 or (w.range or 1900) * 1.1
+    -- 12-05 照战雷资料卡：主动弹的导引头看 w.act 那么远（战雷一律 16 公里）；红外弹看不看得见按方位、加力算（irSees）
+    local rng = arh and ((w.wt and w.act) or math.max(w.act or 2600, 1500) * 1.3) or (w.range or 1900) * 1.1
     local best, bs = nil, math.huge
     for _, t in ipairs(G.ents or {}) do
-      if t.alive and t.air and t.team ~= s.team and t.root and t.root.Parent then
+      -- 红外弹不分敌我（战雷官方：导引头咬任何够强的热源，友机也算）——只有发射机自己不算；主动雷达弹照旧只找敌机
+      if t.alive and t.air and (t.team ~= s.team or (not arh and t.id ~= s.byEnt)) and t.root and t.root.Parent then
         local to = t.root.CFrame.Position - s.pos
         local dist = to.Magnitude
         if dist > 50 and dist < rng then
           local u = to / dist
           local c = dir:Dot(u)
           local seen = c > cosA and not (arh and dist > 250 and math.abs(tgtVel(t):Dot(u)) < (w.notch or 50))
+          if seen and not arh and w.lockR then seen = G.airIrSees(w, s.pos, t) end
           if seen then
             local sc = (1 - c) * 6 + dist / rng
             if sc < bs then best, bs = t, sc end
@@ -629,6 +781,46 @@ function Air.init(G)
   end
   G.airSearchFor = searchFor   -- 测试用
 
+  -- 太阳、别的飞机把飞行中的红外弹引走（12-05 照战雷官方「Infrared Missiles in War Thunder」，数和说明见 AirDefs.IR.sun / swap / fov）：
+  --   · 太阳在目标背后（导引头看目标的方向离太阳不到这一型的 minAngleToSun）：改追太阳——朝太阳直飞到制导时间结束，不再回头
+  --     （太阳方向 G.sunDir 是客户端报上来的：服务器不渲染，自己的 Lighting 不跟钟点走；没人报过就不算这一条）
+  --   · 导引头视场里另一架信号更强的飞机（更近 / 开着加力 / 拿喷口对着弹），不分敌我：改追它
+  local function irDistract(s, w)
+    local t = s.tgt
+    local to = t.root.CFrame.Position - s.pos
+    local d = to.Magnitude
+    if d < 1 then return end
+    local u = to / d
+    local sd = G.sunDir
+    if sd and sd.Y > 0.03 and now() - (G.sunT or -1e9) < 180 and u:Dot(sd) > math.cos(math.rad(AD.sunAngle(w, s.wid))) then
+      s.tgt, s.tgId, s.search, s.sun = nil, nil, nil, true
+      s.aimPt = s.pos + sd * 1e6
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
+      return
+    end
+    local cc = AD.IRCCM[s.wid or ""]
+    local cosF = math.cos(math.rad((type(cc) == "number") and cc or AD.IR.fov))
+    local best = nil
+    local bs = AD.irRange(w, t.root.CFrame.LookVector:Dot(u), t.model and t.model:GetAttribute("Thr"), AD.irK(t.def)) / d * AD.IR.swap
+    for _, o in ipairs(G.ents or {}) do
+      if o ~= t and o.alive and o.air and o.id ~= s.byEnt and o.root and o.root.Parent then
+        local to2 = o.root.CFrame.Position - s.pos
+        local d2 = to2.Magnitude
+        if d2 > 30 then
+          local u2 = to2 / d2
+          if u2:Dot(u) > cosF then
+            local sig = AD.irRange(w, o.root.CFrame.LookVector:Dot(u2), o.model and o.model:GetAttribute("Thr"), AD.irK(o.def)) / d2
+            if sig > 1 and sig > bs then best, bs = o, sig end   -- sig > 1：在导引头看得见它的距离以内
+          end
+        end
+      end
+    end
+    if best then
+      s.tgt, s.tgId, s.swapped = best, best.id, (s.swapped or 0) + 1
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
+    end
+  end
+
   local function guideMissile(s, dt)
     -- 抛射（用户 11-25「部分直升机我记得发射导弹是抛射」「或许不止直升机」）：弹舱、机身半埋挂点的中距弹被弹射器推出去，
     --   直升机的筒射防空弹（毒刺、天燕-90、针-V、西北风）先被抛射药推出发射筒——往下掉 ejT 秒、离开飞机，发动机才点火、开始制导
@@ -636,7 +828,19 @@ function Air.init(G)
       s.ejAge = (s.ejAge or 0) + dt
       s.vel += V(0, -GRAV, 0) * dt
       s.vel = s.vel * (1 - 0.04 * dt)
-      if s.ejAge >= s.ejT then G.fx({ k = "shotIgn", id = s.id }) end   -- 客户端：这时候才喷火、拖烟
+      if s.ejAge >= s.ejT then
+        -- 垂直冷发射的（红旗-17，Armor.lua 发射时带 tilt）：弹到空中、点火之前，弹上的燃气发生器先把弹体扳向目标（真弹就是这样）——
+        --   12-05 照战雷的卡飞以后刚点火那一两秒过载很小（过载按速度²），不扳的话朝天飞出去再也拐不回来，一两公里内的都打不着
+        if s.tilt then
+          local tp0 = tgtPos(s.tgt)
+          if tp0 and (tp0 - s.pos).Magnitude > 1 then
+            local to = (tp0 - s.pos).Unit
+            s.vel = to * math.max(s.vel.Magnitude, 1)
+            s.ax = to
+          end
+        end
+        G.fx({ k = "shotIgn", id = s.id })   -- 客户端：这时候才喷火、拖烟
+      end
       s.fixT = (s.fixT or 0) + dt
       if s.fixT > 0.15 then
         s.fixT = 0
@@ -647,6 +851,38 @@ function Air.init(G)
     s.age += dt
     local w = s.w
     if w.seeker == "radar" and w.act and s.ref then arhStep(s, dt) end
+    if s.sref then sarhStep(s, dt) end
+    -- 暂停制导（AIM-9M 那一类抗干扰，flare 里起的头）：这一会儿不看导引头，朝「飞机照原来的速度该到的地方」飞；
+    --   时间到了看飞机还在不在那个方向上（suspFov 度以内）——在就接着追，被机动甩开了就丢（之后直飞、到制导时间自毁）
+    local su = s.susp
+    if su then
+      su.t -= dt
+      su.age += dt
+      local pred = su.p0 + su.v0 * su.age
+      if su.t > 0 then
+        s.tgt, s.aimPt = nil, pred
+      else
+        s.susp = nil
+        local ref = su.ref
+        local ok = false
+        if ref.alive and ref.root then
+          local a = (ref.root.CFrame.Position - s.pos)
+          local b = (pred - s.pos)
+          ok = a.Magnitude > 1 and b.Magnitude > 1 and a.Unit:Dot(b.Unit) >= math.cos(math.rad(AD.FLARE.suspFov))
+        end
+        if ok then
+          s.tgt, s.tgId, s.aimPt = ref, ref.id, nil
+        else
+          s.tgt, s.tgId, s.aimPt = nil, nil, nil
+          G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
+        end
+      end
+    end
+    -- 红外弹（空空、红外地空）：太阳 / 别的飞机会把它引走（irDistract）；刚出架那一下不看（0.3 秒：还没离开载机）
+    if w.seeker == "ir" and (w.kind == "aam" or w.kind == "sam") and s.age > 0.3 then
+      local tg0 = s.tgt
+      if tg0 and not tg0.decoy and tg0.alive and tg0.root and tg0.air then irDistract(s, w) end
+    end
     local spd = s.vel.Magnitude
     local dir = s.vel.Unit
     -- 导弹能量（用户 11-28「导弹能量都搞一下」，照战雷；11-24 夜「不同导弹尾烟 动能 速度都是不一样的」）：
@@ -657,14 +893,16 @@ function Air.init(G)
     --   发动机关了、掉到各型的 out（默认 0.3）倍额定速度以下：没能量了——导引头放弃，再过 1 秒自毁（战雷的「导弹能量耗尽」；原来最低 0.22 倍一直飞）
     local motor = AD.motorOn(w, s.age)
     if w.cruise then
-      spd = spd + math.clamp(w.speed - spd, -w.speed * 0.5 * dt, w.speed * 0.8 * dt)
+      -- 巡航弹往巡航速度上靠；助推那一下多猛按这一型的推力段（冲压的鹰击-91 每秒加两百多米，原来一律每秒 0.8 倍巡航速度）
+      local up = (w.thr and w.thr[1] and w.thr[1][2]) or w.speed * 0.8
+      spd = spd + math.clamp(w.speed - spd, -w.speed * 0.5 * dt, up * dt)
     else
       if motor then   -- 各型自己的发动机（AirDefs.motorAcc：mt、dv、pulse.dv；用户 11-28「不同导弹的数据要不一样别忘了」）
         spd = spd + AD.motorAcc(w, s.age) * dt
       end
       spd = spd - (w.bleed or 0.12) * w.speed * (spd / w.speed) ^ 2 * dt
       spd = spd - GRAV * dir.Y * dt
-      spd = math.min(spd, w.speed * 1.3)
+      spd = math.min(spd, w.cap and w.speed or w.speed * 1.3)   -- 照战雷资料卡的弹：卡上的最大速度就是封顶（战雷的 endSpeed）
     end
     s.spdK = spd / w.speed   -- 测试用：现在是额定速度的几成
     if not motor and not w.cruise and spd < w.speed * (w.out or 0.3) then   -- 各型自己的「没能量」线（大弹翼面大、低速还能飞）
@@ -693,15 +931,63 @@ function Air.init(G)
         end
       end
     end
-    if w.guide == "laser" then   -- 激光弹（地狱火、AKD-10、旋风）：只往发射机照着的那一点飞，没在照就不修正（直着飞、按弧线掉）
-      local sp, stg = laseOf(s)
-      if sp and s.age > 0.6 and dir:Dot((sp - s.pos).Unit) < math.cos(math.rad(75)) then sp, stg = nil, nil end   -- 照射点到了导引头后面：看不见
+    if w.guide == "laser" then
+      -- 激光弹照战雷（12-04，AirDefs.LASER）：
+      --   半主动激光（地狱火、AKD-10、Kh-29L）：导引头看得见发射机打出的光斑（视场以内、够近、中间没有烟幕）才跟——s.lsr = "trk"；
+      --     没看见光斑就发射的（loal）先按惯性飞向发射时的瞄准点（"iog"，带漂移），飞行中看见光斑转成跟踪；
+      --     跟踪过以后丢了光斑 0.6 秒（关了激光、被山 / 烟幕挡住、光斑出了视场）——"lost"：舵面锁死按弹道掉下去，激光再打开也不会再找
+      --   驾束（旋风）：弹尾的接收器跟着光束——发射机一直照着就一直修；光束断了 0.6 秒以后，弹还在光束里（离光束轴线 3° 以内）才接得回来
+      local LZ = AD.LASER[s.wid or w.id or ""] or AD.LASER.agm114
+      local sp, stg, dLtd, eye, smoked = laseOf(s)
+      if LZ.mode == "beam" then
+        -- 光束到弹中间隔着烟团：弹尾的接收器收不到（目标那头的烟不管）
+        if sp and G.smokeBlocks and G.smokeBlocks(eye, s.pos) then sp, stg = nil, nil end
+        if sp and s.lsr == "lost" then
+          local ax = (sp - eye)
+          local tm = (s.pos - eye)
+          if ax.Magnitude < 1 or tm.Magnitude < 1 or ax.Unit:Dot(tm.Unit) < math.cos(math.rad(3)) then sp, stg = nil, nil end
+        end
+        if sp then
+          s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+          lsrSet(s, "trk")
+        elseif s.age - (s.laseLast or -9) > 0.6 then
+          s.tgt, s.aimPt = nil, nil
+          if s.laseLast then lsrSet(s, "lost") end
+        end
+        s.laseOn = sp ~= nil
+      else
+        local sees = false
+        if sp and not smoked and s.lsr ~= "lost" then
+          local axis = (s.age > 0.6) and dir or (sp - s.pos)   -- 刚离轨那一下弹轴还没稳住：不按视场卡
+          sees = AD.laserSees(LZ, s.pos, axis, sp, dLtd, s.lsr == "trk") and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
+        end
+        if sees then
+          s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+          lsrSet(s, "trk")
+        elseif s.lsr == "trk" then
+          if s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒，再没有就丢了（不再找）
+            s.tgt, s.aimPt = nil, nil
+            lsrSet(s, "lost")
+          end
+        elseif s.lsr == "iog" then
+          s.tgt, s.aimPt = nil, s.iogPt   -- 惯性段：朝发射时记下的那一点飞
+        else
+          s.tgt, s.aimPt = nil, nil
+        end
+        s.laseOn = sees
+      end
+    end
+    if s.saclos then
+      -- 半自动指令弹跟着瞄准线：发射机报着瞄准点就朝它修（瞄着车就跟着车）；瞄准线断了 0.6 秒（发射机没了、转出限位、被山挡住），
+      --   瞄准具到弹中间隔着烟团（看不见弹尾的信标），或者飞出了卡上的发射距离（导线到头 / 指令够不着）——失控，按弹道掉下去
+      local sp, stg, eye = sightOf(s)
+      if sp and ((G.smokeBlocks and G.smokeBlocks(eye, s.pos)) or (w.rng and (s.pos - eye).Magnitude > w.rng * 1.02)) then sp, stg = nil, nil end
       if sp then
-        s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
-      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒（同炸弹），再没有才不修正
+        s.tgt, s.aimPt, s.sightLast = stg, (not stg) and sp or nil, s.age
+      elseif s.age - (s.sightLast or -9) > 0.6 then
         s.tgt, s.aimPt = nil, nil
       end
-      s.laseOn = sp ~= nil
+      s.sightOn = sp ~= nil   -- 测试用
     end
     local t = s.tgt
     if t and t.decoy then t.pos += t.vel * dt t.vel += V(0, -GRAV * 0.4, 0) * dt end
@@ -713,6 +999,23 @@ function Air.init(G)
     if not tp then
       s.tgt, t = nil, nil
       tp = s.aimPt
+    end
+    -- 抬高弹道（AirDefs 的 loft，度；12-03 用户「你去查询一下每个导弹的轨迹」）：地狱火、AKD-10 这类先往目标上方爬、末段压下来打顶——
+    --   中段朝「目标正上方」的一个点飞：抬高角 × 剩下的水平距离，越近抬得越少；进了末段（剩发射时水平距离的 38%、且不小于一公里）直指目标。
+    --   一公里多以内的近距离不抬。引信、导引头看不看得见还是按真目标算（下面 tp）；导引朝 tpG 飞
+    local tpG = tp
+    if tp and w.loft and not (t and t.decoy) then
+      local r0 = tp - s.pos
+      local hd = math.sqrt(r0.X * r0.X + r0.Z * r0.Z)
+      s.loftR0 = s.loftR0 or hd
+      local endD = math.max(1000 * AD.M, s.loftR0 * 0.38)
+      if s.loftR0 > endD * 1.25 and hd > endD then
+        local k = math.clamp((hd - endD) / math.max(s.loftR0 - endD, 1), 0, 1)
+        tpG = tp + V(0, math.tan(math.rad(w.loft)) * hd * math.sqrt(k), 0)
+        s.lofting = true
+      else
+        s.lofting = nil
+      end
     end
     -- 按物理飞（用户 11-29「导弹运动不连贯 缺乏物理引擎」「玩家利用物理特征让直升机抬头，导弹根据物理轨迹运动」）：
     --   速度沿弹体（上面已经按推力、阻力、重力沿弹道那份算好 spd）；方向不再直接「转向目标」——
@@ -729,13 +1032,22 @@ function Air.init(G)
         lost = true
       else
         local fuse = 8 + ((t and not t.decoy and t.root) and math.min(14, t.root.Size.Magnitude * 0.18) or 0)
+        -- 12-06（用户「一旦我直升机导弹命中一次目标后再命中就不显示了」）：对地导弹（地狱火、旋风、攻击、红箭……）打地面目标 / 地面的点是碰炸——
+        --   撞上车由 Ents.lua 的射线交给 G.wtShellHit 按穿深判（破甲射流、击穿 / 未击穿、X 光，每一发都有命中提示），撞地就地爆炸。
+        --   原来一律近炸：离车中心四五米就在半空炸了，走的是近炸那条路（只算冲击波、破片，破甲战斗部的穿深没用上）——
+        --   重坦克第一发炸坏履带、观瞄，后面几发什么新东西都没炸坏，就连「命中」都不报。打飞机、诱饵弹、来袭弹药照旧近炸
+        local contact = w.kind == "agm" and not (t and (t.air or t.decoy or t.shot))
+        if contact then fuse = -1 end
         -- 这一步里离目标最近是多远（导弹、目标都在动）：导弹一步四五十格，只看步头会从近炸圈里穿过去
         local dvR = dir * spd - tgtVel(t)
         local relM = s.pos - tp
         local tt = math.clamp(-relM:Dot(dvR) / math.max(dvR:Dot(dvR), 1e-6), 0, dt)
         local dmin = (relM + dvR * tt).Magnitude
         if dist < fuse or dmin < fuse then
-          fuseHit = (dist < fuse) and s.pos or (s.pos + dir * spd * tt)
+          -- 炸点：两者最近那一刻导弹相对目标在哪，摆到目标现在的位置旁边。12-05：原来摆在「导弹那一刻的世界位置」——可那一刻目标也往前走了
+          --   （每秒两百米横飞的靶机一步走二十米），G.explode 按目标这一步开头的位置算波及，炸点离它十几米、算不上（红旗-17 打四公里外横飞的靶机：
+          --   引信明明响了，一点血不掉）。导弹照战雷的速度飞（一步七八十米）以后这个差就大了
+          fuseHit = (dist < fuse) and s.pos or (tp + relM + dvR * tt)
         end
       end
     end
@@ -747,13 +1059,17 @@ function Air.init(G)
       G.explode(fuseHit, w, s.src)
       return true
     end
-    local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
+    -- 升力 ∝ v²：慢了拉不动。照战雷资料卡的弹：到 w.vG（低空约 2.2 马赫）就拉得满卡上的过载，再快也不超过它
+    local kq = (spd / math.max(w.vG or w.speed, 1)) ^ 2
+    if w.vG then kq = math.min(kq, 1) end
+    local aMax = (w.g or 30) * GRAV * kq
     -- 推力矢量（燃气舵：R-73、R-74、AIM-9X、霹雳-10；12-01 夜「导弹机动性……平衡」）：发动机烧着的时候额外 tvc G，不靠气流——刚出架还慢也拉得动；烧完就没了
     if w.tvc and motor then aMax = aMax + w.tvc * GRAV end
     -- 刚点火、还慢（不到额定速度三成；用户 11-30「导弹是要从 0 加速飞出去的」——悬停的直升机打出去就是从 0 开始）：
     --   弹体还朝着发射时的方向（这么慢没有气流把它扳过来），推力顺着弹体推，重力只让弹道垂一点（推力十几 g 对 1 g：垂三五度）——
     --   不按「速度方向 = 弹体」算（那样几格每秒的时候重力一帧就把弹头扳下去好几度，悬停打出去直接栽地上）；这段也不制导（拉不动）
-    local hold = s.ax ~= nil and motor and spd < w.speed * 0.3
+    --   照战雷资料卡的弹 w.speed 是封顶速度（比原来的额定速度高）：这条线不超过 120 米 / 秒，喷气机上打出去的不走这一段
+    local hold = s.ax ~= nil and motor and spd < (w.cap and math.min(w.speed * 0.3, 120 * AD.M) or w.speed * 0.3)
     if s.ax and not hold then s.ax = nil end
     local kStab = (s.age < 0.25) and 0.4 or 1   -- 刚出架先稳一下
     local tv = tgtVel(t)
@@ -771,7 +1087,7 @@ function Air.init(G)
       if hold then
         vel = (s.ax * math.max(AD.motorAcc(w, s.age), GRAV) + gPerp).Unit * vel.Magnitude   -- 顺着推力 + 重力的合力走
       elseif tp then
-        local r = tp + tv * tsub - pos
+        local r = tpG + tv * tsub - pos
         local vr = tv - vel
         local Om = r:Cross(vr) / math.max(r:Dot(r), 1)   -- 视线的转动角速度
         aLat = Om:Cross(vel) * N - gPerp                 -- 比例导引 + 托住重力
@@ -819,14 +1135,20 @@ function Air.init(G)
     s.age += dt
     s.vel += V(0, -GRAV, 0) * dt
     s.vel = s.vel * (1 - 0.02 * dt)
-    if s.w.guide == "laser" then   -- 激光制导炸弹（GBU-12、雷石-2）：导引头看得见的照射点才跟（弹速方向 70° 以内），照不到就按抛物线掉
-      local sp = laseOf(s)
-      local dv0 = sp and (sp - s.pos)
-      local sees = dv0 ~= nil and dv0.Magnitude > 1 and s.vel.Magnitude > 1 and dv0.Unit:Dot(s.vel.Unit) > math.cos(math.rad(70))
+    if s.w.guide == "laser" then
+      -- 激光制导炸弹（GBU-12、雷石-2）照战雷（12-04，AirDefs.LASER）：导引头顺着弹的速度方向看、不扫描，光斑进了视场（±15°）、
+      --   而且够近才截获——照射器离目标越远光斑越暗、截获得越晚（3.7 公里照射 3.7 公里截获，10 公里照射只有一公里多，保底 610 米）；
+      --   没截获之前就是一枚普通炸弹（所以要投得准）；截获以后丢了光斑按抛物线掉，光斑回到视场里还能再截获（估：宝石路的导引头不记状态）
+      local LZ = AD.LASER[s.wid or s.w.id or ""] or AD.LASER.gbu12
+      local sp, _, dLtd, _, smoked = laseOf(s)
+      local sees = sp ~= nil and not smoked and s.vel.Magnitude > 1 and AD.laserSees(LZ, s.pos, s.vel, sp, dLtd, s.lsr == "trk")   -- 截获以后按云台限位（gim：宝石路 III；没写的同视场）
+        and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
       if sees then
         s.aimPt, s.laseLast = sp, s.age
+        lsrSet(s, "trk")
       elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下（漏了一次报告、遮挡判断闪一下）先按上一个照射点飞 0.6 秒，再没有才按抛物线掉
         s.aimPt = nil
+        if s.lsr == "trk" then lsrSet(s, "lost") end
       end
       s.tgt = nil
       s.laseOn = sees
@@ -841,7 +1163,7 @@ function Air.init(G)
       tFall = math.max(tFall, 0.3)
       local need = V(tp.X - s.pos.X, 0, tp.Z - s.pos.Z) / tFall
       local cur = V(s.vel.X, 0, s.vel.Z)
-      local auth = (s.w.shape and s.w.shape.wing) and 40 or 26
+      local auth = s.w.auth or ((s.w.shape and s.w.shape.wing) and 40 or 26)   -- auth：比例导引的（GBU-27 宝石路 III）修得快
       local dv = need - cur
       if dv.Magnitude > auth * dt then dv = dv.Unit * auth * dt end
       s.vel += dv
@@ -854,11 +1176,23 @@ function Air.init(G)
     return false
   end
   G.airBombStep = guideBomb   -- 测试用（客户端 Marks.lua 的炸弹落点按同一套算）
+  -- 火箭弹（12-05「准心和火箭弹」）：发动机加速 → 惯性飞、被空气拖慢、全重力（AirDefs.rocketStep：客户端画的弹、落点准星同一套）；
+  --   没登记飞法的（AirDefs.RKT 里没有）照旧匀速 + 四分之一重力
   local function guideRocket(s, dt)
+    local r = s.w and s.w.rk
+    if r then
+      -- s.rv 是弹真的速度；s.vel 给成这一步的平均速度——引擎接着按 pos += vel × dt 挪，正好落在 rocketStep 算的位置上
+      --   （跟客户端画的弹、落点准星走的是同一条线；直接把新速度给 vel 的话加速那一秒每步差一格多，两公里外落点差二十来米）
+      local np, nv = AD.rocketStep(s.pos, s.rv or s.vel, dt, r, s.age)
+      s.rv = nv
+      s.vel = (np - s.pos) / dt
+    else
+      s.vel += V(0, -GRAV * 0.25, 0) * dt
+    end
     s.age += dt
-    s.vel += V(0, -GRAV * 0.25, 0) * dt
     return false
   end
+  G.airRocketStep = guideRocket   -- 测试用
 
   -- 挂点的世界位置
   --   歼-20 侧弹舱（AirDefs 的 sideArm）：霹雳-10 在挂架转出舱外的位置发射（s.pos 是收在舱里的位置）
@@ -965,7 +1299,9 @@ function Air.init(G)
   -- 目标：客户端锁定的实体（服务器再看一眼：射程、导引头视场放宽一点）
   local function validTarget(e, w, tid)
     local t = (type(tid) == "string") and G.entById[tid] or nil
-    if not t or not t.alive or t.team == e.team then return nil end
+    if not t or not t.alive or t == e then return nil end
+    -- 同一队的：只有红外空空弹锁得住（战雷官方：红外导引头咬任何够强的热源，历史模式里友机也算——打出去就是误伤）
+    if t.team == e.team and not (w.kind == "aam" and w.seeker ~= "radar" and t.air) then return nil end
     local p0 = e.root.CFrame.Position
     local to = t.root.CFrame.Position - p0
     if to.Magnitude > (w.range or 3200) * 1.25 then return nil end   -- 炸弹没写射程
@@ -975,11 +1311,15 @@ function Air.init(G)
     local cone = (w.kind == "bomb") and 75 or (w.cone * 1.6 + 6)
     if e.def.kind == "heli" and w.kind == "agm" then cone = cone + 20 end
     if w.kind ~= "bomb" and fwd:Dot(to.Unit) < math.cos(math.rad(cone)) then return nil end
+    -- 红外空空弹：导引头得看得见它（后半球 / 全向的截获距离、加力，12-05 照战雷；放宽两成）
+    if w.kind == "aam" and w.seeker ~= "radar" and w.lockR and not irSees(w, p0, t, 1.2) then return nil end
     return t
   end
 
+  G.airValidTarget = validTarget   -- 测试用；电脑开的飞机（AIAir.lua）发射前也问它
+
   -- n、rip：战雷的投弹数量（客户端 Shift + B）——n 枚炸弹，双投两枚同时出，齐投（rip）一枚接一枚隔 BOMB_GAP 秒
-  local BOMB_GAP = 0.08
+  local BOMB_GAP = 0.05   -- 12-03「投弹间隔太长」：0.08 → 0.05（同客户端 SERIES_GAP）
   local function fireStore(P, e, wid, tid, aim, n, rip)
     local w = AD.W[type(wid) == "string" and wid or ""]
     if not w or w.kind == "gun" or w.kind == "tank" then return end   -- 副油箱不是弹（抛油箱走 jettison）
@@ -992,17 +1332,61 @@ function Air.init(G)
     local s = e.def.st[i]
     local scf = stationWorld(e, s)
     local fwd = e.root.CFrame.LookVector
-    local S = src(P)
+    local S = src(P) or e.aiSrc   -- 电脑开的（AIAir.lua）：电脑机组的名字、队伍（击杀记到它名下）
     local tgt = (w.kind == "aam" or w.kind == "agm" or w.kind == "bomb") and validTarget(e, w, tid) or nil
     local aimPt = (typeof(aim) == "Vector3" and aim.Magnitude < 1e6) and aim or nil
+    local lsr0, iogPt = nil, nil   -- 激光弹出膛时的状态（trk 已经跟着光斑 / iog 惯性飞向瞄准点）
     -- 吊舱瞄准：卫星 / 惯性制导的打坐标（投的那一刻的瞄准点；给了车就按车那一刻的位置），不追着车跑；
     --   激光弹不带锁的车：飞的时候按发射机的激光照射点（laseOf），一开始就照着的话从那一点开始
     if w.guide == "gps" then
       aimPt = aimPt or (tgt and tgtPos(tgt))
       tgt = nil
     elseif w.guide == "laser" then
+      -- 激光弹照战雷（12-04，AirDefs.LASER）：
+      --   驾束（旋风）：光束得开着（照着一个点）才给发射；
+      --   半主动的导弹：导引头已经看得见光斑（激光开着、光斑在视场里、够近、没有烟幕）——直接跟踪发射；
+      --     看不见：能发射后截获的（地狱火、AKD-10）按惯性飞向客户端报的瞄准点，落点带漂移（战雷里不开激光打出去偏五十到一百米：按发射距离的 1%～2%）；
+      --     不能的（Kh-29L）不给发射；
+      --   激光炸弹：照样投，没截获光斑之前是普通炸弹
+      local LZ = AD.LASER[wid] or AD.LASER.agm114
       local L = e.lase
-      tgt, aimPt = nil, (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+      local spot = (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+      local lit = spot ~= nil and not L.smoked   -- 光斑真的打在那一点上（没被烟幕挡在半路）
+      local o = e.root.CFrame.Position
+      local function refuse(key)
+        if P and P.pl then
+          G.msg(P.pl, "info", key)
+          G.R.Drive:FireClient(P.pl, { op = "storeFix" })   -- 客户端本地先扣过数：让它按服务器的数重新对一遍
+        end
+        G.laserRefused = (G.laserRefused or 0) + 1   -- 测试用
+      end
+      if LZ.bomb then
+        tgt, aimPt = nil, nil
+      elseif LZ.mode == "beam" then
+        if not spot then refuse("air.needBeam") return end
+        tgt, aimPt, lsr0 = nil, spot, "trk"
+      else
+        local sees = lit and AD.laserSees(LZ, scf.Position, fwd, spot, (spot - o).Magnitude)
+          and not (G.smokeBlocks and G.smokeBlocks(scf.Position, spot))
+        if sees then
+          tgt, aimPt, lsr0 = nil, spot, "trk"
+        elseif LZ.loal and aimPt then
+          local dist = (aimPt - o).Magnitude
+          local a = math.random() * math.pi * 2
+          iogPt = aimPt + V(math.cos(a), 0, math.sin(a)) * dist * (0.01 + math.random() * 0.01)
+          tgt, aimPt, lsr0 = nil, iogPt, "iog"
+        else
+          refuse(LZ.loal and "air.needAim" or "air.needLaser")
+          return
+        end
+      end
+    end
+    -- 半自动指令弹（12-05 照战雷）：不追「锁着的车」，跟瞄准线——这一刻瞄着哪（客户端发射前先报了一次 sight），没报就朝客户端给的准心点
+    local saclos = w.saclos == true and e.driver ~= nil and e.driver.pl ~= nil
+    if saclos then
+      local L = e.sight
+      local spot = (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+      tgt, aimPt = nil, spot or aimPt
     end
     local base = e.vel or V()
     if w.nuke then   -- 「惊雷-1」高超音速战术核导弹（Nuke.lua）：先看这一队能不能发（冷却、开战多久），再按空射弹道导弹的弹道飞
@@ -1028,13 +1412,19 @@ function Air.init(G)
       local E = ej and (type(ej) == "table" and ej or AD.EJ[ej]) or nil
       -- 对边扫边跟的航迹打主动雷达弹（没有 STT，客户端报的 lockOn 带 tws）：对方的告警器这时不报，等导引头开机（arhStep）
       local quiet = tgt ~= nil and w.seeker == "radar" and w.act ~= nil and e.radarTws ~= nil and e.radarTgt == tgt.id
+      -- 红外弹的导引头咬着太阳打出去的（客户端 Fly.lua 报 tid = "sun"）：朝太阳飞，不找别的
+      local sunPt = (tid == "sun" and not tgt and w.kind == "aam" and w.seeker ~= "radar" and G.sunDir ~= nil) and (launch + G.sunDir * 1e6) or nil
       local sh = G.launch({ kind = "missile", pos = launch, vel = E and (base + fwd * E.f - scf.UpVector * E.d) or (base + fwd * 4),
         w = w, src = S, ignore = ignoreOf(e), life = (w.life or 8) + (E and E.t or 0),
-        step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
+        step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or sunPt, byEnt = e.id,
+        sun = (sunPt ~= nil) or nil,
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
+        sref = (w.seeker == "radar" and not w.act and w.wt) and tgt or nil,   -- 半主动雷达弹：发射机得一直照着它（sarhStep）
+        saclos = saclos or nil, sightLast = saclos and 0 or nil,                  -- 半自动指令弹：跟瞄准线（guideMissile）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
-        search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
-        team = e.team, wid = wid })
+        search = (not tgt and not sunPt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
+        team = e.team, wid = wid, iogPt = iogPt, laseLast = (lsr0 == "trk") and 0 or nil })
+      if lsr0 then lsrSet(sh, lsr0) end
       e.nextStore = t + 0.35
       if quiet then
         sh.rwrLate = wid
@@ -1045,8 +1435,8 @@ function Air.init(G)
       local function drop(j)
         local c2 = stationWorld(e, e.def.st[j])
         local tg = (tgt and tgt.alive) and tgt or nil
-        G.launch({ kind = "bomb", pos = c2.Position - c2.UpVector * 1.5, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 30,
-          step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id })
+        G.launch({ kind = "bomb", pos = c2.Position - c2.UpVector * 1.5, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 60,   -- 12-19：原来 30 秒——从七八千米投下去（F-117A 的中空投弹）要落四十多秒，半路就没了
+          step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id, wid = wid })
         spend(e, j)
         G.fx({ k = "storeOff", id = e.id, st = j, w = wid })
       end
@@ -1061,12 +1451,14 @@ function Air.init(G)
         end
         if gap > 0 then task.delay(gap * (k - 1), nextOne) else nextOne() end
       end
-      e.nextStore = t + gap * (cnt - 1) + ((e.def.bomber) and 0.12 or 0.25)
+      e.nextStore = t + gap * (cnt - 1) + ((e.def.bomber) and 0.06 or 0.1)   -- 12-03：0.12 / 0.25 → 0.06 / 0.1（客户端 0.08 / 0.12，留一点余量）
       return   -- 上面每枚都扣过数了
     elseif w.kind == "rkt" then
-      local dir = (fwd + V((math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02)).Unit
-      G.launch({ kind = "rocket", pos = scf.Position + fwd * 3, vel = base + dir * w.speed, w = w, src = S, ignore = ignoreOf(e), life = w.range / w.speed + 1,
-        step = guideRocket, age = 0, byEnt = e.id })
+      local r = w.rk
+      local sd = r and math.tan(math.rad(r.disp)) * 2 or 0.02   -- 散布：各轴 ± disp 度（原来一律 ± 0.57°）
+      local dir = (fwd + V((math.random() - 0.5) * sd, (math.random() - 0.5) * sd, (math.random() - 0.5) * sd)).Unit
+      G.launch({ kind = "rocket", pos = scf.Position + fwd * 3, vel = base + dir * (r and r.v0 * AD.M or w.speed), w = w, src = S, ignore = ignoreOf(e),
+        life = r and r.life or (w.range / w.speed + 1), step = guideRocket, age = 0, byEnt = e.id })
       e.nextStore = t + w.rate
     end
     spend(e, i)
@@ -1081,32 +1473,60 @@ function Air.init(G)
     if not tg or not tg.alive or not tg.air or tg.team == e.team or not tg.root or not e.root then return end
     local tn = now()
     local twsS = (type(tws) == "number" and tws == tws) and math.clamp(tws, 0.2, 12) or nil
-    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude < 20000 then
-      e.radarTgt, e.radarT, e.radarTws = tg.id, tn, twsS   -- 雷达跟踪着它：飞出去的主动雷达弹按这个走数据链（arhStep）
+    -- 12-05 照战雷：导弹的距离都是真的了（主动弹 16 公里开机、半主动弹全程要照射），这里原来按老比例尺只认 7 公里以内、告警只报 4 公里以内——
+    --   放到整张图都够（雷达自己锁不锁得上在客户端按各型雷达算过了）
+    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude < 150000 then
+      e.radarTgt, e.radarT, e.radarTws = tg.id, tn, twsS   -- 雷达跟踪着它：飞出去的主动雷达弹按这个走数据链（arhStep）、半主动弹按它算照射（sarhStep）
     end
     if twsS then return end
     if tn < (e.lockPingT or 0) then return end
     e.lockPingT = tn + 0.35
-    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude > 12000 then return end
+    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude > 150000 then return end
     if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwrLock", by = e.id, full = full == true }) end
   end
+
+  -- 电脑开的飞机（AIAir.lua）用的：发射挂的弹（P = nil：身份用 e.aiSrc）、雷达锁定（照射半主动弹、对方告警器报警）
+  G.airFireStore = function(e, wid, tid, aim, n) return fireStore(nil, e, wid, tid, aim, n, nil) end
+  G.airLockOn = lockOn
 
   -- 航炮：扣着扳机，每 0.1 秒打一发弹丸（带这 0.1 秒所有炮弹的伤害）；机头炮塔 / 舱门机枪朝准星（有转动范围）
   local function gunDir(e, w)
     local cf = e.root.CFrame
     local fwd = cf.LookVector
+    if w.turret and e.driver and e.driver.pl and e.def.gunPos then
+      -- 玩家开的机头炮塔（12-03「机枪随动」）：炮塔按自己的转速追鼠标环（客户端 Fly.lua），按它真朝着的方位 / 俯仰（属性 Ty / Gp）打
+      local ty, gp = e.tyRaw or e.model:GetAttribute("Ty"), e.gpRaw or e.model:GetAttribute("Gp")
+      local gdw = e.gunDirW
+      if gdw and now() - (e.gunDirT or 0) < 0.5 then
+        -- 按客户端报的炮口世界朝向打；先看它在不在这一型炮塔的转动范围里（放 6° 的余量：服务器手里的机身姿态晚一拍），不在就退回下面按角度算
+        local l = cf:VectorToObjectSpace(gdw)
+        local a2 = math.deg(math.atan2(l.X, -l.Z))
+        local b2 = math.deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z)))
+        local lim2 = e.def.gunTur or { -110, 110, -60, 11 }
+        if a2 >= lim2[1] - 6 and a2 <= lim2[2] + 6 and b2 >= lim2[3] - 6 and b2 <= lim2[4] + 6 then
+          return gdw, (cf * CF(e.def.gunPos)).Position
+        end
+      end
+      if type(ty) == "number" and type(gp) == "number" then
+        local lim = e.def.gunTur   -- 这一型炮塔的转动范围（AirDefs gunTur）：客户端报的角度也卡在里面
+        if lim then ty, gp = math.clamp(ty, lim[1], lim[2]), math.clamp(gp, lim[3], lim[4]) end
+        local a, b = math.rad(ty), math.rad(gp)
+        return cf:VectorToWorldSpace(V(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b))), (cf * CF(e.def.gunPos)).Position
+      end
+    end
     if (w.turret or w.door) and typeof(e.aim) == "Vector3" then
       local o = (cf * CF(e.def.gunPos or (e.def.door and V(e.def.door.x, e.def.door.y, e.def.door.z)) or V())).Position
       local want = (e.aim - o)
       if want.Magnitude > 1 then
-        want = want.Unit
+        -- 照真弹道飞的炮（AirDefs 的 mv）：朝瞄准点直打会打近（弹往下掉、掉速），按弹道解算抬高炮口（舱门机枪手自己会抬枪口）
+        if w.real then want = AD.gunSolve(o, e.vel or V(), e.aim, nil, w, AD.G_REAL) else want = want.Unit end
         local lim = w.door and 100 or 85
         if fwd:Dot(want) > math.cos(math.rad(lim)) or w.door then return want, o end
       end
       return fwd, o
     end
     local o = (cf * CF(e.def.gunPos or V(0, 0, -e.def.L * 0.45))).Position
-    if e.driver and e.stick and typeof(e.aim) == "Vector3" then   -- 固定机炮黏住目标（用户 11-21：像 MWT 那样）：客户端给的瞄准点在机头 12° 以内就朝它打
+    if (e.driver or e.ai) and e.stick and typeof(e.aim) == "Vector3" then   -- 固定机炮黏住目标（用户 11-21：像 MWT 那样）：客户端给的瞄准点在机头 12° 以内就朝它打
       local want = e.aim - o
       if want.Magnitude > 1 and fwd:Dot(want.Unit) > math.cos(math.rad(12)) then return want.Unit, o end
     end
@@ -1120,9 +1540,50 @@ function Air.init(G)
   -- 机炮过热卡壳（战雷：连着打太久炮管过热、卡壳，凉一会儿才能再打；用户 12-01 晚「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」）：
   --   热量按连着打了几秒算（停火每秒凉 1.5 秒的量）；过了 HOT_T 秒开始有机会卡（每秒（热 − HOT_T）/ 4 × 0.6），卡了 JAM_T 秒打不了。
   --   飞机属性 GunHot（热度，1 = 到了会卡的门槛）、GunJam（卡壳还剩几秒）给平显写字（WtFlight：「过热」「卡壳 N 秒」）
-  local HOT_T, HEAT_MAX, JAM_T = 4, 8, 6
+  local HOT_T, JAM_T = 4, 6
+  -- 弹链（12-03，AirDefs 的 belt）：一发一发轮，每种弹一份武器表——穿深、装药按那一发自己的（WtDamage.AMMO）；实心的穿甲弹不炸（cls = ap）
+  local WDm = require(RS:WaitForChild("WtDamage"))
+  local gunRounds = {}
+  -- 弹链里有没有曳光弹（12-19 第九十八包）：有的话只有曳光弹画那道光（客户端看炮弹的 tr：true 画、false 不画），没有的（M197 的弹链）照旧每发都画
+  local trBelt = {}
+  local function beltHasTr(w)
+    local v = trBelt[w]
+    if v == nil then
+      v = false
+      for _, k in ipairs(w.belt or {}) do
+        local a = WDm.AMMO[k]
+        if a and a.tr then v = true break end
+      end
+      trBelt[w] = v
+    end
+    return v
+  end
+  local function roundW(w, n)
+    local key = w.belt and w.belt[(n - 1) % #w.belt + 1] or nil
+    local id = (w.id or "?") .. ":" .. (key or "")
+    local ww = gunRounds[id]
+    if not ww then
+      ww = { dmg = w.dmg, splash = w.splash, vs = w.vs, id = w.id, fx = "agun" }
+      local a = key and WDm.AMMO[key] or nil
+      if a then
+        ww.ammo, ww.tnt = key, a.tnt or 0
+        ww.cls = (a.t == "ke") and "ap" or nil
+        if a.t == "ke" then ww.splash = 0 end
+        -- 打飞机：榴弹炸开一大片（ak 1），穿甲弹只穿个洞（0.55～0.7）——这门炮的 vs.air 按这一发打折（别的目标照旧）
+        if a.ak and w.vs and w.vs.air then
+          local vs = table.clone(w.vs)
+          vs.air = w.vs.air * a.ak
+          ww.vs = vs
+        end
+        if beltHasTr(w) then ww.tr, ww.tc = a.tr == true, a.tc end
+      end
+      gunRounds[id] = ww
+    end
+    return ww
+  end
+  G.airGunRound = roundW   -- 测试用
   local function gunAttrs(e)
-    local hot = math.floor(math.clamp((e.gunHeat or 0) / HOT_T, 0, 2) * 10 + 0.5) / 10
+    local hot = math.floor(math.clamp((e.gunHeat or 0) / (e.gunHotT or HOT_T), 0, 2) * 10 + 0.5) / 10
     if e.model:GetAttribute("GunHot") ~= hot then e.model:SetAttribute("GunHot", (hot > 0) and hot or nil) end
     local left = e.gunJam and math.max(0, math.ceil(e.gunJam - now())) or nil
     if left == 0 then left = nil end
@@ -1131,18 +1592,26 @@ function Air.init(G)
   local function stepGuns(dt)
     for _, e in ipairs(aircraft) do
       if e.gunJam and now() >= e.gunJam then e.gunJam = nil end
-      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and not e.gunJam and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
+      if e.alive and e.trig and (e.driver or e.ai) and e.gunAmmo > 0 and not e.gunJam and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶；e.ai：电脑开的（AIAir.lua）
         local w = AD.W[e.def.gun or ""]
         if w then
           e.gunT += dt
-          e.gunHeat = math.min(HEAT_MAX, (e.gunHeat or 0) + dt)
-          if e.gunHeat > HOT_T and math.random() < (e.gunHeat - HOT_T) / 4 * 0.6 * dt then
+          local hotT = w.hot or HOT_T   -- 这门炮连着打几秒开始有机会卡（直升机的链式炮按真炮规定的一次长点射）
+          e.gunHotT = hotT
+          e.gunHeat = math.min(hotT + 4, (e.gunHeat or 0) + dt)
+          if e.gunHeat > hotT and math.random() < (e.gunHeat - hotT) / 4 * 0.6 * dt then
             e.gunJam = now() + JAM_T
-            if e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
+            if e.driver and e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
           end
-          local nShots = math.min(e.gunAmmo, math.floor(e.gunT / w.rate))
+          -- 转管炮的预转（12-19，AirDefs 的 spin）：扣着扳机 spin 秒从两成五的射速转到满（头几发慢）；松开慢慢停（下面 else 那里）
+          local rate = w.rate
+          if w.spin then
+            e.gunSpin = math.min(1, (e.gunSpin or 0) + dt / w.spin)
+            rate = w.rate / (0.25 + 0.75 * e.gunSpin)
+          end
+          local nShots = math.min(e.gunAmmo, math.floor(e.gunT / rate))
           if nShots > 0 then
-            e.gunT -= nShots * w.rate
+            e.gunT -= nShots * rate
             e.gunAmmo -= nShots
             local dir0, o = gunDir(e, w)
             local sp = ((w.disp or 0.0045) + (w.door and 0.01 or 0)) * (1 + math.min(1, e.gunHeat / 2) * 0.9)
@@ -1150,17 +1619,29 @@ function Air.init(G)
             if right.Magnitude < 1e-3 then right = V(1, 0, 0) end
             right = right.Unit
             local up = right:Cross(dir0).Unit
+            local gs = w.real and AD.gunG() or 0.08
+            -- 几门炮的（歼-6 三门 30 毫米、苏-15 两个炮舱：AirDefs gunPts）：一发一发轮着从各自的炮口出
+            local pts = (not w.turret and not w.door) and e.def.gunPts or nil
+            local cf = pts and e.root.CFrame or nil
             for k = 1, nShots do
               local dir = (dir0 + right * (gauss() * sp) + up * (gauss() * sp)).Unit
-              local ww = { dmg = w.dmg, splash = w.splash, vs = w.vs, id = w.id, fx = "agun" }
-              G.launch({ kind = "shell", pos = o + dir * (2 + (k - 1) * w.rate * w.speed), vel = (e.vel or V()) + dir * w.speed, grav = true, gscale = 0.08, w = ww,
-                src = src(e.driver), ignore = ignoreOf(e), life = w.range / w.speed + 0.2, byEnt = e.id })
+              e.gunN = (e.gunN or 0) + 1
+              local ww = roundW(w, e.gunN)
+              local o1 = o
+              if pts then o1 = (cf * CF(pts[(e.gunN - 1) % #pts + 1])).Position end
+              G.launch({ kind = "shell", pos = o1 + dir * (2 + (k - 1) * rate * w.speed), vel = (e.vel or V()) + dir * w.speed, grav = true, gscale = gs, drag = w.drag, w = ww,
+                xd = w.real or nil, cls = ww.cls, tracer = ww.tr, tc = ww.tc, src = src(e.driver) or e.aiSrc, ignore = ignoreOf(e), life = (w.life or (w.range / w.speed)) + 0.2, byEnt = e.id })
             end
           end
         end
       else
         e.gunT = 0
         e.gunHeat = math.max(0, (e.gunHeat or 0) - dt * 1.5)
+        if e.gunSpin then   -- 转管炮松开扳机：炮管靠惯性慢慢停（停到一半再扣，转得上来快）
+          local w = AD.W[e.def.gun or ""]
+          e.gunSpin = math.max(0, e.gunSpin - dt / (((w and w.spin) or 0.3) * 2))
+          if e.gunSpin <= 0 then e.gunSpin = nil end
+        end
       end
       if e.alive and e.model then gunAttrs(e) end
     end
@@ -1182,23 +1663,43 @@ function Air.init(G)
       if s.tgt == e and s.w and (s.w.kind == "aam" or (s.w.kind == "sam" and s.w.seeker == "ir")) then   -- 红外地空弹（箭-1 的 9M31）也看热诱弹
         -- 红外弹看热诱弹（三成被骗）；雷达弹看箔条（每组诱饵弹里都有：战雷那样）——只有开了导引头的才会被骗（数据链阶段不看），
         --   同时在置零（侧着飞）的话更容易（战雷里「置零 + 箔条」是躲雷达弹的标准动作）
-        local chance
-        if s.w.seeker == "ir" then   -- 按导引头（AirDefs band；用户 11-28「双波段的 可以单独搞一下」）：老式单色最好骗、双色难、成像几乎不上当
-          chance = ({ ["1"] = 0.45, ["1c"] = 0.33, ["2"] = 0.14, img = 0.05 })[s.w.band or "1c"] or 0.33
-        elseif s.w.act then
-          chance = s.active and ((s.notched or (s.notchT or 0) > 0) and 0.5 or 0.2) or 0
+        local hit = false
+        if s.w.seeker == "ir" then
+          -- 红外弹看热诱弹（12-05 照战雷官方文档，AirDefs.flareHit）：诱弹在视场里、信号比飞机强才改追它（看方位、加力、距离）；
+          --   带抗干扰的：缩视场的只有顺着航迹看才上当，暂停制导的先按原提前量飞一会儿再找（s.susp，guideMissile 里接）。
+          --   原来按导引头分代掷骰子、而且只骗 785 米以内的
+          local r = AD.flareHit(s.w, s.wid or s.w.id, s.pos, p, e.root.CFrame.LookVector, e.vel or V(), e.model:GetAttribute("Thr"), AD.irK(e.def))
+          if r == "susp" then
+            if not s.susp then
+              s.susp = { t = AD.FLARE.susp, ref = e, p0 = p, v0 = e.vel or V(), age = 0 }
+              s.tgt, s.tgId, s.aimPt = nil, nil, p
+              G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
+            end
+          else
+            hit = r == "decoy"
+          end
         else
-          chance = 0.07
+          -- 雷达弹看箔条（每组诱饵弹里都有：战雷那样）——只有开了导引头的才会被骗（数据链阶段不看），
+          --   同时在置零（侧着飞）的话更容易（战雷里「置零 + 箔条」是躲雷达弹的标准动作）
+          local chance
+          if s.w.act then
+            chance = s.active and ((s.notched or (s.notchT or 0) > 0) and 0.5 or 0.2) or 0
+          else
+            chance = 0.07
+          end
+          -- 箔条照旧只在弹飞到 785 米以内才起作用（这一条 12-05 没动：主动弹现在 16 公里就开机，不加这个距离的话一路撒箔条几乎必掉）
+          hit = (s.pos - p).Magnitude < 2200 and (G.flareRoll or math.random)() < chance   -- G.flareRoll：测试里把运气定死
         end
-        if (s.pos - p).Magnitude < 2200 and (G.flareRoll or math.random)() < chance then   -- G.flareRoll：测试里把运气定死
+        if hit then
           s.tgt = { decoy = true, pos = p - (e.vel or V()) * 0.15, vel = (e.vel or V()) * 0.35 + V(0, -10, 0) }
           s.tgId = nil
           G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
         end
       end
     end
-    G.pushOne(P)
+    if P then G.pushOne(P) end
   end
+  G.airFlare = function(e) flare(nil, e) end   -- 测试用：让这一架放一组诱弹
 
   ---------------------------------------------------------------- 飞行同步
 
@@ -1322,8 +1823,16 @@ function Air.init(G)
     q("Can", d.can, 10)         -- 座舱盖
     q("Hook", d.hook, 10)
     q("Brk", d.brk, 10)         -- 减速板
+    q("DChute", d.chute, 4)     -- 减速伞（F-117A）0～1；属性名不叫 Chute——那是弹射以后人的降落伞
     q("Ty", d.ty, 2)            -- 机头炮塔：方位、俯仰（度）
     q("Gp", d.gp, 2)
+    -- 开火按没取整的角度（12-03：属性取到半度是给别人看炮管用的；一公里多外半度就是好几米，火控解算白算了）
+    e.tyRaw = (type(d.ty) == "number" and d.ty == d.ty) and math.clamp(d.ty, -180, 180) or nil
+    e.gpRaw = (type(d.gp) == "number" and d.gp == d.gp) and math.clamp(d.gp, -90, 90) or nil
+    -- 炮口的世界朝向（客户端每次报状态带着）：机身在转 / 在晃的时候，按它打比「服务器手里的机身姿态 + 炮塔角度」准
+    local gdw = d.gdw
+    e.gunDirW = (typeof(gdw) == "Vector3" and gdw.Magnitude > 0.5 and gdw.Magnitude < 2) and gdw.Unit or nil
+    e.gunDirT = now()
     q("Fold", d.fold, 10)
   end
 
@@ -1336,6 +1845,10 @@ function Air.init(G)
       local A = HB.airfield
       if near(A.x, A.z, A.len * 0.6) then return true end
       if near(HB.heli.x, HB.heli.z, 260) or near(HB.camp.x, HB.camp.z, 600) then return true end
+      -- 一边不止一处出生区的图（赤桥雪谷：北、南两个车场，各有直升机位）：停在哪一处都算回了家
+      for _, Zn in ipairs(HB.zones or {}) do
+        if near(Zn.x, Zn.z, 600) then return true end
+      end
       return false
     end
     if e.team == "atk" then
@@ -1368,6 +1881,7 @@ function Air.init(G)
       e.stick = d.stk == true
     elseif d.op == "fire" then fireStore(P, e, d.w, d.tgt, d.aim, d.n, d.rip)
     elseif d.op == "lockOn" then lockOn(e, d.tgt, d.full, d.tws)
+    elseif d.op == "sight" then sight(e, d.p, d.id)   -- 半自动指令弹的瞄准点（Fly.lua，自己的指令弹在飞时每 0.1 秒）
     elseif d.op == "lase" then lase(e, d.p, d.id)   -- 吊舱 / 光电球的激光照射点（Fly.lua 每 0.1 秒；不带 p = 不照了）
     elseif d.op == "radarPow" then   -- 机载雷达开 / 关（12-02 晚：关了雷达不再出现在对方的告警器上——客户端 WtFlight 看 RadarOn）
       if e.model then e.model:SetAttribute("RadarOn", d.on == true) end
@@ -1597,7 +2111,7 @@ function Air.init(G)
         oobShow(e, nil)
         crash(e, "bounds")
       end
-      if e.alive and not D then
+      if e.alive and not D and not e.ai then   -- e.ai：电脑开的（AIAir.lua 每帧自己飞）
         local p = e.root.CFrame.Position
         local g = seenSurface(p.X, p.Z)
         local agl = p.Y - math.max(g, 0) - e.def.gearH

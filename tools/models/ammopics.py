@@ -14,6 +14,8 @@
 #     <名字>_nt.png（不带字），1 倍那套从它缩；meta 里 extra 的（125 穿甲弹的装填形态，留给配弹界面）不打包
 #   → src/ReplicatedStorage/AmmoPics.lua
 #   python3 -I tools/models/ammopics.py <渲染目录> [colors1=96] [bleed=2]
+#   python3 -I tools/models/ammopics.py alias          不重新渲：只把「弹 → 图」那张表重写（并上 WtShells.lua 里新加的弹借的图）
+#   python3 -I tools/models/ammopics.py <渲染目录> merge  只把这个目录里渲的几张并进现有的 AmmoPics.lua（同名的换掉；别的图、渐隐表照旧）
 #   型号 → 图：ammo 按 Ballistics.AMMO 的键（弹种）、w 按 VehDefs.W 的键（机枪、机炮、导弹……）、tool 按弹药栏的工具格
 import base64, json, os, re, sys
 import numpy as np
@@ -21,8 +23,42 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+DST = os.path.join(ROOT, 'src', 'ReplicatedStorage', 'AmmoPics.lua')
+
+
+def shell_pics():
+    """WtShells.lua（tools/wt/modtrees.py 生成：每辆车的弹药照战雷）里的弹 → 借哪张图"""
+    path = os.path.join(ROOT, 'src', 'ReplicatedStorage', 'WtShells.lua')
+    if not os.path.exists(path):
+        return {}
+    txt = open(path, encoding='utf-8').read()
+    m = re.search(r'\nS\.PIC = \{(.*?)\n\}', txt, flags=re.S)
+    return dict(re.findall(r'(\w+) = "(\w+)"', m.group(1))) if m else {}
+
+
+def alias_only():
+    """python3 -I tools/models/ammopics.py alias：不动图，只把 AmmoPics.lua 里「弹 → 图」那一行重写（原来的 + WtShells.PIC 里借的）"""
+    txt = open(DST, encoding='utf-8').read()
+    names = set(re.findall(r'\n    (\w+) = \{ w = ', txt.split('\n  pics1 = {')[0]))
+    m = re.search(r'\n  ammo = \{ (.*?) \},\n', txt)
+    cur = dict(re.findall(r'(\w+) = "(\w+)"', m.group(1)))
+    add = {k: v for k, v in shell_pics().items() if v in names}
+    miss = sorted(k for k, v in shell_pics().items() if v not in names)
+    cur.update(add)
+    line = '\n  ammo = { ' + ', '.join('%s = "%s"' % kv for kv in sorted(cur.items())) + ' },\n'
+    txt = txt[:m.start()] + line + txt[m.end():]
+    open(DST, 'w', encoding='utf-8').write(txt)
+    print('弹 → 图：%d 条（其中借图 %d 条）' % (len(cur), len(add)))
+    if miss:
+        print('图不存在的：', ', '.join(miss))
+
+
+if len(sys.argv) > 1 and sys.argv[1] == 'alias':
+    alias_only()
+    sys.exit(0)
 SRC = sys.argv[1]
 OPT = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a)
+MERGE = 'merge' in sys.argv[2:]   # 只并入这次渲的几张（见下面）
 COLORS2 = int(OPT.get('colors2', 254))   # 2 倍那套每张几色（≤ 254：255 留给「重复上一色」）
 COLORS1 = int(OPT.get('colors1', 96))    # 1 倍那套：图小，色数少一些（调色板也是数据）
 BLEED = int(OPT.get('bleed', 2))         # 透明边外扩几圈
@@ -30,7 +66,26 @@ A_MIN = 6                                # 不透明度低于这个当全透明
 
 meta = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))
 TOOLS = ('smoke', 'fix', 'ext', 'bino', 'arty', 'scout')
-W_ALIAS = {'ac30aa': 'ac30'}   # 同一种弹（2A42 / 2A38 都打 30×165）
+# 武器格借同类弹图的（ac30aa：2A42 / 2A38 都打 30×165；其余原来是生成以后手加进 AmmoPics.lua 的，12-02 合并时收进来，重新生成不丢）
+W_ALIAS = {'ac25q': 'ac25', 'ac2a42': 'ac30', 'ac30aa': 'ac30', 'ac30fk': 'ac30', 'ac30x2': 'ac30', 'ag30': 'ac30', 'ataka': 'kornet',
+           'bofors40': 'ac35', 'hj73c': 'konkurs', 'hj73c4': 'konkurs', 'milan': 'konkurs', 'pkt': 'coax', 'rh202': 'ac25', 'rkt9': 'mlrs',
+           'sadats': 's57e6', 'saim120': 's57e6', 'sfim92': 's9m31', 'sfk1000': 's57e6', 'shq17': 's57e6', 'sqw2': 's9m31', 'zpt99': 'ac30',
+           # 12-04 用户「部分载具再游戏里的武器选项栏图标是2d的」：一排里有一格没图整排退回剪影——这几件武器原来没有图（tools/mock/barpics.lua 查出来的），
+           #   先借最接近的：M242 / M919 弹带、25 毫米转管炮借 25 毫米机炮弹；陶式基型借陶 2；FB-10 借近程防空弹；
+           #   红箭-73 是「婴儿」的仿制型，借「婴儿」（73C 原来借的「竞技」，一起改过来）
+           'm242': 'ac25', 'm242m919': 'ac25', 'ac25g': 'ac25', 'tow1': 'tow2', 'sfb10': 's9m31', 'hj73': 'malyutka',
+           # 12-09 第七十四包：爱国者的 GEM-T 借大型地空弹（57E6）那张
+           'spac2': 's57e6'}
+W_ALIAS['hj73c'] = W_ALIAS['hj73c4'] = 'malyutka'
+# 没有单独渲图、借同类弹的图的弹种（原来是生成以后手加进 AmmoPics.lua 的，重新生成会丢——收在这里）：
+#   30 毫米各弹借 ac30；120 毫米迫击炮弹借 kornet；XM578 借 M392（同是 105 脱壳穿甲）；BR-412 / BR-365 借 BR-412D、BR-365P 借 DM13、O-365 借 OF-412；
+#   12-02 平衡新加的 DM43（豹 2A5）借 DM33、10 式穿甲弹借 DM53（同是 120 尾翼稳定脱壳穿甲弹）
+AMMO_ALIAS = {'b30def': 'ac30', 'b30hei': 'ac30', 'b30apt': 'ac30', 'b30heipd': 'ac30', 'b30apds': 'ac30', 'm120': 'kornet', 'm120f': 'kornet',
+              'xm578': 'm392', 'br412': 'br412d', 'br365': 'br412d', 'br365p': 'dm13', 'o365': 'of412', 'dm43': 'dm33', 't10ap': 'dm53',
+              # 12-04（同上）：没有单独渲图的穿甲弹先借同口径同一家的——M829 / A1 / A2 / A4 借 M829A3，M774 / M735 借 M833（105 毫米），
+              #   120 毫米 DM13 借 DM33，DTW-125 I / II 借 DTC10-125。弹托颜色、杆长和真弹有出入（M829 / A1 是铝弹托），按型号单独渲是后面的事
+              'm829': 'm829a3', 'm829a1': 'm829a3', 'm829a2': 'm829a3', 'm829a4': 'm829a3', 'm774': 'm833', 'm735': 'm833',
+              'dm13l44': 'dm33', 'dtw125': 'dtc10', 'dtw125b': 'dtc10'}
 
 
 def keys_of(path, pat):
@@ -142,12 +197,31 @@ for name in sorted(meta):
     pnt = os.path.join(SRC, name + '_nt.png')
     im1 = Image.open(pnt).convert('RGBA') if (m.get('nt') and os.path.exists(pnt)) else im
     pics1[name] = encode(shrink(im1, m['w'], m['h']), COLORS1)
-ammo = {k: k for k in sorted(AMMO_KEYS) if k in pics2}
+NEW = set(pics2)
+if MERGE:   # 只把这次渲的几张并进现有的 AmmoPics.lua（12-11 第七十七包：单渲一张地狱火，原图目录不用整批留着）——
+    #   别的图原样留着（同名的用新的），fade 照旧表、新渲的按自己的 meta
+    old = open(DST, encoding='utf-8').read()
+    PIC_RE = r'\n    (\w+) = \{ w = (\d+), h = (\d+), f = "r", p = "([^"]*)", d = "([^"]*)" \},'
+
+    def old_block(tag):
+        seg = old.split('\n  %s = {' % tag, 1)[1].split('\n  },', 1)[0]
+        return {n: (int(w_), int(h_), p_, d_) for n, w_, h_, p_, d_ in re.findall(PIC_RE, seg)}
+    o2, o1 = old_block('pics'), old_block('pics1')
+    ofade = set(re.findall(r'(\w+) = true', re.search(r'\n  fade = \{(.*?)\},?\n', old).group(1)))
+    pics2 = dict(sorted({**o2, **pics2}.items()))
+    pics1 = dict(sorted({**o1, **pics1}.items()))
+    print('并进现有的 %d 张：%s' % (len(o2), ', '.join(sorted(NEW))))
+else:
+    ofade = set()
+AMMO_ALIAS = {**shell_pics(), **AMMO_ALIAS}   # WtShells.lua 里的弹（每辆车的弹药照战雷）借的图；上面手写的优先
+AMMO_KEYS |= set(shell_pics())
+ammo = {k: AMMO_ALIAS.get(k, k) for k in sorted(AMMO_KEYS) if AMMO_ALIAS.get(k, k) in pics2}
 w = {k: W_ALIAS.get(k, k) for k in sorted(W_KEYS) if W_ALIAS.get(k, k) in pics2}
 tool = {k: k for k in TOOLS if k in pics2}
-fade = sorted(k for k in pics2 if meta[k].get('cut'))
-miss = sorted(k for k in AMMO_KEYS if k not in pics2)
-L = ['-- 自动生成（tools/models/ammopics.py），别手改：弹药栏的写实弹种图（用户 11-27「我需要你完全按照战雷的风格去做设计 而不是这种卡通风格……更拟真」）——',
+fade = sorted(k for k in pics2 if (meta[k].get('cut') if k in NEW else k in ofade))
+miss = sorted(k for k in AMMO_KEYS if AMMO_ALIAS.get(k, k) not in pics2)
+L = ['--!optimize 2',   # 大表：Luau 优化级别（原来每次生成完手加，12-11 收进生成器）
+     '-- 自动生成（tools/models/ammopics.py），别手改：弹药栏的写实弹种图（用户 11-27「我需要你完全按照战雷的风格去做设计 而不是这种卡通风格……更拟真」）——',
      '--   Blender 按真弹的结构建模、照实物涂装渲的（tools/models/ammopics_blender.py）：横放、弹头朝右、略俯 6° 偏 10°，同一口径的弹一个毫米 → 像素比例；',
      '--   两套：pics 显示尺寸的 2 倍、pics1 显示尺寸的 1 倍（弹药栏按格子实际几个像素选；1 倍那套不写模板字）；弹种 / 机枪格的图 92 × 40（格子 96 × 60 里 x 0～92、y 10～50）、工具格 56 × 40；',
      '--   透明像素里外扩了 %d 圈边缘色（调色板里透明度 0 的颜色）：解码时照写，图缩小显示时边上不混黑；' % BLEED,
@@ -169,7 +243,7 @@ for tb, dd in (('ammo', ammo), ('w', w), ('tool', tool)):
     L.append('  %s = { ' % tb + ', '.join('%s = "%s"' % kv for kv in sorted(dd.items())) + ' },')
 L.append('  fade = { ' + ', '.join('%s = true' % k for k in fade) + ' },')
 L.append('}')
-dst = os.path.join(ROOT, 'src', 'ReplicatedStorage', 'AmmoPics.lua')
+dst = DST
 open(dst, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 sz2 = sum(len(p) + len(d) for (_, _, p, d) in pics2.values())
 sz1 = sum(len(p) + len(d) for (_, _, p, d) in pics1.values())

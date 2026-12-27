@@ -28,11 +28,23 @@ function Armor.init(G)
       c.splash = (w.splash or 6) * (a.splash or 1)
       c.tb = a.hef or nil   -- 温压战斗部（9M120-1F）：爆炸画成燃料雾 + 云爆火球（Ents.lua boomKind → "tb"）
       c.ammo, c.base = k, w   -- base：原来那门炮的武器表（比较是哪门炮用）
+      -- 12-04（弹药照战雷那辆车的弹药表）：烟幕弹落点起烟（Ents.lua → G.smokeAt）；近炸 / 定时引信的榴弹从飞机旁边飞过就炸（Ents.lua proxAir）、也打得掉来袭的弹（prox）；
+      --   发射架上换一型导弹（BMP-1P 的 9M113、陶式 2A / 2B、9M133FM-3……）：速度、射程照那一型（战雷资料卡；原来整具发射架一个数）
+      if a.smoke then c.smokeShell = 1.25 end
+      if a.prox then c.prox, c.proxAir = true, 9 end
+      if a.ota then c.ota = a.ota * BAL.S end   -- 掠飞攻顶（G.atgmStep）
+      if w.kind == "atgm" and a.cls == "atgm" and a.wt then
+        if a.wt.spd then c.speed = a.wt.spd * BAL.S end
+        if a.wt.rng then c.range = a.wt.rng * 1000 * BAL.S end
+        if a.beam ~= nil then c.beam = a.beam end
+        if a.wt.gd == "Manual (MCLOS)" then c.mclos = true end   -- 手控导弹（战雷资料卡的制导方式：9M14、红箭-73）
+      end
       ammoW[id] = c
     end
     return ammoW[id], a, k
   end
   G.tankWeaponOf = weaponOf   -- AIVeh.lua 也用
+  local samW = {}   -- 换了型的地空导弹的飞行参数（[武器][哪一型] = 表）
   -- 弹带里的一发（Ballistics 的 belt：BMPT 的 2A42 一发 AP-T 一发榴弹……）：k 是那一发的弹（不在这门炮的弹种表里，单独做一份武器表）
   local function roundOf(wid, w, k)
     local a = BAL.AMMO[k]
@@ -49,13 +61,27 @@ function Armor.init(G)
     return ammoW[id], a
   end
   -- 这一发是弹带里的哪一种（e.beltN 数着打了第几发，同一辆车的同一门炮接着轮）：不是弹带原样返回
+  --   第三个返回值（12-19 第九十八包，战雷那样只有曳光弹画光）：弹带里有曳光弹的——这一发是曳光弹 true、不是 false（客户端不画那道光）；
+  --   弹带里一发曳光弹都没有的、不是弹带的：nil（照旧每发都画，不然整条弹带打出去什么也看不见）
+  local beltTr = {}
   function G.beltRound(e, wid, w, ww, a)
     if not (a and a.belt) then return ww, a end
     e.beltN = e.beltN or {}
     local n = (e.beltN[wid] or 0) + 1
     e.beltN[wid] = n
-    return roundOf(wid, w, a.belt[(n - 1) % #a.belt + 1])
+    local has = beltTr[a]
+    if has == nil then
+      has = false
+      for _, k in ipairs(a.belt) do
+        local r = BAL.AMMO[k]
+        if r and r.tr then has = true break end
+      end
+      beltTr[a] = has
+    end
+    local ww2, a2 = roundOf(wid, w, a.belt[(n - 1) % #a.belt + 1])
+    return ww2, a2, (has and a2) and (a2.tr == true) or nil
   end
+  G.trOf = function(a, trf) if trf ~= nil then return trf end return (a and a.tr) and true or nil end   -- 发出去的炮弹 tracer 字段
   local V = Vector3.new
   local CF = CFrame.new
   local now = os.clock
@@ -157,7 +183,14 @@ function Armor.init(G)
     if face.Magnitude < 0.01 then face = V(0, 0, -1) end
     face = face.Unit
     local right = V(-face.Z, 0, face.X)
-    local function gh(p) return Map.ground(p.X, p.Z) end
+    -- 两栖车在深水里浮着：车底在吃水线（同客户端 Drive.lua 的 baseAt）。原来照 Map.ground 摆——赤桥雪谷的河床比水面低十几格，
+    --   电脑开的两栖车下了河整车沉在水底下开（12-19 测出来的；阿哈加尔没有水，看不出来）
+    local draft = d.amphib and (d.hullH or d.H * 0.6) * 0.55 or nil
+    local function gh(p)
+      local g = Map.ground(p.X, p.Z)
+      if draft and g < -draft then return -draft end
+      return g
+    end
     local c = V(x, 0, z)
     local f, b = c + face * d.L * 0.4, c - face * d.L * 0.4
     local l, r = c - right * d.W * 0.4, c + right * d.W * 0.4
@@ -369,7 +402,7 @@ function Armor.init(G)
     e.smokeNext = 0
     e.wst = {}
     for _, wid in ipairs(d.weapons) do
-      local w = VD.W[wid]
+      local w = VD.wOf(d, wid)   -- 机枪照战雷那一辆车（WtMg：一条弹带几发、一共带几发）
       e.wst[wid] = { mag = w.mag, reserve = w.reserve or 0, next = 0 }
     end
     e.lastSync = now()
@@ -548,9 +581,14 @@ function Armor.init(G)
   end
 
   -- 开出战场区域：读秒，读完判毁（用户 11-27「超出战场区域开始读秒吧 读完了自动炸」，同战雷）——界在地形边上往里 OOB_IN 格
-  --   （三张战场图的基地都在 ±6656～16000，离界很远；训练场靶道在中间），出界读 OOB_T 秒，开回来就停；读完判毁（之前打过它的人照旧记功）。
-  --   剩几秒写在屏幕正中（G.msg center，每秒一条）
-  local OOB_T, OOB_IN = 10, 1200
+  --   （训练场靶道在中间）；交战区有界的图（阿哈加尔 Map.ZONE）就是那条界。出界读 OOB_T 秒，开回来就停；读完判毁（之前打过它的人照旧记功）。
+  --   12-06（用户「交战区有点小 衔接有点不自然」，照战雷）：边上的墙拆了，读秒 10 → 30 秒（战雷：出了界屏幕上一行大红字「返回战场」、
+  --   读 30 秒，最后 10 秒闪）；剩几秒写在车的 Oob 属性上（整数秒），客户端 OobWarn.lua 照着画
+  local OOB_T, OOB_IN = 30, 1200
+  G.OOB_T = OOB_T
+  local function oobShow(e, left)
+    if e.model and e.model.Parent and e.model:GetAttribute("Oob") ~= left then e.model:SetAttribute("Oob", left) end
+  end
   local function oobStep(e, P, out)
     if not e.alive then return end
     if out then
@@ -559,25 +597,31 @@ function Armor.init(G)
       local left = math.ceil(e.oobUntil - t)
       if left <= 0 then
         e.oobUntil, e.oobShown = nil, nil
+        oobShow(e, nil)
         G.wtRaw = true   -- 战雷式伤害：整车直接判毁（不按零件算）
         local ok, err = pcall(G.damageEnt, e, 1e9, e.lastHitBy or { team = "none", name = "bounds" })
         G.wtRaw = false
         if not ok and G.reportError then G.reportError("出界判毁", err) end
         return
       end
-      if e.oobShown ~= left and P and P.pl then
+      if e.oobShown ~= left then
         e.oobShown = left
-        G.msg(P.pl, "center", "ui.oobT", left)
+        oobShow(e, left)
       end
     elseif e.oobUntil then
       e.oobUntil, e.oobShown = nil, nil
-      if P and P.pl then G.msg(P.pl, "center", "ui.oobOk") end
+      oobShow(e, nil)
     end
   end
+  G.vehOobStep = oobStep   -- 测试用
   local function sync(P, e, d)
     if e.locked then return end
     local cf = d.cf
     if typeof(cf) ~= "CFrame" then return end
+    if type(d.mc) == "table" then   -- 手控导弹的操纵量（G.atgmStep 的 mclos）：{ 左右, 上下 }，各 -1～1
+      local x, y = tonumber(d.mc[1]) or 0, tonumber(d.mc[2]) or 0
+      if x == x and y == y then e.mclosCmd = { x = math.clamp(x, -1, 1), y = math.clamp(y, -1, 1), t = now() } end
+    end
     local t = now()
     local dt = math.max(0.02, t - (e.lastSync or t))
     local p0, p1 = e.root.CFrame.Position, cf.Position
@@ -599,10 +643,10 @@ function Armor.init(G)
       local lim = Map.Zones and Map.Zones.land(zn, Map) or Map.R
       if math.abs(rx) > lim or math.abs(rz) > lim then bad = true end
       -- 战场区域的界：地形边上往里 OOB_IN 格（出了界读秒，下面 oobStep；地形边上照旧拉回）
-      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区四周有看不见的墙（Map.ZONE）的图，
-      --   原来读秒线在 ±11088 格、墙在 ±8400，根本开不到——改成离墙 260 格以内就开始读秒
+      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区有界的图（Map.ZONE）按那条界读秒；
+      --   12-06 墙拆了，读秒线就是界（原来离墙 260 格就开始读）
       local oobLim = lim - OOB_IN
-      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE - 260) end
+      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE) end
       oobOut = math.abs(rx) > oobLim or math.abs(rz) > oobLim
     end
     e.lastSync = t
@@ -633,9 +677,58 @@ function Armor.init(G)
       e.model:SetAttribute("My", math.floor((e.my or 0) * 2 + 0.5) / 2)
       e.model:SetAttribute("Mp", math.floor((e.mp or 0) * 2 + 0.5) / 2)
     end
+    -- 支腿放下了几成（爱国者 d.legs，12-11 第七十六包）：别人那边的支腿跟着收放（View 读 Lg 再平滑跟）；按 0.05 一档写，省得每次都发
+    if d0.legs and type(d.lg) == "number" and d.lg == d.lg then
+      e.lg = math.clamp(d.lg, 0, 1)
+      e.model:SetAttribute("Lg", math.floor(e.lg * 20 + 0.5) / 20)
+    end
   end
 
   local function angDiff(a, b) return (a - b + 180) % 360 - 180 end
+
+  -- 发射架上看得见的弹（12-11 第七十六 / 七十七包）：车模属性记这一组打了几个——M270 的管子 Tf、地空弹的发射管 Sf、反坦克导弹的导轨 Af；
+  --   View 照它把打过的画成空的（M270 管口盖黑、M-SHORAD 的毒刺前盖掉了、地狱火导轨空了）。只有型号表写了发射口的车记
+  local LOADVIS = { sam = { "samI", "Sf" }, atgm = { "atgmI", "Af" } }
+  local function loadVisKey(d, w)
+    if w.rkt and d.mlrs then return { "mlrsI", "Tf" } end
+    if w.kind == "sam" and d.sam and d.sam.tubes then return LOADVIS.sam end
+    if w.kind == "atgm" and d.atgmTubes then return LOADVIS.atgm end
+    return nil
+  end
+  -- 换弹（弹匣打空、备弹补上）：新的一组从第 1 个打起；delay（换弹要的秒数）以后才把车模上的样子复原——
+  --   换好以前又打了的不归零（令牌 + 序号还是 0 才归）
+  local function loadVisReset(e, d, w, delay)
+    local k = loadVisKey(d, w)
+    if not k then return end
+    e[k[1]] = 0
+    if delay and delay > 0 then
+      local tok = {}
+      e[k[2] .. "Tok"] = tok
+      task.delay(delay, function()
+        if e[k[2] .. "Tok"] == tok and (e[k[1]] or 0) == 0 and e.model and e.model.Parent then e.model:SetAttribute(k[2], 0) end
+      end)
+    elseif e.model then
+      e[k[2] .. "Tok"] = nil
+      e.model:SetAttribute(k[2], 0)
+    end
+  end
+  -- 据点补给（Wt.lua supplyStep）补进来的备弹：这件武器的弹挂在发射架上看得见的，马上从备弹装上去、车模跟着复原
+  --   （原来要等弹匣打空、下一次按开火才从备弹里装：M-SHORAD 打过的毒刺管、地狱火导轨在据点里补完还是空的）。
+  --   发射架上空着的是从第 1 个起的前几个（打的时候也是从前往后打）：装上几发，空着的就少几个，下一发从第一个装着弹的口出去
+  G.loadVisRefill = function(e, wid)
+    local d = e.def
+    local st = e.wst and e.wst[wid]
+    local w = d and VD.wOf(d, wid)
+    local k = st and w and loadVisKey(d, w)
+    if not k then return end
+    local take = math.min((w.mag or 0) - st.mag, st.reserve)
+    if take <= 0 then return end
+    st.mag, st.reserve = st.mag + take, st.reserve - take
+    local empty = math.max(0, w.mag - st.mag)
+    e[k[1]] = empty
+    e[k[2] .. "Tok"] = nil   -- 正在换弹（延时复原）的不用再等
+    if e.model then e.model:SetAttribute(k[2], empty) end
+  end
 
   -- 开火那一刻客户端的炮塔、炮管、机枪塔角度（用户：弹道要顺着枪管和炮管、开火位置和枪口对上）：
   --   客户端每秒才报十来次角度，炮塔一转服务器记的就落后几度——开火时把这一刻的角度一起发来，和服务器记的差得不多才用（防作弊）
@@ -660,6 +753,27 @@ function Armor.init(G)
     s.vel += Vector3.new(0, -workspace.Gravity * 0.25, 0) * dt
     return false
   end
+  -- 激光打在一条线上（坦克的激光测距、驾束导弹的制导光束）：线上（旁边 14 格以内）带激光告警的敌车报警。
+  --   12-04 照战雷（论坛实测）：激光测距、照射、驾束制导都触发激光告警（旋风、9M120-1、炮射导弹……）；有线 / 无线电指令的（陶式、竞技、米兰）不触发；
+  --   中间隔着烟幕的照不到（不响）。o 起点、ld 方向（单位向量）、maxD 最远多远（格）、team 自己这一队；返回报了几辆
+  function G.laserLine(o, ld, maxD, team)
+    if not G.lwsPing or not G.kitLwsOf then return 0 end
+    local n = 0
+    for _, v in ipairs(G.vehicles or {}) do
+      if v.alive and v.root and v.def and v.team ~= team and not v.air and G.kitLwsOf(v) then
+        local vp = v.root.CFrame.Position
+        local rel = vp - o
+        local along = rel:Dot(ld)
+        if along > 0 and along < maxD and (rel - ld * along).Magnitude < 14 and not G.smokeBlocks(o, vp) then
+          if G.lwsPing(v, o) then n += 1 end
+        end
+      end
+    end
+    return n
+  end
+  -- 掠飞攻顶（陶 2B，12-04 照战雷）：导弹在瞄准线上方 ota 格飞，飞到敌车正上方，两枚自锻弹丸一前一后往下打车顶（资料卡：穿深 100 毫米）
+  local otaP = RaycastParams.new()
+  otaP.FilterType = Enum.RaycastFilterType.Exclude
   function G.atgmStep(s, dt)
     s.age = (s.age or 0) + dt
     local sp = s.vel.Magnitude
@@ -667,12 +781,74 @@ function Armor.init(G)
     sp = math.min(vmax, sp + vmax * 1.2 * dt)
     local dir = (sp > 0.01 and s.vel.Unit) or Vector3.new(0, 0, -1)
     local e = s.byEnt and G.entById[s.byEnt]
-    if e and e.alive and e.def and s.age > 0.2 then
+    local ota = s.w and s.w.ota
+    if ota and s.age > 0.25 and s.src then
+      -- 这一步要飞过的那一段每隔六七格往下看一次（服务器卡的时候一步能飞出去几十格，车身才二十来格长）：
+      --   正下方是敌车车体的中段（炮塔、发动机舱那一截；不算伸出去的炮管、车头车尾的斜面）就起爆
+      otaP.FilterDescendantsInstances = s.ignore or {}
+      local x, at
+      local seg = s.vel * dt
+      local n = math.clamp(math.ceil(seg.Magnitude / 7), 1, 24)
+      for i = 0, n - 1 do
+        local p = s.pos + seg * (i / n)
+        local res = workspace:Raycast(p, Vector3.new(0, -(ota + 12), 0), otaP)
+        local y = res and res.Instance and G.entOf(res.Instance)
+        if y and y.alive and y.def and y.root and not y.air and y.team ~= s.src.team and y.id ~= s.byEnt then
+          local lp = y.root.CFrame:PointToObjectSpace(res.Position)
+          if math.abs(lp.X) <= (y.def.W or 10) * 0.5 and math.abs(lp.Z) <= math.max(4, (y.def.L or 20) * 0.27) then x, at = y, p break end
+        end
+      end
+      if x then
+        s.pos = at
+        local w2 = s.w.efpW
+        if not w2 then
+          w2 = table.clone(s.w)
+          w2.dmg, w2.splash, w2.ota, w2.efpW = (s.w.dmg or 600) * 0.5, (s.w.splash or 4) * 0.6, nil, nil
+          s.w.efpW = w2
+        end
+        for i = 1, 2 do
+          G.launch({ kind = "missile", pos = s.pos + dir * ((i - 1.5) * 3), vel = Vector3.new(0, -1800, 0) + dir * 120, w = w2, src = s.src,
+            ignore = s.ignore, life = 0.2, efp = true })
+        end
+        G.fx({ k = "boom", p = s.pos, s = 0.3, r = 3, c = "gun" })
+        G.otaShots = (G.otaShots or 0) + 1   -- 测试用
+        return true
+      end
+    end
+    if s.mclos and e and e.alive then
+      -- 手控导弹（12-04 用户「以及各种弹道 全部百分百还原战雷」；战雷资料卡上 9M14、红箭-73 的制导方式是 Manual (MCLOS)）：
+      --   导弹不往瞄准线上靠——打出去照直飞，车里的人用 W / S / A / D 直接掰它（Drive.lua 每秒 15 次报 mc = { 左右, 上下 }），松手保持方向。
+      --   掰得多快：每秒 0.3 弧度（17°；140 米 / 秒时约 4 个过载——估，战雷没有公开这个数）。电脑开的车、没人手控的还是照下面跟瞄准线
+      local c = e.mclosCmd
+      local cx, cy = 0, 0
+      if c and now() - c.t < 0.4 then cx, cy = c.x, c.y end
+      if s.age > 0.3 and (cx ~= 0 or cy ~= 0) then
+        local right = dir:Cross(Vector3.yAxis)
+        right = (right.Magnitude > 1e-3) and right.Unit or Vector3.xAxis
+        local up = right:Cross(dir).Unit
+        dir = (dir + (right * cx + up * cy) * (0.3 * dt)).Unit
+      end
+      s.mcT = (s.mcT or 0) - dt
+      if s.mcT <= 0 then   -- 告诉开车的客户端「导弹还在飞」（它按这个把 W / S / A / D 交给导弹、车停住）：一个每 0.3 秒加一的序号，
+        s.mcT = 0.3        --   客户端看它「多久没变」（不比两边的钟：服务器卡一下、两边钟差一点都不会误判）
+        e.mclosSeq = (e.mclosSeq or 0) + 1
+        e.model:SetAttribute("Mclos", e.mclosSeq)
+      end
+      G.mclosSteps = (G.mclosSteps or 0) + 1   -- 测试用
+    elseif e and e.alive and e.def and s.age > 0.2 then
       local d = e.def
       local mz = VD.muzzle(d, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
       local o, ld = mz.Position, mz.LookVector
+      if ota then o += Vector3.new(0, ota, 0) end
+      if s.beam then   -- 驾束导弹（短号、9M120-1、炮射的「反射」）：制导光束一直指着瞄准线，线上的车激光告警响
+        s.lwsT = (s.lwsT or 0) - dt
+        if s.lwsT <= 0 then
+          s.lwsT = 0.5
+          G.laserLine(o, ld, (s.vmax or sp) * (s.life or 12) + 400, e.team)
+        end
+      end
       local along = math.max(0, (s.pos - o):Dot(ld))
-      local want = ((o + ld * (along + sp * 0.4)) - s.pos)
+      local want = ((o + ld * (along + sp * (ota and 0.22 or 0.4))) - s.pos)   -- 掠飞攻顶的弹出筒就往上爬到掠飞高度（往线上靠得急一些）
       if want.Magnitude > 0.01 then
         want = want.Unit
         local ang = math.acos(math.clamp(dir:Dot(want), -1, 1))
@@ -696,14 +872,20 @@ function Armor.init(G)
     local d = e.def
     if type(wid) ~= "string" or not table.find(d.weapons, wid) then return end
     if G.wtCanFire and not G.wtCanFire(e, wid) then return end   -- 战雷式伤害（Wt.lua）：炮长没了、炮闩 / 炮管坏了、正在修车
-    local w = VD.W[wid]
+    local w = VD.wOf(d, wid)   -- 机枪：射速、弹带、换弹照战雷那一辆车（WtMg，12-06 夜）
     local st = e.wst[wid]
     local t = now()
-    if t < st.next then return end
+    -- 机枪一秒十几发，网络抖一下前后两条消息就挤在一起：早到三成以内也认，下一发从「该到的时刻」往后排（平均射速还是那么多）
+    -- 12-11 第七十五包：别的武器（单发的炮、火箭炮、地空弹）同理——客户端按住开火正好按射速一发接一发，两条消息的网络延迟差一点点，
+    --   第二条就比服务器记的「下一发」早到几毫秒、被整条丢掉（客户端以为打出去了：M270 按住连射隔一发丢一发）：早到一成（最多 0.2 秒）以内也认，
+    --   下一发同样从「该到的时刻」往后排
+    local early = (w.kind == "gun") and w.rate * 0.3 or math.min(0.2, (w.rate or 1) * 0.1)
+    if t < st.next - early then return end
     if st.mag <= 0 then
       if st.reserve <= 0 then return end
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
+      loadVisReset(e, d, w)   -- 补给来的新发射箱 / 新弹：从第 1 个打起，车模上马上复原（M270、M-SHORAD 的毒刺、地狱火）
     end
     local base = baseOf(e)
     fireAngles(e, msg)
@@ -752,20 +934,19 @@ function Armor.init(G)
       -- 坦克炮（Ballistics.lua 认得的炮）：按客户端选的弹种（msg.am，这门炮能打的才认）用真实初速、重力、空气阻力，带曳光
       -- 科技树改装：没研究的弹种不认（原厂只有第一种；Tech.lua 写的 e.wtFx.ammo = 能打前几种）
       local am = type(msg) == "table" and msg.am or nil
-      local nA = e.wtFx and e.wtFx.ammo
-      local nU = BAL.nUse(wid, nA)
-      if nU and am then
-        local list = BAL.GUN[wid]
-        local i = list and table.find(list, am)
-        if i and i > nU then am = list[1] end
+      if BAL.GUN[wid] then   -- 12-04：这辆车的弹药表、研究过的弹照战雷那辆车（Ballistics.gunList / canUse）；不认的、没研究的换成默认那种
+        local vid, got0 = e.def.id, G.wtGot and G.wtGot(e) or nil
+        local list = BAL.gunList(wid, vid)
+        if not (am and table.find(list, am) and BAL.canUse(wid, vid, got0, am)) then am = BAL.default(wid, vid, got0) end
       end
       if G.wtAmmoTake then   -- ④ 配弹：这种弹打光了换还有的那一种；一发都没了就不打
-        local got = G.wtAmmoTake(e, wid, am, nA)
+        local got = G.wtAmmoTake(e, wid, am)
         if got == false then return end
         am = got
       end
       local ww, a = weaponOf(wid, w, am)
-      ww, a = G.beltRound(e, wid, w, ww, a)   -- 弹带（BMPT 的 2A42）：这一发轮到哪一种
+      local trf
+      ww, a, trf = G.beltRound(e, wid, w, ww, a)   -- 弹带（BMPT 的 2A42）：这一发轮到哪一种（trf：这一发画不画曳光）
       if a and a.pellets then   -- 霰弹（M1028）：出了炮口一锥钨珠——按弹丸射线打（每道一小把），不飞炮弹
         local pw = ww.pelletW
         if not pw then
@@ -776,16 +957,16 @@ function Armor.init(G)
       elseif a and a.cls == "atgm" then   -- 炮射导弹（9M119M「反射」，⑥）：从炮口出去，按炮长瞄准线导引（G.atgmStep）
         local vm = a.v0 * BAL.S
         G.launch({ kind = "missile", pos = mz.Position + gdir * 2, vel = gdir * vm * 0.7, w = ww, src = S, ignore = { e.model, P.char },
-          life = (a.range or 5000) * BAL.S / vm + 2, step = G.atgmStep, byEnt = e.id, vmax = vm, turn = a.turn or 2.2, age = 0 })
+          life = (a.range or 5000) * BAL.S / vm + 2, step = G.atgmStep, byEnt = e.id, vmax = vm, turn = a.turn or 2.2, age = 0, beam = a.beam == true })
       elseif a then
         local v0, drag, gs = BAL.launchArgs(a)
-        G.launch({ kind = "shell", pos = mz.Position, vel = gdir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model, P.char },
+        G.launch({ kind = "shell", pos = mz.Position, vel = gdir * v0, grav = true, gscale = gs, drag = drag, tracer = G.trOf(a, trf), cls = a.cls, w = ww, src = S, ignore = { e.model, P.char },
           life = 60, sab = BAL.sabotOf and BAL.sabotOf(a) or nil })   -- sab：脱壳弹（客户端画弹托飞开、细的弹芯）   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       else
         G.launch({ kind = "shell", pos = mz.Position, vel = gdir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model, P.char },
           life = 60 })   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       end
-      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）；g：双联炮哪一门（那一门后坐）
+      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi, w = wid })   -- r、c：机关炮的射速、口径（客户端声音按它）；g：双联炮哪一门（那一门后坐）
     elseif w.kind == "gun" then
       S.own = true   -- 他自己的客户端已经本地画了、响了（Weapons.lua botShot 给这一发带上 by）
       -- 真弹道（12-02 晚，Weapons.lua G.mgShot）：散布是他客户端随的（曳光照它画好了），这里限一下大小
@@ -795,7 +976,11 @@ function Armor.init(G)
         local lim = math.rad(BAL.mgSpec(wid, w).sp) * 1.05
         ex, ey = math.clamp(sp[1], -lim, lim), math.clamp(sp[2], -lim, lim)
       end
-      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey)
+      -- 弹带（12-06 夜）：这挺枪打到第几发了，照战雷那辆车的默认弹带定这一发是不是曳光弹（他自己的客户端也照这个数画）
+      e.mgN = e.mgN or {}
+      local nB = (e.mgN[wid] or 0) + 1
+      e.mgN[wid] = nB
+      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey, { tr = BAL.mgTracer(w.trc, nB), vid = e.id })
       else G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0) end
     elseif w.kind == "sam" then
       -- 地空导弹（铠甲-S1 的 57E6）：要客户端用防空火控雷达锁住的那架飞机（msg.tgt，AaFcs 的 Q 锁定）——服务器看一眼（敌方、飞机、射程里），
@@ -804,7 +989,38 @@ function Armor.init(G)
       local tg = (type(msg) == "table" and type(msg.tgt) == "string") and (G.entById[msg.tgt] or (G.shotProxy and G.shotProxy(msg.tgt, e.team))) or nil
       local aw = AD.W[wid]
       if not tg or not tg.alive or not tg.air or tg.team == e.team or not aw or not G.airGuideMissile then return end
-      if (tg.root.CFrame.Position - mz.Position).Magnitude > (w.range or 6000) then G.msg(P.pl, "bad", "ui.outOfRange") return end
+      -- 起竖式发射架（爱国者，VehDefs turret.erect；12-09 第七十四包）：发射架没竖到发射角不发（客户端 Drive.lua 停稳了自动起竖）
+      local erD = d.turret and d.turret.erect
+      if erD and (e.gp or 0) < erD.deg - 1.5 then G.msg(P.pl, "bad", "veh.notErect") return end
+      -- 12-04 照战雷：换一型导弹是一项改装（FB-10 → FB-10A、FIM-92E → FIM-92K）——研究了的用新的那型：射程、速度、制导时间按战雷资料卡上两型的比例
+      --   （FIM-92K 带近炸引信：爆炸半径大四成，估）
+      local sv = BAL.samVar(wid, e.def.id, G.wtGot and G.wtGot(e) or nil)
+      if sv then
+        samW[wid] = samW[wid] or {}
+        local c = samW[wid][sv.key]
+        if not c then
+          c = table.clone(aw)
+          c.base, c.ammo = aw, sv.key   -- base：原来那型的武器表（认是哪具发射架用）
+          -- 12-05：换的那一型有自己的战雷卡（WtMissiles.V：FB-10A、FIM-92K）——整张卡盖上去（速度、射程、制导时间、推力段）；没有卡的照旧按两型的比例
+          local WMv = AD.WM
+          local vc = WMv and WMv.V and WMv.V[sv.key]
+          if vc and AD.applyCard then
+            AD.applyCard(c, vc, WMv.K[sv.key])
+          else
+            c.range, c.speed = (aw.range or 4000) * sv.rng, (aw.speed or 500) * sv.spd
+            c.life = (aw.life or 13) * sv.gt
+            if aw.burn then c.burn = aw.burn * math.sqrt(sv.rng) end
+          end
+          if sv.prox then c.splash = (aw.splash or 10) * 1.4 end
+          samW[wid][sv.key] = c
+        end
+        aw = c
+      end
+      -- 够不够得着：卡上的发射距离（换了型的按新那型）
+      local maxR = aw.rng or ((w.range or 6000) * (sv and sv.rng or 1))
+      if (tg.root.CFrame.Position - mz.Position).Magnitude > maxR then G.msg(P.pl, "bad", "ui.outOfRange") return end
+      -- 红外导引头的地空弹（毒刺、FB-10、前卫-2、箭-1；12-05 照战雷资料卡）：导引头得看得见它——后半球 / 全向的截获距离、它开没开加力（Air.lua irSees）
+      if aw.seeker == "ir" and aw.lockR and G.airIrSees and not G.airIrSees(aw, mz.Position, tg, 1.1) then G.msg(P.pl, "bad", "ui.outOfRange") return end
       -- 从哪出去：型号表写了发射筒位置的（VehDefs d.sam.tubes，12-02 新加的防空车：照模型上每个筒口 / 发射口量的，一枚一个口轮着来；
       --   frame = "turret" 是固定在炮塔上的发射箱，不写是跟着炮俯仰的）照那个口；没写的还是炮两边左右轮流。
       --   sam.up：垂直冷发射（红旗-17）——从炮塔顶上的口竖着弹出去，带着往目标那边的偏角（真弹弹到 20 米高，燃气舵把弹体扳向目标再点火；
@@ -813,6 +1029,7 @@ function Armor.init(G)
       local lp, v0
       if sm and sm.tubes and #sm.tubes > 0 then
         e.samI = (e.samI or 0) % #sm.tubes + 1
+        e.model:SetAttribute("Sf", e.samI)   -- 打过几个发射管（View 把它们的前盖藏起来：M-SHORAD 的毒刺箱）
         local fr = (sm.frame == "turret") and VD.turretCF(d, base, e.ty) or VD.gunCF(d, base, e.ty, e.gp)
         lp = (fr * CF(sm.tubes[e.samI])).Position
         if sm.up then
@@ -831,9 +1048,18 @@ function Armor.init(G)
       local ejT = aw.ejT
       if ejT and not (sm and sm.up) then v0 = gdir * 60 + V(0, 6, 0) end   -- 抛射药推出来比导轨上冲出去慢
       local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
-        step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id })
+        step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id,
+        tilt = (sm and sm.up and ejT ~= nil) or nil })   -- 垂直冷发射：点火前弹体先扳向目标（Air.lua guideMissile）
+      -- 指令 / 驾束制导的（卡上写 Semi-Automatic (SACLOS) / Beam riding：铠甲、红旗-17、FK-2000、ADATS）：弹自己没有导引头，靠火控的跟踪线——
+      --   发射以后火控得一直跟踪着目标（Air.lua sarhStep 的 cmdSam）。打来袭导弹 / 炸弹的替身、电脑开的车不管这条
+      local gdS = aw.wt and aw.wt.gd or ""
+      --   爱国者的 GEM-T（卡上写 TVM：经弹跟踪——弹上导引头收到的回波传回地面雷达算指令）同样要发射车的雷达一直跟着
+      if (string.find(gdS, "SACLOS", 1, true) or string.find(gdS, "Beam", 1, true) or string.find(gdS, "TVM", 1, true)) and tg.def and P and P.pl then
+        sh.sref, sh.cmdSam = tg, true
+        e.samTrkId, e.samTrkT = tg.id, workspace:GetServerTimeNow()   -- 发射这一下算跟踪着（客户端的报告 0.3 秒一次）
+      end
       if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
-      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
+      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id, w = wid })   -- w：哪型弹（客户端按弹的大小画发射那一下的烟尘）
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——
       --   炮长的十字线一直压着目标，导弹自己往瞄准线上靠（G.atgmStep）；速度、射程照真弹（VehDefs.W.tow2 / malyutka）
@@ -845,11 +1071,10 @@ function Armor.init(G)
       -- 几种导弹（Ballistics.GUN[wid]：BMPT 的 9M120-1 / 9M120-1F）：客户端选的那种（研究过的才认）
       local ww = w
       if BAL.GUN[wid] then
-        local list = BAL.GUN[wid]
+        local vid, got0 = e.def.id, G.wtGot and G.wtGot(e) or nil
+        local list = BAL.gunList(wid, vid)
         local am = type(msg) == "table" and msg.am or nil
-        local i = am and table.find(list, am)
-        local nU = BAL.nUse(wid, e.wtFx and e.wtFx[BAL.resKey(wid)])   -- 「攻击-T」看自己那项研究（9M120-1F）
-        if not i or (nU and i > nU) then am = list[1] end
+        if not (am and table.find(list, am) and BAL.canUse(wid, vid, got0, am)) then am = BAL.default(wid, vid, got0) end   -- 没研究的那种导弹不认
         if G.wtAmmoTake then   -- 机库配的几发串联、几发温压：这种打光了换还有的那种
           local got = G.wtAmmoTake(e, wid, am)
           if got == false then return end
@@ -861,8 +1086,26 @@ function Armor.init(G)
       local lp = (mz * CF(e.atgmSide * 1.2, 0.6, 1.0)).Position
       -- 只有一具发射架、不在炮旁边的（黄鼠狼 1A3 炮塔右边的「米兰」）：VehDefs atgmAt（炮塔系）就是发射口
       if d.atgmAt then lp = (VD.turretCF(d, base, e.ty) * CF(d.atgmAt)).Position end
-      G.launch({ kind = "missile", pos = lp, vel = gdir * w.speed * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 3,
-        step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0 })
+      -- 导轨上挂着的（M-SHORAD 的 M299 两枚地狱火，12-11 第七十七包）：VehDefs atgmTubes（耳轴系，跟着炮俯仰）一枚一个口轮着来——
+      --   就从挂着的那枚弹的位置出去（View 同时把那一枚藏起来）
+      if d.atgmTubes and #d.atgmTubes > 0 then
+        e.atgmI = (e.atgmI or 0) % #d.atgmTubes + 1
+        e.model:SetAttribute("Af", e.atgmI)
+        lp = (VD.gunCF(d, base, e.ty, e.gp) * CF(d.atgmTubes[e.atgmI])).Position
+      end
+      local amB = ww.ammo and BAL.AMMO[ww.ammo]
+      -- 速度、射程照选的那一型导弹（12-04：ww 是 weaponOf 按战雷资料卡盖过的；没换弹的就是发射架原来的数）
+      local mv, mr = ww.speed or w.speed, ww.range or w.range
+      -- 手控的那几种（ww.mclos）：有人开的车才手控（电脑不会掰，照旧跟瞄准线）
+      local manual = ww.mclos == true and P ~= nil and P.pl ~= nil
+      if manual then
+        e.mclosCmd = nil
+        e.mclosSeq = (e.mclosSeq or 0) + 1
+        e.model:SetAttribute("Mclos", e.mclosSeq)
+      end
+      G.launch({ kind = "missile", pos = lp, vel = gdir * mv * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = mr / mv + 3,
+        step = G.atgmStep, byEnt = e.id, vmax = mv, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true),
+        mclos = manual or nil })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
     elseif w.kind == "rkt" then
       -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：
@@ -883,24 +1126,47 @@ function Armor.init(G)
       local flat = V(aim.X - mz.Position.X, 0, aim.Z - mz.Position.Z)
       local dist = flat.Magnitude
       if dist < w.minR or dist > w.maxR then G.msg(P.pl, "bad", "ui.outOfRange") return end
-      local sc = (w.scatter or 10) + dist * 0.01
+      -- 火箭炮（M270，VehDefs turret.erect.aim；12-11 第七十五包）：发射架没起竖到 deg 不发；方位没转到瞄准点（差 8° 以上）不发——
+      --   客户端 Drive.lua 先查过（差 2.5° 就不发），这里只挡明显不对的
+      local erD = d.turret and d.turret.erect
+      if erD and (e.gp or 0) < erD.deg - 1.5 then G.msg(P.pl, "bad", "veh.notErect") return end
+      if erD and erD.aim then
+        local rel = VD.turretCF(d, base, 0):PointToObjectSpace(aim)
+        local yawT = math.deg(math.atan2(rel.X, -rel.Z))
+        if math.abs(((yawT - (e.ty or 0)) + 180) % 360 - 180) > 8 then G.msg(P.pl, "bad", "veh.laying") return end
+      end
+      local sc = (w.scatter or 10) + dist * (w.scatterK or 0.01)
       -- 炮兵视角的散布圈（ArtyView.lua，用户 11-25）：瞄准稳了圈小（基础的一半），刚挪过圈大（两倍）；没开炮兵视角按原来的
       local dk = msg and tonumber(msg.disp)
       if dk then sc = sc * (0.5 + 1.5 * math.clamp(dk, 0, 1)) end
       local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * sc   -- 圈里均匀落
       local x, z = aim.X + math.cos(a) * r, aim.Z + math.sin(a) * r
-      G.shell(V(x, Map.ground(x, z), z), w, S, w.flight + dist / 700, mz.Position)
-      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = "arty", id = e.id })
+      local R = d.mlrs
+      if w.rkt and R and R.tubes and #R.tubes > 0 and G.mlrsFire then
+        -- 看得见的火箭弹（GMLRS）：12 个箱口轮着出（VehDefs mlrs.tubes，耳轴系），顺着发射箱的方向出去、照 VehDefs.rocketPath 的弧线落到点上
+        e.mlrsI = ((e.mlrsI or 0) % #R.tubes) + 1
+        local g = VD.gunCF(d, base, e.ty, e.gp)
+        local o = (g * CF(R.tubes[e.mlrsI])).Position
+        G.mlrsFire(o, g.LookVector, V(x, Map.ground(x, z), z), w, S, { e.model, P.char }, e.id)
+        G.fx({ k = "vfire", p = o, d = g.LookVector, f = "mlrs", id = e.id, w = wid, ti = e.mlrsI })
+        -- 打过的管子（12-11 第七十六包）：车模属性 Tf = 这两个发射箱打了几个管子（从第 1 个起按顺序打）——View 在打过的管口盖一块黑的
+        e.model:SetAttribute("Tf", e.mlrsI)
+      else
+        G.shell(V(x, Map.ground(x, z), z), w, S, w.flight + dist / 700, mz.Position)
+        G.fx({ k = "vfire", p = mz.Position, d = gdir, f = "arty", id = e.id })
+      end
     end
     st.mag -= 1
     local rk = (G.wtReloadK and w.kind == "shell") and G.wtReloadK(e) or 1   -- 装填手没了：别人凑合装填，慢六成
     if w.kind == "shell" and e.crewRel then rk *= e.crewRel end   -- 乘员技能「装填」（WtCrew，Tech.lua 出车时写的）
     if w.kind == "shell" and BAL.GUN[wid] and G.wtRackK then rk *= G.wtRackK(e) end   -- ④ 待发弹架空了：从车体弹架里拿，装得慢
-    st.next = t + w.rate * rk
+    st.next = math.max(t, st.next) + w.rate * rk   -- 早到的（上面那点容差）从该到的时刻往后排，不累积提前
     if st.mag <= 0 and st.reserve > 0 then   -- 弹匣打空：换弹
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
       st.next = t + math.max(w.rate, w.reload or 0) * rk
+      -- 换弹（M270 换发射箱：12-11 第七十六包；M-SHORAD 的毒刺、地狱火：第七十七包）：换好以后从第 1 个打起；换好以前发射架上还是打空的样子
+      loadVisReset(e, d, w, st.next - t)
     end
   end
 
@@ -934,6 +1200,13 @@ function Armor.init(G)
     return false
   end
 
+  -- 一团烟（烟幕弹落点，Ents.lua）：k 半径倍数
+  function G.smokeAt(p, k)
+    local r = SM.r * (k or 1)
+    table.insert(smokes, { p = p, r = r, t0 = now(), t1 = now() + SM.life })
+    G.fx({ k = "smokeCloud", p = p, r = r, life = SM.life })
+    G.smokeShells = (G.smokeShells or 0) + 1   -- 测试用
+  end
   local function smoke(P, e)
     local t = now()
     if e.locked or e.smokeLeft <= 0 or t < e.smokeNext then return end
@@ -965,7 +1238,7 @@ function Armor.init(G)
   local ESS = { dur = 10, gap = 0.45, cd = 45, r = 9, life = 30 }
   local function ess(P, e)
     local t = now()
-    if e.locked or not e.def.ess or t < (e.essCd or 0) then return end
+    if e.locked or not e.def.ess or e.essOff or t < (e.essCd or 0) then return end   -- essOff：发动机烟幕是改装，还没研究（Tech.lua applyFx）
     e.essUntil, e.essCd, e.essNext = t + ESS.dur, t + ESS.cd, t
     e.model:SetAttribute("EssCd", workspace:GetServerTimeNow() + ESS.cd)   -- 客户端弹药栏那一格按服务器时间倒数
     if P then G.msg(P.pl, "good", "veh.essOn") end
@@ -990,8 +1263,31 @@ function Armor.init(G)
     end
     if d.op == "state" then sync(P, e, d)
     elseif d.op == "fire" then fire(P, e, d.w, d.dir, d.aim, d)
-    elseif d.op == "smoke" then smoke(P, e)
-    elseif d.op == "ess" then ess(P, e)
+    elseif d.op == "smoke" then
+      -- 按了放不出来的说一声为什么（没装 / 打光了 / 还在装）；激光告警自动打的（G.vehSmoke）不说
+      if e.locked then return end
+      local left = math.ceil((e.smokeNext or 0) - now())
+      if e.model and e.model:GetAttribute("ModSmoke") == 0 then G.msg(P.pl, "bad", "veh.smokeOff")
+      elseif e.smokeLeft <= 0 then G.msg(P.pl, "bad", "veh.smokeNone")
+      elseif left > 0 then G.msg(P.pl, "info", "veh.smokeCd", left)
+      else smoke(P, e) end
+    elseif d.op == "lrf" then   -- 激光测距打了一下（客户端 Drive.lua laseNow）：瞄准线上带激光告警的敌车报警（没有激光测距机的车不算；一秒最多两次）
+      local t = now()
+      if e.def.lrf ~= false and typeof(d.dir) == "Vector3" and d.dir.Magnitude > 0.5 and t >= (e.lrfT or 0) then
+        e.lrfT = t + 0.5
+        local mz = VD.muzzle(e.def, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
+        local ld = d.dir.Unit
+        if ld:Dot(mz.LookVector) > 0.5 then   -- 和服务器记的炮口方向差不多才认
+          G.lrfPings = (G.lrfPings or 0) + G.laserLine(mz.Position, ld, BAL.MAXR * BAL.S, e.team)   -- 测试用
+        end
+      end
+    elseif d.op == "ess" then
+      if e.locked or not e.def.ess then return end
+      local left = math.ceil((e.essCd or 0) - now())
+      if e.essOff then G.msg(P.pl, "bad", "veh.essOff")
+      elseif now() < (e.essUntil or 0) then return   -- 正喷着
+      elseif left > 0 then G.msg(P.pl, "info", "veh.essCd", left)
+      else ess(P, e) end
     elseif d.op == "plow" then if G.kitPlow then G.kitPlow(P, e, d.down == true) end   -- 扫雷犁放下 / 升起（Kit.lua）
     elseif d.op == "exit" then unseat(P, e, true) end
   end

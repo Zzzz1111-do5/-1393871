@@ -29,9 +29,27 @@ function Wt.init(G)
   local CREW_DMG = { core = 160, spall = 58, blast = 90, overpress = 24 }
   local MOD_DMG = { core = 130, spall = 34, blast = 70 }
   local REPLACE_T = 6     -- 关键位空了多少秒后别人顶上
-  local FIX_T = 12        -- 维修要几秒
-  -- 科技树改装（WtMods，Tech.lua 出车时写的 e.wtFx）：工具箱修得快；没研究零件 / 灭火器修不了 / 灭不了
-  local function fixTime(e) return FIX_T * ((e.wtFx and e.wtFx.repK) or 1) end
+  -- 维修要几秒（12-27 照战雷：看坏了哪几件、坏成什么样；原来不管坏多少都是 12 秒）：4 秒起，坏了的一件件加；
+  --   科技树改装（WtMods，Tech.lua 出车时写的 e.wtFx）有零备件、乘员会修的快；少一个乘员慢 15%
+  local FIX_W = { trackL = 3, trackR = 3, engine = 6, trans = 5, barrel = 6, breech = 6, tdrive = 4, edrive = 4, optics = 3 }
+  local function repK(e) return (e.wtFx and e.wtFx.repK) or 1 end
+  local function fixTime(e)
+    local sum, dead = 4, 0
+    for _, c in ipairs(e.wt.mods) do
+      if c.hp < c.max * 0.6 then sum += (FIX_W[c.it.k] or 2.5) * (1 - math.max(c.hp, 0) / c.max) end
+    end
+    for _, c in ipairs(e.wt.crew) do if c.hp <= 0 then dead += 1 end end
+    return math.clamp(sum, 5, 22) * repK(e) * (1 + 0.15 * dead)
+  end
+  -- 停稳了没有（Armor.lua G.vehNote：一秒里最快的那一下，格 / 秒）：战雷也是停着才修得动
+  local function stopped(e, t) return t - (e.vPkT or -9) > 1.5 or (e.vPk or 0) < 1.2 end
+  -- 车组自己接断了的履带走到哪了（只有车里的人看得见，左上提示、修理声）：p 0～1，nil 没在接
+  local function setTrk(e, p, n)
+    if not e.model or (p == nil and not e.trkOn) then return end
+    e.trkOn = p ~= nil
+    e.model:SetAttribute("WtTrk", p)
+    e.model:SetAttribute("WtTrkN", p and n or nil)
+  end
   local EXT_CD = 20       -- 灭火器冷却
   local AMMO_FIRE = 8     -- 弹药架起火：几秒内不灭就殉爆（用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
 
@@ -128,7 +146,8 @@ function Wt.init(G)
     m:SetAttribute("WtGun", S.gun)
     m:SetAttribute("WtTrav", S.trav)
     m:SetAttribute("WtElev", S.elev ~= false)   -- 高低机好着（false：炮管俯仰定住）
-    m:SetAttribute("WtFix", S.fixT and math.clamp((now() - S.fixT) / fixTime(e), 0, 1) or nil)
+    m:SetAttribute("WtFix", S.fixT and math.clamp((S.fixP or 0) / (S.fixN or 12), 0, 1) or nil)
+    m:SetAttribute("WtFixN", S.fixT and S.fixN or nil)   -- 一共要几秒（客户端写还剩几秒）
     -- 原来的血量（界面上的血条、名牌）：按活着的乘员算个比例
     if e.alive and e.wtMaxHp then
       e.hp = math.max(1, e.wtMaxHp * alive(S) / math.max(1, S.total))
@@ -613,6 +632,15 @@ function Wt.init(G)
     if s.penK then pen = pen * s.penK end   -- 跳开过的穿甲弹（Ents.lua 弹跳陷阱）：按剩下的速度降
     local zone, face = H.zone, H.face
     local ang, mm, eff = H.ang, H.mm, H.eff   -- 碎甲弹的倾角影响小得多：hitPlate 按弹种（sub = hesh）算好了
+    if e.wtArmorAdd then   -- 防护套件（WtMods.KIT，12-04）：这一面加的毫米数，按同一个入射角折成等效厚度
+      local az = e.wtArmorAdd[zone]
+      local av = az and (az[face] or (face == "sf" and az.s) or nil)
+      if av then
+        local addMm = (a.t == "ce") and av[2] or av[1]
+        local k = (mm and mm > 0 and eff) and (eff / mm) or 1
+        mm, eff = (mm or 0) + addMm, (eff or 0) + addMm * k
+      end
+    end
     local sub = xrSub(a)
     -- 装药（12-01 超压，WtDamage「杀爆、超压」）：杀爆弹（碎甲弹不算：它靠内壁崩落）贴着装甲炸——高爆穿深比这一面的厚度（W.effective 对 he 不看入射角），
     --   破片打得穿的薄皮也算炸进去了（小口径榴弹的破片比高爆效应钻得深）；破甲弹、穿甲爆破弹的装药另算（下面击穿那段）
@@ -645,6 +673,8 @@ function Wt.init(G)
     -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
     local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
     if sk then pen = pen * sk end
+    local ck = G.kitCopeShell and G.kitCopeShell(e, s, res)   -- 从上面砸下来的：炮塔顶的笼子（「帽子」，Kit.lua）
+    if ck then pen = pen * ck end
     local out = {}
     -- 先穿过了履带（间隔装甲，WtDamage.spaced）：履带挨一下；动能弹掉履带那几毫米，破甲弹在履带上就起爆、隔着空当打侧面
     if H.trk then
@@ -655,7 +685,9 @@ function Wt.init(G)
     local seed = math.floor((res.Position.X * 13 + res.Position.Z * 7 + now() * 97) % 100000) + 1
     local xr = { p = { p.X, p.Y, p.Z }, d = { dir.X, dir.Y, dir.Z }, ty = yaw, seed = seed, half = a.spall or 18, n = a.n or 0,
       core = 0, zone = zone, face = face, sub = sub, tan = a.tandem or nil, bl = a.blast,
-      nv = { math.floor(H.n.X * 1000) / 1000, math.floor(H.n.Y * 1000) / 1000, math.floor(H.n.Z * 1000) / 1000 }, lb = H.label, trk = H.trk or nil }
+      nv = { math.floor(H.n.X * 1000) / 1000, math.floor(H.n.Y * 1000) / 1000, math.floor(H.n.Z * 1000) / 1000 }, lb = H.label, trk = H.trk or nil,
+      -- 12-03 用户「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」：哪一发（客户端 XrRound 按它拼出这一型的弹 / 导弹飞进来）
+      am = s.w and s.w.ammo or nil, wid = s.w and (s.w.id or W.widOf(s.w.base or s.w) or (s.w.base and s.w.base.id)) or nil, wk = s.kind }
     local rp = H.rp
     if rp > 0 and math.random() < rp then
       hole(e, res, vel, a.t == "ce" and "np" or "ric", zone)
@@ -897,13 +929,34 @@ function Wt.init(G)
           changed = true
           if e.alive and (alive(S) * 2 < S.total or alive(S) == 0) then destroy(e, e.lastHitBy, "fire") end
         end
-        if S.fixT and t - S.fixT >= fixTime(e) then   -- 修好：坏了、毁了的模块都修到能用（六成），乘员救不回来
-          S.fixT = nil
-          for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
-          msgTo(e, { op = "wtFixed" })
+        local still = stopped(e, t)
+        S.still = still and (S.still or 0) + step or 0
+        if S.fixT then
+          if still then S.fixP = (S.fixP or 0) + step end   -- 车停稳了才往前走
+          if (S.fixP or 0) >= (S.fixN or 12) then   -- 修好：坏了、毁了的模块都修到能用（六成），乘员救不回来
+            S.fixT = nil
+            for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
+            msgTo(e, { op = "wtFixed" })
+          end
           changed = true
-        elseif S.fixT then
-          changed = true
+        elseif S.byK.trackL or S.byK.trackR then
+          -- 履带断了：停稳三秒，车组自己下去接（12-27 照战雷：官方更新说明「Track repairs begin automatically … if the vehicle remains
+          --   stationary for a few seconds」）；比按 Y 修慢四成，炮照打；着火先不接。电脑开的车同样（原来断了就一直停在那）
+          local l, r = S.byK.trackL, S.byK.trackR
+          local n = ((l and l.hp <= 0) and 1 or 0) + ((r and r.hp <= 0) and 1 or 0)
+          if n == 0 then
+            if S.trkP then S.trkP = nil setTrk(e, nil) end
+          elseif not S.fireT and S.still >= 3 then
+            local need = (4 + 3 * n) * 1.4 * repK(e)
+            S.trkP = (S.trkP or 0) + step
+            if S.trkP >= need then
+              S.trkP = nil
+              for _, c in ipairs({ l, r }) do if c.hp < c.max * 0.6 then c.hp = c.max * 0.6 end end
+              setTrk(e, nil)
+              msgTo(e, { op = "wtFixed", trk = true })
+              changed = true
+            elseif e.driver and e.driver.pl then setTrk(e, S.trkP / need, need) end
+          elseif e.trkOn then setTrk(e, nil) end
         end
         if S.swap and t >= S.swap.t then   -- 别的乘员顶上关键位
           local sw = S.swap
@@ -923,7 +976,7 @@ function Wt.init(G)
     end
   end)
 
-  -- 车里的人：维修（R 一下，十几秒，期间不能开炮）、灭火（有冷却）
+  -- 车里的人：维修（Y 一下，停稳了修，期间不能开炮）、灭火（有冷却）
   local function myVeh(P)
     local e = P and P.vehicle
     if e and e.wt and e.alive and (e.driver == P or table.find(e.pass or {}, P)) then return e end
@@ -937,8 +990,11 @@ function Wt.init(G)
     local any = false
     for _, c in ipairs(S.mods) do if c.hp < c.max * 0.6 then any = true end end
     if not any then G.msg(P.pl, "info", "wt.noFix") return end
-    if e.wtFx and not e.wtFx.repair then G.msg(P.pl, "bad", "wt.needParts") return end   -- 原厂车：没研究「零件」修不了
     S.fixT = now()
+    S.fixN = fixTime(e)
+    S.fixP = math.min(S.trkP or 0, 3)   -- 履带已经接了一半的接着算
+    S.trkP = nil
+    setTrk(e, nil)
     G.wtPush(e)
   end
   function G.ACT.wtExt(P)
@@ -946,11 +1002,18 @@ function Wt.init(G)
     if not e then return end
     local S = e.wt
     if not S.fireT then return end
-    if e.wtFx and not e.wtFx.ext then G.msg(P.pl, "bad", "wt.needFpe") return end   -- 原厂车：没研究「灭火器」只能等火烧完
+    -- 12-04 照战雷：灭火器原厂一次，研究了「改进型灭火设备」两次（e.extLeft，Tech.lua applyFx 写；在己方据点里补回来）；
+    --   没走科技树出来的车（e.extLeft 是 nil）照原来只看冷却
+    if e.extLeft and e.extLeft <= 0 then G.msg(P.pl, "bad", "wt.extNone") return end
     if now() < (S.extT or 0) then G.msg(P.pl, "bad", "wt.extCd", math.ceil(S.extT - now())) return end
     S.fireT, S.ammoFireT, S.ammoBoomT = nil, nil, nil
     S.extT = now() + EXT_CD
+    if e.extLeft then
+      e.extLeft -= 1
+      if e.model then e.model:SetAttribute("ExtN", e.extLeft) end
+    end
     msgTo(e, { op = "wtFireOut", ext = true })
+    if G.fx then G.fx({ k = "ext", id = e.id }) end   -- 谁都看得见：动力舱、舱口喷出来的灭火剂（客户端 VehFx.lua）
     G.wtPush(e)
   end
 
@@ -974,7 +1037,7 @@ function Wt.init(G)
     local bits = {}
     for _, wid in ipairs(e.def.weapons or {}) do
       local L = BALs.GUN[wid] and e.amL and e.amL[wid]
-      if L then for _, k in ipairs(BALs.GUN[wid]) do table.insert(bits, k .. ":" .. (L[k] or 0)) end end
+      if L then for _, k in ipairs(BALs.gunList(wid, e.def.id)) do table.insert(bits, k .. ":" .. (L[k] or 0)) end end
     end
     if #bits > 0 then e.model:SetAttribute("AmL", table.concat(bits, ",")) end
     if e.rdyCap then
@@ -983,16 +1046,40 @@ function Wt.init(G)
       e.model:SetAttribute("RdyK", (e.rdy > 0) and 1 or e.rdyEmptyK)
     end
   end
+  -- 防护套件（WtMods.KIT，12-04）：这辆车装了哪几套——装甲各面加的毫米数记在车上（e.wtArmorAdd[区][面] = { 动能, 破甲 }），
+  --   算等效厚度的地方（下面 armorOf）加上去；属性 Kits 给客户端（穿深指示、X 光资料卡）
+  local WMk = require(RS:WaitForChild("WtMods"))
+  function G.wtKitArmor(e, kits)
+    if not kits or #kits == 0 then e.wtArmorAdd = nil return end
+    local add = {}
+    for _, k in ipairs(kits) do
+      local K = WMk.KIT[k]
+      for zone, faces in pairs((K and K.armor) or {}) do
+        add[zone] = add[zone] or {}
+        for face, v in pairs(faces) do
+          local a = add[zone][face] or { 0, 0 }
+          add[zone][face] = { a[1] + v[1], a[2] + v[2] }
+        end
+      end
+    end
+    e.wtArmorAdd = add
+    if e.model then e.model:SetAttribute("Kits", table.concat(kits, ",")) end
+  end
+  -- 这辆车研究过哪几种弹（Ballistics.usable / canUse 的 got）：没走科技树出来的车（e.wtFx 是 nil）不限；走科技树的按研究了的那几项改装
+  function G.wtGot(e)
+    local fx = e and e.wtFx
+    if not fx then return nil end
+    return fx.shells or {}
+  end
   -- P：出车的人（他在机库里配的弹，P.wtAmmo[科技树的键 / 型号]）；nil 按默认配
   --   每件能换弹的武器各配一份（11-29：BMPT「攻击-T」四发里几发串联、几发温压，同战雷）；待发弹架只管主炮
   local function ammoInitOne(e, P, wid, main)
     local w, st = VDa.W[wid], e.wst[wid]
     if not (w and st and BALs.GUN[wid]) then return end
-    local list = BALs.GUN[wid]
     local cap = (w.mag or 1) + (w.reserve or 0)
-    local nA = BALs.nUse(wid, e.wtFx and e.wtFx[BALs.resKey(wid)])   -- 科技树改装：原厂只能打前几种（BMPT 的弹带原厂两种；导弹看自己那项）
-    local usable = {}
-    for i, k in ipairs(list) do if not nA or i <= nA then table.insert(usable, k) end end
+    -- 科技树改装（12-04 照战雷）：这辆车的这门炮打哪几种弹照战雷那辆车的弹药表，要研究的那几种研究了才带得上（e.wtFx.shells）；
+    --   没走科技树出来的车（电脑车、老模式：e.wtFx 是 nil）整张表都能带
+    local usable = BALs.usable(wid, e.def.id, G.wtGot(e))
     local key = e.treeKey or e.def.id
     local want = P and P.wtAmmo and P.wtAmmo[key]
     local L = {}
@@ -1005,15 +1092,16 @@ function Wt.init(G)
         sum += n
       end
     end
-    if sum <= 0 then   -- 没配过：按默认比例配满
+    if sum <= 0 then   -- 没配过：按默认比例配满（首发弹最多，别的照弹药表的顺序，烟幕弹最后：Ballistics.loadOrder）
+      local order = BALs.loadOrder(wid, e.def.id, G.wtGot(e)) or usable
       local tw = 0
-      for i = 1, #usable do tw += SPLIT[i] or 1 end
+      for i = 1, #order do tw += SPLIT[i] or 1 end
       sum = 0
-      for i, k in ipairs(usable) do
+      for i, k in ipairs(order) do
         L[k] = math.floor(cap * (SPLIT[i] or 1) / tw)
         sum += L[k]
       end
-      L[usable[1]] += cap - sum
+      L[order[1]] += cap - sum
       sum = cap
     end
     e.amL = e.amL or {}
@@ -1040,13 +1128,13 @@ function Wt.init(G)
     pushAmmo(e)
   end
   -- Armor.lua 开火：这种弹还有吗（打光了换还有的那一种；一发都没有返回 false）
-  function G.wtAmmoTake(e, wid, am, nA)
+  function G.wtAmmoTake(e, wid, am)
     local L = e.amL and e.amL[wid]
-    local list = BALs.GUN[wid]
+    local vid, got = e.def.id, G.wtGot(e)
+    local list = BALs.gunList(wid, vid)
     if not L or not list then return am end
-    am = am or list[1]
-    local nU = BALs.nUse(wid, e.wtFx and e.wtFx[BALs.resKey(wid)])   -- 按这件武器自己的研究项（导弹看 atgm）
-    local function usable(k) local i = table.find(list, k) return i ~= nil and (not nU or i <= nU) end
+    am = am or BALs.default(wid, vid, got)
+    local function usable(k) return table.find(list, k) ~= nil and BALs.canUse(wid, vid, got, k) end
     if (L[am] or 0) <= 0 or not usable(am) then
       local alt = nil
       for _, k in ipairs(list) do if usable(k) and (L[k] or 0) > 0 then alt = k break end end
@@ -1074,10 +1162,11 @@ function Wt.init(G)
     local L0 = (e.amL0 and e.amL0[wid]) or {}
     for _ = 1, math.max(0, math.floor(add or 0)) do
       local best, bk = -math.huge, nil
-      for _, k in ipairs(BALs.GUN[wid]) do
+      local gl = BALs.gunList(wid, e.def.id)
+      for _, k in ipairs(gl) do
         if L[k] ~= nil and (L0[k] or 0) - L[k] > best then best, bk = (L0[k] or 0) - L[k], k end
       end
-      bk = bk or BALs.GUN[wid][1]
+      bk = bk or gl[1]
       L[bk] = (L[bk] or 0) + 1
     end
     pushAmmo(e)
@@ -1175,16 +1264,25 @@ function Wt.init(G)
             local before = st.mag + st.reserve
             st.reserve = math.min(full - st.mag, st.reserve + add)
             if G.wtAmmoRefill then G.wtAmmoRefill(e, wid, st.mag + st.reserve - before) end   -- ④ 配弹：按弹种记的也补（补进来几发记几发）
+            if G.loadVisRefill then G.loadVisRefill(e, wid) end   -- 发射架上看得见的弹（M270 发射箱、M-SHORAD 的毒刺 / 地狱火）：打空了的马上装上、车模复原
             gotAmmo = true
           end
         end
       end
     end
     local S = e.wt
-    if S and t >= e.supC then
+    -- 12-04 照战雷：乘员补充是一项改装——研究了才能在据点里补人，一条命补一个（e.crewRepN）；没走科技树出来的车照原来一个个补
+    local fxC = e.wtFx
+    local crewOk = not (fxC and fxC.shells) or (fxC.crewRep and (e.crewRepN or 0) < 1)
+    if fxC and e.extLeft and fxC.extN and e.extLeft < fxC.extN and t >= e.supC then   -- 灭火器在据点里补满
+      e.extLeft = fxC.extN
+      if e.model then e.model:SetAttribute("ExtN", e.extLeft) end
+    end
+    if S and t >= e.supC and crewOk then
       e.supC = t + SUP.crewT
       for _, c in ipairs(S.crew) do
         if c.hp <= 0 then
+          e.crewRepN = (e.crewRepN or 0) + 1
           c.hp = c.max
           local r = seatFor(S, c)
           c.seat = r

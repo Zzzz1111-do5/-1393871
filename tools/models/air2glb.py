@@ -25,6 +25,10 @@ S = B.S
 CHUNK = B.CHUNK
 # 单独调小的：一块里留出余量，glbfix.py 给单层板补反面时不会顶到 Roblox 一块 2 万个三角形的上限（歼-20 v4 不减面以后有一两千个三角形补不上）
 CHUNKK = {'j20': 15000}
+# 原模型的面朝向本来就对（mgg8 那一套：绕向、法线都朝外，单面材质也画得对）：不走 orient.fix 的 26 个方向投票——
+#   它按三角形中心的远近一个个画，垂尾内外两层蒙皮挨得很近的地方大三角形互相盖错，内侧蒙皮被翻成一块块朝里的锯齿（歼-16 垂尾，12-18）；
+#   glbfix 那一道（按法线 + 射线、单层板补反面）照走
+CLEAN = set()
 
 # 游戏里的型号（AirDefs）→ 网页版的模型；后面带 ~ 的去掉原机涂装（我方没有模型的用外形最接近的美军机代，原机的国籍标志、舷号都在底色贴图里），游戏里按我方涂色
 ALIAS = {
@@ -264,7 +268,7 @@ def segment(key):
     tri_g = np.array(tri_g, dtype=object)
     tri_m = np.array(tri_m)
     # 有活动部件的固定翼：修朝反了的面（网页版双面渲染看不出来；Roblox 只画正面，歼-31 机翼下表面整片朝里，从下往上看机翼是透明的）
-    if key in A.SURF or key in A.GEAR or kfs:
+    if (key in A.SURF or key in A.GEAR or kfs) and key not in CLEAN:
         VB, tris, src, st = orient.fix(VB, tris)
         tri_g, tri_m = tri_g[src], tri_m[src]
         print('  %s 修了朝反的面：翻过来 %d 个、补反面 %d 个（共 %d 个三角形）' % (key, st['flip'], st['dup'], st['n']))

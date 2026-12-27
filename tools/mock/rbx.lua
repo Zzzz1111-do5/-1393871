@@ -419,13 +419,19 @@ local function rotX(a) local c, s = math.cos(a), math.sin(a) return { 1, 0, 0, 0
 local function rotY(a) local c, s = math.cos(a), math.sin(a) return { c, 0, s, 0, 1, 0, -s, 0, c } end
 local function rotZ(a) local c, s = math.cos(a), math.sin(a) return { c, -s, 0, s, c, 0, 0, 0, 1 } end
 local CFrame = {}
-function CFrame.new(a, b, c, qx, qy, qz, qw)
+function CFrame.new(a, b, c, qx, qy, qz, qw, ...)
   if a == nil then return cf(0, 0, 0) end
   if isV3(a) then
     if b ~= nil then error("这个模拟只支持 CFrame.new(Vector3)", 2) end
     return cf(a._x, a._y, a._z)
   end
   if type(a) ~= "number" or type(b) ~= "number" or type(c) ~= "number" then error("CFrame.new 参数不对", 2) end
+  if select("#", ...) > 0 then   -- 位置 + 旋转矩阵（Roblox 的 CFrame.new(x, y, z, R00, R01, R02, R10, R11, R12, R20, R21, R22)：按行）
+    local rest = { qx, qy, qz, qw, ... }
+    if #rest ~= 9 then error("CFrame.new 旋转矩阵要九个数字", 2) end
+    for i = 1, 9 do if type(rest[i]) ~= "number" then error("CFrame.new 旋转矩阵要九个数字", 2) end end
+    return cf(a, b, c, rest)
+  end
   if qx ~= nil then   -- 位置 + 四元数（Roblox 的 CFrame.new(x, y, z, qX, qY, qZ, qW)；原模型关键帧部件 kf 用）
     if type(qx) ~= "number" or type(qy) ~= "number" or type(qz) ~= "number" or type(qw) ~= "number" then error("CFrame.new 四元数要四个数字", 2) end
     local n = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
@@ -480,6 +486,7 @@ end
 -- 枚举：只认白名单里的名字（写错了就报错）
 local ENUMS = {
   ModelStreamingMode = "Default Atomic Persistent PersistentPerPlayer Nonatomic",
+  CompressionAlgorithm = "Zstd",
   AspectType = "FitWithinMaxSize ScaleWithParentSize",
   DominantAxis = "Width Height",
   ScrollingDirection = "X Y XY",
@@ -532,6 +539,7 @@ local ENUMS = {
   ContextActionResult = "Sink Pass",
   LightingStyle = "Realistic Soft",   -- 新版光照（Technology 弃用后）：World.lighting 设 Realistic
   AlphaMode = "Overlay Transparency TintMask Opaque",   -- SurfaceAppearance：叶片卡片要 Transparency 才镂空（Scenery 11-29）
+  RollOffMode = "Inverse Linear InverseTapered LinearSquare",   -- Sound 按距离衰减的方式（别的飞机的发动机声 AirSound.lua、别人的车 View.lua）
 }
 local Enum = {}
 -- 有的枚举 Value 不是 0、1、2…：渲染优先级同 Roblox（First 0、Input 100、Camera 200、Character 300、Last 2000），
@@ -800,6 +808,7 @@ local function setParent(o, p)
   end
   rawset(o, "_parent", p)
   if p then table.insert(p._kids, o) end
+  R.treeVer = (R.treeVer or 0) + 1   -- 实例树变了（射线那边缓存的零件表按它作废）
   if old and old._ev.ChildRemoved then old._ev.ChildRemoved:Fire(o) end
   if p and p._ev.ChildAdded then p._ev.ChildAdded:Fire(o) end
   -- DescendantAdded：新放进来的这个和它的子孙，对每一层祖先各发一次（有人连了才算）
@@ -951,6 +960,7 @@ function base.Clone(o)
       local kc = copy(kid)
       rawset(kc, "_parent", c)
       table.insert(c._kids, kc)
+      R.treeVer = (R.treeVer or 0) + 1
     end
     return c
   end
@@ -1104,6 +1114,16 @@ end
 function pv.GetPivot(o)
   if isA(o._cls, "BasePart") then return o.CFrame end
   return o._p.WorldPivot or CFrame.new()
+end
+-- Model:ScaleTo / GetScale：模拟器只记个数（不真去缩零件）
+function pv.ScaleTo(o, k)
+  if type(k) ~= "number" or not (k > 0) then error("ScaleTo 要正数", 2) end
+  if not isA(o._cls, "Model") then error("ScaleTo 只有 Model 有", 2) end
+  rawset(o, "_scale", k)
+end
+function pv.GetScale(o)
+  if not isA(o._cls, "Model") then error("GetScale 只有 Model 有", 2) end
+  return rawget(o, "_scale") or 1
 end
 def("PVInstance", "Instance", {}, { methods = pv, noCreate = true })
 def("BasePart", "PVInstance", {
@@ -1288,6 +1308,20 @@ def("Attachment", "Instance", { Position = { T.Vector3, v3() }, CFrame = { T.CFr
     return pos
   end,
 } })
+-- 骨头（蒙皮网格导入后的 Bone，「铁冠」第八十八包）：Attachment 的子类，CFrame 是相对父骨 / 零件的静止位置，Transform 是动画叠上去的
+local function boneWorld(o, withT)
+  local p = rawget(o, "_parent")
+  local cf = o._p.CFrame or CFrame.new()
+  if withT and o._p.Transform then cf = cf * o._p.Transform end
+  if p and p._cls == "Bone" then return boneWorld(p, withT) * cf end
+  if p and isA(p._cls, "BasePart") then return partCF(p) * cf end
+  return cf
+end
+def("Bone", "Attachment", { Transform = { T.CFrame, CFrame.new() } }, { ro = {
+  WorldCFrame = function(o) return boneWorld(o, false) end,
+  TransformedWorldCFrame = function(o) return boneWorld(o, true) end,
+  WorldPosition = function(o) return boneWorld(o, false).Position end,
+} })
 def("Decal", "Instance", { Transparency = { T.number, 0 }, Texture = { T.string, "" }, Face = { E("NormalId"), Enum.NormalId.Front }, Color3 = { T.Color3, newC3(1, 1, 1) },
   LocalTransparencyModifier = { T.number, 0 } })   -- 只改本机怎么画（Roblox 自带的镜头脚本藏人物的脸就用它；Client/Stream.lua 淡入）
 def("Tool", "Model", { RequiresHandle = { T.bool, true }, CanBeDropped = { T.bool, true }, ToolTip = { T.string, "" }, Grip = { T.CFrame, CFrame.new() }, Enabled = { T.bool, true },
@@ -1318,6 +1352,7 @@ def("SurfaceGui", "LayerCollector", {
 def("BillboardGui", "LayerCollector", {
   Size = { T.UDim2, newUDim2(0, 0, 0, 0) }, StudsOffset = { T.Vector3, v3() }, StudsOffsetWorldSpace = { T.Vector3, v3() }, ExtentsOffset = { T.Vector3, v3() },
   AlwaysOnTop = { T.bool, false }, LightInfluence = { T.number, 1 }, MaxDistance = { T.number, math.huge }, Brightness = { T.number, 1 }, Adornee = { T.Instance, nil },
+  Active = { T.bool, false },   -- 牌子上的按钮要能点（大战略的部队计数牌，GsUnits.lua）
 })
 local guiObj = {
   Size = { T.UDim2, newUDim2(0, 100, 0, 100) }, Position = { T.UDim2, newUDim2(0, 0, 0, 0) }, AnchorPoint = { T.Vector2, newV2(0, 0) },
@@ -1433,6 +1468,7 @@ def("ParticleEmitter", "Instance", {
 }, { methods = { Emit = function(o, n)
   if n ~= nil and type(n) ~= "number" then error("Emit 要数字", 2) end
   if R.peCount and R.peCounted(o) then R.peCount.emit = R.peCount.emit + (n or 1) end   -- 粒子计数（tools/mock/vfxreal.lua）
+  if R.peLog then R.peLog(o, n or 16) end   -- 每喷一次记一笔（tools/mock/boomshot.lua：把一次爆炸的粒子导出来画成图；不给颗数真 Roblox 喷 16 颗）
 end, Clear = function() end } })
 def("SpotLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 16 }, Angle = { T.number, 90 }, Color = { T.Color3, newC3(1, 1, 1) },
   Face = { E("NormalId"), Enum.NormalId.Front }, Shadows = { T.bool, false }, Enabled = { T.bool, true } })
@@ -1450,6 +1486,7 @@ def("Trail", "Instance", {
   Attachment0 = { T.Instance, nil }, Attachment1 = { T.Instance, nil }, Color = { T.ColorSequence, ColorSequence.new(newC3(1, 1, 1)) }, Transparency = { T.NumberSequence, NumberSequence.new(0.5) },
   Lifetime = { T.number, 2 }, MinLength = { T.number, 0.1 }, MaxLength = { T.number, 0 }, WidthScale = { T.NumberSequence, NumberSequence.new(1) }, LightEmission = { T.number, 0 },
   FaceCamera = { T.bool, false }, Enabled = { T.bool, true }, Texture = { T.string, "" }, TextureLength = { T.number, 1 }, LightInfluence = { T.number, 1 },
+  TextureMode = { E("TextureMode"), Enum.TextureMode.Stretch }, Brightness = { T.number, 1 },   -- 真 Roblox 的 Trail 也有（第七十三包：发动机的烟带用 Wrap）
 }, { methods = { Clear = function() end } })
 def("PointLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 8 }, Color = { T.Color3, newC3(1, 1, 1) }, Shadows = { T.bool, false }, Enabled = { T.bool, true } })
 -- 恒力（殉爆飞出去的钢板：抵掉一部分重力，飞得高、落得慢；模拟器没有物理，只记着）
@@ -1459,15 +1496,24 @@ def("Highlight", "Instance", {
   Adornee = { T.Instance, nil }, FillColor = { T.Color3, newC3(1, 0, 0) }, OutlineColor = { T.Color3, newC3(1, 1, 1) }, FillTransparency = { T.number, 0.5 },
   OutlineTransparency = { T.number, 0 }, DepthMode = { E("HighlightDepthMode"), Enum.HighlightDepthMode.AlwaysOnTop }, Enabled = { T.bool, true },
 })
+-- 圆柱 / 圆环的手柄装饰（建国的选中圈：InnerRadius 挖空成细环；模拟器不画，只记着）
+def("CylinderHandleAdornment", "Instance", {
+  Adornee = { T.Instance, nil }, CFrame = { T.CFrame, CFrame.new() }, Color3 = { T.Color3, newC3(1, 1, 1) }, Transparency = { T.number, 0 }, Visible = { T.bool, true },
+  Radius = { T.number, 1 }, InnerRadius = { T.number, 0 }, Height = { T.number, 1 }, Angle = { T.number, 360 }, AlwaysOnTop = { T.bool, false }, ZIndex = { T.number, -1 },
+})
 def("Atmosphere", "Instance", { Density = { T.number, 0.3 }, Offset = { T.number, 0 }, Haze = { T.number, 0 }, Glare = { T.number, 0 }, Color = { T.Color3, newC3(0.78, 0.78, 0.78) }, Decay = { T.Color3, newC3(0.42, 0.44, 0.49) } })
 def("IntValue", "Instance", { Value = { function(v) return type(v) == "number" and v == math.floor(v) end, 0 } })
 def("Sound", "Instance", { SoundId = { T.string, "" }, Volume = { T.number, 0.5 }, RollOffMaxDistance = { T.number, 10000 }, RollOffMinDistance = { T.number, 10 }, Looped = { T.bool, false },
+  RollOffMode = { E("RollOffMode"), Enum.RollOffMode.Inverse },
+  SoundGroup = { T.Instance, nil },   -- 声音组（Settings 的 Master 总音量、Fx 的 Outside 车外声音组）
   PlaybackSpeed = { T.number, 1 }, TimePosition = { T.number, 0 }, PlayOnRemove = { T.bool, false },
   PlaybackRegionsEnabled = { T.bool, false }, PlaybackRegion = { T.NumberRange, NumberRange.new(0, 60000) }, LoopRegion = { T.NumberRange, NumberRange.new(0, 60000) },
   IsPlaying = { T.bool, false } },   -- 真机上只读；这里 Play / Stop 记一下在不在放（不走时间，不会自己放完）
   { events = { Ended = true }, methods = {
     Play = function(self) self._p.IsPlaying = true end, Stop = function(self) self._p.IsPlaying = false end,
     Pause = function(self) self._p.IsPlaying = false end, Resume = function(self) self._p.IsPlaying = true end } })
+-- 声音组：Volume 默认 0.5（同真机）；组可以挂在组下面（音量相乘、效果一层层过）
+def("SoundGroup", "Instance", { Volume = { T.number, 0.5 } })
 -- 声音效果（属性名照真机：失真、均衡、回声、混响、颤音、变调）
 def("DistortionSoundEffect", "Instance", { Level = { T.number, 0.5 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
 def("EqualizerSoundEffect", "Instance", { LowGain = { T.number, 0 }, MidGain = { T.number, -20 }, HighGain = { T.number, 0 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
@@ -1785,9 +1831,41 @@ function R.castRay(origin, dir, params, root)   -- root：从哪里往下找零�
   local bpn = nil   -- 打中零件那一面的法线
   local inc = params and params.FilterType == Enum.RaycastFilterType.Include
   local list = params and params.FilterDescendantsInstances or {}
-  for _, o in ipairs(descendants(root or ws, {})) do
+  -- 12-21：这棵树底下的零件表记着，实例树没变（R.treeVer）就不重新收——原来每条射线都把整个 Workspace 的子孙收一遍
+  --   （雾冠河谷两千多个碰撞体、赤桥雪谷七千多个，电脑对局里每秒几百条视线射线，模拟一分钟要算十几分钟）。
+  --   会不会打（CanQuery、CanCollide、透明度、名单）照旧每条射线现看：这些不动实例树也会变
+  local rootObj = root or ws
+  local rc = R.rayParts and R.rayParts[rootObj]
+  if not rc or rc.ver ~= R.treeVer then
+    local parts = {}
+    for _, o in ipairs(descendants(rootObj, {})) do
+      if isA(o._cls, "BasePart") and o._cls ~= "Terrain" then parts[#parts + 1] = o end
+    end
+    rc = { ver = R.treeVer, parts = parts }
+    R.rayParts = R.rayParts or setmetatable({}, { __mode = "k" })
+    R.rayParts[rootObj] = rc
+  end
+  local ox, oy, oz, dx, dy, dz = origin._x, origin._y, origin._z, d._x, d._y, d._z
+  for _, o in ipairs(rc.parts) do
     -- 真 Roblox：CanQuery = false 只在 CanCollide = false 时才管用（碰撞开着的零件射线照样打得到——12-02 阿哈加尔四周看不见的墙就是这样把飞机判撞的）
-    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and (o._p.CanQuery ~= false or o._p.CanCollide ~= false) and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
+    local P = o._p
+    local far = false
+    -- 包围球先筛：锚定的零件（位置就是 CFrame，不用顺着焊接算）离这条射线比它的半对角线还远、或者整个在已经找到的落点后面——不可能是答案
+    if P.Anchored then
+      local c = P.CFrame
+      if c then
+        local cp, sz = c.p, P.Size
+        local px, py, pz = cp._x - ox, cp._y - oy, cp._z - oz
+        local tp = px * dx + py * dy + pz * dz
+        local r2 = sz and (sz._x * sz._x + sz._y * sz._y + sz._z * sz._z) * 0.25 or 6
+        local pp = px * px + py * py + pz * pz
+        if pp > r2 then   -- 起点在球外面才筛（在里面的一定要细算）
+          local r = math.sqrt(r2) + 1e-6
+          if tp < -r or tp > bt + r or pp - tp * tp > r2 * 1.000001 + 1e-6 then far = true end
+        end
+      end
+    end
+    if not far and (P.CanQuery ~= false or P.CanCollide ~= false) and not (P.Transparency == 1 and P.CanCollide == false and P.Name ~= "Root" and P.Name ~= "Hit") then
       local ok = true
       if params then
         local u = underAny(o, list)
@@ -1879,12 +1957,35 @@ R.services.MaterialService = service("MaterialService", {}, { methods = {
   GetBaseMaterialOverride = function(_, mat) return R.overrides[mat.Name] or "" end,
 } })
 R.services.SoundService = service("SoundService", { AmbientReverb = { E("ReverbType"), nil }, RespectFilteringEnabled = { T.bool, true } })
+-- R.coreGui[名字] = 开没开（12-18：记下来——测试看设置页开着时自带的聊天窗收没收；All 一次改全部）
+R.coreGui = {}
 R.services.StarterGui = service("StarterGui", {}, { methods = {
   SetCoreGuiEnabled = function(_, t, on)
     if typeof(t) ~= "EnumItem" or t.EnumType ~= "CoreGuiType" or type(on) ~= "boolean" then error("SetCoreGuiEnabled(Enum.CoreGuiType, 布尔)", 2) end
+    if t.Name == "All" then
+      for _, n in ipairs({ "PlayerList", "Health", "Backpack", "Chat", "EmotesMenu", "SelfView", "Captures", "All" }) do R.coreGui[n] = on end
+    else
+      R.coreGui[t.Name] = on
+    end
+  end,
+  GetCoreGuiEnabled = function(_, t)
+    if typeof(t) ~= "EnumItem" or t.EnumType ~= "CoreGuiType" then error("GetCoreGuiEnabled(Enum.CoreGuiType)", 2) end
+    return R.coreGui[t.Name] ~= false
   end,
   SetCore = function() end,
 } })
+-- TextChatService：自带聊天窗、输入条的配置（WtBattle 把聊天窗挪到左边中间；设置页开着时收起来——测试看 Enabled）
+def("ChatWindowConfiguration", "Instance", { Enabled = { T.bool, true },
+  HorizontalAlignment = { E("HorizontalAlignment"), Enum.HorizontalAlignment.Left }, VerticalAlignment = { E("VerticalAlignment"), Enum.VerticalAlignment.Top },
+  HeightScale = { T.number, 1 }, WidthScale = { T.number, 1 } }, { noCreate = true })
+def("ChatInputBarConfiguration", "Instance", { Enabled = { T.bool, true } }, { noCreate = true })
+R.services.TextChatService = service("TextChatService", {})
+do
+  local cw = make("ChatWindowConfiguration")
+  cw.Parent = R.services.TextChatService
+  local ci = make("ChatInputBarConfiguration")
+  ci.Parent = R.services.TextChatService
+end
 -- MenuIsOpen：Roblox 自己的系统菜单（按 Esc 开）开着没有——测试可以设 true，看整备的 Esc 是不是让给系统菜单
 R.services.GuiService = service("GuiService", { MenuIsOpen = { T.bool, false } }, { events = { MenuOpened = true, MenuClosed = true },
   methods = { GetGuiInset = function() return newV2(0, 58), newV2(0, 0) end } })
@@ -2041,6 +2142,30 @@ R.buffer = {
     return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256
   end,
 }
+-- 下面几个是 12-19 加的（赤桥雪谷用 codex 的工程时，小地图的图存在 VP_Source.Minimap 里：Base64 + Zstd，MapUI.lua 解出来画）
+R.buffer.fromstring = function(s)
+  if type(s) ~= "string" then error("buffer.fromstring 要字符串", 2) end
+  local b = { __buf = true, n = #s, d = {} }
+  for i = 1, #s do b.d[i - 1] = string.byte(s, i) end
+  return b
+end
+R.buffer.tostring = function(b)
+  local t = {}
+  for i = 0, b.n - 1 do t[#t + 1] = string.char(b.d[i] or 0) end
+  return table.concat(t)
+end
+R.buffer.readstring = function(b, o, n)
+  if o < 0 or o + n > b.n then error("buffer.readstring 越界", 2) end
+  local t = {}
+  for i = o, o + n - 1 do t[#t + 1] = string.char(b.d[i] or 0) end
+  return table.concat(t)
+end
+R.buffer.copy = function(dst, dOff, src, sOff, n)
+  sOff = sOff or 0
+  n = n or (src.n - sOff)
+  if dOff < 0 or dOff + n > dst.n or sOff < 0 or sOff + n > src.n then error("buffer.copy 越界", 2) end
+  for i = 0, n - 1 do dst.d[dOff + i] = src.d[sOff + i] end
+end
 R.editStats = { meshes = 0, verts = 0, tris = 0, images = 0 }
 local function editableMesh()
   local m = { __editable = "mesh", nv = 0, nn = 0, nu = 0, nf = 0, lo = v3(1e9, 1e9, 1e9), hi = v3(-1e9, -1e9, -1e9) }
@@ -2119,6 +2244,35 @@ R.services.AssetService = service("AssetService", {}, { methods = {
     local mp = make("MeshPart")
     mp._p.Size = mo.hi - mo.lo
     return mp
+  end,
+} })
+-- EncodingService：Base64 真解；Zstd 模拟器解不了——测试里放没压过的内容（开头不是 Zstd 的记号），原样还回去
+R.services.EncodingService = service("EncodingService", {}, { methods = {
+  Base64Decode = function(_, buf)
+    if type(buf) ~= "table" or not buf.__buf then error("EncodingService:Base64Decode(buffer)", 2) end
+    local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local dec = {}
+    for i = 1, 64 do dec[string.byte(abc, i)] = i - 1 end
+    local out = { __buf = true, n = 0, d = {} }
+    local acc, bits = 0, 0
+    for i = 0, buf.n - 1 do
+      local v = dec[buf.d[i]]
+      if v then
+        acc = (acc * 64 + v) % 16777216
+        bits = bits + 6
+        if bits >= 8 then
+          bits = bits - 8
+          out.d[out.n] = (acc >> bits) & 255
+          out.n = out.n + 1
+        end
+      end
+    end
+    return out
+  end,
+  DecompressBuffer = function(_, buf, algo)
+    if type(buf) ~= "table" or not buf.__buf or typeof(algo) ~= "EnumItem" then error("EncodingService:DecompressBuffer(buffer, Enum.CompressionAlgorithm)", 2) end
+    if buf.d[0] == 0x28 and buf.d[1] == 0xB5 and buf.d[2] == 0x2F and buf.d[3] == 0xFD then error("模拟器解不了 Zstd（测试里放没压过的内容）", 2) end
+    return buf
   end,
 } })
 R.Heartbeat = newSig()
@@ -2217,7 +2371,8 @@ R.services.CollectionService = service("CollectionService", {}, { methods = {
 } })
 R.keys = {}
 R.services.UserInputService = service("UserInputService", { MouseBehavior = { E("MouseBehavior"), Enum.MouseBehavior.Default }, MouseIconEnabled = { T.bool, true } }, {
-  events = { InputBegan = true, InputEnded = true, InputChanged = true, TouchTap = true, TouchPan = true, TouchPinch = true, TouchRotate = true },
+  events = { InputBegan = true, InputEnded = true, InputChanged = true, TouchTap = true, TouchPan = true, TouchPinch = true, TouchRotate = true,
+    TouchStarted = true, TouchMoved = true, TouchEnded = true },   -- 第八十六包：沙盘建国的手机操作（Touch.lua）按一根根手指自己算
   -- 手机（触屏、没有键盘鼠标）：测试在玩家进服之前设 R.touch = true（tools/mock/loadshots.lua mobile=1）
   ro = { TouchEnabled = function() return R.touch == true end, KeyboardEnabled = function() return R.touch ~= true end, MouseEnabled = function() return R.touch ~= true end },
   methods = {
@@ -2785,6 +2940,7 @@ R.game = game
 R.Enum = Enum
 R.Vector3 = Vector3
 R.Vector2 = Vector2
+R.UDim2 = UDim2
 R.CFrame = CFrame
 R.Instance = Instance
 R.RaycastParams = RaycastParams   -- 测试里造射线参数（tools/mock/stream.lua）

@@ -59,7 +59,9 @@ if e then
     check(math.abs(p.Z - lp.Z) < 60 and math.abs(p.Y - (RM.ground(p.X, p.Z) + (e.def.H or 4) / 2)) < 12,
       string.format("停在射击线上（离射击线 %.0f 格）", p.Z - lp.Z))
   end
-  check((e.model:GetAttribute("ModSpd") or 1) > 1.1 and e.wtFx and e.wtFx.repair and e.wtFx.ext, "改装全装上了（车速 ×" .. tostring(e.model:GetAttribute("ModSpd")) .. "、能修、有灭火器）")
+  -- 12-04：改装照战雷那辆车的改装表——全装上 = 资料卡上的数（功率 / 炮塔转速 ×1，防护套件的重量让加速略低），灭火器两次
+  check(e.wtFx ~= nil and e.wtFx.repair and e.wtFx.extN == 2 and e.model:GetAttribute("ModTrav") == 1 and math.abs((e.model:GetAttribute("ModAcc") or 0) - 1) < 0.07,
+    "改装全装上了（加速 ×" .. tostring(e.model:GetAttribute("ModAcc")) .. "、炮塔 ×" .. tostring(e.model:GetAttribute("ModTrav")) .. "、灭火器 " .. tostring(e.wtFx and e.wtFx.extN) .. " 次）")
 end
 local dummies = {}
 for _, x in ipairs(G.vehicles or {}) do if x.alive and x.testDummy then table.insert(dummies, x) end end

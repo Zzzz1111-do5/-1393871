@@ -445,7 +445,18 @@ function HudArt.init(G)
   ---------------------------------------------------------------- 飞机动作栏的立体弹图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」）
   --   ReplicatedStorage.ActionPics（tools/models/actionicons_pack.py）：wAam / wAgm / wRkt / wBomb / wFlare / mg 六张，编码同弹种图；
   --   G.actionPicOn(ImageLabel, 名字, 去色)：装上返回 true；没有模块、解不出、EditableImage 用不了返回 false（动作栏退回原来的白色图标）
-  local actData, actCache = nil, {}
+  --   12-03：图集 models/ui/actpics.glb（N_uiact0__Body，同 storepics.glb）导入了就截图集（上线的游戏 EditableImage 不一定能用），
+  --   去色那张是图集里的 <名字>_g；没导入照旧现解。功能格的立体图（fRadar、fPod……，FuncIcons.lua）也走这里
+  --   12-04：后加的图标在第二张图集 models/ui/actpics2.glb（N_uiact1__Body；位置表第三项写着图集名）——第一张不动，导入过的不用重导
+  local actData, actCache, actAtlasId, actAtlasNext = nil, {}, {}, {}
+  local function actAtlas(sheet)
+    sheet = sheet or actData.sheet or "uiact0"
+    if actAtlasId[sheet] then return actAtlasId[sheet] end
+    if os.clock() < (actAtlasNext[sheet] or 0) then return nil end
+    local id = atlasTex(sheet)
+    if id then actAtlasId[sheet] = id else actAtlasNext[sheet] = os.clock() + 3 end
+    return id
+  end
   function G.actionPicOn(label, name, gray)
     if actData == nil then
       local ok, d = pcall(function() return require(RS:WaitForChild("ActionPics", 2)) end)
@@ -453,6 +464,17 @@ function HudArt.init(G)
     end
     if not actData then return false end
     local ck = name .. (gray and "#g" or "")
+    local at = actData.atlas and actData.atlas[name .. (gray and "_g" or "")]
+    local aid = at and actAtlas(at[3])
+    if aid then
+      local S = actData.size or 72
+      local ok = pcall(putPic, label, { atlas = { id = aid, x = at[1], y = at[2], w = S, h = S } })
+      if ok then
+        label.ImageColor3 = Color3.new(1, 1, 1)
+        label:SetAttribute("ActionPic", ck)
+        return true
+      end
+    end
     local pc = actCache[ck]
     if pc == nil then
       local t = actData.pics[name]
@@ -536,6 +558,131 @@ function HudArt.init(G)
     label.ImageColor3 = Color3.new(1, 1, 1)
     label:SetAttribute("StorePic", G.storePicName(wid))   -- 测试、界面截图预览认图用
     return true
+  end
+
+  ---------------------------------------------------------------- 飞机俯视图（用户 12-06「飞机小图标太假」）
+  --   ReplicatedStorage.AirTop（tools/models/airtop.py）：每架飞机的原模型从正上方投影、按零件分层的白色蒙版（左下损伤图，WtAir.lua）、
+  --   兵种图标（WtIcons.lua：cls/fighter16 ……）、自己那架的整机剪影（TankHud.lua 圆形小地图正中：<模型键>/self）。
+  --   图集 models/ui/airtop.glb（N_uiairtop<张>__Body + 记号块 N_uiairtopsig<sig>__Body）导入了就截图集；没导入 / 导入的是旧的，现解成 EditableImage；
+  --   都不行返回 false（调用的地方退回原来方块拼的）
+  --   G.airTop() → 整张表（没有模块 nil）；G.airTopKey(飞机定义) → 用哪个模型键（AirDefs 的 id / like / base 照 ImportedAir.alias）；
+  --   G.airTopOn(ImageLabel, 名字) → 装上了 true（名字：<模型键>/<层>、<模型键>/self、cls/<兵种><16 | 32>）
+  local atData, atCache, atIds, atNext = nil, {}, nil, 0
+  local function atLoad()
+    if atData == nil then
+      local ok, d = pcall(function() return require(RS:WaitForChild("AirTop", 2)) end)
+      atData = (ok and type(d) == "table" and type(d.at) == "table" and type(d.m) == "table") and d or false
+    end
+    return atData or nil
+  end
+  function G.airTop() return atLoad() end
+  local iaMod = nil
+  function G.airTopKey(d)
+    local A = atLoad()
+    if not (A and type(d) == "table") then return nil end
+    if iaMod == nil then
+      local ok, m = pcall(function() return require(RS:WaitForChild("ImportedAir", 2)) end)
+      iaMod = (ok and type(m) == "table") and m or false
+    end
+    local al = iaMod and iaMod.alias or {}
+    for _, id in ipairs({ d.id or false, d.like or false, d.base or false }) do
+      local k = id and al[id]
+      if type(k) == "string" then
+        if string.sub(k, -1) == "~" then k = string.sub(k, 1, -2) end
+        if A.m[k] then return k end
+      end
+    end
+    return nil
+  end
+  -- 图集导入了没有、是不是这一版（记号块 uiairtopsig<sig>）；没有过 3 秒再看（Imported 是开局从服务器复制过来的，可能晚到）
+  local function atAtlas()
+    if atIds then return atIds end
+    if os.clock() < atNext then return nil end
+    local A = atLoad()
+    if not A then return nil end
+    local imp = RS:FindFirstChild("Imported")
+    local sc = imp and imp:FindFirstChild("Scenery")
+    local ok = sc ~= nil and sc:FindFirstChild("uiairtopsig" .. tostring(A.sig)) ~= nil
+    local ids = {}
+    if ok then
+      for k = 0, (A.sheets or 1) - 1 do
+        local id = atlasTex("uiairtop" .. k)
+        if not id then
+          ok = false
+          break
+        end
+        ids[k] = id
+      end
+    end
+    if not ok then
+      atNext = os.clock() + 3
+      return nil
+    end
+    atIds = ids
+    return ids
+  end
+  -- 4 位不透明度游程码：0x00 n 透明 n 个、0x0F n 不透明 n 个、别的一个字节一个半透明像素（值 / 15）；颜色都是白的（ImageColor3 染）
+  local function atPixels(s, w, h)
+    local raw = unb64(s)
+    local buf = buffer.create(w * h * 4)
+    local o, i, n, last = 0, 1, #raw, w * h
+    local function put(a)
+      local p = o * 4
+      buffer.writeu8(buf, p, 255)
+      buffer.writeu8(buf, p + 1, 255)
+      buffer.writeu8(buf, p + 2, 255)
+      buffer.writeu8(buf, p + 3, a)
+      o += 1
+    end
+    while i <= n and o < last do
+      local b = string.byte(raw, i)
+      if b == 0 then
+        o += string.byte(raw, i + 1)
+        i += 2
+      elseif b == 15 then
+        for _ = 1, string.byte(raw, i + 1) do put(255) end
+        i += 2
+      else
+        put(b * 17)
+        i += 1
+      end
+    end
+    return buf
+  end
+  function G.airTopOn(label, name)
+    local A = atLoad()
+    local e = A and A.at[name]
+    if not e then return false end
+    local ids = atAtlas()
+    if ids and ids[e[1]] then
+      local ok = pcall(putPic, label, { atlas = { id = ids[e[1]], x = e[2], y = e[3], w = e[4], h = e[5] } })
+      if ok then
+        label:SetAttribute("AirTop", name)   -- 测试、界面截图预览（tools/mock/hud_render.py）认图用
+        return true
+      end
+    end
+    local pc = atCache[name]
+    if pc == nil then
+      pc = false
+      local s = A.d and A.d[name]
+      if s and not broken then
+        local okP, buf = pcall(atPixels, s, e[4], e[5])
+        if okP then
+          local okI, res = pcall(picImage, buf, e[4], e[5])
+          if okI then
+            pc = res
+          else   -- EditableImage 用不了（上线的游戏没开权限）：不再试，提示去导入图集
+            broken = true
+            noAtlasWarn()
+          end
+        end
+      end
+      atCache[name] = pc
+    end
+    if not pc then return false end
+    local ok = pcall(putPic, label, pc)
+    if ok then label:SetAttribute("AirTop", name) end
+    return ok
   end
 end
 

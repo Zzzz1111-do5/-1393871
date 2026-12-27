@@ -426,6 +426,9 @@ def to_model(e, R, rb):
     Rb = (Rb / np.linalg.norm(Rb[0])).T   # 列向量形式：r = Rb @ v
     o = dict(e)
     o['p'] = [round(float(x), 3) for x in R(e['p'])]
+    if e.get('sa') is not None:   # 前轮转向轴（斜支柱，sf_air 的 steer = 'strut'）：方向，不平移、单位长
+        sa = Rb @ np.asarray(e['sa'], dtype=np.float64)
+        o['sa'] = [round(float(x), 4) for x in sa / np.linalg.norm(sa)]
     keys = []
     for k in e['key']:
         d = rb(np.array(k[0:3]))

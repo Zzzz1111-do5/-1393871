@@ -126,7 +126,7 @@ check(s ~= nil, "打出去了一发（" .. tostring(s and s.id) .. "）")
 if not s then T.summary() return end
 local w = s.w
 check(s.ejT ~= nil and (s.ejAge or 0) < s.ejT, string.format("抛射段：%.2f 秒里不点火（已经 %.2f 秒）", s.ejT or -1, s.ejAge or -1))
-check(s.vel.Magnitude < w.speed * 0.15, string.format("出筒速度很低（%.0f 格 / 秒，额定 %d）", s.vel.Magnitude, w.speed))
+check(s.vel.Magnitude < w.speed * 0.15, string.format("出筒速度很低（%.0f 格 / 秒，额定 %.0f）", s.vel.Magnitude, w.speed))
 local fs = C.flyingShots and C.flyingShots[s.id]
 check(fs ~= nil and fs.ejUntil ~= nil, "客户端：抛射段不喷火（等点火）")
 
@@ -135,10 +135,10 @@ T.runUntil(function() return (s.ejAge or 0) >= (s.ejT or 0) end, 2, 1 / 60)
 local t0 = R.clock()
 R.run(0.12)
 local v1 = s.vel.Magnitude
-R.run(1.3)
+R.run(math.max(1.3, w.burn - 0.2))   -- 12-05：照战雷的卡，毒刺的发动机烧 2.2 秒才到最大速度（原来一秒多）
 local v2 = s.vel.Magnitude
 check(v1 < w.speed * 0.45, string.format("点着 0.12 秒：还慢（%.0f，额定的 %.0f%%）", v1, v1 / w.speed * 100))
-check(v2 > w.speed * 0.75, string.format("一秒多以后接近额定速度（%.0f，额定的 %.0f%%）", v2, v2 / w.speed * 100))
+check(v2 > w.speed * 0.75, string.format("发动机快烧完时接近最大速度（%.0f，最大的 %.0f%%）", v2, v2 / w.speed * 100))
 
 print("③ 发射烟、车身一顿")
 local puff, blast = 0, 0
@@ -147,6 +147,15 @@ for _, x in ipairs(C.vfx.log or {}) do
   if x.name == "samBlast" then blast = blast + 1 end
 end
 check(puff >= 1 and blast >= 1, string.format("发射筒口一团白烟（%d）、后喷一道（%d）", puff, blast))
+do   -- 12-05：发射那一下的烟尘按弹的大小（弹重的立方根；毒刺 10 公斤 0.8、铠甲 75 公斤 1、红旗-17 一百六十多公斤 1.3）
+  local kg = w.wt and w.wt.kg or 60
+  local want = math.max(0.8, math.min(2.2, (kg / 75) ^ (1 / 3)))
+  local got = C.fxMslFL and C.fxMslFL.samK
+  check(got ~= nil and math.abs(got - want) < 1e-6, string.format("发射烟尘按弹重 %.0f 公斤画成 %.2f 倍", kg, got or -1))
+  local dust = 0
+  for _, x in ipairs(C.vfx.log or {}) do if x.name == "gFan" or x.name == "gRise" then dust = dust + 1 end end
+  print(string.format("   发射车周围的扬尘：%d 次（贴着地才有）", dust))
+end
 C.vfx.logOn = false
 
 print("④ 照样追得上")

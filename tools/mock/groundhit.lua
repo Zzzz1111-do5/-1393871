@@ -18,6 +18,7 @@ local me = T.join("P1", 6301, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]
 local C = T.C
+C.fxLead = 0   -- 12-03 起爆炸分两拍（火星先出、火晚 0.045 秒：tools/mock/blastfx.lua 测先后）；这里只数一次爆炸喷了哪些层，不分拍
 local FXF = R.services.Workspace:FindFirstChild("ClientFx")
 local cam = R.services.Workspace.CurrentCamera
 local base = V3(0, 0, 0)

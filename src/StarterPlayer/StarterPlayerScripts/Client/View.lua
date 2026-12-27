@@ -21,6 +21,8 @@ function View.init(G)
   local TT = require(RS:WaitForChild("TechTree"))   -- 科技树暂用车的真车涂装（TreeKey 属性）
   local SK = require(RS:WaitForChild("WtSkins"))   -- 涂装、贴花（⑯，机库里选的：属性 Camo / TacNo / Emb）
   local WD = require(RS:WaitForChild("WtDamage"))  -- 哪些车殉爆会掀炮塔（CAROUSEL）、先烧几秒（cookSecs）
+  local okTL, trackLoops = pcall(function() return require(RS:WaitForChild("TrackLoops", 5)) end)   -- 履带印：履带在哪、多宽
+  if not okTL or type(trackLoops) ~= "table" then trackLoops = nil end
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -455,7 +457,7 @@ function View.init(G)
         local l = Instance.new("TextLabel")
         l.BackgroundTransparency = 1
         l.Size = UDim2.fromScale(1, 1)
-        l.Text, l.TextScaled, l.Font = txt, true, Enum.Font.BuilderSansBold
+        l.Text, l.TextScaled, l.Font = txt, true, Enum.Font.Roboto
         l.TextColor3, l.TextTransparency = col, 0.08
         l.Parent = sg
         table.insert(M.parts, { p, grp, off })
@@ -463,9 +465,16 @@ function View.init(G)
       local tacNo = em:GetAttribute("TacNo")
       if type(tacNo) == "number" and d.turret then
         local ts, tp = d.turret.size, M.tpiv or d.turret.pivot
+        local hb = d.gun and d.gun.hit   -- 发射箱当「炮」的车（M270、爱国者、NASAMS：VehDefs gun.hit，耳轴系的盒子）
         for side = -1, 1, 2 do   -- 正面朝外（Front 面 −Z 转到 ±X）
-          decal("turret", CFrame.new(side * (ts.X / 2 * 0.98 + 0.06), ts.Y * 0.5, 0.2) * CFrame.Angles(0, -side * math.pi / 2, 0),
-            string.format("%03d", math.clamp(math.floor(tacNo), 0, 999)), Color3.fromRGB(236, 236, 230), 3.0, 1.3)
+          local txt = string.format("%03d", math.clamp(math.floor(tacNo), 0, 999))
+          if hb then   -- 12-11 第七十五包：号码贴在发射箱两侧、跟着发射箱抬（原来贴在炮塔上，发射箱竖起来号码悬在半空）
+            decal("gun", CFrame.new(hb.off.X + side * (hb.size.X / 2 + 0.06), hb.off.Y, hb.off.Z) * CFrame.Angles(0, -side * math.pi / 2, 0),
+              txt, Color3.fromRGB(236, 236, 230), 3.0, 1.3)
+          else
+            decal("turret", CFrame.new(side * (ts.X / 2 * 0.98 + 0.06), ts.Y * 0.5, 0.2) * CFrame.Angles(0, -side * math.pi / 2, 0),
+              txt, Color3.fromRGB(236, 236, 230), 3.0, 1.3)
+          end
         end
       end
       local emb = em:GetAttribute("Emb")
@@ -513,6 +522,7 @@ function View.init(G)
   -- 实体没了：被打死的步兵倒地几秒、被打沉的艇往下沉，其余直接删
   local dying = {}
   local function engSndOff(v)   -- 别人的车的发动机、履带声（stepVeh 里挂的）
+    if v.sndO and G.engOtherOff then G.engOtherOff(v) end
     if v.engS then
       for _, s in pairs(v.engS) do s:Destroy() end
       v.engS = nil
@@ -572,25 +582,36 @@ function View.init(G)
     return 0
   end
   G.recoilCurve = recoilCurve
-  function G.vehRecoil(id, g)   -- g：第几门炮（舰艇有前后两门的；双联炮是哪一门）
+  -- wid：打的是哪门炮（12-06 夜用户「为什么步战车开机炮后坐力那么大」）：炮管往后坐多少按这门炮真的后坐行程（VehDefs.recoilOf：
+  --   120 / 125 毫米 0.34 米、机关炮 3～6 厘米），车身晃多少按后坐冲量 ÷ 车重（VehDefs.recoilRel）。没给 wid 的（老的调用）照原来两档
+  function G.vehRecoil(id, g, wid)   -- g：第几门炮（舰艇有前后两门的；双联炮是哪一门）
     local v = byId[id]
     if v and v.kind == "veh" and g and v.M and v.M.nBarrels then   -- 双联炮（BMPT）：只有打的那一门往后坐（两根炮管是单独的零件组 Gun1 / Gun2）
       v.brT = v.brT or {}
       v.brT[g] = 0
       v.shots = (v.shots or 0) + 1
+      v.shotRel = wid and VD.recoilRel(v.def, wid) or 0.05
       return
     end
     if v and v.kind == "veh" then
       local big = v.def.cat == "tank" or v.def.cat == "arty"
-      v.recoilA, v.recoilT, v.recoilBig = big and 1.7 or 0.35, 0, big
+      local stroke, rel = nil, nil
+      if wid and VD.W[wid] then
+        local _, st0 = VD.recoilOf(wid)
+        stroke, rel = st0 * 2.8, VD.recoilRel(v.def, wid)
+        big = (VD.W[wid].rate or 1) >= 0.5   -- 后坐的快慢：单发的炮 0.6 秒复进完，连发的机关炮 0.14 秒
+      end
+      v.recoilA, v.recoilT, v.recoilBig = stroke or (big and 1.7 or 0.35), 0, big
       v.shots = (v.shots or 0) + 1   -- 开了第几炮（Interior 按这个数接着放炮闩、装填手的动作）
+      v.shotRel = rel or (big and 1 or 0.05)   -- 这一发推车身多少（Interior 车里震多少按它）
       v.recoil = v.recoilA * recoilCurve(0.25 / 60, big)
-      if big and not v.wrecked then
+      local kick = rel or (big and 1 or 0)
+      if kick > 0.01 and not v.wrecked then
         local a = math.rad(v.ty or 0)
-        local k = (v.def.cat == "arty") and 0.95 or 0.8
+        local k = ((v.def.cat == "arty") and 0.95 or 0.8) * math.min(kick, 1.6)
         v.pitchV = (v.pitchV or 0) + k * math.cos(a)
         v.rollV = (v.rollV or 0) + k * math.sin(a)
-        v.bobV = (v.bobV or 0) - 2.5
+        v.bobV = (v.bobV or 0) - 2.5 * math.min(kick, 1.6)
       end
     elseif v and v.ext and v.ext.recoil then v.ext.recoil(v, g) end
   end
@@ -627,7 +648,8 @@ function View.init(G)
   local function landFx(p)
     -- 贴地一圈冲击波、一圈土、一把火星（审查 5：走池，WreckFx.lua 的 G.wreckLandFx；原来每次新建 3 个发射器）
     if G.wreckLandFx then G.try_(G.wreckLandFx, p) end
-    if G.playSound then G.playSound("splash", p, 0.35) G.playSound("boom", p, 1.6) end
+    if G.mixHas and G.mixHas("turretLand") and G.realSound and G.realSound("hullCrash") then G.sfx("turretLand", p, { must = true })   -- 几吨重的铁砸在地上（SfxMix.lua）
+    elseif G.playSound then G.playSound("splash", p, 0.35) G.playSound("boom", p, 1.6) end
   end
   G.tossCount = 0   -- 测试用
   local function startToss(v)
@@ -770,32 +792,161 @@ function View.init(G)
     if G.wreckBlackRate then G.wreckBlackRate(M, r) elseif M.black then M.black.Rate = r end
   end
 
-  -- 履带印：薄薄一片深色的方块贴在地上，淡出后回收（对象池，最多 MAX_MARK 段）
-  local MAX_MARK = 360
-  local marks, markI = {}, 0
+  -- 履带印（12-12 重做，用户「履带印子太假」）：
+  --   · 贴地：每条履带每走 SEG 格铺一段，段的末端打一条射线找真实地面（只看地形；打不到按地图高度 + 车底的地形修正），
+  --     按地面法线摆平、顺着坡——原来是 3.6 格长的平板按中点高度水平放，坡上一头埋进土里、一头悬空
+  --   · 连续：每段正好 SEG 长、从上一段的末端接着铺（不按车这一帧的位置跳），拐弯是一节节连着的弧；两段稍微叠一点不露缝
+  --   · 花纹：导入了 models/ui/tread.glb（N_tread__Body，tools/models/treadtex.py：一节节履带板的压痕、导向齿那道缝、两边挤起的沙棱、软边）
+  --     就克隆那块薄片（一段正好一张图，首尾接得上）；没导入：纯色薄片，颜色按地面（沙地、土路、草地不一样）
+  --   · 石头、水泥、沥青上、水里不留；12 秒后开始淡、30 秒没了；全部车一共最多 MAX_MARK 段，旧的先收
+  --   · 淡出不再每段一个补间（原来几百个补间每帧都在算）：一个循环每帧轮着改一小批的透明度，变了 0.03 以上才写
+  local SEG = 2.4
+  local MAX_MARK = 600   -- 约 1400 格长的印子（原来 360 段 × 3.6 格 ≈ 1300 格）；多了透明薄片排序费显卡
+  local LIFE0, LIFE1 = 12, 30
+  local marks, markI = {}, 0   -- 池：{ p = 零件, t = 铺下的时刻, tr0 = 刚铺时的透明度, tr = 写进去的透明度, kind = "tex" / "plain" }
   local markFolder = Instance.new("Folder")
   markFolder.Name = "TrackMarks"
   markFolder.Parent = workspace
-  local TweenService = game:GetService("TweenService")
-  local markInfo = TweenInfo.new(14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-  function trackMark(cf, w, len)
+  local FAR_CF = CFrame.new(0, -5000, 0)
+  local markRay = RaycastParams.new()
+  markRay.FilterType = Enum.RaycastFilterType.Include
+  markRay.FilterDescendantsInstances = { workspace.Terrain }
+  markRay.IgnoreWater = false
+  local function matOf(name)
+    local ok, m = pcall(function() return Enum.Material[name] end)
+    return ok and m or nil
+  end
+  local HARD = {}
+  for _, n in ipairs({ "Rock", "Basalt", "Slate", "Concrete", "Asphalt", "Pavement", "Cobblestone", "Brick", "Limestone", "Glacier", "Water", "WoodPlanks" }) do   -- 木板：赤桥雪谷的木栈桥
+    local m = matOf(n)
+    if m then HARD[m] = true end
+  end
+  local MARK_COL = {}
+  for n, c in pairs({ Sand = RGB(150, 126, 92), Ground = RGB(96, 78, 56), Mud = RGB(64, 50, 36), Grass = RGB(78, 66, 46), LeafyGrass = RGB(74, 62, 44),
+    Salt = RGB(170, 152, 120), Sandstone = RGB(146, 118, 86), CrackedLava = RGB(70, 60, 54), Snow = RGB(170, 172, 178) }) do
+    local m = matOf(n)
+    if m then MARK_COL[m] = c end
+  end
+  -- 导入的花纹薄片：找到一次记住（没找到每 5 秒再看一次：Imported 是开局从服务器复制过来的，可能晚到）
+  local treadT, treadNext, treadRot = nil, 0, false
+  local function treadTemplate()
+    if treadT and treadT.Parent then return treadT end
+    if os.clock() < treadNext then return nil end
+    treadNext = os.clock() + 5
+    local imp = RS:FindFirstChild("Imported")
+    local sc = imp and imp:FindFirstChild("Scenery")
+    local f = sc and sc:FindFirstChild("tread")
+    local mp = f and f:FindFirstChildWhichIsA("MeshPart", true)
+    if mp then
+      treadT = mp
+      treadRot = mp.Size.X > mp.Size.Z   -- 薄片是宽 1 × 长 3：导入后长的那边跑到 X 上 = 导入器把它转了 90°，摆的时候转回来
+    end
+    return treadT
+  end
+  local function newMark(kind)
+    local p
+    local tpl = kind == "tex" and treadTemplate() or nil
+    if tpl then
+      p = tpl:Clone()
+    else
+      p = Instance.new("Part")
+      p.Material = Enum.Material.Ground
+      p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+      kind = "plain"
+    end
+    p.Name = "Mark"
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.CFrame = FAR_CF
+    p.Parent = markFolder
+    return { p = p, t = -99, tr0 = 1, tr = 1, kind = kind }
+  end
+  -- a → b：这一段的两头（地面上的点）；n：地面法线；w：履带宽；mat：地面材质
+  function trackMark(a, b, n, w, mat)
+    local dir = b - a
+    local L = dir.Magnitude
+    if L < 0.2 then return end
+    dir = dir / L
+    local up = n - dir * n:Dot(dir)
+    if up.Magnitude < 0.3 then return end
+    up = up.Unit
+    local want = treadTemplate() and "tex" or "plain"
     markI = markI % MAX_MARK + 1
     local m = marks[markI]
-    if not m then
-      m = Instance.new("Part")
-      m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.CastShadow = true, false, false, false, false
-      m.Material = Enum.Material.Ground
-      m.Color = Color3.fromRGB(46, 40, 32)
-      m.Parent = markFolder
+    if not m or m.kind ~= want or not m.p.Parent then
+      if m and m.p then m.p:Destroy() end
+      m = newMark(want)
       marks[markI] = m
     end
-    if m:GetAttribute("Tw") then m:SetAttribute("Tw", nil) end
-    m.Size = V(w, 0.1, len)
-    m.CFrame = cf
-    m.Transparency = 0.35
-    TweenService:Create(m, markInfo, { Transparency = 1 }):Play()
+    local p = m.p
+    local mid = (a + b) * 0.5 + up * 0.035
+    local cf = CFrame.lookAt(mid, mid + dir, up)
+    if m.kind == "tex" then
+      if treadRot then
+        p.Size = V(L + 0.12, 0.02, w)
+        cf = cf * CFrame.Angles(0, math.pi / 2, 0)
+      else
+        p.Size = V(w, 0.02, L + 0.12)
+      end
+      m.tr0 = 0
+    else
+      p.Size = V(w * 0.86, 0.03, L + 0.1)
+      p.Color = MARK_COL[mat] or RGB(92, 76, 56)
+      m.tr0 = 0.5
+    end
+    p.CFrame = cf
+    p.Transparency = m.tr0
+    m.tr = m.tr0
+    m.t = os.clock()
   end
+  -- 淡出：每帧轮着看 120 段
+  local fadeAt = 0
+  G.frameConn("trackMarks", function()
+    local n = #marks
+    if n == 0 then return end
+    local now = os.clock()
+    for _ = 1, math.min(120, n) do
+      fadeAt = fadeAt % n + 1
+      local m = marks[fadeAt]
+      if m and m.t > 0 then
+        local age = now - m.t
+        local k = math.clamp((age - LIFE0) / (LIFE1 - LIFE0), 0, 1)
+        local tr = m.tr0 + (1 - m.tr0) * k * k
+        if k >= 1 then
+          m.t = -99
+          m.p.CFrame = FAR_CF
+          m.p.Transparency = 1
+          m.tr = 1
+        elseif math.abs(tr - m.tr) > 0.03 then
+          m.tr = tr
+          m.p.Transparency = tr
+        end
+      end
+    end
+  end)
+  -- 这一点脚下的真实地面：位置、法线、材质（打不到返回 nil）
+  local function markGround(x, y, z)
+    -- 地表皮盖着的地方（赤桥雪谷：G.groundSkin，Map.skinTop 给皮的高度）：看得见的地面是那层带图的网格，体素沉在下面——
+    --   印子摆在皮上（照体素摆就压在皮底下看不见了）；法线照地形函数的坡，材质照材质图
+    if G.groundSkin and Map.skinTop then
+      local top, margin = Map.skinTop(x, z)
+      if top then
+        if top > y + 5 or top < y - 7 then return nil end   -- 同下面那条射线够得着的范围（桥面上的车：地面在桥下老远，不留印）
+        if margin < 0.75 then   -- 水边、谷边、紧挨着岩石：体素可能比皮高，高的话印子落在体素上
+          local r = workspace:Raycast(V(x, y + 5, z), V(0, -12, 0), markRay)
+          if r and r.Position.Y > top then return r.Position, r.Normal, r.Material end
+        end
+        local e = 2
+        local nrm = V(Map.terrain(x - e, z) - Map.terrain(x + e, z), 2 * e, Map.terrain(x, z - e) - Map.terrain(x, z + e)).Unit
+        return V(x, top + 0.04, z), nrm, Map.material(x, z, top, 0)
+      end
+    end
+    local r = workspace:Raycast(V(x, y + 5, z), V(0, -12, 0), markRay)
+    if r then return r.Position, r.Normal, r.Material end
+    return nil
+  end
+  G.markGround = markGround
   G.trackMarkCount = function() return #marks end   -- 测试用
+  G.trackMarkList = function() return marks, SEG end   -- 测试用（tools/mock/treadmarks.lua）
 
   ---------------------------------------------------------------- 载具：悬架
 
@@ -828,10 +979,12 @@ function View.init(G)
 
   -- 镜头这一帧朝哪、放大了多少（stepView 每帧先填）：远处的车三帧一摆按「看上去多远」判（见 stepVeh 里的 farPut）
   local viewLook, viewK, viewCos = nil, 1, -1
+  local camLook = Vector3.new(0, 0, -1)   -- 镜头朝哪（stepView 每帧填）：镜头背后的车少摆几次（stepVeh 的 midEvery）
   local function stepVeh(v, dt, camPos)
     local em, d, M = v.em, v.def, v.M
     -- 车灯：有人开、没被打爆才亮
     local lit = (em:GetAttribute("Driver") or 0) ~= 0 and not v.wrecked
+    v.crewed = lit   -- 有人开（VehFx.lua：打着火那一口烟）
     if v.lit ~= lit and M.lamps then
       v.lit = lit
       for _, p in ipairs(M.lamps) do
@@ -876,6 +1029,34 @@ function View.init(G)
     if own then v.ty, v.gp = ty, gp else
       v.ty = v.ty + angDiff(v.ty, ty) * math.min(1, dt * 10)
       v.gp = v.gp + (gp - v.gp) * math.min(1, dt * 10)
+    end
+    -- 支腿（爱国者，12-11 第七十六包）：展开程度 0 收起 … 1 放下。自己开的用本地的（Drive st.legK），别人的读车模属性 Lg（服务器按 0.05 一档写的）再平滑跟
+    if M.legs then
+      local lk = own and (own.legK or 0) or (em:GetAttribute("Lg") or 0)
+      if own or v.legK == nil or math.abs(lk - v.legK) < 0.002 then v.legK = lk
+      else v.legK = v.legK + (lk - v.legK) * math.min(1, dt * 8) end
+    end
+    -- 火箭炮打过的管口（M270，12-11 第七十六包）：服务器车模属性 Tf = 这两个发射箱打了几个管子（按顺序），前 Tf 个管口盖黑的；变了才改
+    if M.tubeCaps then
+      local tf = em:GetAttribute("Tf") or 0
+      if tf ~= v.tfShown then
+        v.tfShown = tf
+        for i, cp in ipairs(M.tubeCaps) do cp.Transparency = (i <= tf) and 0 or 1 end
+      end
+    end
+    -- 发射架上看得见的弹（M-SHORAD，12-11 第七十七包）：服务器车模属性 Sf / Af = 毒刺发射管 / 地狱火导轨打了几个（按顺序），
+    --   打掉的藏起来（毒刺的前盖掉了露出黑的管口、地狱火的导轨空了）；补给换上新弹以后服务器归零、这里复原。变了才改
+    if M.ammoVis then
+      for mk, list in pairs(M.ammoVis) do
+        local n = em:GetAttribute((mk == "sam") and "Sf" or "Af") or 0
+        local key = (mk == "sam") and "avS" or "avA"
+        if v[key] ~= n then
+          v[key] = n
+          for i, ps in pairs(list) do
+            for _, mp in ipairs(ps) do mp.Transparency = (i <= n) and 1 or 0 end
+          end
+        end
+      end
     end
     -- 炮管打坏了（战雷式伤害 Wt.lua 的 barrel 模块，用户 11-26「炮管损毁……对应效果」）：炮管慢慢耷拉到俯角 5°（谁的车都这样画）
     local bdead = G.wtModState and d.gun and G.wtModState(em, d, "barrel") == 0
@@ -1095,6 +1276,7 @@ function View.init(G)
     local still = not plowMoving and not aglMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
       and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
+      and (not M.legs or math.abs((v.legK or 0) - (v.putLeg or -1)) < 1e-4)   -- 支腿在收 / 放（车停着不动也得接着摆）
       and sameCF(hullF, v.putH) and sameCF(tF, v.putT) and sameCF(gF, v.putG) and sameCF(rF, v.putR) and sameCF(rgF, v.putRG)
     -- 远处（farPut）轮子弹簧不算、w.vy 停在出 420 格那一刻：再看它就永远「还在动」、每三六帧整车重摆一次（12-02 测试员查的）——远处的不看
     if still and not farPut then
@@ -1108,8 +1290,23 @@ function View.init(G)
       local de = camD * ((viewLook and (pos - camPos):Dot(viewLook) > camD * viewCos) and viewK or 1)
       if de > 1500 then farEvery = 6 end
     end
-    if not still and (not farPut or own or v.farN % farEvery == 0) then
+    -- 12-12 用户「有点卡」：开坦克时每帧整车重摆的零件一千多块（模拟器 perf_hoggar ground=1：BulkMoveTo 每帧 1030 块），大半是中等距离的车——
+    --   别人的车「看上去」200 格外（开镜放大了按放大后的远近，同 farPut）两帧一摆；镜头背后 60 格外的三帧一摆（转过头来最多晚两帧，那么远看不出）；
+    --   自己的车、近处的、吊舱盯着的照旧每帧摆
+    local midEvery = 1
+    if not farPut and not own and not (fly and fly.eo and fly.tgp and fly.tgp.em == em) then
+      local ahead = (pos - camPos):Dot(camLook)
+      if ahead < 0 and camD > 60 then
+        midEvery = 3
+      elseif camD * ((viewLook and ahead > camD * viewCos) and viewK or 1) > 200 then
+        midEvery = 2
+      end
+    end
+    v.midEvery = midEvery   -- 测试看
+    local due = own or (farPut and v.farN % farEvery == 0) or (not farPut and (midEvery == 1 or v.farN % midEvery == 0))
+    if not still and due then
       v.putH, v.putT, v.putG, v.putR, v.putRG, v.putSteer = hullF, tF, gF, rF, rgF, v.steer
+      v.putLeg = v.legK
       local plist, clist = v.plist, v.clist
       -- 一个轮子（履带段）由好几块零件拼成：轮子的变换这一帧只算一次，同一个轮子的零件共用（原来每块零件各算一遍，
       --   stepView 里最热的就是这几行；乘法的先后和原来一样，摆出来的位置一模一样）
@@ -1118,6 +1315,8 @@ function View.init(G)
       table.clear(wcs)
       table.clear(scs)
       local kitF, plowF = nil, nil
+      local legF = M.legs and (v.legC or {}) or nil   -- 支腿：每条腿的横梁 / 千斤顶坐标系这一帧算一次（键 = 第几条，千斤顶 + 100）
+      if legF then v.legC = legF table.clear(legF) end
       for i, it in ipairs(M.parts) do
         local grp, off = it[2], it[3]
         local cf
@@ -1149,6 +1348,16 @@ function View.init(G)
         elseif grp == "plow" then   -- 扫雷犁：绕车头下沿的转轴抬起 / 放下
           if not plowF then plowF = hullF * CF(M.plowPiv) * CFrame.Angles(v.plowA or 0, 0, 0) end
           cf = plowF * off
+        elseif grp == "leg" then   -- 支腿（爱国者）：绕铰链折起 / 放下、千斤顶提起 / 落下（VehDefs.legCF；零件表第 5 项 = 放下时相对铰链）
+          local j, jack = it[4], it[6]
+          local key = jack and (j + 100) or j
+          local lf = legF and legF[key]
+          if not lf then
+            local L = M.legs[j]
+            lf = hullF * VD.legCF(d, L.h, L.side, v.legK or 0, jack)
+            if legF then legF[key] = lf end
+          end
+          cf = lf * it[5]
         elseif grp == "wheel" then
           local j = it[4]
           local wcf = wcs[j]
@@ -1188,12 +1397,15 @@ function View.init(G)
     v.dustT = (v.dustT or 0) - dt
     if v.dustT <= 0 then
       v.dustT = 0.3
-      local mat = land and Map.material(pos.X, pos.Z, Map.height(pos.X, pos.Z), Map.slope(pos.X, pos.Z)) or nil
-      local k, col = 0.5, nil
-      if mat == Enum.Material.Ground then k, col = 1, Color3.fromRGB(168, 142, 104)
-      elseif mat == Enum.Material.Sand then k, col = 1, Color3.fromRGB(206, 190, 150)
-      elseif mat == Enum.Material.Rock or mat == Enum.Material.Slate then k, col = 0.3, Color3.fromRGB(150, 146, 138)
-      else k, col = 0.45, Color3.fromRGB(150, 140, 112) end
+      local mat = nil
+      if land then
+        local gh = Map.height(pos.X, pos.Z)
+        mat = (Map.surface and Map.surface(pos.X, pos.Z, gh)) or Map.material(pos.X, pos.Z, gh, Map.slope(pos.X, pos.Z))   -- 桥面（赤桥雪谷）先问 Map.surface
+      end
+      -- 每种地面多浓、什么颜色在 VehFx.lua（G.dustOf）：雪是白的、泥地少尘、水泥路只有一点灰，跟着这张图的地面颜色走
+      local D = G.dustOf and G.dustOf(mat) or nil
+      local k, col = D and D.k or 0.45, D and D.col or Color3.fromRGB(150, 140, 112)
+      v.dustD = D
       v.dustK = k
       if col and v.dustCol ~= col then
         v.dustCol = col
@@ -1208,16 +1420,24 @@ function View.init(G)
     rate *= (de > 2500 and 0.35) or (de > 1100 and 0.6) or 1
     -- 侧滑、刚落地：扬尘更浓（自己开的车 Drive 给 slipA）
     if own and own.slipA then rate *= 1 + math.clamp(math.abs(math.sin(own.slipA)) * 4, 0, 2) end
+    -- 急刹：履带搓着地往前顶，尘一下子浓起来
+    if rate > 0 and (v.speed or 0) > 8 and (v.accel or 0) < -9 then rate *= 1 + math.clamp((-9 - v.accel) * 0.05, 0, 0.7) end
     for _, pe in ipairs(M.dust) do if math.abs(pe.Rate - rate) > 0.5 then pe.Rate = rate end end
     -- 排气（VehModels）：怠速淡淡一缕；往前加速（踩油门、换挡后那一下）喷浓的；远了不放
     if M.exhaust and #M.exhaust > 0 then
       local acc = math.max(0, (v.accel or 0) * ((v.speed or 0) >= 0 and 1 or -1))
-      local erate = far and 0 or (2 + math.clamp(acc * 0.9, 0, 26) + math.clamp(math.abs(v.speed or 0) * 0.05, 0, 3))
+      local erate = far and 0 or (2 + math.clamp(acc * 0.9, 0, 26) + math.clamp(math.abs(v.speed or 0) * 0.05, 0, 3)) * (2 / #M.exhaust)   -- 只有一个排气口的（T-72、BMP……）：烟全从那里出
       for _, pe in ipairs(M.exhaust) do if math.abs(pe.Rate - erate) > 0.4 then pe.Rate = erate end end
     end
     -- 别人的车的发动机、履带声（用户 11-24：坦克的发动机声音做成战雷那样）：3D 的，挂在车的根部件上；380 格以内、有人开、没被毁才响；
     --   车速越快越尖越响、往前加速时更响（像在踩油门），履带车还有履带的哗啦声
-    if not own then
+    if own and v.sndO then G.engOtherOff(v) end   -- 自己刚坐上这辆：别人听的那套拆掉
+    if not own and G.engOther and G.engOther(v, d, (pos - camPos).Magnitude, lit, dt) then   -- 按动力分的真录音（EngineSnd.lua）
+      if v.engS then
+        for _, s in pairs(v.engS) do s:Destroy() end
+        v.engS = nil
+      end
+    elseif not own then
       local dist = (pos - camPos).Magnitude
       -- 回差（A 挑的刺）：进 360 格才挂、出 400 格才拆——车在 380 格上下来回开时别每过一次线就拆了又建两个 Sound
       local running = lit and dist < (v.engS and 400 or 360) and v.root ~= nil and v.root.Parent ~= nil
@@ -1253,29 +1473,50 @@ function View.init(G)
         end
       end
     end
-    -- 履带印（用户：坦克驾驶参考战雷）：履带车在地上开过去，两条履带底下每走 3.6 格留一段深色的印子，十几秒慢慢淡掉；
-    --   离镜头 260 格以外、在水里、被毁了不留；全部车一共最多 MAX_MARK 段（旧的先收）
-    if d.arch == "tracked" and land and not v.wrecked and not far and (pos - camPos).Magnitude < 260 then
-      local lp = v.markPos
-      if not lp then v.markPos = pos
-      elseif (pos - lp).Magnitude >= 3.6 then
-        local mid = (pos + lp) / 2
-        local dir = pos - lp
-        local L = dir.Magnitude
-        local trackX = (d.rw and d.rw.x) or d.W * 0.36
-        local tw = math.max(1.2, d.W * 0.16)
-        for sgn = -1, 1, 2 do
-          local o = base.RightVector * (sgn * trackX)
-          local p = mid + o
-          local gy = Map.height(p.X, p.Z) + lift
-          if dir.X * dir.X + dir.Z * dir.Z > 0.0025 then   -- 只是上下动（车从高处落下来）：平着的方向没有，不画（lookAt 两点重合）
-            trackMark(CFrame.lookAt(V(p.X, gy + 0.06, p.Z), V(p.X + dir.X, gy + 0.06, p.Z + dir.Z)), tw, L + 0.15)
+    -- 履带印（12-12 重做，见上面 trackMark）：两条履带各记着上一段铺到的地面点，车每走过 SEG 格接着往前铺一段；
+    --   离镜头远（自己的车 260 格、别人的 170 格）、在水里、被毁了不铺；跳得太远（复活、传送）重新起头
+    local markRange = own and 260 or 170
+    if d.arch == "tracked" and land and not v.wrecked and not far and camD < markRange then
+      local TLk = M.imported and trackLoops and trackLoops[M.imported]
+      local trackX = TLk and (TLk.xi + TLk.xo) / 2 or ((d.rw and d.rw.x) or d.W * 0.36)
+      local tw = TLk and (TLk.xo - TLk.xi) or math.max(1.2, d.W * 0.16)
+      v.mk = v.mk or {}
+      local rv = base.RightVector
+      for sgn = -1, 1, 2 do
+        local cx, cz = pos.X + rv.X * sgn * trackX, pos.Z + rv.Z * sgn * trackX
+        local last = v.mk[sgn]
+        if last then
+          local fx, fz = cx - last.X, cz - last.Z
+          local dist = math.sqrt(fx * fx + fz * fz)
+          if dist > 30 then
+            v.mk[sgn] = nil
+          else
+            local k = 0
+            while dist >= SEG and k < 6 do
+              local ux, uz = fx / dist, fz / dist
+              local nx, nz = last.X + ux * SEG, last.Z + uz * SEG
+              local gp, gn, gm = markGround(nx, math.max(last.Y, pos.Y), nz)
+              if not gp then
+                local gy = Map.height(nx, nz) + lift
+                gp, gn, gm = V(nx, gy, nz), base.UpVector, nil
+              end
+              if gm == nil and Map.surface then gm = Map.surface(nx, nz, gp.Y) end   -- 桥面（赤桥雪谷：石板、柏油、木板上不留履带印）
+              if not (gm and HARD[gm]) then trackMark(last, gp, gn, tw, gm or (Map.material and Map.material(nx, nz, gp.Y, 0))) end
+              last = gp
+              v.mk[sgn] = last
+              fx, fz = cx - last.X, cz - last.Z
+              dist = math.sqrt(fx * fx + fz * fz)
+              k += 1
+            end
+            if k >= 6 then v.mk[sgn] = nil end   -- 一帧走太远：重新起头
           end
+        else
+          local gp = markGround(cx, pos.Y, cz)
+          v.mk[sgn] = gp or V(cx, Map.height(cx, cz) + lift, cz)
         end
-        v.markPos = pos
       end
     else
-      v.markPos = nil
+      v.mk = nil
     end
     -- 被毁：烧
     if em:GetAttribute("Wreck") and not v.wrecked then
@@ -1565,6 +1806,7 @@ function View.init(G)
     local myTeam = me:GetAttribute("Side")
     local camPos = cam.CFrame.Position
     do   -- 视野（stepVeh 的 farPut）：放大倍数 min(1, 视场 / 70)；视野的锥按画面对角线的一半再放宽 15%（快进画面的也算）
+      camLook = cam.CFrame.LookVector
       local fov = cam.FieldOfView
       viewK = math.min(1, fov / 70)
       if viewK < 1 then

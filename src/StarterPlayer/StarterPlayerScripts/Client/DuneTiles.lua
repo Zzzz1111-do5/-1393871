@@ -95,13 +95,10 @@ function DuneTiles.init(G)
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
   --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
   local FAR_K = { 0.85, 0.745, 0.545 }
-  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
+  -- 12-06（用户「指的是交战区内外地图颜色」）：「交战区沙色」只调里面的体素，外面固定（同 HoggarFar.lua sandFar）
   local function sandFar()
-    local r1, g1, b1 = toneK(tonumber(G.sandToneS) or -0.2)
-    local r0, g0, b0 = toneK(-0.2)
-    return Color3.new(math.clamp(SANDC0.R * FAR_K[1] * r1 / r0, 0, 1), math.clamp(SANDC0.G * FAR_K[2] * g1 / g0, 0, 1), math.clamp(SANDC0.B * FAR_K[3] * b1 / b0, 0, 1))
+    return Color3.new(math.clamp(SANDC0.R * FAR_K[1], 0, 1), math.clamp(SANDC0.G * FAR_K[2], 0, 1), math.clamp(SANDC0.B * FAR_K[3], 0, 1))
   end
-  local sandS = nil
   local function HT() return Map.HT end
   local OPX, OPZ = 0, 0
   local CI0, CI1, CK0, CK1 = 0, -1, 0, -1   -- 体素那一块占哪几格（整格在里面的）
@@ -170,6 +167,7 @@ function DuneTiles.init(G)
         cells[key] = nil
       else
         local w = lodOf(d)
+        c.next = nil   -- 上次调档还没轮到，镜头又回来了：取消过时的请求
         if w ~= c.set then   -- 换档：新的摆上再收旧的（work 里）
           c.next = w
           queue[#queue + 1] = c
@@ -208,41 +206,13 @@ function DuneTiles.init(G)
     return i0 >= center[1] - R_XL and i1 <= center[1] + R_XL and k0 >= center[2] - R_XL and k1 <= center[2] + R_XL
   end
 
-  -- Studio 里：没导入（远处是零件拼的，有棱角）在屏幕上方提醒一行；网格精度不是 Precise 也说一声
-  local hintGui = nil
+  -- Studio 里：没导入（远处是零件拼的，有棱角）、网格精度不是 Precise——只在输出窗口说一声
+  --   （12-04 用户「文字太尴尬了」：原来在屏幕上方挂一大行 15 秒；用户每次都是新打开的游戏文件，每次都看见）
+  local hinted = {}
   local function hint(text)
-    if not RunService:IsStudio() then return end
-    if hintGui then hintGui:Destroy() hintGui = nil end
-    if not text then return end
-    pcall(function()
-      local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui", 5)
-      local gui = Instance.new("ScreenGui")
-      gui.Name = "DuneTilesHint"
-      gui.ResetOnSpawn = false
-      gui.DisplayOrder = 900
-      local l = Instance.new("TextLabel")
-      l.AnchorPoint = Vector2.new(0.5, 0)
-      l.Position = UDim2.new(0.5, 0, 0, 44)
-      l.Size = UDim2.fromOffset(880, 40)
-      l.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-      l.BackgroundTransparency = 0.25
-      l.TextColor3 = Color3.fromRGB(255, 196, 120)
-      l.Font = Enum.Font.GothamMedium
-      l.TextSize = 15
-      l.TextWrapped = true
-      l.Text = text
-      l.Parent = gui
-      gui.Parent = pg
-      hintGui = gui
-      -- 15 秒以后收掉（12-02 晚用户「ui很乱」：原来 40 秒后缩成一小行一直挂在屏幕顶上——用户每次都是新打开的游戏文件、从来不导入，
-      --   这一行永远在；输出窗口里照样有一条 warn）
-      warn("[全面大战场] " .. text)
-      task.delay(15, function()
-        if hintGui ~= gui then return end
-        gui:Destroy()
-        hintGui = nil
-      end)
-    end)
+    if not text or hinted[text] or not RunService:IsStudio() then return end
+    hinted[text] = true
+    warn("[全面大战场] " .. text)
   end
 
   local function start()
@@ -268,11 +238,6 @@ function DuneTiles.init(G)
   local acc, scanT, scanN = 0, 2, 0   -- 一进来就先看一次
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("duneTiles", function(dt)
     acc += dt
-    if sandS ~= (tonumber(G.sandToneS) or -0.2) then   -- 「交战区沙色」改了：已经铺着的这些跟着换色
-      sandS = tonumber(G.sandToneS) or -0.2
-      SANDC = sandFar()
-      for _, c in pairs(cells) do if c.part and c.part.Color ~= SANDC then c.part.Color = SANDC end end
-    end
     if not sets then
       -- 还没用上：隔一会儿再看（进服时几百块零件是陆续传到的；训练场 / 别的图不看）
       scanT += dt
@@ -313,6 +278,12 @@ function DuneTiles.init(G)
       end
       if show then
         local ci, ck0 = floor(p.X / PS), floor(p.Z / PS)
+        -- 镜头在格线两边小幅摆动时不反复换掉整圈网格。保留原来的三圈半径和每帧上限。
+        if center then
+          local band = 0.5 + min(0.08, 64 / PS)
+          if abs(p.X / PS - center[1] - 0.5) < band then ci = center[1] end
+          if abs(p.Z / PS - center[2] - 0.5) < band then ck0 = center[2] end
+        end
         if not center or center[1] ~= ci or center[2] ~= ck0 then plan(ci, ck0) end
       end
     end

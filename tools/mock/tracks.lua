@@ -4,7 +4,7 @@
 --   ② 车往前开：履带板相对车身在走（下面一段往后、上面一段往前），贴地那段相对地面基本不动
 --   ③ 原地左转：右边（外侧）往前走、左边往后走
 --   ④（11-26「坦克履带动画也有 bug」）整圈连着走：一帧里没有哪块板跳一大截（原来走到头一下跳回另一头）、相邻两块间距一样（原来有个空档跟着走）
---   ⑤ 槽位会回收：最多 8 辆有履带板，开远了的 2 秒后让出来，后来的坦克也有（原来一占就不放，开一会儿新坦克履带全不动）
+--   ⑤ 槽位会回收：最多 8 辆（12-12 起 6 辆）有履带板，开远了的 2 秒后让出来，后来的坦克也有（原来一占就不放，开一会儿新坦克履带全不动）
 --   ⑥（11-26「履带 bug 是坦克同时有两副履带，一副会动」）原模型自己的履带块（TrackLoops 的 trk）在履带板出来时藏起来、
 --     开远了板收起来时放回来；履带板连成一整条（板缝里不露底下那副）；履带和车身一块网格的车（豹 2A7V）什么都不藏、照样有履带板
 local T = dofile(MOCK_DIR .. "/common.lua")
@@ -144,31 +144,52 @@ local function hasLinks(ent)
   return false
 end
 local camF = CF(x0 + 30, Map.height(x0, z0) + 12, z0 + 30)
+local RANGE, MAXN = 220, 8
+if C.tracksLimits then RANGE, MAXN = C.tracksLimits() end
+-- 12-12 履带板范围 220→160、最多 8→6 辆（用户「有点卡」）：十辆都摆在范围里、离边上留 15 格以上，
+--   不然最远那辆正好压在边上，算不算「附近」看地面高低，测试时过时不过
+local step = math.min(14, (RANGE - 15 - 4) / (9 * math.sqrt(2)))
+local spot = { [e] = V3(x0, Map.height(x0, z0) + 2, z0) }
 local ents = { e }
-for i = 1, 9 do   -- 再摆 9 辆，离镜头 50～190 格
-  local xx, zz = x0 + 30 - 14 * i, z0 + 30 - 14 * i
-  table.insert(ents, G.newVehicle("def", KEY, G.vehBaseAt(def, xx, zz, V3(0, 0, -1))))
+for i = 1, 9 do   -- 再摆 9 辆，离镜头 15～140 格（范围 160 时）
+  local xx, zz = x0 + 30 - step * i, z0 + 30 - step * i
+  local en = G.newVehicle("def", KEY, G.vehBaseAt(def, xx, zz, V3(0, 0, -1)))
+  spot[en] = V3(xx, Map.height(xx, zz) + 2, zz)
+  table.insert(ents, en)
 end
 for _ = 1, 20 do cam.CFrame = camF R.run(1 / 20) end
-local n0 = 0
-for _, en in ipairs(ents) do if hasLinks(en) then n0 = n0 + 1 end end
+local function inRange(en)   -- 按摆的位置算（开走的另记）
+  local p = spot[en]
+  return p ~= nil and (p - camF.Position).Magnitude < RANGE - 2
+end
+local n0, nIn = 0, 0
+for _, en in ipairs(ents) do
+  if hasLinks(en) then n0 = n0 + 1 end
+  if inRange(en) then nIn = nIn + 1 end
+end
 local _, nAct = C.tracksActive()
-check(n0 == 8 and nAct == 8, string.format("十辆在镜头附近：最多 8 辆有履带板（%d 辆，占着 %d 个槽）", n0, nAct))
+local want0 = math.min(MAXN, nIn)
+check(n0 == want0 and nAct == want0, string.format("十辆在镜头附近（%d 辆在 %d 格内）：最多 %d 辆有履带板（%d 辆，占着 %d 个槽）", nIn, RANGE, MAXN, n0, nAct))
 -- 有板的开走 5 辆（开到 1000 格外），等 3 秒：剩下的都该有板了
 local gone, rest = 0, {}
 for _, en in ipairs(ents) do
   if hasLinks(en) and gone < 5 then
     gone = gone + 1
     G.moveEnt(en, G.vehBaseAt(def, x0 + 1000 + gone * 30, z0 + 1000, V3(0, 0, -1)))
+    spot[en] = nil
   else
     table.insert(rest, en)
   end
 end
 for _ = 1, 60 do cam.CFrame = camF R.run(1 / 20) end
-local n1 = 0
-for _, en in ipairs(rest) do if hasLinks(en) then n1 = n1 + 1 end end
+local n1, restIn = 0, 0
+for _, en in ipairs(rest) do
+  if hasLinks(en) then n1 = n1 + 1 end
+  if inRange(en) then restIn = restIn + 1 end
+end
 local _, nAct2 = C.tracksActive()
-check(n1 == #rest, string.format("开远了的让出槽位：留在镜头附近的 %d 辆都有履带板（%d 辆有，占着 %d 个槽）", #rest, n1, nAct2))
+local want1 = math.min(MAXN, restIn)
+check(n1 == want1, string.format("开远了的让出槽位：留在镜头附近、%d 格内的 %d 辆都有履带板（%d 辆有，占着 %d 个槽）", RANGE, restIn, n1, nAct2))
 do   -- 开远了的：履带板收了，原来的履带放回来（远处看是原模型的履带，不是没履带）
   local back, cnt = 0, 0
   for _, en in ipairs(ents) do

@@ -20,17 +20,28 @@ end
 -- 排版（同 Roblox）：每个元素在父元素「没缩放」的坐标里按 Size / Position / AnchorPoint 排，再乘上祖先的 UIScale；
 --   元素自己的 UIScale 以它的锚点为中心放大它自己和子孙（ScreenGui 底下的 UIScale 当成每个顶层元素自己的）
 --   walk(o, ax, ay, uw, uh, s)：o 的框左上角在屏幕的 (ax, ay)，没缩放的大小 uw × uh，o 里面的坐标乘 s 才是屏幕像素
-local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
+local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
   ga = ga or 1
   -- 子元素：有 UIListLayout 的按顺序排
   local layout = o:FindFirstChildOfClass("UIListLayout")
+  local grid = o:FindFirstChildOfClass("UIGridLayout")   -- 12-07 建国的建造卡：一格一格横着排、排满换行
   local kids = {}
   for _, c in ipairs(o._kids) do if isGui(c) and c._p.Visible ~= false then kids[#kids + 1] = c end end
-  if layout and #kids > 0 then
+  if (layout or grid) and #kids > 0 then
     table.sort(kids, function(a, b)
       local la, lb = a.LayoutOrder or 0, b.LayoutOrder or 0
       if la ~= lb then return la < lb end
       return false
+    end)
+  elseif #kids > 1 then
+    -- 12-13：没有排版的兄弟按 ZIndex 先后画（同 Roblox 的 Sibling 规则；一样大的照建的先后）——原来只按建的先后，
+    --   出击页的「Dim」（ZIndex 0，后建）压在整页（Root，ZIndex 1）上面，截图整页发暗，游戏里其实在后面
+    local at = {}
+    for i, c in ipairs(kids) do at[c] = i end
+    table.sort(kids, function(a, b)
+      local za, zb = a.ZIndex or 1, b.ZIndex or 1
+      if za ~= zb then return za < zb end
+      return at[a] < at[b]
     end)
   end
   local cx, cy = 0, 0
@@ -42,6 +53,8 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
     if okc and cp then scx, scy = cp.X, cp.Y end
   end
   local pad = layout and layout.Padding or nil
+  local gidx = {}
+  if grid then for gi, c in ipairs(kids) do gidx[c] = gi - 1 end end
   for _, c in ipairs(kids) do
     local sz, ps, ap = c.Size, c.Position, c.AnchorPoint
     local cuw = sz.XS * uw + sz.XO
@@ -56,7 +69,17 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
     local u = (own and own.Scale or 1) * (rootU or 1)
     local w, h = cuw * s * u, cuh * s * u
     local x, y
-    if layout then
+    if grid then
+      local cs, cp = grid.CellSize, grid.CellPadding
+      local gw, gh = cs.XS * uw + cs.XO, cs.YS * uh + cs.YO
+      local px, py = cp.XS * uw + cp.XO, cp.YS * uh + cp.YO
+      local perRow = math.max(1, math.floor((uw + px) / (gw + px)))
+      local k = gidx[c] or 0
+      cuw, cuh = gw, gh
+      w, h = cuw * s * u, cuh * s * u
+      x = ax + ((k % perRow) * (gw + px) - scx) * s
+      y = ay + (math.floor(k / perRow) * (gh + py) - scy) * s
+    elseif layout then
       x, y = ax + cx * s, ay + cy * s
       local padPx = pad and (pad.Scale * (horiz and uw or uh) + pad.Offset) or 0
       if horiz then cx = cx + cuw + padPx else cy = cy + cuh + padPx end
@@ -101,6 +124,8 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
       rec.pic = c:GetAttribute("PicName")   -- 写实车图（VehPics 里的名字；模拟器解不出 EditableImage，渲染时照游戏的解法还原）
       rec.apic = c:GetAttribute("AmmoPic")   -- 写实弹种图（AmmoPics 里的名字，「#g」结尾的是去色的）
       rec.apicK = c:GetAttribute("AmmoPicK")   -- 用的哪一套（1 倍 / 2 倍）
+      rec.actpic = c:GetAttribute("ActionPic")   -- 立体图标（ActionPics 里的名字：动作栏的弹、功能格、改装树的图标；「#g」结尾的是去色的）
+      rec.atop = c:GetAttribute("AirTop")   -- 飞机俯视图（AirTop 里的名字：<模型键>/<层>、<模型键>/self、cls/<兵种><16 | 32>；12-06）
       rec.fit = (c.ScaleType == Enum.ScaleType.Fit) or nil
     end
     rec.clip, rec.ga = clip, ga
@@ -126,7 +151,11 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
     elseif c.ClipsDescendants then
       kidClip = cut(clip, x, y, w, h, nil)
     end
-    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa) end
+    -- 转过的框里、居中摆着的子元素（小地图上按航向转的飞机图标：框转、里面一张图铺满）：Roblox 里子元素跟着父框一起转——这里把父框的角度加给它
+    if prot and prot ~= 0 and math.abs((x + w / 2) - (ax + uw * s / 2)) < 1.5 and math.abs((y + h / 2) - (ay + uh * s / 2)) < 1.5 then
+      rec.rot = (rec.rot or 0) + prot
+    end
+    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa, nil, rec.rot) end
   end
 end
 local pg = me:FindFirstChildOfClass("PlayerGui")
@@ -141,6 +170,32 @@ for gi, g in ipairs(guis) do
   local gu = g:FindFirstChildOfClass("UIScale")
   walk(g, 0, top, VW, VH - top, 1, g._p.Name .. "#" .. gi, 0, nil, nil, gu and gu.Scale or nil)
   for i = n0 + 1, #items do items[i].order = (g.DisplayOrder or 0) * 1000 + gi end
+end
+-- 世界里的牌子（BillboardGui：大战略的部队计数牌、城市名）：按 Adornee 的位置投到屏幕上，大小按 Size 的像素部分
+do
+  local camO = R.services.Workspace.CurrentCamera
+  local bbs = {}
+  for _, d in ipairs(pg:GetDescendants()) do if d._cls == "BillboardGui" then bbs[#bbs + 1] = d end end
+  for _, d in ipairs(R.services.Workspace:GetDescendants()) do if d._cls == "BillboardGui" then bbs[#bbs + 1] = d end end
+  local nb = 0
+  for _, bb in ipairs(bbs) do
+    local ad = bb.Adornee or (bb._parent and R.base.IsA(bb._parent, "BasePart") and bb._parent) or nil
+    if camO and bb._p.Enabled ~= false and ad then
+      local okp, pos = pcall(function() return ad.Position + bb.StudsOffsetWorldSpace end)
+      if okp then
+        local dist = (pos - camO.CFrame.Position).Magnitude
+        local sp, on = camO:WorldToViewportPoint(pos)
+        if on and dist <= (bb.MaxDistance or math.huge) then
+          local w, h = bb.Size.XO, bb.Size.YO
+          local n0 = #items
+          walk(bb, sp.X - w / 2, sp.Y - h / 2, w, h, 1, "Billboard", 0, nil, nil, nil)
+          for i = n0 + 1, #items do items[i].order = (bb.AlwaysOnTop and -50 or -60) end   -- 世界里的牌子在所有 ScreenGui 底下
+          nb = nb + 1
+        end
+      end
+    end
+  end
+  if nb > 0 then print(string.format("世界里的牌子 %d 块", nb)) end
 end
 print(string.format("显示着的界面元素 %d 个；按 ScreenGui：", #items))
 local rows = {}

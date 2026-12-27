@@ -22,7 +22,7 @@ local RIGHT = Enum.TextXAlignment.Right
 -- Roboto 系（等宽、窄体）没有中文字形：13 号以下的中文退到引擎的后备字体，字重跟着 Regular / Medium 走，比 Bold 细一档（docs/style.md 第 6 条不许）——
 --   K.text 建的字都按这一条：字号 ≤ 13、字里有中文、字体是窄体 / 正文的，换成 Bold；等宽的字里数字和中文混着（「巡航 18 分钟」）：开 RichText，
 --   只把中文那几段包成 Builder Sans Bold，数字照旧等宽。之后改 Text 也照这条（盯着 Text 变）
-local BOLD_FAMILY = "rbxasset://fonts/families/BuilderSans.json"
+local BOLD_FAMILY = "rbxasset://fonts/families/Roboto.json"   -- 12-05：同 Theme.F（原来 Builder Sans）
 local function hasCJK(s)
   for _, cp in utf8.codes(s or "") do if cp >= 0x2E80 then return true end end
   return false

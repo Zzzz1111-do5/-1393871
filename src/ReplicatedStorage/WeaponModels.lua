@@ -49,6 +49,10 @@ local D = {
   aim9x = { nose = "ir", col = GREY, bands = { { 0.2, 0.025, YELLOW }, { 0.3, 0.025, BROWN } }, tail = { at = 0.93, c = 0.09, s = 2.4 }, mid = { at = 0.24, c = 0.035, s = 1.2 } },
   pl15 = { nose = "radar", col = WHITE, bands = { { 0.25, 0.025, YELLOW } }, tail = { at = 0.92, c = 0.08, s = 0.6 }, mid = { at = 0.5, c = 0.32, s = 0.55, strake = 1 } },
   pl12 = { nose = "radar", col = WHITE, bands = { { 0.24, 0.025, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.0 }, mid = { at = 0.42, c = 0.12, s = 1.6 } },
+  spac2 = { nose = "radar", col = WHITE, bands = { { 0.2, 0.02, YELLOW }, { 0.34, 0.02, BROWN } }, tail = { at = 0.88, c = 0.14, s = 2.25 } },   -- 爱国者 GEM-T：白弹体、尖雷达罩，尾部四片切角三角翼（翼展 0.92 米），弹身中段没有弹翼
+  -- M270 的 GMLRS（12-11 第七十五包）：墨绿弹体、同色细长尖头（ogive），头部后面四片小鸭舵（GPS 制导的舵面），尾部四片卷弧尾翼（出箱以后弹开，翼展约 0.4 米）；
+  --   黄色色带 = 高爆战斗部（美军弹药色标），棕色 = 火箭发动机
+  mlrs = { nose = "ogive", col = OLIVE, bands = { { 0.2, 0.02, YELLOW }, { 0.42, 0.02, BROWN } }, tail = { at = 0.96, c = 0.07, s = 0.75 }, can = { at = 0.19, c = 0.045, s = 0.55 } },
   aim120 = { nose = "radar", col = WHITE, bands = { { 0.22, 0.025, YELLOW }, { 0.34, 0.025, BROWN } }, tail = { at = 0.94, c = 0.075, s = 2.1 }, mid = { at = 0.4, c = 0.1, s = 1.5 } },
   aim54 = { nose = "radar", col = WHITE, bands = { { 0.2, 0.02, YELLOW }, { 0.3, 0.02, BROWN } }, tail = { at = 0.9, c = 0.11, s = 1.5 }, mid = { at = 0.42, c = 0.22, s = 1.2 } },   -- 不死鸟：粗、四片长弦弹翼
   ty90 = { nose = "ir", col = LGREY, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.1, s = 2.6 }, can = { at = 0.14, c = 0.06, s = 1.4 } },
@@ -82,6 +86,9 @@ local D = {
   gbu32 = { nose = "jdam", col = OLIVE, bands = { { 0.16, 0.025, YELLOW } }, kit = "jdam" },
   gbu38 = { nose = "jdam", col = OLIVE, bands = { { 0.16, 0.025, YELLOW } }, kit = "jdam" },
   gbu12 = { nose = "laser", col = OLIVE, bands = { { 0.32, 0.025, YELLOW } }, kit = "paveway" },
+  -- 12-19 F-117A 的两种弹（没导入 models/stores/stores_f117.glb 的时候零件拼的样子）：GBU-10 两道黄带（Mk 84 弹体）、GBU-27 细长一道黄带
+  gbu10 = { nose = "laser", col = OLIVE, bands = { { 0.27, 0.016, YELLOW }, { 0.3, 0.016, YELLOW } }, kit = "paveway" },
+  gbu27 = { nose = "laser", col = OLIVE, bands = { { 0.24, 0.014, YELLOW } }, kit = "paveway" },
   lt2 = { nose = "laser", col = DGREEN, bands = { { 0.32, 0.025, YELLOW } }, kit = "paveway" },
   ls6 = { nose = "jdam", col = LGREY, bands = { { 0.18, 0.025, YELLOW } }, kit = "jdam", wing = { at = 0.42, c = 0.09, span = 3.6 } },
   gbu39 = { nose = "jdam", col = GREY, bands = { { 0.16, 0.03, YELLOW } }, kit = "sdb", wing = { at = 0.4, c = 0.12, span = 4.0 } },
@@ -230,7 +237,7 @@ function WM.spec(w, flight)
 
   local bomb = w.kind == "bomb"
   -- 弹头
-  local noseL = (desc.nose == "radar" or desc.nose == "arm") and L * 0.16 or ((desc.nose == "bomb" or desc.nose == "jdam") and L * 0.3 or L * 0.09)
+  local noseL = (desc.nose == "radar" or desc.nose == "arm" or desc.nose == "ogive") and L * 0.16 or ((desc.nose == "bomb" or desc.nose == "jdam") and L * 0.3 or L * 0.09)
   local bodyFrom, bodyTo = -L / 2 + noseL * 0.55, L / 2 - (bomb and L * 0.22 or L * 0.02)
   put("cyl", V(bodyTo - bodyFrom, d, d), CF(0, 0, (bodyFrom + bodyTo) / 2), col)
   local nz = -L / 2 + noseL / 2
@@ -239,6 +246,8 @@ function WM.spec(w, flight)
     put("ball", V(d * 0.62, d * 0.62, d * 0.62), CF(0, 0, -L / 2 + d * 0.22), GLASS, MAT.Glass)
   elseif desc.nose == "radar" then   -- 雷达罩：细长的尖头
     put("ball", V(d, d, noseL * 2), CF(0, 0, nz + noseL * 0.45), RGB(214, 216, 212))
+  elseif desc.nose == "ogive" then   -- 火箭弹 / 地对地弹：同弹体颜色的细长尖头（GMLRS，12-11 第七十五包）
+    put("ball", V(d, d, noseL * 2), CF(0, 0, nz + noseL * 0.45), col)
   elseif desc.nose == "arm" then   -- 反辐射：深色尖头
     put("ball", V(d, d, noseL * 2), CF(0, 0, nz + noseL * 0.45), RGB(70, 72, 74))
     put("ball", V(d * 0.3, d * 0.3, d * 0.5), CF(0, 0, -L / 2 + d * 0.1), DARK)

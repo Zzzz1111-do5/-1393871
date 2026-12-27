@@ -21,11 +21,20 @@
 | E | `claude/keen-heisenberg-6zzaoc` | 合并别人的分支、挑刺（用户 11-24 对 E 说：「你看其他几个ai做的最新提交」）；坦克陷地的加固（MapRoads）、构建标记；以前做过航母福建舰、界面换绿、细节截图 |
 | F | `claude/optimistic-planck-40pmv9` | 11-27 接 E 的最新提交（a88e2cb）：坦克开镜照战雷重做（GunSight.lua）、车长望远镜、第三人称真落点 / 炮口被挡；X 透视细化；机库频闪、飞机试驾；雷达、拆重叠版本、科技树补车排着 |
 | G | `claude/magical-gauss-krewhs` | 12-01 接 F 的 4d064bd：用户问「还有哪些不够还原战雷」后让做「1、2、3」——命中按车的真实外形、一块块的装甲板、车辆碰撞（撞车伤害 / 翻车 / 摔落）；另加「炮弹、导弹、机炮打进车里按物理走」（WtPhys.lua）。草稿拉取请求 Zzzz1111-do5/-1393871#5（对比 F 的分支） |
+| 本地 | **不在仓库**：用户电脑 `/Users/Shared/wt_fix`（本地 Claude 话题，12-16 起） | 用户电脑上真正在跑、已发布的那一版 = B 的包 + 这边四天的改动三方合并（主地点「全面大战场_大号_带模型_合并第一百包.rbxlx」，12-19 19:09 UTC 发布成 All Fronts: Tanks, Jets & Helicopters）。**仓库里没有**的：模块 `SightReal`（真实瞄准镜分划）、`HoggarLanes`（沙海车道）、`SidePics`、`UiIcons`、`WtMissileDM`；`MapUI` 的底图改成渐变条画的；先匹配后投票选图、匹配 10 秒、不限战斗等级、不要 SP、禁固定翼、直升机挂载、烟幕、新开一局。它的记录：`修改记录_12-16.md` / `修改记录_12-18.md`，工具 `tools/rbxlx_inject.py`、`rbxmx_update.py`、`minilua.py`。详见「正在做」B 第一百零一包那条 |
 
 飞机「锁定、投弹、操作细节和手感跟战雷一模一样」：用户 11-24 也交给了 A（排在俄系、关卡后面）。C 已经开了头（锁定界面），
 **C 在做就 C 接着做，A 负责对照战雷挑刺**；C 一段时间没动静，A 再接手——接手前在这里写一笔。
 
 ## 正在做
+
+- B（12-12）**第八十九包「铁冠」兵种扩充做到一半，先暂停**（用户 12-12「兵种太过于少了」→ 做到一半用户说「这个先暂停 你先把之前那个仿战雷的发我」）：
+  已改：MedDefs（17 种兵、两国专属、价钱 / 军费 / 现成编制、D.WEAPONS 兵器→动作表、D.MISSILES）、Med/Sim（箭 / 弩矢 / 标枪、游击后撤、骑射、长枪阵、大盾、按编制部署）、
+  Med/AI（各兵种打法 + S.aiArmy 电脑编军）、Med/init（大厅存编制、兵团快照改 8 个字符）、客户端 Troops / Input（动作挑选、马按兵种、G 键游击）；
+  tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
+  **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
+  这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
+  中间插了第九十 ~ 一百包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克、战斗机换高面数模型、航炮照真炮 + 并入 codex 分支、F-117A、新地图《赤桥雪谷》），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1566,3 +1575,1757 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零五包（12-27）**：交互（三包里的第三包）。构建标记 `12-27 08:13 5ecb5cf0`。
+  - **换弹**（`Drive.lua` cycleAmmo / tryFire）：`st.fcs.am`（主炮）/ `st.amAlt[wid]` = 膛里或正在装的那种，`st.amNx[wid]` = 排在下一发的；
+    `chamber(wid, k)` 改膛里那种，`setNext(wid, t, dur)` 记装填时间和总时间（`st.relT`，`G.driveRelFull(wid)`，准星弧和进度条都按它算）。
+    `G.driveAmLeft(k)` 读 `AmL` 还剩几发，`G.driveNextAm(wid)` 给弹药栏。机关炮弹带、发射架上的导弹照旧。
+  - **定速**：`st.cruise`（1 / 2 / 3，-3 倒车），physics 里 `st.czK` 乘在 vmax 上；`G.driveCruise(dir)`。只在 `G.hangarActive()` 时 E 才是定速。
+  - **自由观察**：`st.free = { on, t, mv, y, p, len }`，y / p 是镜头比 camYaw / camPitch 多转的；瞄准点从不转头时镜头该在的地方打射线。防空车、没炮塔的车没有。
+  - **维修**（`Wt.lua`）：`S.fixT` 在修、`S.fixP` 修了几秒、`S.fixN` 要几秒，`stopped()` 停稳才加；属性 `WtFix`（0～1）、`WtFixN`。
+    自己接履带：`S.trkP`，属性 `WtTrk`、`WtTrkN`，修好发 `wtFixed` 带 `trk = true`。`WtFix` 在的时候客户端 physics 不给走。
+  - 另外两张图的地点文件只换脚本：`codex_place.py unpack` → `lune run tools/reswap.luau <进> <出> [构建标记]` → `codex_place.py pack`，
+    不用重取 codex 的工程、不用 Blender；地图、模型、地形核对过一个没动。
+  - 合了 `claude/keen-heisenberg-6zzaoc`（PR 的底，到 `20a83b27`）：`maps/`、`releases/` 照收（三百多兆）；`AirModels`、`Fly`、README、
+    `jeteng` 用这边的，它的 `Afterburner.lua` 和测试没收（没人用；三点在第一百零一包接过了）。`src/` 没变，游戏文件不用重出。
+  - 新字在 `tools/i18n/tr/19.tsv` 末尾。`wttank`、`tankfcs` 按新换弹规矩改了；`fcsrange`、`tankkeys` 在现在这张图上摆不好车，上一版就跑不起来。
+- **B 第一百零四包（12-27）**：特效（三包里的第二包）。构建标记 `12-27 07:42 2a7218c5`。
+  - **`VehFx.lua`**：`VehFx.exhaustOf(def)`（模块级，`VehModels` 拼车时 require）= 排气口表 `EX`，按车型写 { x×车宽, y×车体高, z×车长, 朝向 }——
+    照公开资料写的大概位置，没有逐辆对着网格量过；没写的坦克用车尾两侧、履带步战 / 自行火炮用车头右侧。只有一个口的喷量 ×2（View）。
+    `G.dustOf(材质)` → { k 浓淡, col, soft 软地, clod 土块色, snow }：View 的车尾大尘也读它；非沙漠图跟 `Map.COLORS` 走。
+    尘帘、土块、蹚水水花的发射器挂在 `v.anchor`（View 每帧已经在摆）下面的附着点上，不另外花每帧的时间；一秒十次改喷量。
+    弹壳池 48 个，每秒最多抛 34 颗，机炮 100 格、机枪 60 格内才抛；并列机枪不抛。开着镜不冒自己的炮口余烟。
+    钩子：`G.onSmallMuzzle(kind, p, dir)`、`G.onBigGun(e, p, dir, 档)`、`G.vehBumpFx(k, p, n, inst, mat, code)`、`G.vehLandFx(v, k)`、`G.fxExtra.ext`。
+  - **`CmFx.lua`**：`G.cmFlares / cmEject / cmSmokeLaunch / cmCloud / cmVls`，Fx.lua 的 onFx 转过来；诱饵弹的飞行只是画面，骗导引头还是服务器算。
+    `G.smokeBlocksC`、热像里的遮挡球、`pipSmoke` 都没动。`MslSmoke` 的烟绳多了 `flare`、`can` 两档。
+  - **`EnvFx.lua`**：风沙只在 `Map.DESERT`、镜头离地 70 格以内、视场 ≥ 45 时画；`G.washFx`（Fly 每帧叫）、`G.touchdownFx`。
+  - `vfxreal` 有 9 条不对，103 包就有，不是这一包带来的。
+- **B 第一百零三包（12-27）**：全面大战场，用户「看最新提交 全面把这个游戏的特效和音效做到极致 以及部分交互逻辑」——分三包：103 音效、
+  104 特效、105 交互。构建标记 `12-27 07:17 94e36990`。
+  - **录音从哪来**：`SoundLib.lua` 两行标记「第一百零三包」之间 88 条，全是 Roblox 创作者商店里公开的 ProSoundEffects 录音（匿名能下载、说明里写着公开）。
+    选材、切头尾、找循环点、量响度（EBU R128）、出表的脚本没进仓库；格式：一次性的 `cuts = { { id, 起, 止, 淡出, 增益, 响点秒 } … }`；
+    循环的 `loops[id] = { a, b }` + `f0`（基频 Hz）；`late = 1` 第二批预载、`late = 2` 第一次用到才载。循环的 `vol` 都归到 −20 LUFS。
+    以前的 tankEngine / jetEngine / heliRotor / missile 这些 id 匿名取是 401（来路不明、别的账号可能放不出来）：只留作退路。
+  - **`SfxMix.lua`**：名字 → 几层 `{ 键, 速度, 音量, { delay, eq, hc, rmin, rmax, near, far, lo, p } }`；`sos = true` 120 格以外按音速晚到；
+    远了削高频。第一层没载上返回 nil → 老声音照放（`G.mixFall` 管新名字退回哪个老名字）。`G.duck(k)` 近爆压低自己的发动机。
+    声音组：`OutEngine`（挂在 Outside 下）、`Ui`、`Ambience`、`OwnEngine`、`OwnCab`；`G.setVolK("eng"|"ui"|"amb", 0～1)` ← 设置里新的三条滑块
+    （Settings `volEng / volUi / volAmb`，Store.lua 的白名单一起加了）。
+  - **`EngineSnd.lua`**：`G.engineClass(def)` 分燃气轮机 / 汽油机 / 柴油机 / 轮式（没有的车型按重量猜）；每层播放速度 = 发火频率 ÷ 录音基频，
+    低转、高转两套录音按转速等功率换。自己的（车外 + 车内两组）、别人的（880 格内最多 8 辆）、自己的飞机（−34～−25 LUFS：用户说过两次飞机发动机太吵）。
+  - **`VehSnd.lua`**：方向机、高低机、履带吱声、气刹、起落架、维修、着火、过载憋气、机身嘎吱、导弹擦身、炸弹下落。
+  - **`UiSnd.lua`**：不用给每个按钮接线——`PlayerGui:GetGuiObjectsAtPosition` 20 Hz 看鼠标底下是什么，按文字（多语言键）和属性 `Snd` / `NoSnd` 分类；
+    环境声：机库、三张图、夜里、阵风。没有配乐。
+  - **模拟器放不出真录音**（`PreloadAsync` 的回调给的状态是 nil）：测试跑的都是退路。查新那套用 `C.realSoundState()` 把 id 塞进去（键 → `{ "rbxassetid://…" }`），
+    再看 `C.engOwnState() / engOtherState() / airOwnState() / vehSndState() / uiSndState() / mixState()`。
+  - 没做：无线电（`radio` 已经配好层，车组语音那边没接）；别人的转塔马达。
+- **B 第一百零二包（12-21）**：全面大战场。用户「看最新提交 新版本然后完善」——codex 12-20 / 12-21 提交了两样（都在它自己的分支上、
+  都基于 11-27 的老代码 `a88e2cb6`）：新地图 `maps/Mistfall/Mistfall_Rainforest.zip`（分支 `claude/keen-heisenberg-6zzaoc` 提交 `20a83b27`）、
+  飞机动画 `releases/FleetMotion/`（分支 `codex/aircraft-motion` 提交 `c94dd9aa`）。两样都接进了现在的代码；用户还说了「你自己弄不要开 agent」，这一包没有开代理。
+  构建标记 `12-21 23:04 d10e63e3`。
+  - **新地图《雾冠河谷》（地图 id `mistfall`，第三张图，`Map.extra`，不进投票）**。做法同赤桥雪谷的 codex 版：**看得见的归 codex 的零件，
+    打仗的归游戏**。地点文件 `TotalBattlefield_Mistfall.rbxl`（Workspace 属性 `MapName = "mistfall"`、`MfCodex = true`）。
+    - **codex 的工程**（38.7 MB 的 .rbxlx）：`Workspace.Rainforest`（12 类 × 每格一个 Model，零件 30822 个，其中 23443 个是圆球网格；
+      另有 Beam 15、ParticleEmitter 157）、Terrain（SmoothGrid 256 万字节）、`ReplicatedStorage.Valley`（它的规则 / 界面 / 遥控事件 +
+      `Plants` 12 种小植物的原型 + `Habitat.Sites` 7905 处摆放表）、`ServerScriptService.Battle`（里面的 `Land` 存着 832 × 704 的高度 + 材质表）、
+      `StarterPlayerScripts.Pilot`。它的比例本来就是 1 米 ≈ 2.8 格，**不缩放**；它的水面在 y = 20，游戏一律 y = 0：**整张图往下挪 20 格**。
+    - **`tools/mistfall/`**（只读它的数据，不执行它的脚本；Python 都带 `-I` 跑）：
+      `mist_place.py fetch <分支> <目录>`（取 zip、对 SHA-256、解出 rbxlx）→ `data <目录> <仓库>`（出 `MistfallH` / `MistfallMat` / `MistfallMeta`
+      三个数据模块、测试参考点 `tools/mock/mistfall_ref.lua`、写进地点文件的地形 `SmoothGrid.game.bin`、`mistfall.json`）→
+      `lune run tools/build.luau map=mistfall codex=<目录> <输出>`（见下）→ `tools/vermilion/codex_place.py <pylib> pack`（重压成 zstd，28 MB → 16 MB）→
+      `mist_place.py check <地点文件> <目录> <pylib>`（另一套解析器读回来核对）。`verify <目录>`：核对地形格式（见下）。
+    - **地形格式 `Terrain.SmoothGrid`（拆出来的，`tools/mistfall/smoothgrid.py`）**：头两字节 `01 05`；32³ 体素一块（4 格一个体素），全空的块不存，
+      块的顺序 Z 最外、X、Y 最里；每块先 12 字节 = 相对上一块的坐标差（三个 int32 大端，按字节交错存）；然后 32768 个体素（Y 最外、Z、X 最里）
+      按游程存：一个标志字节（低 6 位材质号：0 Air 1 Water 2 Grass 3 Slate 4 Concrete 5 Brick 6 Sand 7 WoodPlanks 8 Rock 9 Glacier 10 Snow
+      11 Sandstone 12 Mud 13 Basalt 14 Ground 15 CrackedLava 16 Asphalt 17 Cobblestone 18 Ice 19 LeafyGrass 20 Salt 21 Limestone 22 Pavement；
+      `0x40` = 后面跟一个占有率字节 (字节 + 1) / 256，没有 = 满；`0x80` = 后面跟游程长度 − 1）。codex 的编码器不把占有率不满的体素并进游程（照做）。
+      **验证**：`mist_place.py verify` 用这套编码照它的高度表重新生成它的地形，和它文件里的 SmoothGrid **一个字节不差**；解开再编回去也一个字节不差。
+      游戏用的那份：同一套写法、水面挪到 0、四周垫到 ±2048 格（表外 560 格平滑接到 −17 的海底）、底下垫 27 层岩石，2210 块、417 万字节。
+      **没法离线验证的**：Studio / 引擎读不读得进 Lune 写的这份（`PhysicsGrid` 没带，等引擎自己重建）。保险：`Map.BAKE_CHECK` →
+      `World.bakeCheck()`（据点、两边基地、前六条路的中点共 11 处往下打射线，落点和 `Map.voxelHeight` 差 6 格以内的要有七成）；不过就按没烘好办
+      （清掉、开服现写，照老流程）。过了的话在那里补设水的颜色 / 透明度和各材质的颜色（离线写的没经过「现写」那一段；Lune 读写不了 `MaterialColors`）。
+    - **`tools/build.luau map=mistfall codex=<目录>`**：读 codex 的 rbxlx；`Workspace.Rainforest` 的零件 Y − 20、`CanCollide / CanQuery / CanTouch = false`；
+      小树、椰树的零件按顺序收进 `T<编号>` 模型（一格里的顺序是「树干、这棵的枝叶……、下一棵的树干」；编号按树根位置对 `MistfallMeta.trees`，
+      差 0.1 格以上就报错）；`Valley.Plants` + `Habitat.Sites` 收进 `ReplicatedStorage.MistfallKit`；地形写进游戏自己的 Terrain、属性
+      `Baked = "mistfall|<Map.TERRAIN_VER>"`、水的参数和云照 codex 的；流式加载 1536 / 16384；codex 的脚本、遥控事件、试飞用的载具模型一概不带。
+      写完自己读回来对一遍（地形原样、属性、零件数、树的模型数、没有 `Valley` / `Battle`）。
+    - **模块**：`MistfallTerrain`（高度：格子中心双线性，表外接海底；`grad`、材质）、`MapMistfall`（接口同 MapVermilion）、`MistfallBuild`（服务器）、
+      `MistfallView`（客户端）、数据 `MistfallH / Mat / Meta`。要点：
+      - `Map.WADE = 4.8`：水深这么多格以内车能蹚（`Drive.lua` 两处、`AIVeh.lua`（浅 0.4 格）、`Nav.lua` 的 `LOW`（浅 0.6 格）都问它，没有这一项的图照旧 2.5 / 2 / 0.4）。
+      - 碰撞：`MistfallMeta.col` 2125 行（石灰岩 1101、大树干 964、瀑布边石柱 60）→ `MistfallBuild` 在 `workspace.Map.Scenery.Mistfall.Solid` 摆看不见的碰撞体
+        （没有 codex 的零件时显出来）；`Map.OBS` / `obsAt` / `rockAt` / `navBlocked`（外扩 6 格 **+ 坡度 > `Map.NAV_SLOPE` 0.85 也不通**：
+        `Nav.lua` 只看顺着走的方向陡不陡，横穿陡坡不拦，模拟对局里有坦克横在 56° 的坡上）/ `segBlocked` / `lineClear` /
+        `Map.bldAt`（电脑车往前一步要开进实心的东西里就停，外扩 = 车身半宽 − 2.5）。
+      - 撞得倒的树：`MistfallMeta.trees` 710 行（小树 535、椰树 175：树根、树干半径、树高）→ `Map.TREES` / `Map.treesNear`，走 `Trees.lua` 那一套
+        （车撞、炮弹、机枪、爆炸；属性 `TreesDown`）。`MistfallView` 接过 `G.treeKnock / onTreeFx / plantState / treeIsDown`（这张图上归它，别的图转给原来的）：
+        按名字找到 `T<编号>` 模型，全部零件绕树根转（1.3 秒、落地弹一下、倒到贴着坡面）；模型后送到 / 卸掉又送回来的半秒内补摆；`treeReset` 立回原位。
+      - 大灌木：`MistfallMeta.soft` 1493 行（水平半径 ≥ 4 格的 Thicket / Scrub / Shrub）→ `Map.softHit`，`Map.lineClear` 里算（视线离中心不到半径七成、
+        高度在上下八成以内就挡；两头各让开 14 格）。只影响问 `lineClear` 的（电脑车的视线等），不挡弹。
+      - 客户端 `MistfallView`（codex 的 Botany / Monsoon 里只在本机跑的那些，照同样的数据重做）：小植物（96 格一格找、近的先摆、按「份」限总量：
+        画质 ≥ 1.05 → 半径 208 / 3280 份，往下 155 / 1780、112 / 900、78 / 385；池子留 490 份；`G.mfView.plants.off`）、
+        水雾发射器按距离开关 / 减量、泡沫带宽度晃、六只雨燕、河水声 / 瀑布声。在 `Workspace.Rainforest` 根上接一次 `DescendantAdded`（流式送到一个认一个）。
+      - 阵雨：`Battle.lua` 的暴风雨认 `Map.STORM`（同 `Config.Battle.storm`，另有 `kmax` 最大强度、`every` 隔多久再来）；这张图 `kmax = 0.4`（不到 0.4 不打闪）。
+      - 光照 `LightLooks.MISTFALL`：白天照 codex 的数，雾的浓度 / 浑浊度封顶 0.1 / 0.8（用户 11-22「视野无限远」）；黄昏 / 夜 / 清晨照 SNOW 那套推的。
+      - `Map.RANGE_LAZY`：试驾不在这张图上（太小），训练场区块不开服就建（`init.server.lua`），有人点试驾才建。
+      - `Map.OWN_FLORA`：`Scenery` 一层都不摆、`Flora` 返回空；`Imports` 不扫 `Workspace.Rainforest`。
+      - `PluginTasks`：这张图不提醒导入阿哈加尔的模型。
+    - **没带 / 没做**：codex 自己的对战（`Battle` / `Pilot` / `Valley` 的规则界面）；大树不能倒；主地点硬开这张图（没有 codex 的零件）只有地形和显出来的碰撞体，
+      树看不见——这张图只用它自己的地点文件。
+  - **飞机：接 codex 的 FleetMotion（`c94dd9aa`）**。它改了 `Afterburner / AirFx / AirModels / Fly` 四个模块、新加 `AirMotion`，都在老代码上
+    （它的 `Fly.lua` 3152 行，这边 5723 行；这边没有 `Afterburner.lua`——尾焰在 `AirModels` 的 plume 里，是 12 月初重做的另一套）。**不能整个换**，
+    逐项对过后照它的做法改到现在的代码上：
+    - `AirMotion.lua`（新，改自它的同名模块）：`profile(d)` 每型一套（舵面跟随时间；直升机另有锥角幅度、下洗强度；它的表里没有的 11 型直升机 + 苏-15 照同类补了）、
+      `settle`（一阶跟随）、`actuator`（匀速作动、两头缓）、`step(v, dt, own, ground, dead)`（只改视图的 `v.c`）、`spin`、`disk`、`blur`、`coning`、`wash`。
+      `AirModels` 把它挂在 `AM.Motion`（**`Fly.init` 的局部变量到上限了，那边不另 `require`**；`AM.build` 里也不加局部变量：`tiltDisk` 写在模块层、补的桨盘记在 `M.impDisc`）。
+    - `Fly.lua` 的飞机视图那一段：`AM.Motion.step`；转的东西只在真摆的那一帧按累计的时间转（`v.spinDt`）；主桨看上去的转速 0.3 → 0.64；A-10 风扇 `v.rpmF` 有惯性；
+      下洗按每副旋翼的桨毂（`v.wash` / `v.washRear`，测试用 `v.washK` / `v.washRearK`）；滑行转向量 `st.visualSteer`。
+    - `AirModels.lua`：主桨叶 / 桨尖条记 `it.arm`（方位）、`it.leaf`（叶片自己的位置），`AM.pose` 在中间夹 `Motion.coning`；桨盘倾走 `Motion.disk`；
+      淡出走 `Motion.blur`（满转速时和原来一样：桨叶 0.72、桨盘 0.86；`tr0 = 1` 的（打掉藏起来的）照旧藏着）；导入的直升机补 `RotorBlur`；
+      起落架腿 `sstep((gear − 0.23) / 0.77)`；零件版前起落架 `ex.steer`；调节片 `c.nozzlePower or c.thr`。
+    - `AirFx.lua`：**别人的飞机原来读 `v.vel`（视图上没有这个字段，快照速度在 `v.fl.vel`）——一直没有拖线 / 水汽 / 蒸汽锥 / 音爆**，改对；
+      法向过载；33 档浓淡；断翼（`M.wingGone.R / .L`）、折翼不拖；蒸汽锥的浓度带 + 八个发射点的环；`S.sup == nil` 先记基线、
+      位置一跳或速度一步变了四分之一个音速以上（这条是我加的：刚出生带速度进场的也会误放）重新记基线；按距离减量。
+    - **没接**：座舱盖 / 滑门 / 跳板开合（用户 12-01「全程关闭」，`c.can = 0`、`c.door, c.ramp = 0, 0` 照旧）；只在零件版上有的 F-14 后掠翼、
+      F-22 喷口唇、苏-35 / 57 / T-50 喷口偏转；每型加力的色温 / 长度 / 波节间距（`presets` 里那几列没搬）；外焰跟着侧滑 / 迎角偏（这边的尾焰是沿喷口轴的光带）。
+      它的测试 `airfleet / airrotors / airpreview` 是照它的代码写的，没搬；这边另写了 `airmotion.lua`。
+  - **模拟器（`tools/mock/rbx.lua`）**：`R.castRay` 原来每条射线把整个 Workspace 的子孙收一遍、每个零件算一次逆矩阵。现在零件表按实例树的版本
+    （`R.treeVer`，`setParent` / `Clone` 里加一）缓存，锚定的零件先用包围球筛。结果不变（新旧各跑一遍比过输出），雾冠河谷的电脑对局从十几分钟降到三分半。
+    另加了 `Model:ScaleTo / GetScale`（只记数）。**全量回归**：快照 `1ec200a7`（之后的提交只动了 `MistfallView` 的接法、`RANGE_LAZY`、测试和文档，
+    另跑了受影响的那几项）上 316 个测试、4 路并行、每项最多 20 分钟，对照上一包的全量（`regress8` + `regress9`）：通过 226、没过 90。
+    没过的里 79 个和基线逐条一样；另外 11 个：`mslcam` / `pen10` / `rts_ai` 是随机的（`pen10` 随机方向每型 8 辆，哪一型超标每次不一样；
+    `rts_ai` 在上一包的源码 + 老模拟器上 8 遍里也有 3 遍不过；`mslcam` 同一棵树上时过时不过）；`heapdiff` / `leaks` / `spikes` 照旧 20 分钟跑不完；
+    `heli`（2 处）/ `radar`（8 处）/ `sightturn`（1 处）上一包是超时，这次跑完了，报的和更早的基线（`regress2`）一样；`range` 和基线一样（只是行号变了）；
+    `airmotion` 是新测试自己的毛病（导入模型的 `M.blades` 先后每次运行不一样，拿第一个当主桨——已改）。
+    基线超时 / 没过、这次过了的 10 个：`aa10 armory bigframe fpsight perf_hoggar scenescan seeker spawnburst vermilionai vermilionbridge`。
+    结果在草稿目录（没进仓库）；对照脚本的做法：先按名字合并基线，再把「不对」的行去掉数字后逐条比。
+  - **测试**：新写 `mistfallmap`（①地形函数对 492 个参考点一个数不差 ②地图模块 ③路：最深 4.0 格 < WADE、最陡 0.38
+    ④碰撞 / `bldAt` ⑤寻路格 172 × 120 里能走的 10371 格、两边到得了 A / B / C ⑥树 ⑦灌木）、`mistfallai [min=6]`（只跑服务器的电脑对局）、
+    `mistfallview`（客户端：小植物 / 水雾 / 雨燕 / 倒树 / 声音 / `bakeCheck` 的真假射线）、`mistfallboot [mode=ok|wrong|none]`、`mistfallwash`、
+    `airmotion`（①算法 ②`Motion.step` ③零件版模型 ④导入的模型 ⑤飞起来 ⑥别人的飞机的拖线 / 音爆），辅助 `mistfall_world.lua`（假的 codex 场景：
+    `T<编号>` 模型、`MistfallKit`、一处瀑布、`Baked` 标记、射线照这张图的高度函数）。都过。`mist_place.py check` 对出好的地点文件全过；
+    `verify` 全过。
+  - **没验证**：真 Studio / 线上（地形读不读得进、帧率、观感）。本地话题合并这一包时 `MapUI` 要手工加那两小段（见导入说明）。
+
+- **B 第一百零一包（12-19 夜）**：全面大战场。用户「我又开了个话题你跟他联动一下」——新话题是用户电脑上的本地 Claude 话题
+  （`session_01FhMEBtpe1EpgzSaWCTGbbL`「Roblox 游戏瞄准镜和小地图 bug」，能操作用户的 Studio）。云端这边**发不了消息给它**
+  （`elevated_session_untrusted_device`，别绕），只能只读看它的记录（`list_events`）；它那边有仓库的克隆（`~/Downloads/全面大战场/.repo`），
+  能 `git fetch` 看这个分支。所以两边靠三样对：它的记录（我读）、这个分支的提交和这份文档（它读）、用户转述。
+  - 12-19 22 点用户对云端这个话题说「那你直接把该请的后台请了 然后发布到roblox你自己试玩」「我的电脑有roblox而且已经登录了」：
+    又试了一遍——没有挂着的电脑（`_host` 报 No machine attached）、`list_computer_folders` 是空的、没有电脑操作的工具、
+    `send_message` 照旧被拒且不给申请的入口。**发布、进游戏试玩只能本地话题做**；云端这边能做的「试玩」只有模拟器。
+  - **先弄清的事实**：用户电脑上的游戏不是仓库这版——见上面会话表「本地」那一行。仓库出的包由本地话题三方合并进用户的地点，
+    本地的改动没有回到仓库。**仓库这边改 `MapUI` / `GunSight` / `Hud` / `WtMatch` / `TechUI` / `Tech` / `Places` 之前，先看它最近的记录**，
+    能照它的改法一字不差地搬就搬（两边改得一样，下次合并不冲突）。
+  - **它 12-19 量出来的引擎上限**（Studio 0.751 试玩，脚本在它那边 `t1219/gradcap.lua`、`gradcap2.lua`）：颜色点 9 个以上的 UIGradient，
+    内容不一样的同一时刻最多画得出 1024 份（内容一样的共用一份，藏着的不占）；8 个点以内的先用另一个约 2048 个点的小池子。超了以后
+    排在后面的渐变整条不生效、只剩底色。它那版小地图（12-18 夜改成 360 行、2990 条渐变）把额度占满，后建的瞄准镜暗角、准心光晕、
+    夜视暗角全成了实心块——用户说的「准心太粗」「暗角一刀切」是这个。**仓库这版小地图是色块 + EditableImage 卫星图，不是渐变条，没有这个毛病**
+    （仓库客户端全部渐变加起来两百多个）；以后谁要拿 UIGradient 画大面积的东西，先数条数。
+  - **搬进仓库的**（提交 `a96f8a73`）：它的补丁 m103「训练场用赤桥雪谷」九处替换原样搬（仓库里那三个文件和它那边一字不差）：
+    `Config.RangeMap = "vermilion"`、`Lang` 的 `place.here.range`、`SnowRange.lua`（射击位 / 靶车 / 空中靶区要在干地上 `dry`、
+    不压石头身边没树 `open`、标称位置不行往外一圈圈找、空中靶区 `fieldOk`）。它另外的 m102 / m104（渐变条小地图、瞄准镜）仓库没有那套代码，搬不了。
+  - **核对出的三处，已修在仓库**（它那边还是原样，要它取 `a96f8a73` 的 `SnowRange.lua`、`Tech.lua`——是 m103 的超集）：
+    ① 赤桥雪谷两头基地一东一西，`row()` 算出来两排的 fz 都是 0、x 都是 −1155…1155：1/9、2/10、4/12、7/15 号射击位一格不差
+    （第 9 个开坦克试驾的人出在第 1 个的车里）→ `splitRows`：两排标称位置差不到 `ROW_GAP`（400）格时各往自己打的方向挪开；
+    ② `heliPad(3)` = (−4864, −1918) 在基地的一栋房子里（`Map.bldAt` 命中）→ 压房子 / 在水里 / 太陡的格子跳过顺延（阿哈加尔一格不跳）；
+    ③ `Tech.lua` 的 `battleSnow()` 也读 `Config.RangeMap`（「战场这张图上能不能直接试驾」）：改成 vermilion 以后主地点（阿哈加尔）
+    开服改去 `G.ensureRange()` 建老的训练场区块（11-28 嫌卡才不建的）、试驾落到那块平地 → `ON_MAP = { hoggar, vermilion }` 两张都算，
+    `Config.RangeMap` 只管训练场服务器开哪张。另加 `R.LANE_MIN = 90`：两个射击位最少隔 90 格（阿哈加尔 9、10 号原来只隔 30 格）。
+    阿哈加尔 1～8、10～15 号射击位和改之前一样；9、16 号、空中靶区中心（(0,3736) → (300,3736)，m103 的 `fieldOk` 挪的）变了。
+  - **codex 的「马赫环版」**（`claude/keen-heisenberg-6zzaoc` 的 `c1e1acb4` + 发布 `d949d751`，`releases/MachDiamonds/`）：
+    底子是 11-27 的源码（它那个分支的合并基是 `a88e2cb6`，`AirModels.lua` 和这边 `cbbfde85` 那版一样，`Fly.lua` 3152 行 / 这边 5723 行）。
+    **它的全量更新、三模块补丁（Afterburner / AirModels / Fly）不能直接导进现在的地点**（退回三周）。它做的主体这边早有了
+    （`st.c.thr = st.thrE`：尾焰油门就是发动机真实状态；点火白光；马赫环 12-03 重做过），只接三点（提交 `9648ed0f`）：
+    零件拼的二元矢量喷口 `tvcVec`（`d.tvc and not imp`，绕 `V(E.x, E.y, E.z − 3)` 偏 `−pit·18°`，同壳的铰链）；每台发动机 `P.ph = j·2.39996`
+    （火舌抖动、马赫环闪烁的相位）；点火前沿（`age − 0.017·(k−1)`，0.052 秒渐显，`1 + 0.57·spark·e^(−18t)`）和再点火 `P.spark`
+    （熄了不到 0.6 秒按比例、最少 0.3）。它的 `Afterburner.lua` 整个模块没搬（它的画法是 11-27 那套三段 Beam，这边是 12-03 的柔边贴图光带）。
+  - **《赤桥雪谷》线上的高精度模型**（提交 `2a8f3046`，地点文件重出）：用户的账号没实名，游戏没开「允许网格 / 图像 API」。
+    没开时接口怎么表现**没有实测**，查到的两处都是「不报错、画不出来」（DevForum「EditableMesh API not working on my account」：
+    "no errors… the cube stays grey"；本地话题 12-18 的记录：EditableImage 建得出来、写像素不报错、显示成紫黑格）。codex 的
+    `VermilionDetail` 只防了报错 / 返回空（开头 `pcall(CreateEditableMesh)`、`CreateDataModelContentAsync` 不是 Success），
+    静默画不出的话它照样 `LocalTransparencyModifier = 1` 把零件版藏掉——线上镇子就没了。上一包文档里「不开就看到零件版」没有依据。
+    `tools/vermilion/codex_place.py` 的补丁加到 15 处：开头 `if not RunService:IsStudio() and workspace:GetAttribute("VpDetailLive") ~= true then return end`
+    （线上默认只看零件版，拥有者开了开关再设这个属性）；`vpSolid(part)`：三处 `CreateMeshPartAsync` 之后 `MeshSize` 是 0 就 `error`
+    （各段自己的 pcall 接住）。`sim_detail.luau` 加 `live=1` / `liveon=1` / `empty=1`，四种情况都对。**本地话题手里那个地点文件
+    还是上一包的 VermilionDetail**（它只换了游戏脚本）：发布前要么给 Workspace 设 `VpDetailOff = true`，要么把那个 LocalScript 换成这一包的。
+    用户要线上也高精度又开不了开关的话：把 `VP_Source` 里的 VPM1 网格（建筑 VPX / VPB、原型 VPN、地表、远山）原样导成 GLB 走「导入 3D」（还没做，等用户回话）。
+  - **测试**：新 `tools/mock/vermilionrange.lua [hoggar=1] [lanes=N]`（不开服，直接拿地图模块算靶道，两张图都全过）；
+    `rangeday.lua part=1 / part=2` 全过（part=2 现在开的是赤桥雪谷）；`abdia.lua` 加 ⑧⑨⑩ 全过；`airnoz` / `aftnoz` / `jeteng` / `airfx` 全过；
+    `wttestair` / `usheli` / `tdshots` / `tdload` / `tdfly` / `queue` / `testsky` / `match` 全过；《赤桥雪谷》十项快测、`vermilioncodex live=1` 全过；`places.lua`（3 处）、`air.lua`（8 处）、`range.lua`、`wttest.lua`、`tdboot.lua` 本来就不过，和上一包一样。长测试 `vermilionai.lua`（电脑打一整局）、`vermilionbridge.lua` 在上一包的代码上单独重跑全过。
+- **B 第一百包（12-19）**：全面大战场，新地图《赤桥雪谷》（地图 id `vermilion`）。用户「你看一下 codex做了个100多mb的地图模型 你给我想办法一比一把这个blender变成我的游戏地图」
+  「小地图你直接用这个就行」（发了那张 4096² 地表图）「整个地图各个维度的交互逻辑都给我做出来」——
+  - **12-19 晚改了做法：直接沿用 codex 的 Roblox 工程**（用户看了自己转换的那一套说「还是不如codex做的那个blender」，接着
+    「codex直接做了一个roblox版本的你直接沿用那个把」「你看codex刚提交的」「上传吧」）。下面「原件 / 转换工具 / 模型」那几条讲的自己转换的
+    那一套（六个 GLB、Blender 烘的贴图）**停了**，文件留在库里；现在发的是 `TotalBattlefield_VermilionPass.rbxl`（二进制，77 MB 上下）：
+    - **codex 的原件**：分支 `claude/keen-heisenberg-6zzaoc` 提交 `693d4909` / `ac1c7b29` 的 `maps/VermilionPass/Roblox/VermilionPass_Ready.rbxl.zip.001…012`
+      （按字节切的 zip，里面一个 82,366,352 字节的 `.rbxl`，SHA-256 `b2a0c663…841c83`，他 README 里写的那个）。内容：
+      `Workspace.VermilionPass`（45.7 万个 Part / WedgePart：Bridges、Village、Farm、Works、Roadside、Cover、Spawns、Objectives 各件一个模型，
+      Trim 里是同名的细件「<类> | <名字>」，Outcrops 是看不见的岩石碰撞盒，Forest 按 400 格一格 2,163 个模型（名字「列_行」，
+      带一个 StringValue `Field`：每棵树 37 字节 = 原型号 + Blender 坐标 + 缩放 + 转角），Alpine skyline 180 片楔形拼的雪山）、
+      `ReplicatedStorage.VP_Source`（Base64 + Zstd 的内嵌数据：VPN0001…0030 树 / 石头的原型，VPX0001…0169 房子那些按片合并的网格，
+      TerrainArt 344 块地表 + 16 张调色板贴图，Alps 180 片雪山的高度格，color / normal / rough / metal 四张图集，Palette）、
+      `StarterPlayerScripts.VermilionDetail`（客户端脚本：用 EditableMesh / EditableImage / EncodingService 把内嵌数据现造成 MeshPart，
+      放在 `workspace.VermilionPass_ClientArt` 的 Bridges / Settlements / Woodland / Landscape / Alps 里，把零件拼的那一份用
+      LocalTransparencyModifier 藏起来）。他的 README：「已完成离线文件校验和脚本模拟，尚未在 Studio 实机测试。地图不含坦克和计分逻辑。」
+    - **比例**：codex 是 1 米 = 3.2 格（谷地 ±6400），游戏是 2.8（±5600）。并进来时零件的位置、大小乘 0.875，他的脚本打补丁（造出来的
+      零件同样缩；量镜头远近时把镜头位置除回去）。他写好的 SmoothGrid / PhysicsGrid 不用（缩不了）：地形由游戏照 VermilionH1～H5 自己写。
+      核过：他地表网格的 45.6 万个顶点 × 0.875 和 `VT.height` 最多差 0.051 格——是同一个面
+    - **`tools/vermilion/codex_place.py`**（要 zstandard、lz4、numpy、scipy、Pillow；`rbxl_read.py` 是只读的 .rbxl 解析器）：
+      `fetch <git 引用> <目录>` 取 12 个分卷拼回去、核 SHA-256；`prepare <目录> [<缓存>]` 出 `codex_lz4.rbxl`（Zstd 的块改成 LZ4：Lune 0.8.9
+      的 rbx-dom 不认 Zstd 块；地形两项不带）、`VermilionDetail.lua`（打过补丁的脚本，12 处，每处必须正好改到一次否则停）、
+      给了缓存（dump.py 出的 struct.json / struct.npz / poles.json / img_ground.png）再出 `patch/`；`pack <入> <出>` 把 Lune 写出来的
+      文件里大的块改成 Zstd（109 → 77 MB）；`simdata <目录>` 给下面的模拟解压数据
+    - **patch/ 做了什么**（`tools/build.luau` 并图时照着改 VP_Source）：① 房子：VPX0004…0169 是「按片合并」，一座房子炸塌没法单独收——
+      拿缓存里每件东西自己的三角形去对重心（87.7 万个三角形全对上，最多差 0.0003 格），把 193 座能炸塌的（VermilionMeta 里带 `b` 的）
+      各拆成一块 `VPB<第几件>`（格式同 VPX：VPM1，头 48 字节，顶点相对外接盒中心），原来的片去掉拆走的（16 片空了，整片不要）；
+      ② 电线杆 789 根（都是同一根杆 + 横担 + 三个瓷瓶，108 个三角形）：从片里拆走，做成原型 `VPN0031`（顶点放大 32 倍存，同别的原型），
+      各格的 `Field` 追加一条记录；零件版里它的 5 个零件（timber / oak / glass）从 Roadside、Trim 挪进那一格的林子模型——
+      从此电线杆在 codex 的脚本里就是第 31 种树；③ `Minimap`：那张地表图缩到 1024²、4 × 4 张 256² RGBA
+    - **`tools/build.luau map=vermilion codex=<目录> [输出]`**：先照常出游戏，再读 `codex_lz4.rbxl`：去掉 Outcrops、Origin、四个 SpawnLocation；
+      照 patch/ 改；零件缩 0.875、`CanCollide / CanQuery / CanTouch = false`；Bridges / Village / Farm / Works / Cover / Spawns 的模型设
+      `ModelStreamingMode = Persistent`（远处的镇子一直看得见）；云挪到游戏的 Terrain 下面；Workspace 属性 `VpCodex = true`；
+      流式加载 1536 / 3072、LowMemory；写二进制。之后 `codex_place.py pack`。老的 `TotalBattlefield_VermilionPass.rbxlx` 不再出、删了
+    - **地图模块**：`MapVermilion` 加载时看 `workspace:GetAttribute("VpCodex")`（`Map.CODEX`）：体素只写 ±5632（`Map.COLL / landBoxes / VT.CORE`；
+      谷外是 codex 的雪山，再写就叠在一起），`TERRAIN_VER = "vp100f-c"`。`Map.SKIN.lift`（默认 0.14，Workspace 属性 `VpLandLift` 能调，
+      客户端每秒抄一次）、`Map.skinCovers`、`Map.skinTop`：codex 铺在体素上面的那层地表。高程、材质图回到 codex 的原样
+      （`build.py` 的磨平、重刷要 `VP_SMOOTH=1` / `VP_REPAINT=1` 才做），`VT.COLORS` 是他工程里的 MaterialColors
+    - **服务器 `VermilionBuild.lua`**（`G.vpCodex`）：照旧摆自己的碰撞盒（都透明）、管炸塌 / 断桥；每一件按名字对上 codex 的两组零件
+      （`VermilionPass.<类>[名字]`、`Trim["<类> | 名字"]`，`G.vpLinked`），塌了 / 断了收进 `ServerStorage.VpStore`、新一局放回；
+      `G.onBldDown`（Battle.lua 调）→ Workspace 属性 `VpBldDown`（塌着的是第几件）。`VpGround = true`：Battle.lua 在谷里不挖坑、
+      只记焦痕（`VpScorch`）。`Imports.lua` 不翻 `VermilionPass`（四十五万个零件）
+    - **客户端 `VermilionView.lua` 的 codex 那一档**（`st.mode == "codex"`，`G.vpCodexView`）：不画自己的树 / 林块 / 雪山；`G.farTiles.covers`
+      让 HoggarFar 只管体素那一块（流式加载没送到的块它照真高度垫替身）；倒树：那一格模型里「离这棵树最近」的零件 + Woodland 那一组里
+      位置对得上的那个零件绕树根转，格 / 组重新出现时补上；房子塌了把 `Settlements.VPB%04d` 从场景里拿掉（`Parent = nil`：
+      LocalTransparencyModifier 藏的东西影子还在），桥同理；`G.groundSkin`（Landscape 里有东西）；`VpDetailK`（照 `G.perfK` 告诉
+      codex 的脚本树画多远）。`MapUI.lua`：没导入 vermilion_map.glb 时，Studio 里用 `VP_Source.Minimap` 现做 16 张 EditableImage
+      （上线的游戏里不做）。`LightLooks.VERMILION.day` 是 codex 的数，只有大气密度 / 霾取到上限 0.1 / 0.8（他是 0.221 / 1.02）
+    - **测试**：`tools/mock/vermilioncodex.lua`（搭一份假的 VermilionPass / ClientArt，[live=1] 当成上线的游戏）；
+      `lune run tools/vermilion/sim_detail.luau <目录> [镜头 x z]`：给引擎接口搭替身、拿并好的真文件把 codex 的脚本跑一遍，
+      查补丁改的几处和造出来的零件对不对（发出去的那一版两处镜头各跑五遍都过）。老的 `vermilion*.lua` 测的是不用 codex 工程的那一路（照旧过）。
+      注意这个 Lune（0.8.9）的毛病：连着读上千个小文件、或者地点文件读进内存以后再读文件，七八次里有一次卡死（CPU 占满不往下走）——
+      所以解压好的内容装在一个 `sim.bin` 里、所有文件开头一次读完。`tools/build.luau` 偶尔卡住不动也是这个，重跑就好
+    - **没验证的**：这台机器开不了 Studio——文件能不能打开、EditableMesh 那一套在真机上的表现和内存上限、帧率、Roblox 给
+      `LevelOfDetail = StreamingMesh` 的模型出不出远处的替身、地表和体素叠着好不好看，都不知道。上线的游戏里 EditableMesh / EditableImage
+      要在游戏设置里开权限，不开就是零件拼的那一版
+    - **留着没做的**：谷外雪山的高度（`VT.height` 的 16 米 / 50 米表）和 codex 的雪山网格没对齐（谷边一圈均方根 3.8 格，远处 56 格、
+      最多 580 格）——飞机撞山按前者算。codex 的雪山是一张 1301 × 1301 的不等距整格网（核过相邻片共边），要对齐就把它存成新的高程表
+  - **原件**：codex 的分支 `claude/keen-heisenberg-6zzaoc` 提交 `2999f2c1` 的 `maps/VermilionPass/`（`VermilionPass_Studio.blend` 168 MB，Blender 4.3，
+    用的是场景 `01 | Alpine art`；还有它自己出的 `VermilionPass.rbxmx`——Roblox 版，1 米 = 3.2 格，只拿来取碰撞体和材质图）。原件没进这个分支
+    （太大）；要重做先 `git show 2999f2c1:maps/VermilionPass/...` 取出来。codex 的作品，不是第三方素材，没有署名要求
+  - **转换工具 `tools/vermilion/`**（两步，都跑过两遍、结果逐字节一样）：
+    · `dump.py <bpy 的 site 目录> <blend> <rbxmx> <中间文件目录>`（要 bpy：`pip install bpy` 装在别处、目录当参数给；blend 按不可信数据开，
+      `use_scripts=False`）：取谷地高程（100 块地块里 24 块是 2 米一格、别的 4 米——统一成 2001² 的 2 米表）、四面山的网格、建筑的三角形、
+      树 / 岩石的原型库和散布表（Geometry Nodes 的点云 + `size_m` / `direction` 属性）、材质、据点、codex Roblox 版的零件（三万八千块）和材质图
+    · `build.py <中间文件目录> [heights] [mat] [struct] [flora] [far] [minimap] [ref]` → `src/ReplicatedStorage/Vermilion*.lua` + `models/vermilion/*.glb`；
+      `terrain_np.py` 是游戏里地形函数的 numpy 孪生（网格、远景块、山都照游戏里量化以后的高度切：看见的就是撞得到的）；`vplib.py` GLB 写出、调色板；
+      `preview.py` 只给预览用
+  - **坐标**：Blender (x 东, y 北, z 上, 米) → 游戏 (2.8x, 2.8z, −2.8y) 格。谷地 ±5600 格，雪山到 ±31780，河面 y = 0
+  - **数据模块**（ReplicatedStorage，自动生成别手改）：`VermilionH1..H5`（高程，两个字符一个值的 92 进制字符串，查的时候直接 `string.byte`，不解表；
+    谷地 11.2 格一格 + 河两岸 / 镇上 5.6 格一格，谷外 44.8 格、140 格两档）、`VermilionMat`（材质图 5.6 格一格，按行游程）、`VermilionMeta`
+    （305 件建筑：每件的网格块、碰撞体、能炸塌的占地；`lamps` 路灯）、`VermilionFlora`（22 种 + 电线杆的三档原型、8 种岩石、散布表按 64 格一格压成
+    字符串现解现用、远景块的表）、`VermilionFar`（雪山块的表）。一共 6.7 MB 源码——都在 ReplicatedStorage，阿哈加尔的客户端也会收到（不 require 就不解）
+  - **地图模块 `MapVermilion.lua`**（接口同 MapHoggar）要点：
+    · `Map.height / ground` 在三座桥的桥面矩形里返回桥面高（车照它摆，开得上去），`Map.voxelHeight` 还是河床（体素照它写）；`Map.BRIDGE_DOWN[i]`
+      为真时那座不算。`Map.surface(x, z, h)` 桥面的路面材质（Drive / View 先问它）——**`Map.material` 只管地形**（写体素用，木板不是地形材质）
+    · `Map.CONQUEST = true`（Round.lua `conquest()`：一直是统治）；`Map.PADS`（每边两处车场的车位表，带 `zone`）；`BASES[side].fx / fz`（东西向的图：
+      老代码按 `face` 当南北向，凡是算出生朝向 / 空中出生的地方都改成先看 fx / fz）；`Map.pointR(id)`（B 的桥断了圈放大到 300）；
+      `p.flag`（旗杆挪开）、`POINT_NO_BAGS`；`Map.WATER`；`Map.FOB_NONE / FORTS_NONE / NO_PEBBLES`
+    · `Map.TREES` 是按编号现解的代理表（`pairs` 遍历不出东西——要遍历用 `treesInCell`）；树 / 石的条目表在格子缓存里共用（客户端往上记 `vp` / `vk`）
+    · 不在 `Map.ids`（投票）里，在 `Map.extra`：靠 Workspace 属性 `MapName` 或地点名（Places.lua WORDS：赤桥 / 雪谷 / vermilion）开
+  - **服务器 `Main/VermilionBuild.lua`**：每件一个 Atomic 的 Model（属性 `Bld` = `vpt` / `vps`，FarLod 照它在 Imported.Bld 里找同名网格当远景替身——
+    所以网格是 Clone 的，模板留在 ReplicatedStorage）；能炸塌的带 `BldBase / BldSize / CityIdx`（Battle.lua 现成的那套）；桥的血量、残骸、
+    `VpBridgeDown / VpBridgeHp` 属性、`G.navPatch`、桥上的车判毁（`killOnDeck`：**凶手不能传同一队的**——`G.damageEnt` 的队友伤害判断会把这一下
+    挡掉；桥断着的时候每秒再扫一遍悬在缺口上面的车）；大石头碰撞体；路灯；`VpFlora / VpForest / VpFar` 告诉客户端哪几样导入了
+  - **客户端 `Client/VermilionView.lua`**：树 / 岩石 / 远景块 / 雪山都在本机画（说明在文件头）。接管了 Scenery.lua 的 `G.treeKnock / onTreeFx / plantState /
+    treeIsDown`（按 `st.on` 分派，别的图照旧给 Scenery）；`G.farTiles`（HoggarFar 不拼雪山网格盖着的格）。画多远在开头的 `D0`。
+    河水声（`RIVER`，测试看 `G.vpView.river`）：每 0.4 秒在镜头周围三圈找最近的水面（`Map.terrain < −0.6`），一个隐形零件摆过去，挂两层循环的
+    `G.sndIds.WIND`（截的区间、快慢、均衡不一样），音量按到水面的三维距离（50 ~ 260 格）淡入淡出；`RIVER.vol = 0` 就关了
+  - **别处的改动**：`Nav.lua` `G.navPatch(x0, z0, x1, z1)`（只清那一块的边、流场后台重算；目的地没有陆地时把 `Map.pointR` 圈里的陆地都当终点）；
+    `Round.lua` 统治 / 征服的出生单子补了 `baseAir`（**修了阿哈加尔 dom / conq 任务出飞机「出生点不可用」**）；`Depots / Tech / AIVeh / AIAir`
+    认 `Map.PADS` 和出生区；`AIVeh.lua` 还改了三处（模拟对局里测出来的：电脑车开上红桥守 B，掉头时半个车身探出桥边、整车歪在桥外卡死）：
+    ① `holdSpot`：先问 `Map.pointHold(id, fromX)`（B 的桥断了 → 自己那一岸桥头的路面上）；点在桥面上（`Map.deckAt`）就沿桥的中线在来的那一头挑
+    （`deckOk`：四面 14 格内没有 6 格以上的落差）；② `drive`：在桥面上时下一步的车身两侧、车头两角下面比桥面低 6 格以上就不走；被水 / 桥边
+    挡住时**原地转向**（原来直接 return、车头不转——面朝水的车永远卡着，所有图都有这个毛病）；③ `think`：有 `Map.pointR` 的图两秒查一次
+    守的位置（落进水里 / 出了圈就重挑：桥断、桥修好的时候）。`Drive.lua`（真人）同样加了两条：在桥面上往前走的那一头的两个车角探出桥边
+    （下面低 6 格以上）算挡住；不在桥面上、往前走的那一头探进桥面那一块而桥面比脚下高 6 格以上也算挡住（两栖车游到桥底下、桥旁边的岸坡上——
+    不拦的话摆车时车头照桥面的高度翘起来；`AIVeh.drive` 里也有这一条）。`Armor.lua` 的 `baseAt`（`G.vehBaseAt`）：两栖车在深水里车底摆在吃水线
+    （原来照 `Map.ground` = 河床，电脑的两栖车沉在水底开）；`WtSpawn.lua` 出生区一行（`deployVeh` 第三个参数）；`MapUI.lua` 烘好的图按 `box` 摆、桥 / 浅滩 / 出生区记号；
+    `Imports.lua` `P_vpf / P_vpm` → `Imported.Terrain`，块名允许减号；`World.lua` 水面参数、旗杆位置；`LightLooks` 的 `vermilion`；
+    `TechUI.lua` 有自己地点的 extra 图列进地图栏；`tools/build.luau map=<id>`；`PluginTasks.lua` / `TerrainBake.lua` 照 `MapName` 烘焙、
+    雪谷的导入提示、`B_vp / P_vp / N_vp` 网格碰撞精度改 Box
+  - **模型**（`models/vermilion/`，一共 1,697 块）：颜色不用顶点色，走一张 256² 的调色板贴图（每种材质三个深浅）；每块网格的节点在包围盒中心，
+    摆的时候 `CF(中心) * TURN`、`Size` 照表。`P_` 开头的（远景林块、雪山）插件改成 Precise。
+    **零件每个方向最大 2048 格**：雪山的块上下跨得高的（山脚到山尖三四千格）按高度切成了几层（`build.py` step_far，名字带 `_0` / `_1`）——
+    以后出别的大网格也要查这一条（超了的话 `Size` 被夹到 2048，网格被压扁）
+  - **测试**：`tools/mock/vermilionmap.lua`（数据：和 numpy 参考 3,050 点对表、桥、浅滩、出车位、散布表）、`vermilion.lua [mesh=1] [nav=1]`（开服；
+    nav=1 连寻路、电脑车守桥一起测，慢）、`vermilionclient.lua [noimp=1]`（本机画的、河水声）、`vermilionvox.lua`（写体素）、`vermilionspawn.lua`
+    （出击页出生区）、`vermilionfar.lua [noimp=1]`（雪山网格和 HoggarFar 的分工）、`vermilionbridge.lua`（真人开车过三座桥，带客户端，半小时）、
+    `vermilionai.lua [min=6] [client=1]`（照正式流程排队、电脑打一局、中途炸桥，半小时）。**模拟器的射线是一个个零件挨着试的**，这张图
+    七千来个碰撞体，带客户端开车 / 有炮弹在飞的测试模拟一秒要算四到八秒，不是游戏本身慢（剖过：时间都在 rbx.lua 的 Raycast 里）。
+    **这张图地形是烘好的、开服一下就好**：`T.boot()` 还没来得及设 `G.matchOff` / `allowInfantry`，第一局就开在「匹配中」（queue）——
+    不走匹配的测试要自己把 `G.round.phase` 转成 prep（见 vermilionbridge.lua），或者干脆走匹配（vermilionai.lua：`matchJoin`）。
+    全套老测试（306 项）和第九十九包逐项比过：没过的 91 项在第九十九包里也一样没过，没有新坏的
+  - **构建的坑**：`lune run tools/build.luau`（两种都是）12-19 中午有几次空转（CPU 100%、十几分钟不出结果，日志重定向时一个字不出），隔几分钟
+    原样再跑一秒钟就好——没查出原因（每次都是刚提交完三个 38 MB 的地点文件之后的那一阵，猜是 git 在后台整理仓库、脚本开头那句
+    `git rev-parse` 等着）。遇到了就等几分钟重跑，别当成脚本死循环；**打完包看一眼三个文件里的 `Config.Build` 是不是同一个提交号**
+    （那天有一次主文件重打了、雪谷的那个超时没写出来，两个文件差了一个提交）
+  - **没做 / 可以接着做**：风车、水车不转（是并在一块网格里的）；两栖车过不了桥底（桥面矩形里高度就是桥面）；雪山是一片片平色（没烘贴图）；
+    桥的栏杆 / 桁架没有碰撞体（车靠「车角不探出桥边」留在桥上：Drive.lua、AIVeh.lua 各一条）；`AIAir.pickModel` 不看这一局的战斗等级
+    （一级坦克的局照样出 AH-64，老问题）；电脑车占点只算 0.35 个人（`Config.Capture.botW`），一辆车单独占一个点要两分多钟；
+    河水声是风噪声滤的（没有真录音）；远景块里倒了的树还立着（并在一张网格里）；多语言只补了这张图的字
+- **B 第九十九包（12-19）**：全面大战场，用户「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」（后来又说「测试不用了」——没跑完整回归）——
+  - **模型**：xFORTUNAx「F-117A Nighthawk - Game-Ready Jet」（Sketchfab uid `f14948348c2f4489aa91f72ce6756b54`，CC-BY 4.0，作者照参考图自己建的；
+    62,058 个三角形、真实尺寸）。比过的别的几个：267,107 / 286,293 个三角形那几份是战雷扒的（不收）、mgg8 的 CC0 那架只有 2.7 万面（备用）。
+    `tools/models/sf_air.py` 的 SPEC `f117`（模型键 `f117_v2`：转完又过了 wingcut）。为它加的转换器功能：
+    · `nodes` 的 extra 里 `as` / `bs`：铰链两端按原模型坐标直接给（后掠 46° 的长方形升降副翼按包围盒量不准；弹舱门、轮舱门作者定了转轴）；
+      `hinge()` 认 `bay` / `bayS` / `rv`
+    · `legs` 的 `ps` / `tos` / `ws`（原模型坐标）、`steer = 'strut'`（前轮绕斜支柱的轴转，kf 的 `sa`，AirModels 照它转）、
+      `keep = 'closed'`（门全关上才藏腿：飞行中不白画 4.7 万个三角形的起落架）
+    · `xform`（`rerig()`）：转换前先把原模型的零件对调 / 挪——**作者把起落架做反了**（支柱往后斜、轮舱在支点后面，只能往后收）；真机三条腿都往前收
+      （古德尔 Walk Around、Aerofax、斯威特曼三本书）：主起落架按轮舱中线镜像，前起落架绕支点往前转 42.4°、整条后挪 1.40 米
+      （镜像的话着陆灯朝后），两盏灯先反转回来保持水平朝前，撑杆平移到新接头；支柱旁的小门板 tag 出来走 sdoor
+    · `sf_gear.sdoor_frames` 的 `side`（竖直门板往里 / 往外翻）、`axis = 'top'`（铰链取最高那两个角的连线）
+    · V 尾：原模型一片一个节点，`surf` 的 box 切法在 |y| 0.95 切一刀留固定的根，上面整片绕顺着垂尾的轴转（`rv`）
+    · 座舱：`pitnode`、`eye_src`、`pitscr`（三块显示器 + 下面小的 + 补的平显）；玻璃 `matfix` 成金膜色
+    · `air_pose.py` 补 `rv` / `bay` / `bayS`，`--pose` 多一个 bay 姿势；`facing.py` 加 `FACEDBG=1`（打印哪一块被整块翻）
+  - **机型数据**：`AirDefs.D.f117`（新字段 `rwr = false`、`irK`、`bayLate`、`chute`、`eoPos`，说明都在那一段注释里）；`FlightModel.AC.f117`
+    （对着战雷 wiki 2.63 的卡调：`tools/test/wtperf.luau` 加了一行，海平面 959 / 973、爬升 28 / 24、盘旋 38.9 / 42.9 秒，都在门槛里）；
+    科技树 `us_f117a`（VI 级、10.3，A-10A 和 B-2 中间——B-2 的上一型现在是它）；`Rcs.lua` 新外形类别 `facet`（多面体：侧面跟迎头差不多、
+    正下方大、长波段打折多）+ `FRONT.f117 = 0.003`；`tools/test/radar.luau` 的 NONE 加了 `us_f117a`
+  - **代码**：`AirDefs.irK()` / `irRange` 第四个参数可以是系数（F-117A 0.5）；`Fly.lua` 弹舱门 `bayLate`（攻击航路上不提前开门）、
+    减速伞（`st.chuteOn` / 通道 `chute` → 属性 `DChute`，地面滑跑加 ½ρv²·13 m²）、`rwr = false` 的不收 rwr / rwrLock；`WtFlight.lua` 不画告警圆盘；
+    `AirModels.lua` 减速伞（零件拼：两层压扁的球 + 8 根伞绳，tag `chute`）；`Air.lua` 炸弹 `life` 30 → 60 秒、`w.auth`（比例导引的舵面权限）、
+    激光炸弹截获以后按云台限位（`gim`）；`Perf.lua` 地形提示认 `G.uiHidden`
+  - **武器**：`gbu10`（Mk 84 + 宝石路 II）、`gbu27`（BLU-109 + 宝石路 III：`auth = 44`、自己的 `vs`、LASER 行带 `gim`）；`WtDamage.W.TNT` 补 `mk84`、
+    `gbu10` 578.61、`gbu27` 286.4；`storepics_blender.py` 加两枚的建模，**`stores2glb.py only=gbu10,gbu27 name=stores_f117 merge=1`**
+    （新选项：只做这几枚、另存一个文件、并进 StoreMeta.lua，原来的型号不动）——这台机器没有 Blender，`pip install --target <目录> bpy`（5.3.1）
+    能跑这套脚本；小图没单独渲（`storepics.py` ALIAS → gbu12，StorePics.lua 的 `w` 手工加了两项：单独渲要重排图集）
+  - **座舱**：`InteriorScreens` 的 `f117l` / `f117r` / `f117d`、`irads`（`Screens.thermal` 画的红外画面，`gatherAir` 新给 `eoEye` / `eoDir` / `eoMode` /
+    `eoRng` / `laser`）；`InteriorDefs.modelPit` 的 `keySide`（键在显示器两边各一列）、`Defs.f117`；**`Config.FirstPerson.only` 加了 `f117`**
+    （用户原话是「坐进去」；11-25 说过别的载具不要第一人称——不对的话删掉这一项就行）
+  - **生成物**：VehPics / HudIcons（`vehicons.mjs` 的 AIR 加 f117；three.js 用 scratchpad 渲染器的 node_modules/three）、PicAtlas + picatlas.glb、
+    AirTop + airtop.glb（**airtop.py 修了**：12-18 换模型以后兵种图标的 `su35` 键没了直接报错，换过模型的九型俯视图也一直没生成——
+    现在新老两个模型的键都做）、ImportedTint
+  - **没做 / 留着**：电脑不会开 F-117A（`Config.Vehicles` 没加：电脑开的飞机不会开弹舱门）；零件拼的后备外形弹舱门是外侧铰链；
+    多语言包没重新生成（新词条退回英文）；没写专门的 f117 模拟测试、没跑完整回归（用户「测试不用了」）
+- **B 第九十八包（12-19）**：全面大战场，用户「飞机的机炮可以做的真实一点，根据每个飞机不一样的那种去设定一下」「类似于 BMPT……你根据另一个 AI 最新提交的内容你去看一下」
+  「拟真度给我拉满，现在这个游戏还有一种 AI 感和廉价感」——
+  - **合入 codex/ahaggar-gameplay**（另一个 AI 12-14 的 6 个提交，基于第九十二包）：冲突只在多语言包、i18n source.json、导入说明、rbxlx——
+    source.json 用 `tools/i18n/extract.py` 按合并后的代码重抽、LangPacks 用 `build.py` 重生成（这台机器没有 lua5.4 可执行文件：B 的 scratchpad 有一个
+    ctypes 调 liblua5.4 的替身；opencc 用 pip 装）。回归：两边的 settings、lineupout、techtree、podpanel、spawnpage、i18n、queue、objectives、rockfaces、
+    dunedetail、visuals、match、podshot、podbox、optics、farboom 全过
+  - **固定翼航炮照真炮**（原来 AirDefs.W 的固定翼炮没有 mv：一律 2100 格 / 秒、无阻力、gscale 0.08、每发都画光、vs.air 1.5）：
+    gsh30 / m61 / gau22 / gsh23 / gsh302 / gsh23l / nr30 / gau8 加 `mv kd effM belt disp hot`（文件末尾那段照真弹道算 speed / drag / life / real），
+    新键 `spin`（转管炮预转秒数：Air.lua stepGuns 的 e.gunSpin，射速从 25% 涨到满；松开按 2×spin 慢慢停）、`recoil`（千牛：Fly.lua 后坐 = recoil / (m0 + 0.5 fi)）；
+    AirDefs 的 `gunPts`（几个炮口轮着出：歼-6 三门、苏-15 两个炮舱）；歼-10 的炮改 gsh23（原来 gsh30）。新 vs `VS_AGUN`（air 5.0）
+  - **弹**（WtDamage.AMMO）：ofz30 / or30 / br30、m242、pgu48 / pgu47 / pgu32、pgu14 / pgu13、nr30he / nr30ap；新字段 `tr`（曳光弹）、`tc`（颜色 r / o / y / w）、
+    `ak`（打飞机的效果：榴弹 1、穿甲 0.55～0.7——Air.lua roundW 把这一发的 vs.air 乘它）；m56 / m53 / pgu28 / z23he / z23ap 补了 ak，z23he 标了曳光
+  - **曳光只画曳光弹**：Air.lua roundW 在弹链里有曳光弹时给每发 `ww.tr / ww.tc`，G.launch 带 `tracer / tc`（Ents.lua 发给客户端 tr / tc）；
+    车上的炮：Armor.lua `G.beltRound` 多返回第三个值（弹带里有曳光弹：这一发是不是），`G.trOf(a, trf)`——Armor / AIVeh / Armory 三处发炮弹用它；
+    不是弹带、弹带里没有曳光弹的：nil（客户端照旧画）。客户端 Fx newShot：小口径炮弹 `e.tr == false` 透明、不加粗；颜色按 TRC[e.tc]（模块顶上，
+    Fx.init 的局部变量快满了）、粗细按 AD.W[e.w].cal
+  - **提前量**：Fly.lua gunStick 对 real 的炮用 `AD.gunSolve`（同服务器弹道）——圈画在 o + dir × 距离；1.6 公里以外不画
+  - **炮口焰、硝烟**：Fx `G.airMuzzle(e)`（每架飞机 1/30 秒一次：mzCore、mzCone、mzFire、mzSmk + 灯），newShot 遇到 agun 炮弹就调；
+    转管炮的循环声（fastStart）PlaybackSpeed 从 0.6 倍用 w.spin 秒涨上去
+  - **威力**：打一架 760 血的战斗机 30 毫米榴弹 4 发、20 毫米 9 发、穿甲弹 7 发上下；VehDefs 的防空炮 / 机关炮 vs.air 跟着按口径重定
+    （dmg × air ≈ 20 毫米 85、25 毫米 127、30 毫米 190、35 毫米 250、40 毫米 320）
+  - 新测试 `tools/mock/airguns.lua`（初速、飞行时间、弹链曳光、打飞机发数、F-15C 的 M61 预转和射速、四发一颗曳光、歼-6 三个炮口、提前量要抬）
+  - 顺手修：WtDamage 的 t90he75（三式中战车 75 毫米榴弹，第九十五包加的）穿深 10 → 12（按装药查表，overpressure.lua 那一条原来不过）
+  - 回归：airguns（新）、rugear、aftnoz、wtreal、heligun、heligunfc、abdia、helipyl、cockpit、gbal、bmpt2、bmptwt、aa10、aafcs、aaradar、newveh2、armorhit、
+    overpressure、airnoz、hangarzfight 全过；bmpt 1 条（「八辆平均 6 发以内打掉」平均 7.8 发）早就不过（见第五十多包那条记录）；语法检查过
+
+- **B 第九十七包（12-19）**：全面大战场，用户「目前战斗机整体建模太过粗糙 感觉经过了减面」——转换本来不减面，是原模型粗（歼-16 1.8 万面、歼-6 1.5 万……）：
+  换成 mgg8 的 CC0 程序化真机模型（Sketchfab，F-15 早就是他的），舵面、起落架、座舱盖都照原来的规矩拆
+  - `tools/models/sf_air.py` 新 SPEC（键名 `<型号>m`，ids 指原来的型号；main() 把原来的 alias 排进 old 表最前面，没导入新 GLB 的照旧用老的）：
+    j10m、su35m（苏-27 like 也用它）、su57m（ids 加 t50）、mig29m（波兰 105 号机）、j16m（苏-30SM 改）、j11m（su35m 深拷贝 + 浅灰 texfix）、j8m、j6m（越南米格-19S 改）；
+    之后 `wingcut.py j10 j11 j16 su35 su57 t50 mig29 j8 j6` 切外翼（断翼），键名都成了 `*m_v2`；没发出去的 `*m` 那一版从 ImportedAir 的 m / old 里删了
+  - SPEC 新键：`clean`（原模型面朝向就对 → air2glb.CLEAN 跳过 orient.fix 的 26 向投票：它按三角形中心远近画，歼-16 垂尾内外两层蒙皮挨得近，内侧被翻成锯齿状的洞）、
+    `nopyl`（info.nopyl：AirModels 对 own 挂点照普通挂点画挂架、弹不贴原模型挂架）、`chunk`（CHUNKK）、`texfix`（nored / noblue 连 d+8 像素内的白边；
+    disc（圆 / 椭圆）/ seg（线段）按像素补掉画在贴图里的徽章；repaint 重涂一种颜色 + 亮度减 m×m 中值滤波留接缝；补过的地方 _smooth 抹平）
+  - comp 规则 sel 新加 `flat`（单面贴花：面积加权法线和 / 总面积 ≥ 阈值）——mgg8 的国徽、机号、画像、字是贴在蒙皮上的单面薄片（PaletteMaterial001），
+    按范围 + flat 去掉，不会碰到蒙皮（蒙皮也有单面的，范围要窄；歼-8 那条加了 wmax）；hinge 新加 `noz`（整个喷口一起偏：支点在前沿那圈中心，轴朝后，extra 给 A / tv / cant）
+  - 开着的起落架舱门：comp 规则 `g='GDoor', k='gdoor'`（AirModels 收到一半藏）；撑杆归 gear 规则（范围放宽、zmax / zlomax）。歼-16 / 苏-35 前起落架那扇大门是红的
+  - 去掉的：米格-29 波兰方格 / 105 / 垂尾画像和字 / 背上徽章（fus_paint_top 贴图：椭圆 + 两把刀）；苏-30 的俄文字、鸭翼；歼-11 的红 07、俄文字；
+    歼-8 的 0001（一个数字四五千面）、中国航空博物馆、尾喷口红堵盖；米格-19 的越南国徽、0138；各家翼下挂架
+  - 测试：rugear.lua ④ 米格-29 换成 nopyl（另画挂架）、② 没有 GearUp 的新模型收到底腿和 GDoor 都藏（苏-25 照旧留在舱里）；
+    预览：Playwright + three.js 渲 --pose 的姿势 GLB（FrontSide 模拟 Roblox 单面），渲染器在 B 的 scratchpad（render/），以后要看新模型照这个来
+  - 回归：rugear（51 条，喷口：苏-57 / T-50 15°、苏-35S 12.7°、苏-27 0°）、aftnoz、wtreal、airnoz、abdia、helipyl、cockpit、hangarzfight 全过；
+    canopy 2 条（uh60 / ch47 没有座舱盖的块）、air 8 条（选机型卡片、挂载界面那一路）——上一个提交（50c6255）上一模一样，这一包之前就不过；语法检查过
+  - 还没做（上一包留下的）：吊舱藏烟、沙海车道
+
+- **B 第九十六包（12-18）**：全面大战场，用户四个问题——
+  - 聊天框挡兑换码：Settings.lua chatHide——设置页开着时关掉 TextChatService 的 ChatWindowConfiguration / ChatInputBarConfiguration 和 CoreGui Chat，
+    关设置时只放回原来开着的（车内视角 Interior.lua 会把 CoreGui 整个关掉，原来关着的不动）；mock rbx.lua 加了这两个配置类、GetCoreGuiEnabled；settings.lua 测试
+  - 「已经装了的载具没法卸下」：TechUI 阵容卡左上角 RemoveChip（局内 S.pick / inMatch 不显示）、科技树满员时 LineupSwap「换下第 N 位」（N = 机库 selSlot，
+    选不了就挑第一个能换的）、setLineup 先改本机再发服务器（2 秒后照属性读回来）；服务器 Tech.lua treeLineup：没有地面车不收（tree.needGround），
+    crewFollow 乘员跟车走（被移出的车的乘员放到空位，新放进来的车接空出来那组）；新测试 tools/mock/lineupout.lua；译文 tools/i18n/tr/lineup96.tsv
+  - 「部分坦克开镜按n无法进行红外视野」：原来是规则（11-28「老坦克别给夜视和光电系统了」、NVD 改装没研究只有昼光）——用户这次要都能开：
+    WtOptics.kit 每辆车都有 3 / 4（白热 / 黑热），kit.th = 热像画面用哪一代（真车没有热像仪的 th1）；Drive.lua 的 NVD 门槛不再拦热像，没研究的 st.thQ = th1；
+    Night.lua 第三人称没夜视的车按 th1 开热像。optics.lua 测试跟着改（59 式、M60A1 半夜开镜默认白热，T-72A 昼光 / 微光 / 白热 / 黑热；
+    原来那两条「镜里写着热像 N 代」12-02 起就一直不过——那块提示不显示了，改成查 kit.th / st.thQ）
+  - 「远处坦克不是纯白色而是白色轮廓」：FarSee 的远处替身热像里只改了颜色，MeshPart 贴图 / SurfaceAppearance 照旧、视口按太阳打光，
+    叠在真车上面只剩真车高亮的那圈白边——热像另拷一份（build(v, th)：去贴图、SmoothPlastic、不反光），视口满环境光、方向光关；farboom.lua 加了检查
+  - **还在做**（这一包没进）：吊舱里藏烟（VfxLib 已经写了 podLayer / podSmoke / podSet，导弹烟绳、碎块黑烟、残骸烟还要接；草稿在 B 的 scratchpad）、
+    沙海车道（tools/models/lanes.py 生成 HoggarLanes.lua，地形、材质、寻路、石头避让还没接；生成的数据先没放进 src）
+  - 回归：lineupout、settings、optics、farboom、techtree 全过；语法检查过、lint 335 个文件 0 错误 76 提示（同基线）
+
+- **B 第九十五包（12-16）**：全面大战场，用户「你把坦克从2战开始吧 每个系」「从sketch上找 飞机也从二战开始」——科技树前面加二战两级 + 第一批二战坦克（十个 Sketchfab CC-BY 模型）
+  - **TechTree 九级**：`TT.RANKS` 前面加 I（1936–1941，rp 1500 / 600）、II（1942–1945，rp 3500 / 1500），原来的七级 rank 全 +2（138 行，年份、rp、cost 不变）；
+    `TT.WW = 2`、`TT.tier(it)` = rank − WW（「代」：原来的一级是 1，二战的是 −1 / 0）、`TT.RANK_NEED` 8 项 {2,2,3,3,3,2,2,2}、直升机 BRANCH.need 8 项；
+    地面列名「中型 / 主战坦克」「重型 / 主战坦克 · 第二条线」。**以后写级数（测试、文案、新条目）一律 TT.WW + 原来的级**；按级算钱 / 奖励的地方用 TT.tier
+  - 新条目（每系地面树开头，二战的年份 ≤ 1945）：cn_t26（I，第 3 列，白送）、cn_m4a4（II，model sherman）、de_pz3j（I，白送）、de_pz4h、de_tiger1（II）、us_m4（I，白送，veh sherman）、
+    us_m26（II）、jp_chiha（I，白送）、jp_chinu（II）、ru_kv1（I，第 2 列，白送）、ru_t34（II，veh t34m42）、ru_t3485、ru_su100（II，借原来的模型）。pickStarter 规则没改
+  - **老存档**：`TT.OLD_START`（原来白送的 cn_59、de_leo1、us_m60、jp_type74、ru_bmp1）。Tech.lua `blank()` 带 `ww = true`；`econFromSave`：`src.ww ~= true` 且 res / own / lineup 有东西 →
+    `t.wwOld = true`、OLD_START 补进 res / own；之后一律 `t.ww = true`、`src.wwOld` 带过来（存档是整份 P.data，两个记号跟着存）。`TT.rankOpen` / `rankNeed`：`save.wwOld` 时 III 级直接开
+  - WtMods.cost 按代（tier = rank − 2，倍数最低 0.35）；WtMatch 击毁金币的 rank 换成 `TT.tier`（缺省 3）；Theme.RANK 前面加两色（铁灰、赭灰）
+  - **电脑车挑车（Tech.lua `G.treePickAi`）**：本局 BR 可以低到 1.0（白送 T-26 的新号），守方默认的美德日一辆都没有 ≤ 1.05 的——原来返回 nil，
+    AIVeh 退回 Config.Vehicles 的现代车（T-26 对 M1A1，wtbr ③ 抓出来的）。现在：这几个系 → 所有系里不超过本局 BR 的 → 都没有才挑 BR 最接近的
+  - 模型：tools/models/blveh.json 十条（pz3j pz4h tiger1 sherman m26 t34m42 kv1 chiha chinu t26；slab + uv0 + texMax 1024，大的 decimateBy + weld 到 10 万出头；
+    炮塔转轴 `tur` 是按炮塔每层截面手量、写回 json 的 glTF 坐标——blveh 自己估的偏得多）。**pz3j 有 dropMat ".011"**：原模型发动机舱盖上铺着一面卐字对空识别旗
+    （布料模拟的密网格，占原模型一半多的面），Roblox 社区规则——别加回来；以后从 Sketchfab 拿德系车先翻一遍贴图（pz4h、tiger1 只有十字车徽，没问题）
+  - 数据：ImportedMeta（blveh_meta.py）；VehDefs D.* 十一型（m4a4 = variant(sherman)；都 noStab；turret.pivot = ImportedMeta tur、gun.pivot = gun − tur）+ W 十门炮 + MASS / NO_LRF / RECOIL；
+    Ballistics 30 种弹 + B.GUN 十门（美制 M61 改名 m61apcbc：m61 是机炮的 id）；WtDamage PROF 十一型 + W.AMMO 30 种（tab 六个距离的穿深）；WtOptics 全 none；
+    SightDefs 新家族 tzf（德）/ ww2t（美日的十字），苏系用 tsh；Lang 车名、炮名；i18n tools/i18n/tr/ww2tanks95.tsv（extract.py 要 lua5.4，没装就用 ctypes 包一个），LangPacks 重生成
+  - 生成：TrackLoops（trackfit：KEYS 加十个；TOP_FIX m26 3.9 / t26 2.9 / t34m42 2.8（侧视加刻度的点图里量的）；NO_LOOP t34m42 / kv1 / chiha / m26（认出的履带块里混着天线、负重轮）；
+    下半条改成两个方向都走、取平均高度低的那条——原来 M26 上沿一高就翻成了上面那条横线。**只合并了这十辆**：原有 31 辆重跑有 5 辆（bmpt、m1a2dc、t72b3、t80u、t90m）和库里不一样，没动、没查是谁调的）；
+    ArmorMeta（armorfit 十个键）；ImportedTint（tint.py）；HudIcons（vehicons.mjs GLB 表加十一型 + hudicons.py）；VehPics（vehpics --merge）；PicAtlas + models/ui/picatlas.glb（用户要重导）；
+    WtModTrees（dump_ours.lua → ours.json、modtrees.py：新车战雷资料里没有，走 build_generic，13 条只加不改；WtShells 没变）
+  - 生成器补 `--!optimize 2` 第一行：vehpics.py、hudicons.py、picatlas.py、armorfit.py（原来每次生成完手加，这次四个文件都被冲掉了）、trackfit.py
+  - models/veh/credits.txt 加十条；models/veh 现在 63 个 .glb
+  - 测试：新 `ww2tanks.lua`（九级、白送车、十三辆的数据 / 履带 / 装甲外形 / 炮弹、新老存档的解锁、十三辆试驾开炮、按代算价）全过；
+    newveh2 / bmpt / zbd04g / zbl08g 里写死的级数改成 TT.WW + 原来的级，newveh2 的白送车改成 T-26 / III 号、SU-100 的前置改成 T-26（同一列前面多了它）；语法检查过、lint 335 个文件 0 错误 76 提示（同基线）
+    回归：techtree、starters、newveh2、zbd04g、zbl08g、wtmods、helitree、loadoutwin、wtmatch、wtshells、wtreal、aa10 全过；
+    在 4f874b9（这一包之前）的稀疏工作树上跑过一样不过的：wtbr 3 处（② 开战后 BR 没定住）、bmpt 1（打穿几发打掉）、newveh 1（靶机血量）、wtmode 1（阵容里没飞机）、
+    variants 1、wttest 2、optics 2、sightturn 1、economy（usePad 崩）；workshop 4、loadshots 3 同第九十二包记的
+  - 接下来：第九十六包再补二战地面车（豹式、IS-2、SU-85、M24、九五式、歼击车、自行高炮）；第九十七、九十八包二战飞机（螺旋桨、反射式瞄准镜、后三点起落架；候选模型在 B 的草稿里）
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
+- **B 第九十四包（12-14）**：全面大战场，用户「主瞄准线就别搞成绿色了」（接着第九十三包的绿色目标框）
+  - Fly.lua 吊舱战雷样子那层：新 `W.aim(f)`（白色 + `ui.stroke` 黑 1 像素、透明 0.55）用在 PodCrossOut / In / Cap（大十字）、PodGate（稳定的 L 角）、
+    PodSquare（没稳定时的小方点）；PodRange 白字 + 黑描边 0.55。PodDiag 本来就白 / 红（不动）；绿色只剩目标框 PodMark、航向带、转角框（PodBracket、PodLos）
+  - podshot.lua 的颜色检查跟着改：十字白、有 UIStroke 黑边，小方点白，转角框还是绿。回归：podshot、podbox 全过；lint 0 错误、76 条提示
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
+- **B 第九十三包（12-14）**：全面大战场，用户「看最新提交 吊舱最好对于准心在目标周围好像有那种会动的绿色四角框」
+  - Fly.lua 吊舱（战雷样子那层 TG.wt）新「目标框」：`TG.pm`（**Fly.init 的局部变量已经 197 个，Luau 上限 200**——这一套全挂在 TG.pm 的字段上，
+    别再往 Fly.init 顶层加 local；模拟器编译时报「too many local variables」，真游戏一样会挂）
+    - `TG.pm.scan`（每 0.2 秒）：workspace.Ents 里 Kind ∈ veh / fort / lcm / lcac / ship / air、Team ≠ 自己 Side、不是残骸、Hp > 0、不是自己这架；
+      屏幕上离正中 < 0.16 H（已经套着的 < 0.21 H，滞回）；`TG.pm.sees` 视线（0.45 秒缓存）：从吊舱镜头打 aimParams 射线到车心、车上沿（+0.35 尺寸）两点，
+      打中这辆车或打到的点在车后面（Distance > 全长 − 0.6 尺寸）算看得见；没打中问 `G.terrainBlocks`（远处没加载的地形）
+    - `TG.pm.step`（tgpStep 里画完 L 角后 `G.try_` 调）：锁着的车（POINT，tgp.em）总排第一、位置用 tgpStep 的 bx, by、大小用 bsRaw；其余按离准心近排，最多 3 个；
+      位置按 `G.views[em].cf`（渲染的模型），没有才按 Root。每个框 8 道线（`Wp.ln("PodMark")`，同吊舱的 GRN），拐角各往外多半个线宽
+    - 动画：刚套上 kIn = 1 + (1 − t/0.32)³（2 倍 → 1）、0.15 秒淡进；呼吸 sin(1.3 Hz × 2π + 相位) × (框的 5% + 0.0022 H)；
+      锁上 `b.lk` 0.18 秒 0 → 1：半边从 clamp(像素 × 0.62, 0.022 H, 0.11 H) 收到 clamp(像素 × 0.55, 0.016 H, 0.1 H)、不呼吸、线宽 × 1.6；
+      锁着的框按原来 L 角的规矩闪（`gateOn`：惯性推 / 发射窗口外一秒两下）。POINT 时 `gt1..8`（原来的小 L 角）不画；AREA 照旧
+    - `G.podMarks()` → { em, x, y, half, lock }（测试用）
+  - 新测试 `podbox.lua`（AH-64E 悬停在靶车南边 3000 格、高 700 格，吊舱 4 倍）：① 离车 1500 格不套 ② 靠近套上（8 道绿线、框心对车、33.7 → 17.9 像素往里收）
+    ③ 呼吸（13.5 ～ 18.2）④ 车挪 60 格框跟着 ⑤ Team 改友军不套、改回又套 ⑥ 车前立墙不套、拆了又套 ⑦ 按 Y 锁上：lock、16.2 → 11.5 像素、不呼吸、PodGate 0 道
+    ⑧ 关吊舱看不见。`shot=<目录>` 拍两张界面 JSON
+  - 回归：podbox、tgp、tgpsmooth、eoview、podshot 全过；laserwt 1 处（光束接上偏 5.9°）、airmarks 2 处（3 公里外敌车标记、方框写距离 nil）——6aaff27（第九十二包）上一模一样，这一包之前就不过；lint 0 错误、76 条提示（同基线）
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
+- **B 第九十二包（12-13）**：全面大战场，用户「继续优化画面体验和ui」——先拍全套界面截图（uishots / uishots3 / hudshot）逐张挑，再改
+  - **出击卡住（真 bug，之前就有）**：Tech.lua `deployVeh` 点出击那一下 `padFor` 挑台，`prepArea` 预载约 4 秒后 `G.ACT.deploy(P, "crew", …, after)` 才 `go()`——
+    这几秒电脑车从那个台出来（`G.padBusy`），`G.padSpawnAt` 失败：人留在基地、没车、`P.alive` 还是 true，WtSpawn `wantOn()` 要「没活着」才开 → 卡死。
+    现在 `go(fresh)`：台忙就 `padFor` 重挑空的，全忙每 0.5 秒再挑、最多 8 次（中途人没了 / 上了车 / 换了人就 sayFail 退出）；
+    出车还是失败且人是这一趟刚生的（`goFresh`，`P.after ~= goFresh` 那句跟着换）→ `backToPick()`：删 char、`P.alive = false`、`canDeployAt = now()`、`pushOne`，回出击页（不算阵亡）。
+    注意 Depots.lua 的 `check()` 用的是它自己的局部 `padBusy`，stub `G.padBusy` 管不到它——测试要真停车占台。hangarsp.lua 原来「出击页上写着 SP」不过就是这个
+  - TestLoad.lua Heartbeat：「in」以后 0.5 秒起，`G.wtSpawnOn()` 开着或 `G.S.alive == false` 就 `hide(true)`（原来等着地或 SETTLE_MAX 12 秒，盖在出击页上）
+  - WtSpawn.lua：弹出不再用 `G.uiPop(root)`（root 上已有按窗口缩放的 UIScale，uiPop 拒绝挂第二个，每次 warn）——直接把那个 UIScale 从 ×0.97 补间回来（reducedMotion 跳过）；
+    左上 Info / Info2 改 170 宽、新 Info3 单写「SP n」（原来 Info2 一行 420 宽伸到阵容排下面，被 JoinTab 盖住）；SpawnGo 文本「加入战斗（还能出 N 次）」（match.lua 只查开头「加入战斗」）
+  - TechUI.lua：顶栏 `TOP_DUP = { ModsBtn, InfoBtn }` 平时 Visible = false、不占位（x 只给不重复的往右推，`nIcons` 只数不重复的）；**AmmoBtn 不能藏**——
+    飞机 / 直升机进整备挂载页（`G.openWorkshop(it, "arms")`）只有它，右列 MenuAmmo 只给地面车（右列 LoadoutBtn 开的是 LoadoutWin）；workshop.lua / loadshots.lua 都按它进。
+    `hangarWsMode` 的 DUP 照旧（整备开着三个都藏），另加 `e.dup` 一直藏。右列去掉 MenuCrew（和上面 CrewBtn 框同一个函数 `navs[2][4]`）；顶栏 NavCrew 也不画（TOP_SKIP，函数照旧给 CrewBtn 用）。
+    科技树锁住的卡：BASE 120 → 158（悬停 160 → 196）、剪影 ImageTransparency 0.45 → 0.3、照片 0.35 → 0.2 / 着色 120 → 172、名字和 BR 用 DIM；没开的等级那层 `Locked_r` 0.45 → 0.62
+  - Hud.lua：ScoreBar 加 UIGradient 两头透明（0 → 0.22 不透明 → 0.78 → 1 透明）
+  - 工具：uidump.lua 没有 UIListLayout / UIGridLayout 的兄弟按 ZIndex 稳定排序再走（原来按建的先后：出击页 Dim（ZIndex 0、后建）画在 Root 上面，截图整页发暗）——
+    以后截图里 ZIndex 小的后建元素会正确地压在下面
+  - 测试：新 `padbusy.lua`（① stub `G.padBusy` 让挑中的台忙 → 换到别的台坐进车；② 回机库，每个本队 veh 台停一辆 t72b3（8 辆）→ 约 4 秒后退回出击页（alive false、char nil、出击页开着）
+    → 撤掉占台的车再点 → 坐进车）。workshop.lua ⑪ 回机库那条改成：AmmoBtn 回来、ModsBtn / InfoBtn 照旧收着、右列 MenuMods / MenuInfo 在。
+    回归：padbusy、hangarsp（原来不过，现在过）、enterload、tdload、techtree、uishots3 全过；workshop 4 处、loadshots 3 处不过——和 5aa4b39 上一模一样
+    （歼-10C 机场停机位 nil、读档、外侧一对、存档；挂载清单、Opt_b250 ×2）；match 2 处（准备阶段电脑车 8 辆、对面名单人数）是电脑数量的检查，5aa4b39 上这个测试更早就崩了（拿不到车）；
+    uishots 06 飞机那张不过是阵容里没飞机（测试数据）；lint 0 错误、76 条提示（同基线）
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
+- **B 第九十一包（12-12）**：全面大战场，用户「然后仙人掌交互逻辑很奇怪」
+  - 服务器 Trees.lua：`G.treeFell(t, dx, dz, why, mode)` 多一个 mode（nil 按 why 和种类定：仙人掌 veh → 大的 "fall" / cactus3 "crush"，shell / boom → "burst"，gun → "small"；
+    枯树、枯灌木永远 "fall"）。新表 `gone[id]`（1 炸开 / 2 压扁碾碎 / 3 机枪打爆）、`downAt[id]`；fx `{ k = "tree", id, d, g }`（g 空 = 推倒）。
+    躺着的再来 burst / crush 照样处理（方位不变），推倒的再推没反应。`G.treeTouch`（电脑车）查的半径多 42 格，躺着的仙人掌倒完（FALL_T 1.3 秒）以后
+    车身压着它躺着那条线上的 1/4、1/2、3/4 点之一 → crush（`lyingUnder`）。`ACT.treeHit(P, id, dx, dz, crush)`：crush 要求已经躺着、倒下 ≥ 0.6 秒、车在 70 + 树高格内。
+    爆炸：距离 < 半径 × 0.5 + t.r 的仙人掌 burst（躺着的也算），外圈的立着的 "fall"（往外）。属性 TreesDown 每项 `编号:度数[:g]`。`G.treeGone(id)` 测试用
+  - 客户端 Scenery.lua：`fall(id, yaw, animate, g)`——g 有值只对仙人掌：原来躺着的碎块沿躺着那条线撒；cactusBurst（速度收三成、k 大小、lyingYaw）、新 cactusSnap（推倒时根上崩几块 + 土）、
+    新 cactusCrush（贴地往两边挤的碎块 + 四片压扁的肉 18 秒后淡 + 带绿的土 + 新音效 cactusCrush）；特效都包 `fxTry`（出错只 warn 一次，倒照样倒）。
+    **`G.plantState(id)`**（nil 立着 / "down", 倒下多久, 方位 / "gone"）——别用 `G.treeState`，那是科技树（TechUI）的！`G.treeFallT`；`G.treeKnock(t, dir, why, crush)`。
+    TreesDown 属性变了**等 1.5 秒**再补（同一帧写的属性先到，按属性直接摆成倒的 / 没了，fx 再来就当已经倒过——动画、碎块都没了；进来那一次照旧马上摆）
+  - Drive.lua：撞树从「这一帧往前 / 往后挪了」的块里挪出来，这一帧挪了一点或者转了一点（`stirred`：p0 / yaw0 比）就看——原地转、每秒 1.2 格以下慢慢蹭也算（往外倒、不掉速）；一点没动的不看（新一局立回来的树正好在停着的车里头，别又撞倒：city.lua ④ 量出来的）；躺着的仙人掌倒完了车身压上 → `G.treeKnock(t, fT, "veh", true)` 碾碎
+  - MapHoggar TR（碰得到的半径，× s + 0.3）：cactus1 1.5 → 1.6、cactus2 1.3 → 4.4、cactus3 1.6 → 6.4（按 Scenery 模型贴地一圈的外沿）。子弹 / 炮弹打一丛的也按这个圈
+  - 测试：新 `cactus.lua`（①～⑨：电脑车撞推倒 + 方向、倒地前压不算、倒完碾碎 + 一摊肉 + 碎块贴地、矮丛压扁 + 外沿、炮弹炸开、机枪 13 发小一号、爆炸内外圈 + 往外倒 + 躺着的内圈炸掉、
+    属性带 g / 延迟 1.5 秒补 / 补的不播动画、自己开车撞推倒再碾碎、原地转扫到矮丛压扁、新一局全立回来）；回归 hoggarclient、vehcrash、aitank、boot 过；
+    aiveh（前哨岛、气垫艇——海岛图删了）5 处、city（钢城删了：图名、楼、流场）这一包之前就不过（f34dd48 上一样；city ④ 新一局立回来照旧过）；lint 0 错误、76 条提示（同基线）
+
+- **B 第九十包（12-12）**：全面大战场（战雷那个），用户「开坦克下面武器篮忽闪忽闪 然后 坦克灯光位置不对履带印子太假 然后 有点卡」
+  - 武器栏忽闪：WtTank.lua 自己的 frameConn 原来 0.15 秒没被 `G.wtTankStep`（VehHud 每帧调）调到就 `gui.Enabled = false`，再出来走 150 ms 淡入（barShownT）——
+    掉一两帧（GC、写地形、建零件）就整排藏起来再淡入。现在要**连着 4 帧以上没调、且过了 0.25 秒**才藏（shownF / frameNo）；藏了不到 0.6 秒又出来不再淡入（hiddenT）
+  - 车灯：VehModels 新 `hullFaceZ(am, x, y)`（导出 `VehModels.hullFaceZ`）：沿 (x, y) 那条 z 线和 ArmorMeta.h 的凸多面体求交，返回车头 z（最小）、车尾 z（最大）。
+    有原模型（extra.imported）且 ArmorMeta 有这一型：前灯 履带车 (k 的履带中线 x, ys + 0.3) / 轮式 (0.34W, 0.55 hullH)，尾灯 履带车 (kx × 0.95, ys + 0.55) / 轮式 (0.38W, 0.5 hullH)；
+    那一点没交上就 x × 1 / .85 / .7 / .55、y + 0 / .25 / −.2 / .5 挨个试；放在表面外 0.06 格；**左右分开量**（拟合的外形不对称：M1A2 照右边镜像过去左前灯悬空）。
+    都没交上照旧按盒子摆。尾灯 SpotLight 的 Range 按灯高
+  - 履带印（View.lua 整段重写，注释里有规矩）：SEG 2.4、MAX_MARK 600（池，约 1400 格长）、12 秒开始淡 30 秒收（放到 y −5000）。每条履带记 `v.mk[±1]`（上一段铺到的地面点），
+    车每走过 SEG 接着铺一段（一帧最多 6 段，多了 / 跳 30 格以上重新起头）；段尾打射线（只打 Terrain）找地面、按法线摆；HARD 材质（石头、水泥、沥青、冰、水…）不铺；
+    宽和位置按 TrackLoops（xi、xo），没有按 rw.x / W。花纹薄片 `Imported.Scenery.tread`（models/ui/tread.glb，`tools/models/treadtex.py` 生成：N_tread__Body，
+    宽 1 × 长 3 × 0.01、两面、BLEND，一张图 = 一段 = 5 节履带板，首尾接得上）；导入器把它转了 90°（Size.X > Size.Z）也认。没导入用纯色 Part（MARK_COL 按材质、半透明 0.5）。
+    淡出：一个 frameConn 每帧轮 120 段、变了 0.03 以上才写（原来每段一个 TweenService 补间）。范围：自己的车 260 格、别人的 170 格。测试用 `G.trackMarkList()`
+  - 卡：Tracks.lua RANGE 220 → 160、MAXN 8 → 6（`G.tracksLimits()` 测试用）；履带印不再用补间；View stepVeh 加一档 `midEvery`（perf_hoggar ground=1 量的：BulkMoveTo 每帧 1030 块是最大头）——别人的车看上去 200 格外（开镜按 viewK）两帧一摆、镜头背后（camLook 点积 < 0）60 格外三帧一摆，自己的 / 近的 / 吊舱盯着的每帧摆（`v.midEvery` 测试看）。模拟器量的（perf_hoggar "8 ground=1"，开 59 式、15 辆电脑车）：BulkMoveTo 每帧 1036 → 653 块，stepView 22.8 → 15.2 毫秒、客户端整帧 25.9 → 18.0 毫秒（模拟器的毫秒，只看相对）。没烘焙的地点文件开局写地形仍是最大的卡（让用户烘焙、F7 截图）
+  - 测试：新 `treadmarks.lua`（7 型车的前后灯贴在 ArmorMeta 外形表面——往里 0.3 格在体内、往外 0.3 格在体外；直线 60 格 + 拐 90° 弯的履带印一段接一段、贴地、在履带正下；
+    花纹薄片；15 秒开始淡、30 秒全收；镜头 500 格外不铺）；`tracks.lua` ⑤ 按 `tracksLimits` 摆车（十辆都在范围里、离边上 15 格以上）；treadmarks ⑥ 查 midEvery（40 格每帧、260 格两帧、背后 110 格三帧）；回归 wttank、boot、farjet、gunsight、tgpsmooth、airfx、binoc、hud、m270、mshorad、patriot、techtree、vehcrash、viewspread、xrayown 都过；arty（炮兵界面「左边写了目标」）、fcsrange（找不到平地）、hitreg（没有步兵角色）这一包之前就不过（6b93c10 上一样）；lint 0 错误、76 条提示（同基线）
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
+- **B 第八十八包（12-12）**：新游戏「铁冠」（中世纪即时战斗，用户「做一个动画极其精美……中世纪的 medival3 的那种游戏……做到 roblox 里；建模你自己去找下载」）。
+  原创类型游戏，不照搬。设计见 docs/med_design.md
+  - 模式：Workspace 属性 `GameMode = "med"` → `Main/Med`、`Client/Med`（init.server / init.client 开头分流，同 rts）；`tools/build.luau --med` → IronCrown.rbxlx（关流式、草叶开、GrassLength 0.7）
+  - 共用：`MedDefs.lua`（D.M = 3.5 格 / 米、HALF 1050、兵种表、士气常数、快照字母表）、`MedMap.lua`（种子地图：h / slope / surface / slow、树林、树、村舍、田、布阵区 ±440）、
+    `MedAnim.lua`（生成的，210 KB：sk.men 25 根 / sk.horse 29 根的静止 TRS（glTF 坐标），40 个动作，每帧 Δ = 静止⁻¹ × 动画，12 位量化）
+  - 服务器 `Med/Sim.lua`：到人推演（锚点 = 第一排正中 → `anchorFromCenter` / `settle`，不然原地重整会往后退半个阵；进攻命令锚点朝对方前沿走 `stopD`）、
+    出手 / 命中分开（`s.pend`，命中时刻 = MedAnim ev.hit）、`strike` 掷骰、冲锋 `chargeHit`、顶矛 `u.brace`、箭 `S.fire` / `stepArrows`、士气 / 疲劳 / 溃逃 / 重整、`checkEnd`；
+    `Med/AI.lua`；`Med/init.lua`：收导入（MeshPart `K_<兵种>` / `H_horse` 的最外层 Model → `Imported.Med.<名>`）、远程 MedRemotes（Cmd / State / Snap / Ev）、大厅、快照编码、事件编号 `S.KIND`、主循环（S.noLoop 测试用）
+  - 客户端 `Client/Med/`：Anim（认骨架：四个地标骨算 G 和 k，逐骨 O，`Transform = O⁻¹ Δ O`；g2m = 朝向修正 × G；零件拼的后备人 / 马自己算 FK；层：走跑相位 / 上半身 / 动作淡入淡出）、
+    Troops（快照插值、事件队列按服务器时刻放、LOD 三档 + 预算 C.boneBudget、骑手坐 seat 轨迹）、World、Fx、Cam、Input（地面拾取靠 map.h 步进 + 二分，不靠地形碰撞）、UI
+  - 素材管线 `tools/med/`：medlib / rigkit / bakekit（共用）、men.py（8 种兵）、horse.py、anim.py（库里 26 + 镜像 2 + IK 新做 8）、anim2lua.py；素材在 scratchpad，模型出到 models/med/
+  - 模拟器：rbx.lua 加了 `Bone`（Attachment 子类，Transform、WorldCFrame、TransformedWorldCFrame）；common.lua `T.med`
+  - 测试：新 med_sim.lua（电脑对电脑一整场：seed 1 → 346 秒一方胜，箭 2241、近战出手 1348、溃逃 20、重整 6；seed 3 也全过）、
+    med_client.lua（造导入模型：k = 3.571、O 全单位、手的位置差 0.0000 格；大厅 → 布阵 → 开打 → 动作 → 结算 → 回大厅；事件编号两边一致）。语法检查过；lint 0 错误、76 条提示（同基线）
+
+- **B 第八十七包（12-12）**：沙盘建国设置
+  - 新 `Client/Rts/Prefs.lua`（模块表 Touch 后面）：`C.prefs = { vol, dof, shadow, edge, ui }`，`apply()`：`C.settings.dof`（Look.lua 本来就看它）、
+    `C.edgeScroll`（Cam.lua 本来就看它）、`Lighting.GlobalShadows`、`SoundService.Master.Volume`（借来的 Fx.lua 建的组）、`C.uiMul` 变了发 `prefs` 事件；
+    窗（ScreenGui RtsPrefs，560 × 430，同出征窗的分段键）五行；改了马上 apply，一秒后 `C.capCmd("prefs", {...})`；收到首都存档（C.on("cap")）用存的（刚改还没发的不让盖）。
+    `C.openPrefs / closePrefs / prefsOpen`；Esc 先关它（Input.lua、Capital.lua）
+  - 顶栏「设置」按钮：首都在电力读数右边（U2(1, -70)）；沙盘的读数整体左挪 70（资金 −630、电力 −450、人口 −260）腾出右头。
+    UI.lua、Capital.lua 的 relayout：`UIK = 原来的 × (C.uiMul or 1)`，`C.on("prefs", relayout)`
+  - 服务器 Capital.lua：`cleanPrefs`（音量按 0.05 取整夹 0～1、ui 取 0.85 / 1 / 1.15 最近的、三个开关不是 false 就是开）；`clean()` 读档时洗、`stateOf` 带上、
+    命令 `prefs` 只记下来存档（不整份推回去，首都不用重拼）。测试钩子 `S.capRaw(pl)`、`S.capCleanPrefs`
+  - 测试：新 rts_prefs.lua（18 项：顶栏「设置」、打开；音量 50% → Master 0.5；景深关；阴影关；界面「大」→ uiMul 1.15、首都 UIScale 0.700 → 0.805；
+    一秒后进存档；等存档写进 DataStore（两次写隔 7 秒）后本机改回默认、重新读档 → 回来了；Esc 关；服务器洗坏数据）。rts_client 照旧全过
+
+- **B 第八十六包（12-12）**：沙盘建国手机操作（设计第③步「手机操作」）。原来 Input.lua 只认 MouseButton1 / 2 和键盘
+  - 新 `Client/Rts/Touch.lua`（模块表 Guide 后面）：`UIS.TouchStarted / Moved / Ended`（从按钮上按下去的 gp 不管）自己按手指算——
+    一根拖：`pan(from, to)` 两点各打一次地面（C.groundAt）差多少挪多少（打不到按 dist / 1400 估）；「框选」开着：`C.box` 画框，松手 `C.boxSelect`；
+    两根：`pinch = { dist, ang, mid }`，推拉 `tdist *= 旧距 / 新距`（夹在 34～520 / 首都 capCam 的 min / max）、拧 `tyaw -= Δ角`、中点也平移；两根手指碰过的都不算点
+    点一下（< 0.45 秒、挪 < 12 像素）：首都 `C.capTapAt(pos)`；沙盘 `C.modeClick(pos, true)` 先吃掉模式 → 选着自己的单位：`C.actionAt` 不是 move 的直接 `C.issueAt`、
+    点到自己的单位 / 建筑改选、其余 issue（走）→ 没选：工厂集结点或者 `C.clickSelect(pos, C.touchAdd)`
+  - 左边一列（ScreenGui RtsTouch，只在 `UIS.TouchEnabled`）：框选、加选（开关，底下 2 像素琥珀线）· 全选部队（有武器、不是采矿车 / 建设车）· 取消选中 · 回基地 · 取消（摆放 / 模式时）；
+    首都只有摆放时的「取消」。`C.hasTouch`、`C.isTouch`（只有触屏）给别的模块：只有触屏时摆放预览跟着最后一下手指（`C.touchPos`），引导用 `ht` / `tt` 的「点」说法，
+    首都摆放提示换字
+  - Input.lua 拆函数（鼠标、手指共用）：`modeClick(pos, touch)`（摆放 / 攻击移动 / 支援 / 炮击 / 技能，手机摆围墙一次一段）、`C.boxSelect(a, b, add)`、`C.clickSelect(pos, add)`、
+    `C.issueAt = issue`；Capital.lua `updateGhost(pos)`、`C.capTapAt`、`C.capCancelPlace`
+  - 模拟器 rbx.lua：UserInputService 加 TouchStarted / TouchMoved / TouchEnded 三个事件（R.touch = true 时 TouchEnabled、没有键鼠）
+  - 测试：新 rts_touch.lua（25 项：认出手机；首都拖平移、两指推拉、摆放「取消」和提示；沙盘左边一列、引导字换了；点选建设车、点「展开」、
+    全选部队 → 点地面走、取消选中、框选拖框选上兵且镜头不动、两指拧转镜头；`shot=` 出两张界面 JSON）。rts_client、rts_room 照旧全过
+
+- **B 第八十五包（12-12）**：沙盘建国第一局的新手引导（第八十三包「没做」里的一条）
+  - 新 `Client/Rts/Guide.lua`（模块表 UI 后面）：ScreenGui RtsGuide（DisplayOrder 6），左上 (12, 46) 一块 340 × 92（PANEL + 细线 + UIScale 同 UI 的算法）：
+    「目标」小字、第几步、×、标题（S.body）、怎么做（S.small，两行）、底边 2 像素琥珀进度。九步各有 `done()`（全在客户端看得见的东西上判）：
+    选中 mcv（C.sel）· 有 hq · 盖好的 power / refinery / barracks（`C.blds` 的 `r` ≤ 0.01：脚手架里的不算）· 后来造的步枪兵 ≥ 3（第一帧记下开局就有的单位 id，
+    之后自己的新 id 按种类记，死了也算）· 一次给 ≥ 3 个单位下过 move（包了一层 `C.cmd` 数）· 有 mbt · `meState.st.killedB` ≥ 1
+  - 做到：标题后面绿字「完成」停 1.2 秒，往后找第一步还没做到的（提前做完的跳过）；九步完了写收尾一句 + 常用键，12 秒后收起；× 关掉、结算、离开沙盘都收
+  - 该点的卡：`card` 键（车辆厂那步按有没有车辆厂换成坦克卡）→ `C.uiCards[key].btn` 里放一个 Frame + 2 像素琥珀 UIStroke（名字 GuideMark），
+    `C.showTab` 翻到那一页（每步只翻一次，玩家自己翻走不再拽回来）。UI.lua 暴露 `C.uiCards`。①② 建设车头上：世界坐标投到屏幕画一个细圈（UICorner + 1.5 像素琥珀描边，轻轻呼吸）
+  - 开关：出征窗「开局时间」右边「新手引导 开 / 关」→ `C.guideOn`；收到首都（C.on("cap")）`st.games == 0` 默认开，玩家点过就不再改
+  - 测试：rts_client 加四项（第一局有引导第 1 步、标题「选中建设车」；展开以后到第 3 步、发电厂卡描边、页签翻到经济；补造了精炼厂，训兵、下命令以后到第 8 步）
+
+- **B 第八十四包（12-12）**：沙盘建国多人（第八十三包「没做」里的第一条）。原来一个服务器同时一局、只有开战的那一个人（`p.nid = 1`），别人观战
+  - 服务器 `Rts/init.lua` 组队：`S.room = { host, members = { { pl, side = "ally" / "enemy" } }, t }`；命令（Net 的 `S.CMD`，大厅也收的放进 `S.LOBBY_OPS`）：
+    `roomOpen`（房主开出征窗：没有房间就开、是自己的就续 5 分钟、别人的不让开）· `roomClose` · `roomJoin(side)`（已在里面就换边；满 4 人不收）· `roomLeave` ·
+    `roomSide(uid, "ally"/"enemy"/"kick")`（只有房主）。`roomAlive()`：房主不在、超 300 秒、开打了都清掉。`S.roomInfo()` 放进 Match（`info.room`：host、hostName、
+    hostNation、members[uid/name/nation/side]、max），`S.roomDrop(pl)` 在 PlayerRemoving 里调
+  - `S.startFromLobby` 重写：房间在别人手里就不开；A 边 = 房主 + 加入盟友的 + 电脑盟友，B 边 = 加入对手的 + 电脑对手（**team 用 "A" / "B"**，阵营只管装备和建筑样子：
+    真人用自己首都的阵营）；一局最多 4 国、每边最多 3 国：真人优先，先删电脑对手（B 边没有真人时至少留 1 个）、再删电脑盟友；B 边空了补一个普通猛攻。
+    出生点 A 边按 1、4、3，B 边按 2、3、4 取没用过的；国色去重（真人先拿自己首都的，撞了顺延）。每个真人 `p.nid` = 自己那一国，`pname` = DisplayName（Sim.newMatch 存进 nation）
+  - 掉线（Net PlayerRemoving）：还有别的真人在打 → 那一国 `human = nil, ai = { tech, normal }, aiTook = true`（AI.stateOf 懒建，下一次想就接上）；最后一个真人走 → 回大厅
+  - 奖励（Capital.capAfterMatch）：对面的真人按 "hard" 计进 levels。结算表国名后面写 pname（不写自己）和「（电脑接管）」
+  - 客户端：出征窗加高到 700，「盟友」下面一栏「真人指挥官」（每人：国名 · 玩家名、[盟友|对手] 分段键、请出；没人时一行提示；人 + 电脑 > 4 时琥珀字「开战时去掉 N 个电脑」）；
+    打开出征窗发 roomOpen（别人在组不发）、取消发 roomClose；别人在组时开战键不可点、写「某某在组一局：在首都顶上点加入」；奖励预估把对面真人按困难算。
+    首都 Capital.lua 顶上 `roomF`（同观战条的位置，大厅阶段才有）：没加入「某某在组一局 · n / 4 人 [加入盟友] [加入对手]」，加入了（绿字）「已加入……你在盟友 / 对手 · 等开战 [换边] [退出]」
+  - 测试：新 rts_room.lua（P1 本机客户端，P2、P3 只有服务器：命令用 `S.R.Cmd.OnServerEvent:Fire(pl, …)` 打进去）——别人开房：本机顶上那一条、点加入、变「已加入」、
+    自己开不了房、退出、房间散；房主开房、两人加入（对手 / 盟友）、请出再加入、出征窗列着两人、不是房主开战不算；开战：四国、三个真人各一国、两边对、电脑对手跟 P2 一边、
+    四个出生点、写玩家名、房间收了、P2 的命令管不了别人的兵；P2 掉线电脑接管（aist 建起来了）、P3 也走、房主打赢拿到奖励、结算表写 P2 和「电脑接管」（`shot=` 出三张界面 JSON）。
+    rts_client（单人流程）照旧全过
+
+- **B 第八十三包（12-12）**：用户「然后你再给我做一个游戏 就我说的自己建立一个国家体系那种rts但是不是钢4那种哈 就是我记得你之前做过一次
+  把那个完善好作为一个新的游戏」——建国 RTS（第六十三～六十七包，不是第六十八～七十包撤掉的大战略）单独成一个游戏「沙盘建国」（Sandtable Nations）。
+  上一轮 /loop（载具对战真实度）停了。Workflow 照旧不开（前五次被分类器拒），一个人做
+  - 先体检：rts_sim / rts_client / rts_cap / rts_blds / rts_units 在 51d61c5 上 458 项全过——第七十二～八十二包改的共用模块（Fx.lua 借进建国的爆炸特效等）没弄坏建国
+  - **独立的地点文件**：`lune run tools/build.luau --rts [输出]`（默认 SandtableNations.rbxlx）：同一套脚本，Workspace 字符串属性 `GameMode = "rts"`（Main / Client 的
+    init 开头认它）、`StreamingEnabled = false`、`Terrain.Decoration = false`（草叶是真实尺寸，四分之一的沙盘上比坦克高）。ScriptsUpdate.rbxmx 两个游戏共用
+    （模式在地点文件里，不在脚本里）。不带 --rts 照旧出 RobloxTotalBattlefield.rbxlx。`D.GAME = { zh = "沙盘建国", en = "Sandtable Nations" }`（RtsDefs）
+  - **Studio 插件（tools/studio/PluginTasks.lua）认出沙盘建国**：原来一打开地点就把 StreamingEnabled 改回 true（第七十几包为全面大战场写的）、自动烘焙阿哈加尔图、提醒导沙丘 / 石头——
+    对沙盘建国全是错的（开着流式会把客户端写的沙盘地形盖掉）。现在 GameMode = rts 时：关流式、只把 N_ / B_ 网格里 Performance 的改回 Automatic，别的都不做
+  - Imports.lua：输出窗口的前缀按游戏（`G.rts` 时「[沙盘建国]」）；沙盘建国不提醒 aft.glb（喷口细节，缩到四分之一看不出来）。init 出错的两行 warn 也改了前缀；
+    Rts/init.lua 开服打印带构建标记
+  - **标题页**（新 `Client/Rts/Title.lua`，模块表最前面初始化）：整屏不透明 BG、正中游戏名（S.huge，按语言只写一种）、一道细线、「铺首都」+ 2 像素琥珀进度条、右下构建标记；
+    Capital.lua writeTerrain 每写完一块发 `capLoading`（done / 25 块），`capReady` 以后至少停 1.6 秒再 0.6 秒淡出，`gui.Enabled = false`，发 `titleDone`；
+    25 秒兜底；进服直接是自己在打的一局（`matchStart` 且 you ≠ 0）也淡出。只在进服那一次
+  - **电脑僵持的原因**（rts_sim 二十五分钟两边拆掉的建筑都是 0）：诊断脚本记每一波（出发多少、走到离对面指挥中心多近、怎么没的）——
+    电脑一波打到对面的油井，油井血打光是**变回中立**（Combat.lua hurt：`t.def.oil` 不删、owner = 0），AI 只看 `g.tgt.dead`，中立的油井一直当目标，
+    整队守在油井边上不走（diag：甲 #1 在 (572,331) 站了六分钟、乙 #4 在 (-363,5)）；后面每一波都这样耗掉，所以每波只剩六到十一个兵
+  - 修（AI.lua armyStep）：① 目标 `dead or not S.enemy(n.id, t.owner)` 就换 ② 卡住：一队 45 秒挪不出 25 格、8 秒内谁也没开火 → 这个目标记进 `g.avoid`、换目标；
+    连着两回直奔对面指挥中心、三回解散回家 ③ 新一波出发时前一波还在打（离家 500 格开外、不是偷袭队）→ 并进去（`front.units`、`v0` 加上新的），新兵攻击移动去它的重心
+    ④ 炮兵拔塔：队伍里带曲射、能打地面、射程 ≥ 100 的（迫击炮 120、火箭炮 180、自行火炮 220，`isSiege` 按武器算、按 def 缓存），每 3 秒在队伍 260 格内找看得见的敌方
+    防御塔 / 碉堡，点名 `S.orderAttack`（强制攻击：走进射程就停，塔够不着）⑤ 十五分钟以后 keep = 0（兵全压上去）⑥ 一队里能打地面的都死光了（剩防空、医护兵）→ 撤回家
+    ⑦ 进了碉堡、上了车的（`u.inside`）不编进出征队（diag：乙的一个步枪兵在自家碉堡里被编进一队，整队站了三分多钟）⑧ 撤退时 `g.tgt = nil`
+  - 单位这边同一个坑：玩家点「攻击」敌人的油井，油井变中立后单位一直带着这个命令站着——Unit.lua unitsStep / heliStep / uavStep 的 attack、jetStep 的 sortie、
+    Combat.lua 的 forced 都加 `S.enemy(owner, t.owner)`（目标不再是敌人的就当打完）
+  - 测试：新 rts_ai.lua（默认困难科技型对简单猛攻型：目标从不是「不再是敌人的」、卡住的队伍原地不动没人开火不超过 150 秒、拆掉 ≥ 5 座、有并波、困难打赢简单；
+    最后一幕固定场景：两门迫击炮 + 两个步枪兵 + 一座敌方机枪堡（侦察车看着）——迫击炮点名打它、站在 36 格射程外开炮）。
+    rts_client 加三项（进游戏先是标题页、写着「沙盘建国」、首都铺好后淡出）。rts_sim / rts_ai 的参数解析修了：`a=` 会先匹配到 `la=hard` 里的 `a=hard`（改成 `%f[%w]a=`）
+  - 试的几局（推演里有随机数，每回不一样）：困难科技对简单猛攻 3 局 755～955 秒打完、拆 19～24 座；普通猛攻对普通偷袭 854 秒打完、拆 19 座；
+    普通对普通（科技对猛攻）二十五分钟里拆 2～23 座不等——两家势均力敌、科技型塔多，不拿来卡测试
+  - 没做（下一步）：多人（现在一个服务器同时一局，别人在首都观战：同一局里合作 / 对战，或者一个服务器开几张沙盘）；手机操作；第一局的新手引导；
+    import_guide 里先建议正式发布时服务器人数设 1（多人、引导、手机后来在第八十四～八十六包做了）
+  - 回归（f20b773 上跑）：第八十二包那套 79 项里 78 项和第八十二包一样，mslcam 这回 43 / 0（时好时坏那个，第八十二包 40 / 3）；
+    建国六项 rts_ai 10 / 0、rts_sim 9 / 0、rts_client 53 / 0、rts_cap 49 / 0、rts_blds 277 / 0、rts_units 73 / 0。
+    第八十四～八十七包只动建国的脚本（和模拟器的触屏事件），各包另跑建国的测试；第八十七包的提交（730ca4f）上 rts_cap 49、rts_ai 10、rts_units 73、rts_sim 9、
+    rts_blds 277、rts_client、rts_room、rts_touch、rts_prefs 全过
+
+- **B 第八十二包（12-11）**：/loop「真实度更高」第三轮。炮弹擦身飞过的声音（步兵的子弹擦身 nearMiss 早有；坦克炮弹、机关炮弹没有）
+  - Fx.lua 炮弹记录加 `big`（e.f == "tank"）；stepShots 炮弹那一支每帧 `shellPass(s, camP)`：上一帧位置 `s.npP` 到这一帧 `s.p` 这一段上离镜头最近的点
+    （u = (镜头 − p0)·ab / |ab|²；u ≥ 1 还在靠近、等下一帧；否则 `s.npDone`，只判一次；u ≤ 0 一出来就在远离、不响）。钢针每秒四千多格、一帧几十上百格，只看每帧那一点会漏
+  - 半径：坦克炮弹 12 米、别的 5 米；k = 1 − d / R。比声速快（|v| > 1.05 × 340 米 / 秒）：真录音 whiz 放慢（大口径 0.78）+ TICK 一记 + EXP 头 0.09 秒（激波的「啪」）；
+    慢的只 whiz（0.55）。`G.sfx(层, 最近点, { pass = "crack" / "whoosh", rmax = 400 })`（挂在世界上：车里照第八十一包发闷）；k > 0.35 震屏
+    （大 0.16k、小 0.06k）；步兵 `G.suppress`；自己车 / 飞机打的（`s.by` == G.drive.id / G.fly.id）不响。测试钩子 `G.lastShellPass`
+  - **Fx.init 的局部变量到了 Lua 的 200 个上限**：第八十一包加了 7 个，这包再加 4 个编译不过（模拟器里 Fx 整个起不来；真机 Luau 也是 200 个）。
+    第八十一包那几个并成一张表 `SG`（组、均衡器、Master、在不在车里的状态、参数），车里发闷那段挪进 `G.stepFx`；这包的帮手函数和常数关在 do 块里，只留 `shellPass` 一个；
+    震屏 / 后坐那一节（trauma、pp…vr、climbP / Y、aP / Y、SPR、tP / tY / tR / live、RC、burstN…，二十个，只在那一节里用）整节包进 do 块。
+    现在 Fx.init 还能再加 21 个（量法：在 Fx.init 开头塞 K 个局部变量二分到刚好编译得过）——**再往 Fx.lua 加东西，先关进 do 块或者表里**。
+    lint（tools/mock/syntax.lua）第一行「失败 N 个」就是编译不过，别只看最后一行
+  - 测试：新 shellpass.lua（13 项：6 米外钢针「啪」三层、声音在最近点、6.0 米、震屏；慢的只「嗖」；坦克炮弹 20 米外 / 机关炮弹 8 米外不响、3 米响；背着飞走的不响；
+    坐在 M1A2 里自己打的不响、别人的响）
+  - 回归：第八十一包那套 78 项 + shellpass 共 79 项（这一份是在包震屏那一节进 do 块之前照的）——77 项和第八十一包一样；shellpass 13 / 0；
+    mslcam 40 / 3（⑧' 换档那三项，时好时坏那个，同第七十九包记的）。包进 do 块以后另跑 gunmods 23 / 0、tankfcs 32 / 0、tankkeys 0 / 1（原来就是）、
+    bmptwt 24 / 0、shellpass 13 / 0。语法检查过、lint 317 个文件编译失败 0、0 错误 76 提示
+- **B 第八十一包（12-11）**：/loop「按照你的想法 让这个游戏更好」「真实度更高」第二轮。车里 / 炮长镜 / 座舱里听外面发闷（原来只有 Shock.lua 近处爆炸后几秒发闷，
+  Fx.lua 的 gsHi 给自己在车里打的机枪 −6 dB）
+  - Fx.lua：`SoundService.Master`（Settings 总音量用的那个组；Fx 先起来就由它建、Volume 先给 1，Settings apply 再按设置改）下面建 `Outside` 组 + 一个 EqualizerSoundEffect
+    - 进 Outside：makeSound 父对象不是 SoundService（挂在世界上的）且不是 `o.dry` / `o.inside`；playSound 有位置的；realLoop 父对象是零件 / 附着点的（别人的车 View.lua、
+      别的飞机 AirSound.lua）；别人的航炮连发循环（fastStart 有 holder 的）；机枪池（gunSnd）每次按 own 切：自己的回 Master、别人的进 Outside
+    - 不进：耳边的（界面、提示音、装填在车里时）、耳鸣（dry）、自己在车里开炮那套（tankGunSnd(inside) → `G.sfx(..., { inside = true })`）、
+      自己的发动机（Drive / Fly 挂 SoundService）、自己的航炮（gunLoop("me", ..., p = nil) 在耳边）
+    - 每帧（G.stepFx 开头 stepInside）：`G.fly` 且（Interior 座位视角或 `st.eo`）→ air：中频 −8、高频 −24 dB、音量 0.65；Interior 座位视角或 `G.drive.sight` → veh：−6 / −18 / 0.8；
+      按每秒 7 平滑（0.15 秒上下），变化不到 0.002 不写属性。测试钩子 `G.sndInsideState()`、`G.sndOutside(snd)` 给别的模块挂
+  - 模拟器 rbx.lua：加 `SoundGroup`（Volume 默认 0.5 同真机）、`Sound.SoundGroup`——Settings 的 Master 挂钩原来在模拟器里 pcall 失败、一直没跑，现在跑了
+  - 测试：新 sndinside.lua（24 项：组的层级；进 / 不进车外组的各类声音，含机枪池自己 / 别人；M1A2 炮长镜 −18 / −6 / 0.8、关镜回来；
+    歼-20 第三人称不闷、座舱 −24 / −8 / 0.65、出来回来、吊舱也闷；Master 音量 1）
+  - 回归：第八十包那套 74 项 + sndinside + gunsnd / killfx / tankgunsnd（这三项在 e4e7fff 上另跑：42 / 0、36 / 0、58 / 0）共 78 项——77 项和第八十包一样，
+    sndinside 24 / 0。语法检查过、lint 317 个文件 0 错误 76 提示
+- **B 第八十包（12-11）**：用户开了 /loop「按照你的想法 让这个游戏更好」，接着补「真实度更高」（ultracode 开着）。Workflow（五个只读审查 + 两个核对的真实度审计）
+  第五次被分类器拒（[Undermining Oversight]），不绕、不开子代理，一个人做
+  - 自查下来：爆炸、炮声已经按声速晚到（Fx.lua），音爆（AirFx.lua）；车的扬尘按地面、排气、履带印、发动机声都有（View.lua）。最大的空缺是
+    **别的飞机没有声音**——`realLoop("jetEngine" / "heliRotor")` 只在 Fly.lua 给自己的飞机放（挂在 SoundService、不分方位）
+  - **新 AirSound.lua**：
+    - Fly.lua `viewKind.air.step`（每架飞机每帧）调 `G.airSoundStep(v, own, engDead, c)`：自己的不管；别的记位置（0.05 秒一个，环形 280 个 = 14 秒；
+      头 0.35 秒不记——G.follow 第二个快照来之前画面停在原地，记了像先停了一下）、油门 c.thr、转速 c.rpm、发动机死没死
+    - init.client steps 最后一步 "airsnd" → `G.stepAirSound(dt)`：听的人 = 镜头（没有地方改 SoundService 的 listener）；镜头速度平滑，一帧跳 600 格以上清零
+    - **推迟时刻**：g(t) = C·(now − t) − |p(t) − L|（C = 340 × AD.M = 952 格 / 秒），从最新往前找第一个 g ≥ 0，两点插值出声源位置、那一段的速度、晚了几秒；
+      比声速慢的 g 单调，一定有根；超音速冲着我来的还没追上：没根 → 音量 0。历史不够早（刚开始画）：最早那点照快照速度（v.fl.vel）往前推 τ，
+      C(A + τ) = |p0 − v0 τ − L| 平方成二次方程取最小正根（超音速冲过来的没有正根，照样听不见）。
+      迎面 250 米 / 秒、离我 1.4 公里的飞机：这一刻听到的是 15.7 秒前、5.4 公里外发的——所以飞近之前声音小（RollOff 到 8400 格就没了），对的
+    - 声源：每架一个透明锚固 Part（workspace.AirSound），Sound（G.realLoop）RollOffMode InverseTapered：喷气 220～8400 格、直升机 170～7000、螺旋桨 120～5000；
+      进 on 距离挂、出 off 才拆（回差）
+    - 音量 / 音高：喷气 0.5 + 0.4·tq + 0.3·加力、0.75 + 0.4·tq + 0.08·加力（tq = 油门 / 100，加力 = 油门 100～130）；直升机按 Rpm；螺旋桨用喷气录音 × 0.55 音高；总增益 0.75
+    - 多普勒：((C + vl) / (C − vs))^0.35 夹 0.65～1.7（vs 声源往我的速度，≤ 0.92C；vl 我往声源）；音高每秒 8 平滑
+    - 空气吸收：EQ HighGain = −8 − min(22, 米 / 130)、MidGain = −2 − min(9, 米 / 380)（起点同自己飞机发动机声那层 −2 / −8）
+    - 熄火（engDead、Rpm 0、油门 0）：用停之前的音量音高，fade 按每秒 0.7（打坏）/ 1.2（关车）往下掉，音高 × (0.55 + 0.45·fade)，fade < 0.01 拆
+    - 最多 8 架（按 音量 × min / 距离 排）；排在后面的拆；0.6 秒没被画到（打下来、收走、出视野）拆；录音没载上：两秒后再看，不先建 Part
+    - 测试钩子：`G.airSoundState()`、`G.airSoundSpeed`
+  - 模拟器 rbx.lua：加 `Enum.RollOffMode`、`Sound.RollOffMode`（View.lua 早就设它，但测试里录音没载上，一直没走到）
+  - 测试：新 airsound.lua（25 项：挂 3D 声；推迟时刻的几何——|声源 − 我| = C × 晚的秒数、声源到飞机 = 速度 × 晚的秒数、声源在身后；多普勒迎面 × 1.59 / 飞走 × 0.83；
+    远近的高频；超音速先看见后听见；直升机；12 架只响最近 8 架；打坏不是一下没声、音调跟着掉；收走 / 出范围拆；自己的不挂）
+  - 回归：第七十九包那套 71 项 + airsound + aiair / airboom（这两项在 770284e 上另跑：13 / 0、71 / 0）共 74 项——72 项和第七十九包一样（cockpit 52 / 0 是加了 U 藏界面修以后那次）；
+    airsound 25 / 0；mslcam 这回 43 / 0（上一包 39 / 4，时好时坏那个）。语法检查过、lint 317 个文件 0 错误 76 提示
+- **B 第七十九包（12-11）**：用户「敌导弹要能显示 在开飞机的时候 跟战雷一样要能标记敌导弹」。上一包 Workflow 第四次被分类器拒（[Undermining Oversight]），这包没再试，一个人做
+  - 资料：战雷官网新闻 6761「New detection system for missile launch」（2020：空战街机 / 历史里，飞行员看得见的范围内所有敌方制导导弹画菱形 + 距离；
+    发动机开着才出现、停了过一小会儿消失；全真实不显示）；wiki「Crew skills」（观察：一般目标发现距离 400～800 米）。导弹的公里数官方没给，5 公里 / 800 米 / 3 秒是自定的
+  - 原来（WtFlight.lua 那段，12-02）：`MSL_NEAR = 7000`（2.5 公里）、不看发动机、只画在画面里的；Interior.lua 包着 `G.airHudStep`——座舱视角整套平显不跑，敌导弹就不标了
+  - **新 MslMarks.lua**：自己的 ScreenGui「MslMarks」（DisplayOrder 5、IgnoreGuiInset）；init.client 的 steps 最后一步 "mslmarks"（镜头这一帧都摆完了）；
+    另外 BindToRenderStep「IAMslMarksLate」Last + 20 按最终的镜头再摆一次位置（MslCam 切回的过渡在 Last + 5、震屏在 Last；Roblox 里两种先后都对）
+    - 谁标：`G.flyingShots` 里 `kind == "missile"`、不是自己打的（`sh.my`、`sh.by == st.id`）——`st.inMsl[弹号]`（服务器 rwr）一直标；`sh.tm ~= Side` 的：
+      距离 < 800 米，或者发动机开着 / 灭了不到 3 秒、距离 < 5 公里
+    - 发动机：Fx.lua stepShots 每帧写 `s.burning`（按型号拼的弹用原来那个 burning；不按型号拼的用 `on`）、开着时 `s.burnT = s.t`；没写的当开着
+    - 画面里：红菱形 12 × 12 转 45°（黑边）+「导弹」+「%.2f km」（界面名照旧 WtMslMark / WtMslName / WtMslDist）；画面外且是冲我来的：镜头坐标 (x, −y) 定方向，
+      从画面中心推到离边 72 像素的框上：空心菱形 WtMslEdge + 外侧短线 WtMslEdgeLine（转到方向角）+ 里侧「%.1f km」；「规避导弹」WtEvade 同原来（冲我来的在靠近，0.8 秒闪一次）
+    - 不画：没有 `G.fly`、`st.uav / st.eo / st.bsight`、`G.uiHidden`（Interior.lua 的 setHideUI 新写的全局：藏界面时每帧自己开界面的模块别再打开）、`G.deathFxOn()`、`G.menuShown()`
+    - `st.inMsl` 过期清理（弹没了，过了 40 秒或告警后 3 秒）一起挪过来——原来只在 WtFlight 里跑，座舱里不清
+    - WtFlight 那段（mslMark / MSL_NEAR / evade）删了；Fly.lua rwr 那里的注释改指 MslMarks
+    - 测试钩子：`G.mslMarksState()`（on、marks {id, x, y, name, dist}、edges {id, x, y, rot, dist}、evade、ids[弹号] = "mine" / "seen"）、`G.mslMarksGui`
+  - 顺手修（第七十八包的基线上 cockpit.lua 就有一处不对：座舱里 U 藏界面后还开着 Fly / WtAirHud / AirRadar / AirMarks 四层——它们每帧自己把界面打开）：
+    Fly.lua（`wantUi = not crashed and not G.uiHidden`）、WtAir.lua stepHud、Radar.lua radarStep、AirMarks.lua step 都看 `G.uiHidden`
+  - 测试：新 mslmarks.lua ①～⑨（菱形落在弹上 / 字 / 距离；8 公里外和友方的不标；抛射没点火的 800 米内标、1.4 公里不标、一点火就标；烧完 3 秒内标、过了不标（还在 5 公里内）；
+    右后方 6 公里来袭的贴右边 + 闪字；V 进座舱照样标且落在弹上；座舱里 U 藏界面；P 开吊舱不画；下飞机收起）；aaradar.lua ⑦ 改到 MslMarks 的界面里找
+  - 回归：基线是第七十八包那次（草稿 reg78/cur，62 项）+ 这回在 98a286f 上另跑的 8 项飞行界面测试（cockpit 51 / 1、wtflight 39 / 0、deathcam 16 / 0、heligunfc 65 / 0、
+    airmarks 21 / 2、eoview 20 / 0、air 7 / 8、aircam 22 / 0）——68 项和基线一样；aaradar 37 / 0（多了一项：找 MslMarks 的界面）；mslmarks 36 / 0；
+    cockpit 加上 U 藏界面那处修以后 52 / 0。mslcam 这回 39 / 4（② 一帧最多转 8.6°、⑧' 换档三项）：在 98a286f 上原样重跑也是 39 / 4、在这包上重跑 43 / 0——
+    时好时坏（多半是服务器校正跳位刚好落在换档那几帧、把烟绳换掉了），不是这包弄的，先记着。语法检查过、lint 316 个文件 0 错误 76 提示
+  - 没做：视线遮挡（山后面的弹照样标：战雷那条说明没提，没查到）；5 公里 / 800 米 / 3 秒请用户试了再调
+- **B 第七十八包（12-11）**：用户「这游戏整体还需要打磨 画面等一系列的 以及导弹视角」（ultracode 开着）。Workflow（四个只读审查 + 各配一个核对）第四次被权限分类器拒
+  （[Undermining Oversight]；不绕、不开子代理），整包一个人做
+  - **78a 导弹视角**（MslCam.lua 的跟踪段重写；老账「切到导弹视角更顺滑」）：
+    - 切进：`follow.t0 / fromCF / fromFov`，`applyCam` 前 `BLEND_IN` 0.45 秒 `fromCF:Lerp(camCF, smoothstep)`、视场一起插；切出：`stopFollow(false)` 记 `ret = { t0, fromCF = follow.outCF, fromFov }`，
+      `BLEND_OUT` 0.6 秒每帧拿**别的镜头这一帧摆好的** `cam.CFrame` 当终点混（主循环 `G.stepMslCam` 一次、渲染最后 Last + 5 一次；`ret.lastOut` 防一帧混两遍）。
+      原来回去的那段只挂在 BindToRenderStep 上，模拟器里不跑那一步——测试抓出来「一帧跳回去」，主循环里也调一次
+    - 弹没了：`HOLD` 1.6 秒，`back / up × (1 + 已停秒数 × 0.5)`、up 再加 8 × (k − 1)：往后上方退着看爆炸；平滑全改 `1 − e^(−k·dt)`；视场 55° + 9 × clamp((马赫 − 0.8) / 2.2)
+    - `clearCam(focus, camP)`：从弹（抬 1.5 格）往镜头打射线（Terrain + Map，`Bound` 不算），碰到就挪到碰到处前 1.2 格；再按 `G.camGroundAt` 垫到地面以上 2.5 格
+    - `G.deathFxOn()` 一开就 `stopFollow(true)`（不飞回去，让阵亡镜头接手）；结束时 `G.drive == nil and G.fly == nil`、人活着、（开始时在车里或开始时不是 Scriptable）：
+      镜头类型还回去（Custom + CameraSubject = Humanoid）——原来跟着的时候下车，跟完镜头一直是 Scriptable 卡住
+    - **开车打的也能跟**：Fx.lua 加 `mineVeh(e)`（`G.drive.id == e.by`），只用在 `G.onMyShot` 那一处（发射声、航炮声、落点标记照旧按 `mine`）
+    - **变量遮蔽 bug**：小窗的 `info`（右下角「几公里 T-几秒」）和跟踪时底下那行同名，`G.stepMslCam` 写的是后者——跟着的时候底下那行每帧被盖掉。小窗那个改名 `winInfo`
+    - 跟着的时候服务器校正把弹一下挪过去（`s.snapN` 变了）：`follow.off = 镜头原来的位置 − 弹的新位置`，按偏移平滑几帧追上去（测试里撞上过一次 500 格的跳位，镜头原来跟着瞬移）
+    - 跟踪中加一项离目标几公里（`follow.tgA` = onMyShot 时找到的目标 anchor）；`G.mslCamFollowState / G.mslFollowStop / G.mslCamClear` 测试用
+  - **78b 尾烟**（12-06「目前所有尾烟都有bug」；第六十包看过火舌没找到毛病，这回从烟绳 / 烟团的摆法找）：
+    - **烟绳起点落后一帧**：stepShots 里原来先 `FARM.step`（按 `s.glow.Position` 摆烟绳）、后挪喷口亮点——烟绳摆在上一帧的喷口，起点和弹之间空 v·dt（900 格 / 秒空 15 格，地空弹 50 格）。换了顺序
+    - 换档（`R.cls / R.thin` 变了：助推 → 续航、巡航弹助推完）：旧的这一帧挪到这一点、留着开（`F.ropeOld`），下一帧再 `ropeEnd`，新的从同一点起——原来中间空一帧
+    - 服务器校正一下跳过去（fixShot 里差太远那支加 `s.snapN += 1`）：FARM.step 看到 snapN 变了，旧的原地 `ropeEnd`、新的从新位置起；MslSmoke.step 同样把 `S.last` 清掉（烟团不沿跳的那截撒）
+    - 导弹视角跟着的那一枚：原来 `ropeOn(R, burning and not s.camFollow)` 整条关——跟完天上那条烟缺一大截。现在照开，`MS.ropeFollow(R, on)` 把每层 Trail 的透明度曲线换成
+      「前 0.35 秒全透明」（`hideHead`：Trail 按每一段的年龄取透明度，换回原曲线后跟的时候画的那段也回来）；烟团（粒子）跟的时候照旧不撒
+    - 跳位时 MslSmoke 的火舌 Trail 也 `Clear()`（pcall），不从旧位置拖一道火（MaxLength 限着，原来也就几格）
+    - 烟团总数 `live` 原来每枚弹每帧各衰减一次（十枚弹衰减快十倍，上限 1400 形同虚设）：改成按 os.clock 时间衰减一次
+  - **78d 两处实心球冒烟**：烟幕弹罐子的尾迹（stepShots `kind == "smoke"`：原来 0.05 秒一颗白 SmoothPlastic 球）、舰艇垂发 `vls`（六颗 5 → 22 格白球）——
+    换成 VfxLib 预设 `canTrail`（每飞 1.2 格撒一团，烟贴图 0.7 → 2.6 格）/ `vlsCloud`（九团往上翻，5 → 22 格 × S）
+  - 测试：mslcam.lua 加 ④～⑨（切进 / 切出逐帧量、底下那行字、往地上扎不钻地 + 落点后退、跟踪时烟绳只藏头、服务器跳位、换档接上、阵亡让出）；
+    新 mslcam2.lua（M-SHORAD 打地狱火：提示、按 L、贴地飞不钻地、落点后退、飞回车上、跟着时下车镜头类型还原）
+  - 回归：基线是第七十七包那次（草稿 reg77/cur）+ 这回在 7959b56 上另跑的 airfx 26 / 0、interior 3 / 8（原来就报错退出）、heli 75 / 2、laserwt 79 / 1——
+    59 项和基线一样；mslcam 43 / 0、mslcam2 14 / 0、mshorad 55 / 0。语法检查过、lint 315 个文件 0 错误 76 提示（同上一包）
+  - 没做：交战区内外沙色（#175）——12-06 的截图是高空俯视看不出偏深偏浅，请用户拖「交战区沙色」报数或截平视的图；光照 / 后处理没盲调（前面几包按截图调过多轮）
+- **B 第七十七包（12-11）**：用户「继续打磨」（ultracode 开着）。Workflow（资料调研 + 两个读代码的）第三次被权限分类器拒（[Undermining Oversight]；不绕、不开子代理），整包一个人做。
+  做第七十四包推迟的 M-SHORAD（原来是 M1126 运兵车 + 小机枪站、只有 ac30）：
+  - 资料：Leonardo DRS 的 IM-SHORAD 资料页（2019-09，配图标着各件：左毒刺、右 Longbow HELLFIRE、XM914、M240、MX-GCS、RIwP、IFF 天线、MHR 雷达在车身四角）；
+    CRS IF12397：第一阶段 2 × AGM-114L + 4 × FIM-92 + XM914 + M240。globalsecurity 对 AI 抓取要付费，没绕
+  - **77b 炮塔模型**（新脚本 `tools/models/riwp.py`，numpy 拼网格、不用 Blender）：从改之前的 stryker.glb（git blob `45c2f83`）生成——
+    炮塔组 Turret_R1（沙色、程序贴图）/ R2（深色）；炮组 Gun_R1～3（炮架、XM914、M240、横梁、毒刺箱、M299 导轨箱、光电头）、
+    毒刺前盖 `Gun_S1…4`（`mk = "sam", mi = 1…4`）、地狱火 `Gun_H1/H2` + `n`（白雷达罩）/ `y`（黄带）/ `b`（棕带）后缀（`mk = "atgm", mi`）；
+    车身 Body_M1（雷达鼓）/ M2（阵面）：四角 (±3.25, z −5.6) 偏 ±45°、(±3.25, z 7.55) 偏 ±135°，仰 12°。原小机枪站 Turret_1 / 2、Gun_1 从 GLB 拿掉，
+    元数据留着（Turret_R1 `rep` 它们：没重导的照旧画小机枪站）。`CUT`：车顶左边一根立柱（Body_1 连通块 56、Body_2 块 53）切掉 → Body_1x / 2x（rep 原块）。
+    座圈 T0 (0.9, 6.62, −0.15)、耳轴高 2.15 前 0.55（再低：炮往后压低时发射箱蹭后舱顶的行李）。元数据顶层 tur / gun / muz 5.42 / coax / sight。
+    干涉扫描（草稿 l77/sweep.py：方位每 15° × 俯仰 −8 / 0 / 20 / 45 / 70，三角形逐对）0 碰撞（前两个雷达从 z −3.85 挪到 −5.6：炮和发射箱扫到）。
+    尺寸照配图比例估（地狱火弹径 178 毫米做尺子），不是图纸
+  - **77a 武器**：VehDefs `W.hf114l`（atgm，dmg 1000、speed 1260、mag 2、reserve 0、range 22400、turn 3）；`D.mshorad` 加
+    `sam.tubes`（四个管口，耳轴系）、`atgmTubes`（两枚弹心，耳轴系）、weapons = ac30 / sfim92 / hf114l / coax。
+    WtDamage.WPN.hf114l（串联破甲 p0 1000）、AirDefs 车载反坦克弹飞行表 `hf114l = { roll = 0 }`、XrRound.ATGM_LIKE `hf114l = "agm114"`（客户端画弹借直升机的 AGM-114）、
+    Lang `vw.hf114l` + tools/i18n/tr/mshorad77.tsv
+  - Armor：M270 的 Tf 那套泛化——`LOADVIS` / `loadVisKey(d, w)`（mlrs → mlrsI / Tf；有 sam.tubes 的地空弹 → samI / Sf；有 atgmTubes 的反坦克弹 → atgmI / Af）、
+    `loadVisReset(e, d, w, delay)`（换弹：序号归零，delay 以后属性归零，令牌防换好以前又打了的）；地空弹选管口后写 `Sf`；
+    反坦克弹 `d.atgmTubes` 时一枚一个口轮着来、写 `Af`、从挂着的那枚的弹心出去（`gunCF · CF(atgmTubes[i])`）。
+    **`G.loadVisRefill(e, wid)`**：据点补给（Wt.lua supplyStep 加了一行）补进来的备弹，看得见的弹马上装到弹匣里（弹匣补满为止），
+    空着的 = 前 `w.mag − mag` 个、序号和属性都设成它（原来要等打空、再按开火才从备弹装：M-SHORAD 打过的管子补完还是空的）
+  - VehModels：零件带 `mk` / `mi` 的收进 `M.ammoVis[mk][mi] = { 零件… }`；View：读车模属性 Sf / Af，变了才重设（v.avS / v.avA），前 n 组 Transparency 1
+  - XrayOwn.ATGM 加 `hf114l = { len 4.56, msl 0.5, n 2, at = "rails" }`：照 d.atgmTubes 画导轨和弹（耳轴系，跟着俯仰）
+  - 弹药栏图：ammopics_blender.py `@item('hf114l', vis=700)`；**ammopics.py 加了 `merge` 模式**（`ammopics.py <目录> merge`：只把这个目录渲的几张并进现有的
+    AmmoPics.lua，同名的换掉，fade 照旧表）；生成器自己写 `--!optimize 2`（原来每次手补）
+  - 图：HudIcons 只换 `veh_mshorad` 一行（164 × 90；hudicons.py 整份重出会顺带改 bullet、吃掉头一行，没收）、VehPics `veh_stryker`（vehpics.py --merge，补头一行）、
+    PicAtlas 重出（sig d64b5dae → **要重导 ui/picatlas.glb**）
+  - 测试：新 `tools/mock/mshorad.lua`（55 项全过）：型号表对元数据（管口 / 弹心落在模型那几块上）、假导入（T.fakeImport 照 rep 不摆旧块）、
+    毒刺锁定发射（靶机要斜着飞过来：横飞的径向速度落进雷达 notch 锁不上）从第 1 个管口出去 / Sf / 客户端藏第 1 个前盖 / 打中、
+    地狱火两枚分别从上下导轨出去 / Af / 打中（敌车位置按视线找：沿途地面在视线下 4 格）、30 毫米炮口、并列机枪口（G.mgShot 包一层抓）、
+    据点补给（把一个据点挪到车底下）补满、属性归零、补完从第 1 根打起
+  - 回归：基线是第七十六包那次（草稿 reg76/cur，c846a9e）：50 项和基线一样（m270 71 / 0、patriot 54 / 0、aa10 261 / 0）；另跑了 xrayown 73 / 0、
+    xrround 26 / 0、mclos 19 / 0、wtrules 20 / 0、bmpt 31 / 1（那一项「八辆平均 6 发以内打掉」在 c846a9e 上一样不过：平均 7.8 发，原来就有）。
+    语法检查过、lint 315 个文件 0 错误 76 提示（同上一包）
+  - 没做：AGM-114L 的发射后不管（毫米波主动雷达）——现在走 G.atgmStep 跟瞄准线
+- **B 第七十六包（12-11）**：用户「继续打磨」（系统说 ultracode 开着）。Workflow 又被权限分类器拒了（[Undermining Oversight]；不绕、不开子代理），整包一个人做
+  - **76a M270 履带动画偏 1.1 格**：`tools/models/trackfit.py` 认元数据的整车偏移 off（`meta_off(key)` 读 ImportedMeta 那一行顶层的 `off = { x, y, z }`；
+    `cloud()`、`belt_parts()` 都先把网格挪回车中心再量）——原来对着偏了 1.1 格的原模型量、左右又按对称算，左边那条和模型自带的静态履带叠着画两层。
+    TrackLoops.lua **只换了 m270 那一行**（xi 3.113、xo 4.923、trk = { "Body_3", "Body_9" }：Body_3 是左履带（29125 点、x −4.92…−3.11）、Body_9 右履带；
+    整份重跑会因为采样改到别的车，没收）。顺手：HudIcons 的 `veh_m270`（193 × 90，行军姿势侧影）、VehPics `veh_m270`（起竖 30°、右转 20° 的照片：
+    临时 GLB 里给 Gun_L1 节点乘矩阵再 vehicons.mjs 照）；爱国者同样换了：`veh_patriot` 侧影 155 × 90（行军：支腿折起、发射箱平放）、车图（放列：支腿落地、竖到 38°），
+    都是拿摆好姿势的临时 GLB 照的（草稿 l76/pv/pose.py）；HudIcons 只换这两行。PicAtlas 重出（sig 3258d605；vehpics.py / picatlas.py 会把 `--!optimize 2` 那一行吃掉，补回去了）
+  - **76b 爱国者支腿**（新工具 `tools/models/legsplit.py`）：原模型 Body_2 里四条支腿（每条 12 个连通块，SPEC 点名；左右镜像一一对应）+ 横梁合起来的盒子里藏着的
+    小件（不含车架上的套筒 c46：它比横梁宽）切成 `Leg_A1…4`（横梁组）/ `Leg_J1…4`（离车中心 > 6、中心低于 2 的：千斤顶、垫板、销子），剩下的 `Body_2x`（rep Body_2）。
+    1 左前、2 右前、3 左后、4 右后。元数据：`g = "Leg"`、`lg` 第几条、`lk = "a" / "j"`、`hp` 铰链（横梁里端离中线最近处、上沿：左前 −2.43, 2.982, −4.579）；
+    顶层 hull / w / h / len 改成半挂车本身（不带支腿、不带抬着的发射箱：宽 7.756）——**只有 VehModels 摆看不见的悬挂弹簧用它**，原来按 16 宽把弹簧摆到 ±6.5（车轮 ±3.1）。
+    收法是量的（草稿目录里的三角形穿三角形逐对检测）：横梁缩进车架——X 形桁架在车架中间交叉穿出；折 90°——前面两条插进放平的发射箱（箱口外露的弹头 c36/c37、侧导轨 c5），
+    80° 还碰；**75° 四条都不碰**；水平转到车侧——后面两条往前撞车轮、往后伸出车尾 5 格。千斤顶最多能提 0.91（再高垫板顶进下横梁外端），取 0.9
+  - VehDefs `D.patriot.legs = { t = 4, fold = 75, lift = 0.9, split = 0.55 }`；`VD.legAB(d, k)`（k 0 收起…1 放下 → a 横梁放平几成、b 千斤顶落下几成，各 smoothstep）、
+    `VD.legCF(d, hinge, side, k, jack)` = CF(hinge) · Rz(side · fold · (1 − a)) ·（千斤顶）CF(0, lift · (1 − b), 0)
+  - VehModels：`p.g == "Leg"` → 组 `leg`，零件表 `{ mp, "leg", off收起, 第几条, 放下时相对铰链的 CF（× TURN）, 是不是千斤顶 }`——**off 存的是收起的样子**，
+    不认 leg 组的地方（VehModels.pose、科技树装甲查看器……）照 off 摆看到的就是行军姿势；返回 `M.legs[j] = { h, side }`
+  - View：`v.legK`（自己开的 = Drive 的 st.legK；别人的读车模属性 `Lg` 再 dt × 8 平滑跟）；摆零件 `hullF · VD.legCF(...) · 第 5 项`（每条腿横梁 / 千斤顶一帧算一次，
+    缓存 `v.legC`）；「这一帧不用重摆」的判断加了 legK 变没变（`v.putLeg`），不然车停着收放支腿也不重摆
+  - Drive：physics 里 `st.legK` 往 1（erectOn 或发射架还没收好）/ 0 走，速度 1 / t；legK > 0 也算「没收好」（车不动）；aimTurret：erectOn 但 legK < 1 → wantYaw / wantPitch = 0
+    （支腿落地了才起竖）；上车时 legK 读车模属性 Lg（接着上一个人放着的）；state 消息多发 `lg`。Armor op="state"：有 legs 的车 `e.lg` 夹 0…1、写 `Lg`（0.05 一档）
+  - **76c M270 打过的管口**：原模型管口的弹头和管子是同一个连通块（每根管子 360～640 个三角形、长 10.79 连弹头），藏不掉——VehModels 每个管口备一块黑的短圆柱
+    （`TubeCap1…12`：长 0.33、直径 1.18，罩住弹头：从弹头尖往后 0.31；组 gun、俯仰轴系 = 型号表 mlrs.tubes + (0, 0, 0.145)、X 轴转到 −Z），平时透明，`M.tubeCaps`；
+    服务器 M270 每打一发写车模属性 `Tf = e.mlrsI`，View 前 Tf 个显出来。换箱（打完弹匣、备用的补上）`e.mlrsI = 0`（原来接着上一组的序号轮），
+    `task.delay(换箱时间)` 以后 Tf 归零（期间又打了的不归：令牌 + mlrsI 还是 0 才归）；开火时弹匣是 0、从备用补（据点补给来的）同样 mlrsI 归零
+  - 测试：patriot.lua 假导入模型加了 Body_2x 和 8 块支腿——收着的位置（按 View 上一次摆零件用的车身坐标系 `v.putH` 比：跟车底座差悬挂起伏的零点几格）、
+    放的时候发射架平躺、零件跟着展开程度、4 秒放好、垫板着地、服务器 Lg、收的时候发射架先放平再收支腿、收好以前车不动（共 54 项全过）；
+    m270.lua 加 ⑧'（Tf、前 n 个黑圆柱、圆柱罩在管口上顺着管子、临时把换箱改 6 秒：打最后一发 → 弹匣 12 / mlrsI 0 → 换箱时还黑 → 换好全藏 → 从第 1 个管子打；共 71 项全过）
+  - 回归：基线就是第七十五包收尾那次（草稿 reg75/cur，82c5fc4）；另加 tracks、zbd04g（基线另跑）。50 项和基线一样（m270 71 / 0、patriot 54 / 0 是新加的检查）；
+    侧影、车图、图集是跑回归以后才换的：picatlas、barpics 在最终的树上重跑也过（19 / 0、9 / 0）。语法检查、lint（315 个文件 0 错误 76 提示）同上一包
+  - 没做：M-SHORAD 炮塔（要新建模型）；爱国者支腿的真实机构没查到（globalsecurity 的 FM 要付费给 AI 抓取，没绕）
+
+- **B 第七十五包（12-11）**：用户「做 继续打磨」（接第七十四包说的「M270：把发射箱切出来、打的时候转向抬起、火箭弹拖着烟飞出去」）。
+  用户同时叫了 /workflow-authoring，Workflow 调用被权限分类器拒了（不要绕：也不开子代理），整包一个人做
+  - **切模型** `tools/models/llmsplit.py m270`（新）：从 git blob（SPEC orig）读切之前的 m270.glb，按连通块挑发射装填模块（块中心 Y > 4.3、Z > 0.5），
+    装填吊臂（箱子坐标 u > 7.5）沿 −U 缩回 3.47，绕耳轴转 +28.5°（压平）、绕座圈竖轴转回正前；写 Gun_L1（7783 三角，g = Gun）和切剩的 Body_1x / Body_2x
+    （rep 顶替 Body_1 / Body_2：没重导就照旧画原块）；ImportedMeta m270 行加 tur / gun / muz / off（再跑一遍结果不变）。
+    量法：发射箱零件里 > 3 格的长边方向直方图（28.5°，1343 条）；箱口一排圆顶是弹头（箱口朝驾驶室）；履带中心 X = 1.1（整车偏右 → off = −1.1）
+  - **元数据 off**：VehModels（OFF / v3o：块中心、tpiv / gpiv、rws、轮心、eraSpawn、LK.add 的 at；大小不加）和 VehDefs 的元数据覆盖（turret.pivot、gun.pivot、sight、rws）都加上
+  - **D.m270**：turret.pivot (0, 4.6, 5.39)、gun.pivot (0, −0.058, 3.528)、len 10.47（muz）、trav 25、`turret.erect = { aim = true, deg = 15, rate = 6 }`、
+    gun.hit 整个模块（耳轴系 size 8.75 × 6.3 × 10.82、off z −5.06）、turret.size 8.7 × 3.1 × 7.7（参数化外形的炮塔盒）、
+    `mlrs.tubes` 12 个箱口（耳轴系；单号左箱、双号右箱，上排三个再下排三个）
+  - **起竖 aim 模式**（Drive.lua aimTurret）：erectOn 时 gp < deg 以前 wantYaw = 0；wantPitch = max(deg, 瞄准的俯仰)；俯仰速度 er.rate（度 / 秒）；
+    收的时候同旧的：先转回 0（保持当前俯仰）再放平。arty 武器 rkt 的 wantPitch = `VD.mlrsElev(w, horiz)`（20° + 40° × 射程比例）。
+    tryFire：arty 有 erect 的查 gp ≥ deg − 1.5（veh.notErect）、aim 的再查 |ty − wantTy| ≤ 2.5、|gp − wantGp| ≤ 3（veh.laying）；按住开火 `w.rkt` 也连发；
+    rkt 的开火手感走 sam 那一支（车身推一下，没有炮的后坐 / 炮口烟）
+  - **弧线（共用）** VehDefs：`rocketPath(P0, d0, P3)` → 四个点、tf、xb（P1 = P0 + d0 × 0.42 水平距离；P2 = P3 − 水平方向 × 0.14 + 上 (0.3 × 水平距离 + 高差的一半)；
+    tf = 1.5 + 弧长 / 1600；xb = min(0.45, 2 / tf)）；`rocketU(x, xb)`（助推段从 0.15 匀加速到 1，之后匀速；按总量归一）；`rocketAt(P, tf, xb, x)` → 位置、速度。
+    数（tools 外的 numpy 核对）：3000 格最高约 790、末段 72° 下扎、3.8 秒；6000 格最高约 1900、6.3 秒、最快约 1650 格 / 秒
+  - **服务器** Ents.lua `G.mlrsFire(o, d0, tgt, w, src, ignore, byEnt)`：G.launch kind missile（MUN：防空车雷达看得见、C-RAM 打得下），step `rkStep`
+    （同 Nuke guide：每步摆到 x0 的点、速度 = 到 x1 的差；x1 ≥ 1 以后顺着终点速度直飞、life + 2 秒），发 fx `rkPath`（a b c d tf xb）；
+    Armor.lua arty 分支：erect 查 gp、aim 查方位（转塔系里瞄准点的方位和 e.ty 差 > 8° → veh.laying），散布 `scatter + dist × scatterK`，
+    `w.rkt` 且有 `d.mlrs` → 轮着箱口（e.mlrsI）从 `VD.gunCF × tube` 出、d0 = 发射箱 LookVector，vfire f = "mlrs"（带 ti）；别的照旧 G.shell。
+    Armory FIRE.varty 的 rkt 同样走 G.mlrsFire（d0 = 水平方向抬 mlrsElev）。**开火限速**：非机枪也给早到容差 min(0.2, rate × 0.1)，
+    st.next = max(t, st.next) + rate（按住正好按射速连发时第二条消息早到几毫秒被丢——模拟器里复现过：t = 54.433 / next = 54.433 被拒）
+  - **客户端** Fx.lua：pathAt 有 `s.pathB` 用 VD.rocketAt；`rkPath` 设 path / pathT0 / pathTf / pathB / pathTb、tf − 1.3 秒在落点放 "rocket" 呼啸；
+    stepShots `s.pathB` 时 burning = tm < pathTb（助推完灭火、不冒烟）；newShot 发射声用 `aw.snd`；`FL.mlrsLaunch(M, dir, tl)`（先调 samLaunch(…, 99) 建层）：
+    samPuff 箱口、samBlast 箱尾（箱口往后 10.5）、tl ≤ 2 时箱尾下面六向 muzzleDust + samCloud 两处、两盏 flash；vfire f = "mlrs" 不放机枪声、不做 vehRecoil。
+    ArtyView：rkt 的弧线用 rocketPath（xb = 0 均匀取点）、飞行时间用 tf、散布用 scatterK。
+    View.lua 战术编号贴花：有 `gun.hit` 的车（M270 / 爱国者 / NASAMS）贴在 gun 组、发射箱盒子两侧（hit.off ± size.X / 2），跟着俯仰
+  - llmsplit 写元数据时连 hull / w / h / len 一起按行军姿势重算（原来是发射箱转在侧面量的 12.3 × 13.4：VehModels 看不见的悬挂弹簧按它的宽缩放，偏宽）；
+    行首字段一律写在 credit 后面（tur 原来插在 parts 后面、w 前面，w 也重算以后 tur 会丢）
+  - **数据**：VD.W.mlrs（rkt、dmg 520、splash 34、rate 3、mag 12、reload 120、reserve 12、minR 500、maxR 6000、scatter 6、scatterK 0.002）；
+    AirDefs.W.mlrs（kind **ssm**：不进 aam / agm / rkt 那几张表、不放大射程；burn 2、smoke heavy、snd、shape L 11 / d 0.64）；
+    WeaponModels D.mlrs + 新 nose "ogive"（同弹体色的细长尖头）；WtDamage WPN.mlrs（HE p0 60）、TNT.mlrs 27（估：约 23 kg PBXN-109 × 1.17）；
+    Lang veh.laying、vw.mlrs → 「M31A1 GMLRS 制导火箭弹」、aw.mlrs；tools/i18n/tr/mlrs75.tsv
+  - 资料（WebSearch）：M270 方位 5°/s、俯仰 0.9°/s、最大仰角 60°，A1 瞄准时间缩约八成；12 发不到 40 秒；装填 M270 约 4 分钟 / A1 约 3 分钟；
+    M31A1 3.94 m、227 mm、约 300 kg、90 kg 单一弹头、70 km、2.5 马赫以上。没查到：燃烧时间、CEP（游戏里 2 秒、散布 6 格 + 0.2%，估）
+  - 测试：新 `tools/mock/m270.lua`（63 项：型号表 / 元数据 off、假导入模型的块位置和 rep、起竖时序和 15° 以前方位不动、没竖 / 没转到位不发、
+    转向 + 俯仰照射程、箱口 / 方向 / 两边同一条弧线、发射效果（远 / 近两档）、落点和炸点、敌车挨炸、飞行时间 = 炮兵视角写的、按住连射 3 秒一发、箱口轮换、
+    客户端发几次服务器认几次、收架顺序（转回来时一直抬着）、收好以前不动）
+  - 没做：爱国者支腿（要切 patriot.glb）；M-SHORAD 炮塔（要新建模型）；发射箱打空以后箱口没变化（真车是一个个易碎盖）
+- **B 第七十四包（12-09）**：用户「导弹发射车啥的也搞起来」
+  - 摸底：爱国者 `weapons = {}` + `needsAir`（G.vehModels / Depots 都滤掉它：经典模式出车列表没有，战雷科技树里开出来打不了）；
+    `Config.VehicleMod.patriot = { sam = true }` 没有任何代码读；M-SHORAD 只有 30 炮、模型是 M1126 运兵车 + M151 机枪站；M270 的发射箱焊在 Body 里
+    （装填姿势：转到右侧 90°、前端朝下），开车也这样。这一包只做爱国者 + NASAMS，M270 / M-SHORAD 要改模型，下一包
+  - **爱国者**（VehDefs D.patriot 重写）：武器 `spac2`（VD.W：4 发、rate 3 秒、不带备弹）；turret.pivot = 铰链 V(0, 5.5, 12.0)、gun.pivot 0、
+    `turret.arc = { −110, 110 }`、trav 12、`turret.erect = { deg = 38, up = 9, down = 7 }`、`gun.rest = 34`、gun.hit = 放平时整包发射箱、
+    `sam.tubes` 4 个箱口（铰链前 15.7、两排 1.95 / 4.0、左右 −1.33 / +1.55）。去掉 needsAir、烟幕弹发射器（真车没有）。
+    量法（Blender，脚本没进仓库）：铰链 = 侧视放大加网格读的销轴；原模型发射箱仰角 = 炮那一块网格里 > 4 格的长边方向直方图（34.0°，95 条边），
+    压平以后箱口 = 前端面的四个弹头团中心
+  - **起竖式发射架 `turret.erect`**（通用：NASAMS 也用 `{ deg = 30, up = 6, down = 5 }`）：
+    Drive.lua physics()：不踩油门不打方向、车速 < 0.6 格 / 秒 1 秒 → `st.erectOn = true`（toast veh.erecting）；按了 W / S / A / D → false（toast veh.stowing）；
+    没收好（gp ≥ 0.3 或方位没回 0）时 thr / str 清零（`st.erectHold` 测试用）。aimTurret：erectOn 时 wantPitch = deg、竖到位以前 wantYaw = 0；
+    收的时候 wantYaw = 0、转回 0 以前 wantPitch = 现在的 gp；俯仰速度 deg / up（竖）、deg / down（放）；有 erect 的车 `st.arcPull = nil`（射界外不拧车体）。
+    开火前客户端查 gp ≥ deg − 1.5（toast veh.notErect）；服务器 Armor.lua sam 分支同样查 e.gp（G.msg veh.notErect）
+  - **导入模型的发射箱零位 `gun.rest`**（VehModels）：有 rest 的车 tpiv / gpiv 用型号表的（不用元数据：爱国者元数据的 gun 是网页版估的，不在铰链上），
+    导入的 Gun 块 off = Angles(−rest, 0, 0) × CF(c − gpiv)——俯仰 0 = 行军放平，俯仰 rest = 原模型的姿势；不用重导模型
+  - **GEM-T**：tools/wt/missiles.py EST `spac2` 照 `s57e6` 的卡改（n、900 kg、gd "IOG+TVM"、160 km、5 马赫、30 G、90 秒、cal 410；ex / tnt / exp = None 不写），
+    KIN phys（装药 470 kg 估、比冲 245、烧 12 秒、弹径 0.41、cd 0.32：低空最快 1275 m/s）→ WtMissiles.lua 两行；AirDefs.W.spac2（dmg 900、splash 30、smoke heavy、
+    shape L 14.6 / d 1.15）；WeaponModels D.spac2（白弹体、尖雷达罩、尾部四片切角三角翼）；WtDamage.WPN.spac2；Lang vw / aw.spac2、wgd.TVM。
+    Armor.lua cmdSam 认 "TVM"（同 SACLOS / Beam：发射车的雷达要一直跟着，Air.lua sarhStep）
+  - **发射效果**（Fx.lua FL.samLaunch）：弹重 ≥ 400 kg 的另加 `samCover`（GLOW 贴图的浅色碎片，带重力，往前崩）、箱尾（箱口往后 L + 1.8）一团 samBlast、
+    `samCloud`（6～9 秒的大白烟，罩车）两处、箱尾正下方六个方向 muzzleDust、两盏 flash；newShot 里大弹的发射声 speed 0.72、vol 1.6、must
+  - 数据：WtModTrees 只少了 us_patriot 的 tank_smoke_screen_system_mod——**tools/wt/ours.json 只改了 us_patriot 那一行**：
+    现在跑 dump_ours.lua 会把十几辆车的弹药表一起改掉（导出的是合并过战雷数据的弹种表，不是 GUN0），连带 modtrees 大改，没敢整份重导；
+    AmmoPics `w.spac2 = "s57e6"`（tools/models/ammopics.py W_ALIAS 同步加了）；i18n tools/i18n/tr/launcher74.tsv
+  - 测试：新 `tools/mock/patriot.lua`（假导入模型查放平位置、起竖时序、没竖不发、射界 110、发射口 / 方位 / 仰角、特效、TVM、打中、收架以前不动）；
+    aa10.lua「朝着目标出去」对起竖式发射架改成比方位 + 仰角 ≈ 发射角
+- **B 第七十三包（12-09）**：用户「喷口尾焰不够真实 直升机没有物理引擎」
+  - **HeliPhys 刚体层**（`ReplicatedStorage/HeliPhys.lua` 下半，纯 Lua）：`HP.body(P, p, R, v, mode, om)` → B（p / v 米、R 3×3 按行存、三列 = 右 / 上 / 后，同 CFrame 的分量；
+    w = { 俯仰（抬头 +）, 偏航（往左 +）, 滚转（往左 +）}、af / ar 桨盘相对主轴的挥舞（往前 / 往右 +）、S 旋翼状态）；`HP.bodyStep(P, B, C, E, dt, out)`；
+    `HP.instructor(P, B, E, want, dt, C)`；`HP.attitude(B)`（俯仰、往右滚 +，同 ToOrientation 的 x、−z）、`HP.Rof(yaw, pitch, roll)`、`HP.rotate`、`HP.discN`
+    - 挥舞：一阶滞后 τ = 16 / (γΩ)，目标 = 杆 × A_MAX(12°) − K_BB(0.3) × 前进比（后倒）；主轴侧歪 `P.cant` = 悬停尾桨侧推的一半（单旋翼），法线 = 上轴转 (af, ar + cant)
+    - 力：拉力沿桨盘法线（HP.step）、尾桨侧推 out.side、机身阻力 HP.drag（**改成每个轴 q·f·v|v|**，原来 |V|·v 线性，压机头 10° 平飞阻力多一倍）、重力
+    - 尾桨失速上限 `CTS_TR` 0.22（主旋翼 0.16）、共轴偏航 nMax = 0.55|Q| + 0.02·T·R + 方向舵（原来 0.24|Q|）
+    - 力矩：Mh = T·hHub + Khub·om²（Khub = (Nb/2)·e·R·Ω²·m_b R/2，e：跷跷板 0 / 铰接 0.04 / 无铰 0.1（HP.HUB）），俯仰 ×3（纵列）；阻尼 Mh·τ·w；
+      平尾净静稳定 1.5 × 0.016πR²（扣掉机身不稳定）、俯仰阻尼照 3.5；转动惯量 m(0.14L)² / m(0.065L)²；偏航照 HP.step 的 rdot
+    - HP.step 加了：涡环 vrs = smooth((−vn/vh0 − 0.3)/0.35)·(1 − smooth((x − 1.25)/0.45))·(1 − smooth((vt − 0.25vh0)/(0.45vh0)))，拉力 ×(1 − vrs·(0.12 + 0.1 sin·sin))，out.vrs；
+      S.omd（转速变化率）；飞行转速上发动机加速 pEng / 0.9 秒（地面慢车照旧 / 3）；`HP.avail(P, h, engK, xk)` 主减限制 × xk，`HP.OVER = 1.1`：U.over（C.over = want.colMax）时
+      调速器能给到 110%（tq 照额定算，平显超 100% 变红）；`HP.mass` 封顶到 mMax（原来 1.08 倍：AH-1W 默认满挂 7.1 吨悬停不住）
+    - 教官：俯仰 / 滚转 姿态差 → 角速度（qMax 1.2 / pMax 2）→ 角加速度 → 力矩 → 挥舞（补后倒）→ 杆；悬停配平坡度 −asin(side/T) − cant（侧过 60° 渐没）；
+      driftF / driftR 收飘移；总距：`aCmd = clamp(1.6·err + iVy, −5, 6)`（W：1.6·(40 − vy)），Treq = m(g + aCmd)/max(ny, 0.35)/(1 − 下洗份)，
+      ny 用真的桨盘法线（**原来按机身轴算，快速前飞桨盘比机身多倾十几度，一路掉高**），桨盘侧过 70° 以上拉力收到 0.15 mg（跷跷板式 0.4）；
+      往下超过 6 米 / 秒时 aCmd 上限放到 12（大下降率里旋翼能拉出两倍重量）；iVy 只在 |err| < 1.5 时积；
+      扭矩上限按 `P.dTq` 预测（B.col + (tqMax − tq)/(1.3·dTq)，不再超了就抽）；转速：总距上限 B.colCap 按转速 PI（`P.rpmKi / rpmKp` 按 3·W·vh / (IΩ²) 归一），
+      熄火保 100%、发动机在转保 97%（发动机还在加速（pe < 0.97 pav）时不放，掉到 90% 以下照放），熄火时按住 W 不保（拉平拿旋翼动能）；总距行程 1.6 / 秒
+  - **Fly.lua heliPhysics**：按键 / 准心的映射照旧（tP、tR、yrWant、协调转弯坡度、悬停模式），后面换成 HeliPhys：`st.hb`（按 d 建一次，hb.C / out / E / want 复用），
+    每帧从 st.cf / st.hv / st.vy 同步 p、R、v（重生、出界、升限、服务器拉回都照常），want：W → colMax、S → vy = −clamp(离地 × 0.35, 1.5, 5 + 6·smooth(8, 30, 速度))、
+    松开 vy = 0（往前飞 12 米 / 秒以上抬头 6° 以上：colDirect = 现在的总距，拉平时速度换高度）、悬停 H 定高、地上没按 W colDirect 0、昏迷 colDirect 0.15；
+    受伤：engK = WtaEng（st.out → 0，mode off）、rotK = WtaLift、tailOut = WtaTail；一帧分 1～4 小步；偏航角速度 ±3.2；速度封顶 vMax×1.3；
+    协调转弯坡度上限 max(d.tilt, 45°)、只按玩家要的转向算（st.yr 跟 yrWant 同号、不超过它：反扭矩 / 气流拧出来的偏航不压坡度）；
+    低速收飘移 driftF / driftR = 1 − smooth(2, 6, 速度 米/秒)（悬停模式不限速度）；
+    着地：歪 40° 以上 / 下沉 30 格每秒 / 落水算摔，拉力往上那份 ≤ 1.02 W 才算停在地上（放平每秒 50°、角速度 / 挥舞清零、水平速度吃掉）；
+    写回 `st.cf = CFrame.fromMatrix(pos, 右, 上)`（**模拟器原来不认 12 个数的 CFrame.new**，rbx.lua 补上了）、tiltP / yaw / tiltR = ToOrientation、
+    st.yr = w[2]、st.col（0～1）、st.rpm = om × 100、st.tq、st.vrs；动画 c.pit = af / 0.07、c.rol = (ar + cant) / 0.07（桨盘照真的挥舞倒）
+  - 平显（WtFlight 直升机表）：转速 95% 以下橙 / 90% 以下红、总距 0～100%、新行 `wt.torque`（过 95% 橙、过 102% 红）；告警 `air.lowRpm`（< 90%）、`air.vrs`（vrs > 0.35）；
+    直升机镜头 rough += 1.4·vrs、`st.buffetSnd`（直升机也建）音量 = vrs；发动机声音按扭矩、音调跟旋翼转速；耗油按扭矩（AD.burn 的 col 位）
+  - **尾焰（AirModels）**：PLUME_STYLE 每种加 turb（湍流火颜色 / 透明 / 亮度）、light；`plumePose(..., flash)`：`AbTurb`（FIRE_TX 粒子，锁在 AbPlume 上往 +Z 喷到 0.85 Lv，
+    寿命 0.085～0.12 秒、每秒 70～140 颗、近处才开、画质低不开）、`AbLight`（PointLight，挂在 0.12 Lv + 1.1 D，Range D·(4 + 5ab)·(1 + 0.5 夜)（≤ 48），亮度按加力 × 夜，近处每帧跟着火舌抖）；
+    fade 多乘 (0.82 + 0.18 夜)、亮度 × (1 + 0.35 夜)；点火闪光 flash（P.onT，0.45 秒退，4 档进 key）：光带宽 / 亮 / 发白、柔光变大变白、湍流火多一倍、火光 × 2.5，
+    rearApply 也认 P.night / P.flash；马赫环不受闪光影响（abdia 的检查照旧）。老发动机冒烟 `AM.SMOKY`（歼-6 / 歼-8 / 苏-15 / 米格-29 / 苏-25 / 轰-6 / F-14 / 歼-11）：
+    HeatSrc 上两层 Trail `EngSmoke`（里层 1.3 D 不带贴图、外层 2.6 D 带烟贴图 Wrap），浓度 (0.25 + 0.75·smooth(油门 70→96))·(1 − 加力)，5 档；`M.mid`（4000 格内）
+  - Fly.lua jetPhysics：`st.c.thr = st.thrE or st.thr`（尾焰、调节片、Thr 属性（红外）跟发动机真实状态：转速惯性、加力点火延时）
+  - mock heli.lua 照真的物理改了三处：④ 机头 0.25 秒转过 0.3° 以上就算（满挂的阿帕奇尾桨富余小），再给 3.25 秒转到准心；滚转前爬到离地 900 格
+    （倒飞两三秒 + 收住四十米每秒的下沉一共掉五百多格）；tiltR 从姿态矩阵读，过了 180° 是 −179°，按绝对值比
+  - 测试：新 `tools/test/heli_body.luau`（lune，23 型逐型试飞：悬停功率 / 坡度 / 飘移、180 km/h、最大平飞 ±8%、额定扭矩爬升率 ±25%、滚转、倒飞、涡环、自转、
+    最大起飞重量、转速起来、姿态矩阵）；mock 的 rbx.lua：CFrame.new 12 个数、Trail 的 TextureMode / Brightness
+  - 回归（mock，对照 a62d471 第七十二包）：heli 75 过 2 不对（「第一次开直升机弹三步卡」「回车关上三步卡、服务器记下」——第七十二包上一模一样，原来就有）；
+    usheli 123、heligunfc 65（平均弹着点离准心 6.5 格，基线 2.5，容差 11：悬停配平坡度 2° 的那点差）、heligun 13、helipyl 79、helitree 15、tankheli 10、
+    wtair 28、aiair 13、abdia 183、aftnoz 175、airnoz 65、airfx 26 全过；lune heli_body 全过；syntax 315 个文件 0 错（提示 76 条，同原来）
+  - 没做：尾焰没有预览图（粒子 / 光模拟器画不出来）；电脑开的直升机（AIAir）照旧是原来的简化飞法
+- **B 第七十二包（12-08）**：用户「挂导弹要能影响隐身 你把rcs做的细节一点」
+  - **新模块 `ReplicatedStorage/Rcs.lua`**（纯 Lua，lune 可测；AirDefs.Rcs）：`RC.build(型号表, { key, load, stores, bay, bayS, gear, wtaP, W })` →
+    `RC.at(S, x, y, z, 波段)`（目标机体坐标里「目标 → 雷达」的单位向量）、`RC.atAE`、`RC.summary`（迎头 ±5° / 侧面 / 尾后 / 正下方 / 一圈平均）、
+    `RC.polar`、`RC.rangeK`（(σ / 5)^(1/4)）、`RC.ofModel(模型, AirDefs)`（读属性 Model / TreeKey / Load / Stores / Bay / BayS / Gear / WtaP，弱表缓存）、
+    `RC.emAt(模型, CFrame, 雷达位置, 波段, AirDefs)`、`RC.fmt`
+  - 机身：`RC.FRONT`（原 Radars.lua 的 RD.RCS 搬过来，迎头值没改）+ `RC.CLS` 外形类别（水平 7 个关键角 dB、top / bot 平面镜面、gel 俯仰增大、
+    flash 正侧面闪、spike / tspike 前缘 / 后缘尖峰、cantDb 斜垂尾侧闪、rip 细纹、band 波段倍数）+ `RC.AF` 每型（cls、le、te、cant；苏-57 盖掉尖峰）
+  - 外挂：`RC.storeSig(w)` 按 AirDefs.W 的 shape（L / d / fin 格 → 米）：迎头 3d² + 0.5fin²、尾后 6d² + 0.5fin²、侧面 4·d·L²（平滑过的镜面）；
+    副油箱 1.5d²、火箭巢 5d²；翼下的从上面看挡掉八成；挂架 `RC.PYLON`、多联挂架梁 `RC.RACK` 只要挂点配了东西就算（打光了也在）；
+    件数按 Stores（服务器 storesStr），火箭巢打空了巢还在
+  - 弹舱：AirDefs bays 的舱口面积，主舱朝下、侧舱朝外下 45°，`cavAt = A·(0.25 + 4c²)`；开门时舱里的弹算一半；侧弹舱伸出的弹按外挂；
+    sideArm（歼-20 闭门）门开的量 = 1 − |2·BayS − 1|。起落架 1.5 m²（轰炸机 / 飞翼 4），损伤每块部件最多 `RC.DMG` = 0.15 m²
+  - **Radars.lua**：RCS 表、rcsOf、aspectK、STORE_RCS 删了，只留 `RD.SIGMA0`、`RD.rangeK`；`RD.BAND = "X"`（每部雷达 r.band）；
+    `RD.card(r, T, en, rc)` 第四个参数改成 `Rcs.summary` 的表（还认数字），多三行 tech.rcs / tech.rcs.k / tech.rcs.load；`RD.fmtSig`
+  - **GroundRadars.lua**：`GR.BAND`（{ 搜索, 跟踪 }），GR.of 加 band / tband
+  - 用到的地方：Client/Radar.lua（rcsK 换成 RC.emAt，`G.radarRcs(em, st)` 返回这一刻的 σ）、AaFcs.lua（每帧每个目标 t.rkS / t.rkT，
+    searchOk / trackOk / inZone 乘它；光电跟踪不乘）、Main/Air.lua（`G.rcsK(t, p, band)`；arhStep：开机距离照旧 w.act，咬上要 dist ≤ w.act × rcsK，
+    看不见时有数据链照旧跟发射机、没有就往估的点飞，s.faint；sarhStep：seekLock × rcsK）、GroundRadar.lua（gRadarLock 复核 × rcsK × 1.15）、
+    AIAir.lua（`sees`：目视 Config.AIAir.eyeR / eyeHeli 米，或者自己的雷达（AirDefs.radarOf）万向架里 range × rcsK（下视 ldK）；memT 秒记忆；
+    雷达弹要 dist ≤ rd.lock × rk，不行换红外弹）、TechUI.lua（资料卡）、LoadoutWin.lua（性能参数两行 r / k + 左上 RcsPlot 方位图，
+    RCP 一张表：120 段、每段取 3° 里最大的；属性 Front0 / Front1 / Side1 给测试）
+  - **弹舱门**（Fly.lua，主函数 local 到顶了，挂在 PD 上）：`PD.fireBay(wid, w, aim)` / `PD.bayReady(wid)` / `PD.BAY_HOLD`（1 秒）；
+    st.bayReq（等门的那一发，换弹 / 3 秒作废）、st.bayHoldT；主弹舱：发射请求、放完一秒、对地的弹（bomb / agm）开着轰炸瞄准 / poiCcrp / 吊舱锁着（st.tgp）时开；
+    侧弹舱：红外弹导引头不是 off、发射请求、放完一秒时开。发射键、自动投弹都走 PD.fireBay
+  - 测试：新 `tools/test/rcs.luau`（lune，九节）；`tools/test/radar.luau` 的 RCS 节改了；`tools/mock/radar.lua` 加歼-20 挂「野兽」/ 打光 / 开舱的发现距离；
+    新 `tools/mock/rcsshot.lua`（挂载窗口截图 dir=…）
+  - 回归（mock）：aafcs 13、aiair 13、gradar 18、aaradar 36、missiles 21、wtmissiles 104、nukebomber 20、seeker 68、techtree 37、radarsync 28、wtair 28、
+    aascope 23、aa10 261、tgp 33（吊舱锁着目标时主弹舱预开）、laserwt 80、usheli 123、wtmatch 21、wtload 48、wtdeploy 6、wttank 27、i18n 34、
+    baydoor 16、loadoutwin 55、rcsshot 10 全过；syntax 0 错、boot 0 报错。
+    pantsir 1、wtaa 1、air 8、samlaunch 3、bombsight 1（自动投弹落点 32.2 格 > 30）、radar 12（⑦⑧⑨，跑到 ⑩ 的敌我识别前就停了）、
+    starters 1、wtmode 1 处不对——在 a2d5c86（第七十一包）上跑一模一样，原来就有。挂载窗口方位图的标题叫 RcsTitle（叫 Title 会被当成窗口标题）
+  - 语言包：extract.py 要 lua5.4（这台机器装不上），用 lune 写了个同名替身跑的抽取（只读 Lang.lua 的中英表）；新文字译文在 tools/i18n/tr/rcs72.tsv
+- **B 第七十一包（12-08）**：用户「算了你还是不要做成钢4这样」→「你还是改回之前那个战雷的那种吧」
+  - **大战略删了**：GsDefs / GsMap / GsNames，Main/Rts 的 Gs / GsWar / GsAI，Client/Rts 的 Gs / GsIcons / GsWorld / GsUnits / GsUI / GsInput，
+    测试 gs_map / gs_sim / gs_client / gs_map_png.py，docs/gs_design.md；Main/Rts/init.lua、Client/Rts/init.lua、Cam / Capital / Look 回到第六十七包（041670f）的样子。
+    要找回来：提交 d91644d（第六十八包）、33a67ef（第六十九包）、25b6e0d（第七十包）
+  - **`Config.Mode = "wt"`**：默认回到载具对战（两个入口的分流照旧：Workspace 属性 GameMode = rts 还能进建国，建国的脚本一个没删）；
+    tools/build.luau 按它把流式加载开回来
+  - 载具对战那边从 62c43bc（第六十二包）以后没改过；mock 的测试本来就在 boot 里各自设 GameMode（wt / rts），结果不受这次影响
+  - 留着的通用改进：rbx.lua 的 BillboardGui `Active`、uidump 画 BillboardGui、scene_render.py 的地形网格 / 海面
+  - 测试（mock）：syntax 314 个文件 0 错；wtmatch 21、wtdeploy 6、wttank 27、wtair 28、wtload 48、hoggarclient 14 全过；boot 0 报错。
+    wtmode「阵容里有飞机：nil」、starters「ru：送 BMP-1（等级 1，这个系坦克最低 2）」各 1 处不对——在 62c43bc（第六十二包）上跑一模一样，原来就有，不是这次改出来的
+  - 两个入口开头的注释、rts_design.md「模式开关」改成默认 wt（285c39e，只动注释）
+- **B 第七十包（12-08）**：用户「ai感太强」（第六十九包之后）。我的判断：地图像程序生成（一国一块纯色、后几国是混凝土 / 柏油 / 铺路砖材质、
+  泰森多边形似的直线省界、水渠似的直角河、网络图似的直线铁路、预览里海面像云）、名字像拼出来的（「××城」「××王国」）、界面像模板（平涂深灰块 + 灰线条图标）
+  - **新 `GsNames`**：八种语言（ger sla rom nor ang stp hel east）的音节表；`Names.new(seed, hash)` → `city / region / nation / adm / take`，
+    全图不重名、东方式跳过现实里的大城市名；`Names.RING` 是环形的先后
+  - **`GsMap`**：国家按首都绕大陆中心的方位角排一圈分语言（`ns.culture / name / root / adm`），地区名、首府城市名按国家的语言取；
+    `m.setCulture(nid, cul)`（服务器开局给玩家国调一次 "east"；客户端收 init 按国号从小到大对 `n.culture` 调——取名器的状态两边一样，名字才一样）；
+    `M.warp(x, z)`：边界的弯（两层 fbm、波长 42 格、最多 ±3.5 格）
+  - **服务器 `Gs.lua`**：国名用 `ns.name`（玩家国照旧用首都的名字），`n.culture` 进 nationPub
+  - **客户端 `Gs.lua`**：`C.gsProvAt` 按 `GM.warp` 反着挪（画的线在哪、点哪边就是哪边）；`C.gsFlag(nid)`（按语言挑图案，主色是国色调浓、另一两种从常见旗色里挑）；收 init 后 `setCulture`
+  - **`GsWorld`**：
+    · 材质：十二种天然的（LeafyGrass Mud Ground Sandstone Salt Limestone Rock Slate Basalt Asphalt CrackedLava Glacier），`assignMats` 按各国地形占比分（green / arid / rock 三类、特点最突出的国家先挑）；
+      `natNatural`（各地形的颜色按占比混）、`natPolitical`（国色混三成自然色）；`setColors(t)`，`tintOf(camDist)` 450～1500 平滑过渡，每帧变 > 0.008 才重设；`C.gsNatTerrainColor`、`C.gsTint`
+    · 地面归属 `ownerAt`：`GM.warp` 反挪 + 周围四格加权（颜色的分界跟着弯过的国界线走，不是 8 格的台阶）；`rewriteProv` 往外多写两格
+    · 线：`wig(pts, seg)`（加密 + `GM.warp`）用在省界（地区内的 `emitDashed` 虚线，透明 0.68）、地区界、国界、描边、河（dp 6 + chaikin 2）、铁路（chaikin 1）；
+      国界色带 ±1.5、宽 1.9、透明 0.3；雪线两层噪声；城市街道短、淡
+  - **`GsIcons`**：`I.flag(parent, spec, w, h, pos)`（tri_h tri_v bi_h cross canton chevron disc disc_hoist tri_h_emblem，布面明暗 + 细边；三角用竖条拼，不靠旋转裁剪）
+  - **`GsUI`**：`shade(o, bottom)`（UIGradient 上亮下暗，乘在底色上，底色变了照样有）用在按钮、卡片、面板、顶栏、提示、结算；面板标题栏 + 铜色细线（`ACCENT`，装饰不表意思）+ 黑外圈 / 亮内圈；
+    顶栏国旗 + 彩色图标块（`CHIP`），位置重排（1280 宽放得下）；国策圆徽章（`BRANCH` 四色，金圈 / 琥珀圈 / 褪色）；外交、省面板、事件卡片（`"flag:<国号>"`）用国旗；选中的师符号填国色
+  - **`GsUnits`**：符号框填国色（压暗 22%）、白符号；外圈按关系（透明 0.3）
+  - **测试**：`gs_map` 加名字（不重名、≥ 6 种语言、城市不一律「城」、换语言两边一样）；`gs_client` 加材质（天然、不重复）、远近国色；
+    `scene_render.py` 海面按视线和海面求交（地形网格外面不再露出天空的渐变）、浅水色只在贴岸一窄条、LeafyGrass 纹理减半
+  - 零件约 12,500（测试上限 14,000）
+- **B 第六十九包（12-08）**：用户「画面细节不够好看 ai感重」（第六十八包的大战略）。设计见 `docs/gs_design.md`「地图」「客户端」
+  - **`GsMap`**：河（山、四分之一的丘陵发源，最陡下降带噪声；最多 16 条、源头彼此隔 9 格、至少 9 格长；`m.river[k]` = 下游累计流量，
+    `m.riverNext`、`m.rivers = { cells, join, mouth }`）；`m.riverCross[p][q]`（两省中心连线上 9 个采样点碰到河）；铁路（相邻地区之间、
+    只走两个地区的省做 Dijkstra，Kruskal 最小生成树 + 少量补边：`m.rails = { {a, b} }`、`m.railSet[min * 10000 + max]`）
+  - **战斗**：`GsDefs.RIVER_ATK = 0.7`；`GsWar.shotsOf(d, t, attacking, terr, cross)` 过河的进攻方 ×0.7，battleHour、`X.predict` 都带上
+  - **`GsWorld` 重写**：
+    · 海岸：陆 +1 / 海 −1 做 5 × 5 模糊（`coast[k]`），离岸两格内的高度往岸线收（陆格中心总在水面上、海格中心总在水下）→ 岸线是平滑曲线；
+      `shoreAt` 按格插值，沙滩按「离岸距离 + 高度」收边；写体素和 `C.gsSurface`（预览 / 测试）共用 `column()`；雪线 SEA + 27.5 × VEX；沼泽水洼 vnoise > 0.78
+    · 线：chains → dp → chaikin → emit。省界 dp 8 + chaikin、宽 0.2、透明 0.62；地区界 dp 6 + chaikin、0.34、0.42；国界按「两国 + 交战 + 顶点」签名
+      只重画变了的：两边 ±1.25 国色带（宽 1.5、透明 0.28）+ 中线（深色 0.5 / 交战红 0.8）；河 dp 2.6 + chaikin，宽 1.1 → min(4.6, 1.6 + 0.55 × 流量)；
+      铁路每 24 格一点、宽 0.55
+    · 城市：楼数 3 / 5 / 8 / 12 / 16（首都 +6），灰泥 / 混凝土墙、瓦 / 沥青瓦坡顶（楔形），高的换玻璃塔，四级以上放射街道；首都议会大楼（大理石 + 穹顶）。
+      工业（地区工厂数：民用、军用各最多三栋，军用锯齿顶 + 烟囱）、防空雷达、要塞掩体；树（林地 4 丛 × 6、丘陵 45% 4 棵针叶、平原 35% × 3、沼泽 2 × 3，岸边不长）。
+      近处（< 1275，回差 1200 / 1350）才显示省界、树；拉远（> 520）显示国名。零件约 8,500（测试上限 14,000）
+  - **`Look`**：strat 15.3 点；Atmosphere Density 0.2 / Offset 0.12 / Color (198,206,214) / Decay (104,112,124) / Glare 0 / Haze 1.1；
+    ColorCorrection Tint (255,250,242)、Contrast 0.1、Saturation −0.06；ShadowSoftness 0.22；EnvironmentSpecularScale 0.6
+  - **新 `GsIcons`**（`C.gsIcon`）：全用 Frame 拼（线、圆、椭圆、转过的块），不用贴图、不用 EditableImage。`I.unit(parent, key, w, h, pos, col, opts)` 画北约（APP-6）
+    兵种符号（步兵、装甲、机械化、炮兵、自行火炮、火箭炮、反坦克、防空；侦察、工兵、医疗、后勤、无人机），`opts.echelon = "XX"`；
+    `I.draw(parent, key, s, pos, col)`：资源、顶栏、国策四支、科技六类、建设三种（infra / aa / fort）；`I.has(key)`
+  - **`GsUnits`**：计数牌 74 × 38、按距离 UIScale；兵种符号；箭头 SmoothPlastic；战斗牌 92 × 18（交叉的剑 + 条）、红圈透明 0.45、烟 2.4 秒；
+    3D 小模型步兵 ×2.6 / 车 ×1.7（原来 4 / 2.4），城市省的部队站到城半径外面（3 + √楼数 × 1.9 + 5）
+  - **`GsUI` 重写**：规矩写在文件头（字少、图标、颜色只表意思）。钩子不变：`C.gsOpenPanel`、`C.gsShowProv`、`C.gsProvText`、`C.gsEditor`、`C.gsOverUI`；
+    `C.gsToast(str, col, iconKey)` 多了图标（`"unit:<兵种>"` = 兵种符号）。生产线的 3D 小图用 `K.preview` + `C.unitPreview(G.EQ[eq].model, 阵营, 1)`
+  - **`GsInput`**：建设的提示卡片换短的（`名字 · 地区`，带图标）
+  - **测试**：`gs_map` 加河、铁路检查（铁路连通所有首府）；`gs_client` 两处文字跟着改（研究格「空」、「+ 生产线」），截图导出地形高度网格（`C.gsSurface`：
+    高度、材质、sea / puddle / land、水深）；`scene_render.py` 新 `terrain_tris`（点的法线、光照、雾；跨水面的三角形沿等高线切开，水按深浅、菲涅耳、高光）
+    + `raster_terrain`（重心插值 + 深度缓冲：平滑着色，不再一格一个方块）、`TERR_ALIAS`（地上不画条纹）、场景 `fogD`
+  - **没做**：空军、海军、从大战略点进沙盘、多人（同第六十八包）；预览图里生产线的 3D 小图画不出来（模拟器的 ViewportFrame 只是空框）
+- **B 第六十八包（12-08）**：用户「你把它当成一个3d大现代版钢4去做就行」→「一比一还原钢4」（回复用户：不能照搬那款游戏的地图、国策、事件、人物、界面样子，
+  做的是同一类玩法、内容全部原创、背景现代）。战略层第一步，设计见新的 `docs/gs_design.md`
+  - **共用**：新 `GsDefs`（时间 / 速度、地形、资源、建筑、装备 11 类三代、营 16 种、预设编制、`divStats`（代可以是小数，两代之间插值）、战斗常数、科技 40 项、
+    国策 27 项、法令、国家）、新 `GsMap`（240 × 160 格大陆、约 280 省 / 60 地区 / 12 国，建筑位 4 / 7 / 11 / 15 / 20，胜利点首都 20）
+  - **服务器**：新 `Main/Rts/Gs.lua`（`S.gs = X`：开局、经济、科技、国策（`X.focusDone`：本来就在的阵营算做完）、法令、网络（远程事件 Gs / GsCmd，
+    init 整份、me 自己国家每 0.5 秒（带 own / paths））、命令、Heartbeat 循环，`S.noLoop` 时不跑；`X.nextSeed` 测试用）；
+    新 `GsWar.lua`（`attach(X)`：编制校验、训练、补员、省→师索引 `X.byProv`、补给 BFS、A* 寻路、移动 / 占领、每个钟头的战斗（宽度、预备队、挡住 / 没挡住、
+    装甲对穿深、撤退 / 包围）、`X.predict` 战斗预判、战争 / 宣战 / 阵营参战、投降进度 65%、同步（师 14 字节 `<I4BI2I2BBBBB`，只发变了的））；
+    新 `GsAI.lua`（`attach(X)`：建设、按缺口分生产线、研究、国策、法令、编制升级、训练（缺装备先补）、前线分兵、预判进攻、外交）；`Main/Rts/init.lua` 的列表加 `"Gs"`
+  - **客户端**：新 `Client/Rts/Gs.lua`（`C.gs`、关系 / 颜色、解师记录、`C.gsBegin / gsLeave / gsCmd`）、`GsWorld.lua`（国家 = 地形材质、高度 ×1.8、按省重写、
+    省界 / 国界 / 描边 `C.gsOutline`、城市、树、名牌、国名、外海）、`GsUnits.lua`（计数牌在 PlayerGui 能点、3D 小模型按零件相对底面中心摆、箭头、战斗）、
+    `GsUI.lua`（顶栏、七个面板、编制编辑窗、选中 / 省面板、提示、结算、进度）、`GsInput.lua`（点选、框选、右键命令、建设模式、热键）；
+    `init.lua` 加五个模块、第三个场景 `strat`；`Cam.lua` 认 `C.stratCam`（不转向、70～2100、46～74°）；`Look.lua` strat 固定 13.2 点、薄雾、不开景深；
+    `Capital.lua` 右栏加「大战略」（页面短 44）
+  - **模拟器**：`rbx.lua` 的 BillboardGui 加 `Active`；`uidump.lua` 画 BillboardGui（按 Adornee 投到屏幕）
+  - **测试**：新 `gs_map.lua`（地图不变量）、`gs_sim.lua`（推演 `days= seed= player=1`：玩家命令 + 电脑对电脑，宣战、战斗、占领、包围、投降、不变量、每天耗时）、
+    `gs_client.lua`（首都点「大战略」→ 铺地图 → 部队牌 / 模型 → 选中下命令 → 七个面板点得动 → 回首都再进；`shot=` 出界面和 3D 截图）。
+    seed 7 / 42 / 1234 各 400～500 天全过；rts_client / rts_sim / rts_cap / rts_units 回归全过；lint 0 错误
+  - **没做（下一步）**：空军、海军（防空的数还没用上）、从大战略点进沙盘打一场、多人、地图模式、更多外交
+- **B 第六十七包（12-07）**：用户「体系太简单种类太少」→（做到一半）「你把它当成一个3d大现代版钢4去做就行」。这一包先把沙盘一局（战术层）的体系做深，
+  战略层（省份、工业、生产线、科技、国策、师、前线、外交）是下一步（`docs/rts_design.md`「方向」）。设计见 `docs/rts_design.md`「兵种体系」
+  - **`RtsDefs`**：弹头加 snipe / gau / bomb / mine / c4；武器加 lmg（sup 压制秒数）、snipe、smg、mortar、tdatgm、lsam、spg、ciwsa、sgun、uagm、cagm（ammo 4）、gau、bomb；
+    单位 12 → 27（新：mgun sniper mortar medic sf recon td samv arty cram scout theli uav cas bomber；jet 改成只带 jaam、`ammo = { a = 4 }`、`fighter = 320`）；
+    新字段 ability / cargo / camo / detector / medic / intercept / fighter / ammo / high / noBuild；`D.ABIL`（sprint rapid smoke flares mine c4 drone）、
+    `D.RANK` + `D.rankNeed`、`D.CAMO_T / DETECT / MINE / BOARD_R / GARRISON_K`；建筑加 ew（detect 80）、bunker（cargo 4 garrison）、ciws（intercept）；
+    研究加 10 项、`pre` = 前置研究；支援加 drone / paradrop（squad）/ jam / bomber（bombs 12 gap 9）；阵营加十个槽的型号（不分代），
+    北约战斗机一代改 F-14A、华约战斗机一代改歼-8II · 苏-15、华约防空车二 / 三代改 FK-2000 / PGL-625（攻击机、近防炮车、防空导弹车用了原来的型号）
+  - **`Sim`**：spawnUnit 按 def.ammo 挂弹、rank / xp、cargo、研究 vet 一星；removeUnit(u, killer, quiet)（quiet 发 gone）+ dropCargo（地上的人跳出来半血、飞着的跟着死）；
+    removeBuilding 碉堡放人；rebuildIndex 不收 u.inside（车里 / 碉堡里的不在场上）；unlocked 管 noBuild 单位、研究的 pre；
+    visionStep 画 reveals、每半秒 `detectStep`（`S.camoNow`、`S.detect[team][uid]`：14 格 / 热成像 28 · detector 视野 × 0.7 / 热成像 × 1 · 建筑 detect · reveals · 卫星）、`S.seeUnit`；
+    newMatch 清 mines / smokes / reveals / jams / charges；step 加 `S.miscStep`
+  - **`Unit`**：walk 冲刺 ×1.7、压制 ×0.55、记 moveT；heliStep 重写（land / drop / leave、慢慢升降、LAND_ALT 0.6 停着算地面目标、parked）；
+    uavStep（平滑方向场绕 R 22 盘旋；到点先 setOrder 再记 anchor——反过来 anchor 会被清掉）；bomberStep（沿航线过投弹点 `fireFrom(..., absY)`）；
+    jetStep：def.ammo 挂弹、战斗机 scramble（停着 fighter 半径、巡逻 160）、停在地上的直升机算地面目标；地面命令 board / fireAt / c4；
+    `S.loadInto / unloadAll / landSpot / arcRange / abilCd / abilReady / useAbility`
+  - **`Combat`**：canHit 不打 inside、heli 武器打不着 high；`smokeAt / smokeBlocks`（直瞄从烟外打不着烟里）、`jammed`、`S.setRank`、giveXp（hurt 带 src）；
+    hurt(t, amt, wh, by, src, sup)：反应装甲 / 电子对抗 −25%、压制；impact：诱饵弹（decoy 事件）、主动防护（aps）；dmgMul 加 rank、guided；rangeOf 加 lrm、碉堡 ×1.2；
+    fire 散布对点开炮也散、guided 减半，弹记 t0 / sx / sz；fireFrom 加 absY；weaponsStep：rapid、压制 cd ×0.6、被干扰的建筑不打 / 单位导弹不发、fireAt 分支、inside 不追；
+    combatStep 不走 inside、碉堡里的人站在碉堡上开火；`S.miscStep`：拦截（interceptable：arc / agm / bomb / big；icpt 事件带 sd）、地雷（0.2 秒）、炸药、烟 / 侦察 / 干扰到时间
+  - **`Econ`**：recalc 不算 temp 的人口；pushOut 不挪 inside；useSupport 加 drone / jam / paradrop（从坪上起飞，temp 运输直升机载 squad，drop → leave）/ bomber（从老家那边地图边进来）；
+    慢一档：医护兵（不叠加）、三星回血、战地救护
+  - **`AI`**：ORDERS 加 bunker / ciws / ew；RES 加新研究；MIX 加新兵种（theli 不造）、按对面出的兵调；seeEnemies 用 seeUnit、「无人机」算空中；
+    combatPool 带医护兵、不带 temp；攻击机挑地面目标、战斗机挑敌机；`abilityStep`（挨打放烟 / 诱饵弹、冲刺、急速射、往对面放无人机、特种兵炸防御塔、工程兵在坡道底下埋雷）；
+    supportStep 加 drone / jam / paradrop / bomber
+  - **`Net`**：REC 多一个字节（星数、隐蔽 4、压制 8、temp 16、诱饵弹 32、冲刺 / 急速射 64、载人 128），不发 inside；单位看不看得见用 seeUnit；
+    事件过滤（board / unload / mine / reveal 只给一边）；meState 加 ab（技能冷却）、cg（载员）、xp、mines；命令 ability / board / unload / unloadB / fireAt，myUnits 不收 inside / temp
+  - **客户端**：Units 解第二组状态位（rankUp 事件）、隐蔽 LocalTransparencyModifier、压制蹲下、五种新步兵；Fx 新弹（mortar / snipe / bomb）、事件（board / gone / deploy 收模型——
+    原来建设车展开后客户端没收车模型，顺手修了；smoke、mine 标记、c4 闪灯、icpt 曳光和空中炸开（flying 按 sd 找、cancel）、jam 罩子、reveal 圈 + 小无人机绕、flares、decoy、aps、rank）；
+    UI 选中面板 660 宽、第二列命令（Q 技能带冷却秒数、E 卸载 / 清空碉堡、T 炮击地面）、星数、载员、血条左边星数小方块、支援两列、新提示；
+    Input Q / E / T、ability / fireAt 两种点选模式、右键上车 / 进驻、temp 单位选不中；BldArt 加 ew / bunker / ciws；Blds 电子战天线转
+  - **测试**：新 `tools/mock/rts_units.lua`（研究前置、上下车、碉堡、运输直升机、七种技能、老兵、隐蔽侦察、压制、对地面开炮、拦截、干扰、医护兵、四个新支援、战斗机拦截、无人机盘旋、实战训练），
+    rts_client 加「所有兵种的模型都拼得起来」，rts_blds 加 `units=1`（兵种一览场景）；rts_sim 两组（rush / tech 普通、raid / tech 困难 / 残酷）都打完无报错
+
+- **B 第六十六包（12-07）**：用户「过于卡通风」（看了上一包首都的截图）。只动客户端的样子和测试的画法：
+  - `BldArt.treeSpec(seed, s, kind)`（broad 阔叶 / poplar 杨树 / pine 松树 / bush 灌木；返回零件说明 { size, cf, color, mat = LeafyGrass, shape, shadow }，
+    小团不投影）+ `Art.plant(parent, base, spec)`；BldArt 的 tree() 改用它（第五个参数 kind），World 的 tree() 和平原灌木、Capital 的 treeAt 都用它（美术模块没起来时 World 退回老的两团）
+  - 配色：World / Capital 的地形材质色压灰；BldArt 的 AWN 遮阳篷、CARS、CIV 那块砖红、两套 PAL 的 accent / 华约 trim / brick、医院绿十字、风向袋、塔吊、磕头机压饱和；
+    草坪 RGB(82, 96, 60) 一档；首都田地三种（麦黄、灰绿、刚翻的土）+ 每三行田埂一排灌木；空地的树 10% → 16%，5% 的格子三棵一丛
+  - `Art.build` 末尾 `weather(B)`：立在地上（底在 −0.6～0.7）、高过 2 格、竖直的混凝土 / 灰泥 / 砖 / 石灰石 / 花岗岩 / 旧铁皮方块，脚下一圈 0.55 高的脏带、顶下 0.3 一道水渍（不投影；组件 grp 的不动）
+  - Look：bloom 0.22 / 16 / 阈值 2.2；sunrays 0.018；景深 Near 0.2 / Far 0.16、InFocusRadius = max(30, 距离 × 0.7)；EnvironmentDiffuse / Specular 1；ShadowSoftness 0.12；
+    ColorCorrection Contrast 0.12、Saturation −0.14；Atmosphere Density 0.32、Offset 0.08、Glare 0.06、白天雾色偏中性灰、Haze 1.7
+  - 首都：广场 4 格一道石板缝、四个路口斑马线
+  - Units 自拼的步兵：靴子 Rubber、头盔 Fabric（盔罩）、火箭筒 / 防空导弹筒 Metal、工兵的工具箱压灰（原来 SmoothPlastic 发亮，像塑料玩具兵）
+  - Units 选中圈：原来是一张半透明的实心圆盘（像桌游棋子的底座）→ 看不见的薄片（Transparency 1）上挂 `CylinderHandleAdornment`，`InnerRadius` 挖空成细环
+    （环宽 = clamp(镜头距离 × 0.0016, 0.08, 半径 × 0.35)，每帧跟着镜头远近改 InnerRadius，屏幕上一直两三个像素；Height 0.05、Transparency 0.12、颜色走 `Color3`）；真机不认 InnerRadius 时 pcall 退回老的圆盘。
+    模拟器 rbx.lua 加了这个类；rts_client 的场景导出把环拆成 24 小段画，并查「选中圈是细环」
+  - `tools/mock/scene_render.py`：场景 JSON 里 `real = true` 时（建国的测试都开）白天有雾的天、按材质加屏幕空间的纹理（细噪声、斑驳、砖缝 / 瓦楞条纹，
+    草和树叶加黄绿变化）、雾更近、最后压一点饱和——平涂的颜色看着像卡通，跟游戏里 2022 材质差太多；别的测试的画法不变。rts_client 的地形块带材质名、颜色跟新的一样
+
+- **B 第六十五包（12-07）**：用户「继续」→ 建国第②步「首都存档和城市经营」（设计方向：长线首都一直保存，住宅给人口、工厂电厂撑经济、离线少量产出、科技树解锁新装备，
+  赢了带回资金和科技点）。设计见 `docs/rts_design.md`「首都」
+  - **共用 `ReplicatedStorage/CapDefs.lua`**：地块（36 × 36 格、`OX, GY, OZ = 0, 24, 5000`、大道 `AVE`、内环 `RING`、广场 `PLAZA`；`roadAt / zoneOf / cellCenter / bldCenter / toCell`）、
+    建筑 `B`（art 用 BldArt 的哪个模型，"civ:<种类>" 是民房那种；pop / jobs / power / income / tax / tp / popK / interest / perk / req）、`B_ORDER` 六页、`CATS`、`STARTER`、
+    等级 `LVK / JK / UPK`、`effectText / upCost / refund`、科技树 `T`（gen / perk / unlock / zone / ind / tpK）+ `T_ORDER / BRANCHES`、`bldUnlocked / techOk / gensOf`、
+    `occupancy / canPlace`（服务器、客户端同一套）、`rates`（人口 × 公园医院加成；就业 = 人口 ÷ 岗位；电不够产出 × (0.4 + 0.6 × 供电率)；国家大厦拨款不打折）、`perksOf`、`reward`、`fresh`
+  - **装备代际**：`RtsDefs.CAMPS[阵营].gens[1..3][槽]`、`genSub`；`D.GEN_HP / GEN_DMG`、`D.slotOf`；`D.modelOf(key, camp, uid, gen)`、`D.subOf(key, camp, gen)`（gen 为 nil 照旧用 models）；
+    `D.LEVEL[难度].gen`（电脑）。Sim 国家带 `gen / perks / bldK`、开局资金 + perks.credits、开局单位 + perks.units（第二圈）；Econ `S.slotOfDef`、`S.hpMul` 乘代际和单兵装备、
+    建筑生产 × bldK；Combat `S.dmgMul` 乘代际（单位打的）、火箭炮射程 × (1 + perks.mlrs)
+  - **服务器 `Main/Rts/Capital.lua`**（Net 之后初始化）：远程 `RtsRemotes.Cap`（双向）；读档 3 次重试、读失败 `canSave = false`（不写）、`clean` 逐项验（建筑在地块里、不重叠、国家大厦一座）、
+    认不得的字段留着；离线 `OFFLINE_RATE` 0.1 × 最多 8 小时；写手照 Store.lua（UpdateAsync + rev、GAP 7 秒、final、memo、BindToClose 等 25 秒）；每秒进账（收入、科技点、银行利息）、
+    两秒推一次轻量（funds / tp / rates）、改了推全量；命令 build / upgrade（不超过国家大厦等级）/ demolish / research / nation（国名过 `S.filterName`），限流 8 条 / 秒；
+    `S.capFor(pl)` → 出征用的国名阵营、gen、perks；`S.capAfterMatch()` 挂在 `S.onMatchOver` 前面：按对手难度、输赢、战绩记奖励，写进 Net 的 pinfo.reward（matchInfo.reward）。
+    `init.lua`：`S.filterName`（TextService 用 GetService；模拟器没有这个服务就原样）、startFromLobby 用 S.capFor、电脑 gen 按难度；Net：matchInfo 带 nations[].gen 和 reward、`CMD.resync`（看客）
+  - **客户端**：两个场景 `C.scene`（capital / match，`C.setScene` 发 scene 事件）：World 只在 match 铺沙盘、回首都清地形和景物；Units / Blds / Fx 在首都不画（观战时 resync 从头发）；
+    UI / Mini / Input 只在 match；Cam 首都同一套操作（`C.capCam` 范围、推拉 30～380）；Look 首都按 `os.date` 的真实时间（`C.capClock` 可覆盖）。
+    新 `Client/Rts/Capital.lua`：地形（640 格见方、值噪声丘陵、河、写体素）、路（大道带车道线人行道、内环略低）、广场（国旗跟国色、喷泉、花坛）、路灯（夜里亮）、林子、
+    空地（内圈零星树；外圈没开放是农田，一行连着的并成一条）；楼用 `Art.newB / Art.build`（"civ:" 走 Art.civ），新盖的脚手架里升起；窗户夜里亮；
+    选中 / 悬停（地面平面求交 → 格 → occupancy）、摆放（每格绿 / 红 + 半透明的楼、Shift 连盖）、U 升级、Del 两下拆、H 回国家大厦；
+    界面：顶栏、右栏三页（建设卡 3D 小图 `C.capPreview`、科技行、国家）、「出征」主按钮、左下选中面板、离线弹窗、提示、观战条和观战时的「回首都」。
+    `Lobby.lua` 改成两个弹窗（建国 `C.openNation(first)`、出征 `C.openSortie()`：装备、加成、预计奖励）+ 结算页（带回首都的数、「回首都」）。
+    BldArt 加了 `palace`（北约白石议会大厦：门廊、山花、鼓座、穹顶；华约米黄大厦：三段收分的塔、金色尖顶）、`park`。Units 按国家的 gen 挑模型（`C.unitPreview(key, camp, uid, gen)`）
+  - 测试：新 `tools/mock/rts_cap.lua`（新档、各种不让盖、升级受国家大厦限制、拆退钱、研究前置和科技点、缺电缺人、在线进账、存档写进去、退出再进、离线补 2 小时 / 30 小时只补 8 小时、
+    读档失败不写、出征的国名阵营 / 代际 / 多给的兵 / 开局资金、一代血 × 0.88、伤害按代际、赢了的奖励和战绩、奖励公式）；`rts_client` 改成首都流程
+    （首都拼好 → 建国窗 → 盖公寓楼 → 压路不让盖 → 两阵营三代五种两型共 60 个模型都拼得起来 → 出征 → ……→ 赢了 → 结算页带回首都 → 回首都、沙盘收掉）；
+    `rts_blds` 加国家大厦、公园；`scene_render` 照旧；`rts_sim` 照过。lint 314 个文件 0 错
+  - 没做：真 Roblox 里没看过（DataStore 要发布 + 开 API 访问才存）；首都里的楼不能挪（拆了重盖）；手机操作、多人合作（第③步）
+
+- **B 第六十四包（12-07）**：用户「建筑画质和种类过于少 体系不够丰富」。建筑 14 → 34 种、研究、三个支援技能、建筑美术整个重做。设计见 `docs/rts_design.md`「建筑和科技」
+  - **RtsDefs**：`D.B` 加 `tab`（eco / city / mil / def）和 `fn`（solar / nuclear / oil / tax / bank / heal / edu / repair）；`D.B_ORDER` 按页；新武器 tgun / tflak / how（`minR` 50、arc）/
+    tbm（`big`，spd 200）/ meltdown；`D.R`（十项研究：name / cost / time / req / icon / tip）+ `D.R_ORDER`；`D.SUPPORT` 三项（from / first / cd / weapon / dur）+ `D.SUPPORT_ORDER`；
+    `D.TABS` 八页；`D.catOf` 研究返回 "res"、新 `D.tabOf`；常数 TAX / BANK_RATE / HEAL_* / FIX_* / DAY / CLOCK_RATE / NIGHT_SIGHT
+  - **服务器**：Sim 单位带 `mhp`（`S.hpMul` 按研究）、国家队列加 res、`support / upg / cnt`、`S.clockNow`、`S.sightOf`（夜里 × 0.75，nvg 不减）、`S.satUntil[team]`（卫星期间 `visibleTo` 全真）；
+    Combat `S.dmgMul`（sabot / tandem / dpicm / datalink）、`rangeOf` 加 aesa / dpicm、弹记 `mul`；Econ 研究进队列（不重复、最多 3）、大学加速、`applyUpgrade`（armor / plates 现有单位一起涨）、
+    支援技能计时（建筑有了才开始算 first）、卫星 / 导弹（从编号最小的发射井打、敌方 alert nukeWarn）、核电站被拆 `S.onBuildingRemoved` 殉爆（ev meltdown）、税、利息、医院 / 维修厂回血；
+    Unit 燃气轮机车速、高效采掘卸矿；Net meState 加研究的 unl / need、`sp[k] = { left, ok }`、`upg`、`day`、`sat`；AI 三套 ORDERS / RES、researchStep、supportStep（卫星 → 导弹 / 齐射）
+  - **客户端**：新 `Client/Rts/BldArt.lua`（`C.Art`）：两套配色 `Art.PAL`、`Art.newB(origin, pal, ncol, seed, camp)`、零件工具（facade 一扇一扇的窗、roofFlat / roofGable / quonset、围栏、路灯、车、树……）、
+    `Art.BUILD` 34 种（防御塔 `B.turPiv` + grp tur；雷达 / 卫星锅 `B.spinPiv` + spin；油井 nod；发射井 `B.hatchPiv` + hatch）、`Art.civ` 十种民房、`Art.scaffold`（grp scaf，宽 ≥ 20 加塔吊）、`Art.build(B, key, w, d, civ)`。
+    `Blds.lua` 只管活的：build 用 Art、升起时脚手架不跟着升（setPose 的 scaf 用 origin）、完工 `dropScaffold`（扬土）、井盖两扇各绕外侧边转（hatchA，收到 support/missile 事件开 7 秒）、
+    卫星锅慢慢摆、`C.bldPreview` 用 Art。`UI.lua`：八个页签（宽 1/#TABS）、研究卡（icon 当小图、「已完成」）、页签进度按 `D.tabOf(队首)`、支援技能三行（卫星直接放）、
+    提示 nukeWarn / 研究完成 / 卫星过顶 / 核电站殉爆、鼠标旁「发射」。`Fx.lua`：tbm 大弹体 + 粗白烟、井口白烟、`bigBoom`（主爆 + 一圈二次爆 + 亮光 + 烟柱）、meltdown 事件、
+    延迟发射的弹尾焰先藏着。`Mini.lua` 卫星期间全图点亮。`RtsMap` 城里的楼加学校 / 仓库 / 加油站 / 教堂 / 市政厅
+  - 测试：`rts_sim` 过（电脑造了核电站、大学、高层、卫星中心、火炮阵地、防空导弹阵地……）；`rts_client` 加了支援技能一段（卫星过顶、导弹井开盖、导弹飞 1527 格炸到敌人指挥中心、核电站殉爆）；
+    新 `tools/mock/rts_blds.lua`（每种建筑两个阵营各拼一座、查零件 / 炮塔 / 转动部件 / 脚手架；`shot=目录` 按页出 3D 场景，`only=key,camp` 单座近看）；
+    `scene_render.py` 加了角楔块（CornerWedgePart）。lint 311 个文件 0 错
+  - 没做：真 Roblox 里的样子没看过（模拟器的渲染是近似的）；手机操作、首都存档（第②③步）
+
+- **B 第六十三包（12-07）**：用户「直接给我改成红警那样的 建造一个迷你城市 训练自己的军队 然后把目前的所有等比缩 我需要一个画质拉满的 玩法极强的且ui设计没有任何ai感
+  全部都是建造自己的国家的一个游戏」+ 一份设计方向（两层玩法、经济三条线、六类兵种克制、地图要素、支援技能、电脑性格难度、手机、移轴景深……顺序 ①～④）；
+  阵营：「北约和华约」→「中俄一伙 其他国家一伙」→「不要分国家了 就把北约跟华约的混在一起就行」。**这一包是第①步：一局能玩的单人对电脑**。设计和数值见 `docs/rts_design.md`
+  - **模式开关**：`Config.Mode = "rts"`（默认）；Workspace 属性 `GameMode = "wt"` 回到原来的载具对战。`Main/init.server.lua`、`Client/init.client.lua` 开头看模式，
+    rts 交给 `Main/Rts`、`Client/Rts`（原来的模块一个不加载，代码一行没删）。模拟器 `T.boot()` 默认设 `GameMode = wt`（老测试照旧），测建国的设 `T.rts = true`（`T.S` 是服务器上下文）。
+    `tools/build.luau`：Config 是 rts 时 `StreamingEnabled = false`（客户端自己写地形，流式会被服务器的空地形盖掉）
+  - **共用**：`ReplicatedStorage/RtsDefs.lua`（单位 12 种、建筑 14 种 + 中立油井 / 民房、武器、弹头 × 护甲、两个阵营的混编模型 `CAMPS`（同一种兵按单位编号轮着用两型）、
+    迷彩、国色、电脑性格难度、开局单位）；`RtsMap.lua`（「河谷」：自己的散列噪声，Luau 和模拟器结果一样；绕中心 180° 对称；高度、材质、网格通行 + 8 方向步进表 + 连通块、
+    十六片矿、十口油井、66 栋民房、三座桥、路）
+  - **服务器 `Main/Rts/`**：`init`（开服清掉旧地形和旧地图的东西、跑 Imports 收导入的原模型、10 赫兹固定步长、建国开战 `startFromLobby`：国名过 TextService 过滤）·
+    `Sim`（一局的状态、32 格一桶的空间索引、每个盟一张视野格、胜负）· `Path`（A* 加权 1.25、每步 6 毫秒分时、拉直；三个以上一起走共用一条路）·
+    `Unit`（车先转车头、步兵原地转身、卡住重新寻路、互相挤开；采矿车状态机；工程兵占油井 / 半血以下的敌方建筑、修自己的；建设车展开；直升机；战机停机位 → 出击 → 回来挂弹）·
+    `Combat`（挑目标：打得动、近、会还手的先打，困难以上集火残血；炮塔转到才打；命中率看目标动没动；溅射只伤敌人；子母弹按种子散开，客户端同一个算法画；油井打不坏、血空变中立）·
+    `Econ`（电力、人口、生产队列（边造边扣钱、钱不够停着）、同类工厂多一座快 40%、摆放规则、卖修主厂集结点、油井进账、矿长回来、火箭炮齐射）·
+    `AI`（见设计文档；开局展开、工程兵抢最近的油井、步战车探路、急的插队（没电 / 人口满）、按对面兵种调配比、集结 → 攻击移动、家里挨打回防、偷袭小队、战机出击、修建筑、用齐射）·
+    `Net`（快照 `string.pack("<I2BBhhBBBBB")` 13 字节、只发变了的、敌人只发看得见的；建筑有变化才发；Me 0.25 秒；事件按视野过滤；命令限流 25 条 / 秒）
+  - **客户端 `Client/Rts/`**：`World`（每台客户端按种子写体素，32 × 32 列一批、−32～48 格；沙盘底座、铜铭牌、树（两三块零件一棵）、石头、矿（按档长大缩小）、桥、城里的路灯和车）·
+    `Look`（昼夜：每分钟 0.6 个钟头；九个钟点关键帧；`C.night` 亮灯；移轴景深 FocusDistance = 镜头到焦点的距离）· `Cam`（俯看镜头：越近越低 40～62°，FOV 38）·
+    `Units`（快照插值往回 0.12 秒；VehModels / AirModels 拼好摆静止、每块零件按车身 / 炮塔转轴记位置、× 0.25、扔掉缩完不到 0.1 格的、模板克隆；自拼步兵 / 采矿车 / 建设车 / 03 式 / 冰雹；残骸）·
+    `Blds`（每种建筑自拼、两套阵营配色、夜里窗户按散列亮一部分、升起、冒烟着火、塌、雷达转、油井点头、防御塔炮塔转）· `Fx`（借原来的 `Client/Fx.lua` 在单独的上下文里初始化画爆炸和声音，
+    Map.height 换成沙盘的；爆炸 × 0.45；弹自己画）· `Input`（屏幕距离点选单位、地面格点选建筑、拖框、编队、右键按目标定命令、摆放预览、围墙拖一排）·
+    `UI`（照 `docs/style.md`：每块面板贴着屏幕边锚定、自己的 UIScale）· `Mini`（64 × 64 格）· `Lobby`
+  - 测试：`tools/mock/rts_sim.lua`（电脑对电脑：67 秒交火、两边采矿占油井造到机场科研中心、没报错）、`tools/mock/rts_client.lua`（建国页 → 开战 → 铺地形 → 画单位（步战车是原模型缩的）→
+    展开 → 造电厂摆 → 兵营 → 训兵 → 下令；`shot=目录` 出界面 JSON 和 3D 场景 JSON）；`uidump.lua` 加了 UIGridLayout 的排法。老测试 blastfx、settings 照旧全过
+  - 没做（下一步）：② 首都存档和城市经营 ③ 手机操作、多人合作 ④ 更多支援技能、兵种、跳进单位亲自开、PvP；电脑之间打 15 分钟一般分不出胜负（防守强），要再调进攻
+
+- **B 第六十二包（12-07）**：用户「你现在把这个游戏给我做到真实 好玩 一百倍」→ 中途「各种子母弹 各种东西都给我做进去然后目前爆炸烟雾太大 火光留下就行」
+  → 再中途「直接给我改成红警那样的……」（建国玩法另起，见下一包）。这一包把做完的两块收了：
+  - **电脑开的飞机**（新 `Main/AIAir.lua`，`Config.AIAir`）：开战 `firstAt`（40 秒 + 随机 20 秒）后两边各派 `cap` 架战斗机、`cas` 架攻击机、`heli` 架武装直升机，
+    打掉了 `redo` 秒后补、一局每种 `lives` 轮。机型按阵营的科技树车库挑（`presetFor`，排除无人机、轰炸机、运输机；本阵营没有就借对面的），
+    机组用 `G.aiCrewFor`（AIVeh 的名字池）：`Driver = -1`、`AI = true`、`Crew` 名牌；`e.aiSrc` = 打出去的弹记在机组名下（击杀、计分照 Round 的 e.ai）。
+    · 飞：战斗机、攻击机 `jetFly`（看前方 0 / 2 / 4 秒的地面高、天花板 `jetCeil`、出界回头、转弯角速度 = 过载 × g ÷ 速度、爬升掉速、坡度按向心力和重力摆）；
+      直升机 `heliFly`（看前方 0.5～4 秒的地形、爬坡先减速、升降 −10～20 米 / 秒、离地至少 20 米、机头朝目标或速度方向、按瞄准压机头）
+    · 打：战斗机 `capThink`（雷达弹走 `G.airLockOn` 锁上再打、红外弹直接打、`gunR` 米内 3° 以内扣机炮、被导弹追 `flareR` 内放诱饵弹、打光回家）；
+      攻击机 `casThink`（对地弹 / 激光弹自己照射 `G.airLase`、炸弹按 `bombImpact` 算落点投、火箭弹和机炮俯冲、打完拉起）；
+      直升机 `heliThink`（找能看见目标的悬停点、`heliRktR` / ATGM 射程外站着打、血 < `heliRetreat` 或打光回去）。发射一律走 Air.lua 的 `fireStore`（`G.airFireStore`）——
+      跟玩家同一套弹道、引信、命中判定
+  - Air.lua 为电脑飞机放开的地方：`used()`（出机名额）、阵亡冷却、`fireStore` 的来源（`src(P) or e.aiSrc`）、`stepGuns`（`e.driver or e.ai`）、`gunDir`、
+    每帧「没人开就熄火」那段都跳过 `e.ai`；AIVeh 导出 `G.aiCrewFor`。测试开关 `G.aiAirOff`（`G.aiVehOff` 也一起关）
+  - **爆炸烟雾减量**（Fx.lua / VfxLib.lua，火的发射器 eBall / eBurst / eTongue / eCore / eFlash 一个没动）：eCol 寿命 2～3.5 秒、eSoot 4～7（小的 3～5）秒且尺寸减半、
+    eGrey 2.5～4 秒尺寸减半、eBillow 3～6 秒、eRing 2.5～4.5 秒最大 12S、eCloud 6～11 秒最大 15S 起头更透；数量：eGrey、eSoot、billow（2～4 团）、云、圈都少了约一半。
+    `VL.burn` 的余火黑烟：寿命 2～3.5 秒、尺寸 3→9、透明度起头 0.45，按半径的尺寸 R×0.25→R×0.9，发射率 1.5×kb（火 12×kb 不变）
+  - 测试：新 `tools/mock/aiair.lua`（两边战斗机、直升机、攻击机都出来、打出空空弹 / 对地弹 / 炸弹 / 火箭弹、放诱饵弹、离地最低 44 米）；
+    回归 boom（第一条 2000 磅白芯比例那处原来就不对）、blastfx、wreckfx、airboom 全过；aiveh 五处不对是改图后原来就有的（HEAD 上同样五处：测的是前哨岛 / 港口那张旧图）
+  - 没做：电脑防空车（查了资料、没写）；子母弹（并进建国玩法的武器）
+
+- **B 第六十一包（12-06 夜）**：用户「直升机和战机都改成圆环跟着准心 然后右键摁住屏幕推动视角 然后直升机机炮跟着准心」
+  - **固定翼默认战雷鼠标瞄准**（Settings `DEF.airAim = "mouse"`、`pv` 3 → 4、`RESET.airAim = 4`：老存档里的 kb 是 11-28 的默认，不认）：鼠标转想去的方向（准星圈），
+    镜头顺着它看，飞机追过去；按住右键自由视角（原来就有）；设置「固定翼操纵」、飞行中按 K 照样能换回纯键盘。Fly.lua 起始值 `G.airMouseAim ~= false`
+  - **直升机按住右键自由看**（同按住 C）：`st.rmbLook`（InputBegan 右键 + heli + 不在吊舱 / 平板；InputEnded 清掉）。自由看时 `aimDirNow()` 返回按下那一刻的方向
+    （`st.freeLook`）——机头、**炮塔、瞄准点都停住**（原来按 C 时机头停住了，炮塔、瞄准点还跟着镜头中心转）；鼠标环 `info.maim` / aimRing 画在停住的方向上（WtFlight `HG.aim.Position`）；松开回去
+  - **直升机机炮跟着准心**：原来就是按准心解算（`AD.gunSolve` 照真弹道、炮塔按转速追）；新测试量了：准心压到左下，两秒后炮弹落点离准心 0 米、炮口对准差 0.5°。
+    炮塔够不着的地方（AH-64 往上只能抬 11°、左右 86°）照旧跟不过去（真机限制）
+  - 新测试 `tools/mock/aircontrols.lua`（①②③）；`settings.lua` 的默认、老存档换新默认那几条跟着改
+
+- **B 第六十包（12-06 夜）**：用户「火箭弹ui太复杂 而且打不出效果」「一旦我直升机导弹命中一次目标后再命中就不显示了」「目前所有尾烟都有bug」
+  「激光制导没法跟着准心飞」「颜色不一样」→「指的是交战区内外地图颜色」
+  - **第二发以后不显示**（模拟器复现：AH-64E 对正面的 M1A2 连打三发地狱火，第一发「命中」、后两发一条命中提示都没有）：Air.lua 导弹的引信一律是近炸——
+    离车中心四五米就炸，走 Ents → damageEnt → `G.wtGeneric` 的近炸那条路，那条路只有这一下又炸坏了新东西才发 wtHit（第一发炸坏履带、观瞄，后面没新东西可坏）；
+    破甲战斗部的穿深也没用上。现在 **对地导弹（kind agm）打地面目标 / 地面的点是碰炸**（`fuse = -1`），撞上车由射线交给 `G.wtShellHit` 按穿深判，
+    每一发都有命中提示和 X 光；打飞机（`t.air`）、诱饵弹、来袭弹药照旧近炸。复现脚本：scratchpad `ic60/hitexp.lua`（三发都是「未击穿 炮盾 1394 / 900 毫米」）
+  - **激光跟着准心**（Fly.lua `PD.laserFire`）：发射时自动开照射器那一下原来会 `PD.mark()` 把瞄准点钉在准心当时对着的地方——没开吊舱稳定、没按 Y 锁车时
+    照射器就一直照那个点，挪准心导弹不跟。现在只有激光炸弹钉住；导弹走 `PD.spot` 的最后一档（准心打到的地面 / 车），挪准心就跟（导引头 ±30° 以内）。
+    挂着激光弹 / 自己的激光弹在飞时瞄准射线打 24000 格（原来第三人称 9000 格：三公里外准心打不到地、照不上）
+  - **火箭弹**：真按 F 的流程实验（scratchpad `ic60/rkt2.lua`，姿态按住）——落点准星准（665 米偏 5 米、394 米偏 0 米），散布 14 / 2.5 米，
+    T-72B3 侧面吃了 23 发：直接命中 5 发（2 击穿、3 被侧裙爆反挡住）/ 2 发、其余近炸炸不开，车没死——数据照战雷，没改。
+    界面：直升机选着火箭弹时机炮准星收起（WtFlight `rktSel`），工字去掉四道小斜线
+  - **交战区内外沙色**：设置「交战区沙色」只调交战区里面（体素），外面（HoggarFar / DuneTiles 的 `sandFar`）不再按同样比例跟着变——原来两边一起变，拖滑条永远对不齐。
+    FAR_K（0.85, 0.745, 0.545）是 12-02 晚照用户当时那张截图调的；这回的截图是四千多米高空俯视，看不出外面偏深还是偏浅——请用户拖滑条对齐、报数再定默认
+  - **尾烟**：看了第五十九包加的火舌 Beam（挂在弹尾、+Z 朝后，方向对）、无烟那几处，没找到毛病——等用户说是什么样子 / 截图
+  - 测试：rockets（工字还在、没有斜线）、laserwt、wtmissiles、mslflight、xrround、usheli、settings、tgp
+
+- **B 第五十九包（12-06 夜）**：用户「导弹火光不够还原 先进导弹我记得没有烟」→ 中途「爆炸零件拖拽的黑烟不连贯 然后 远处看那个爆炸的带着火光的零件有bug」→「加速」
+  - **碎块的黑烟**（WreckFx smokeTrail，Shards 的碎块也用）：原来一条贴烟团图的带子（Wrap、4 格一段）——图一格一格铺、格和格之间是空的，拖出来一串断开的黑珠子。
+    改成同导弹烟绳：三层不贴图的带子一层套一层（宽 0.7 → 1.5 → 3.2 → 6 格，大块 × 1.35；每层四成上下不透明，中间叠到八成）+ 一层烟团贴图的毛边（Static、宽两成、淡），
+    越老越宽越淡越灰。一整套开关 / 清空 / 远处加粗：`G.wreckSmokeOn / G.wreckSmokeClear / G.wreckSmokeScale`。
+  - **远处的带火碎块**：原来交给 FarBoom 画在 FarSee 那层视口里（全屏 ViewportFrame = 界面层，压在画面最上面）——亮点、亮线盖在爆炸自己的火球、黑烟前面，
+    Neon 不发光、像贴在屏幕上的橙色小方块小棍，停住后按大小一跳一跳地闪。现在 Shards 自己在 3D 世界里画（`farRigs` 池子，最多 40 套）：看不见的小零件 +
+    BillboardGui 亮点（AlwaysOnTop 关着：按深度被山、楼、车挡，烟盖在前面；按距离撑到 3～4 像素；外圈火色、芯白黄；热成像照 FarSee 的模式换色）+ 火光 Trail
+    （宽撑到 1.8 像素、Lifetime 按速度让它有 11 像素左右长）+ 一半拖黑烟（烟绳按距离加粗到 4 倍）。FarBoom 的碎块代码删了（只留「这一处」的登记、替身 veil）。
+  - **导弹火**（Fx.lua FL.fx）：对着战雷官方 La Royale 更新的导弹特效视频（4K 抽帧）量——喷口一个很亮的白黄长圆亮芯（2 个弹径粗、4～5 个长）+ 后面一长截被火照成橙粉色的烟
+    （有烟的 16 个弹径长、3～4 个粗；无烟的 7 个弹径、淡一半），都是 Beam（长度不随速度变、多远都画）；原来的圆光芯留着、光晕淡一点；马赫环只给快的弹（speed ≥ 600，
+    陶式、霍特这类亚音速的不画——战雷 La Royale 开发日志：「超音速导弹加了马赫环」）。
+  - **无烟发动机**（AirDefs smoke = "none"：只有火，不冒烟、不拖烟绳、发射那一下不喷烟团）：AIM-9M（战雷维基「smokeless motor」）、AIM-9X（论坛：25 年 9 月一次更新误加了烟、
+    当 bug 报）、ADATS 的 MIM-146（战雷 2.37.0.27 更新日志：按无烟推进剂改了烟迹）、陶式（论坛：战雷里陶式没有烟迹）、AIM-120 / NASAMS 的 AMRAAM、霹雳-15、K-77M、
+    霹雳-10（低烟 HTPB / 同代；战雷论坛对 AIM-120 有没有低烟有争议，这里照用户「先进导弹没有烟」）、鹰击-83K / KD-88（涡喷巡航段）。其余照旧（低烟 / 一般 / 浓烟）。
+  - 测试：farboom（碎块画在 3D 世界里、不在界面层、颜色按模式）；mslsmoke 等照跑。boom 有一处（2000 磅白芯比例）上一包就不对，不是这包带出来的。
+
+- **B 第五十八包（12-06 夜）**：用户「飞机小图标太假」
+  - 查出来「假」的几处：开飞机左下的损伤图是十几个圆角方块拼的「十字」（机身一根、机翼两块板、平尾一条），直升机是几根棍；小地图、击杀栏、科技树、
+    头顶标记上的飞机兵种图标是几根转过角度的细条（WtIcons.lua）；圆形小地图正中自己那架不管开什么都是同一架通用小飞机（直升机也是）。
+  - 新工具 `tools/models/airtop.py`（要 lune、numpy、scipy、PIL；`python3 -I tools/models/airtop.py [预览目录]`，46 个模型约 35 秒；`ONLY=f16_v3,ah64_v2` 只做几个）：
+    ImportedAir.alias 里的每个模型，原 GLB（glbio.meshes）从正上方投影、4 倍超采样，按块名分组（ImportedAir 的 parts.g / surf.k：外翼切块 _wL / _wR、舵面、座舱盖、
+    旋翼、尾桨；起落架、座舱内饰、喷口调节片不画）。机身 / 机翼按「厚度图」分（每个像素上下表面高差，≥ 中线厚度 0.42 倍、和中线连着的是机身；苏-27 一族中线是薄尾刺、
+    两边发动机舱也算机身）；尾翼从尾翼舵面往前 4% 机长起，机翼和尾翼连成一块的按离副翼 / 襟翼近还是离平尾 / 垂尾近分（苏-57）；没有舵面元数据的（F-14、F-15、歼-15T）
+    按垂尾位置往前 16% 分（歼-15T 的 TipL / TipR 是平尾折叠尖）；飞翼（B-2、X-47B）机身只算中间一条、后缘中间那截算尾翼。发动机 = 尾喷口（ImportedAir noz，
+    没有的按 AirDefs eng 换算）往前 24% 机长的胶囊；油箱 = 座舱后到发动机前机身中间一条；座舱 = Canopy 块或飞行员头位置的椭圆（无人机不画）。
+    直升机：桨毂往后机身宽掉到四成以下算尾梁（找不到的最后两成）；发动机在桨毂两边；旋翼不出图，记桨毂、半径、片数（桨叶顶点角度的 n 阶圆周矩）、桨叶宽、第一片角度。
+    各块之间留约 0.75 像素的缝。出 `src/ReplicatedStorage/AirTop.lua`（位置表 + 4 位不透明度游程码 224 KB）、`models/ui/airtop.glb`（一张 1024² 图集 + 记号块，137 KB）。
+    兵种图标：苏-35 / A-10 / 轰-6K 的俯视剪影、直升机 = UH-60 + 四片桨叶摆成「X」，16 / 32 像素；每个模型一张 32 像素整机剪影（直升机带桨盘圈）。
+  - `tools/models/luajson.luau`：纯数据 Lua 模块 → JSON（meta2json 碰到数字键、字符串键混着的表会报错；AirDefs 也能读，函数跳过）。
+  - 客户端：HudArt.lua `G.airTop()` / `G.airTopKey(飞机定义)`（id / like / base 照 ImportedAir.alias）/ `G.airTopOn(ImageLabel, 名字)`（导入了图集、记号块对得上就截图集，
+    不然现解 EditableImage）。WtAir.lua 左下损伤图换成分层剪影（ART，128 像素见方，面板加宽到 252）：机身按 Hp / MaxHp，机翼、尾翼、油箱、座舱、舵面、左右发按 WtaP，
+    断翼淡红影子，火点挪到烧着的那台发动机上；直升机桨盘细圈 + 桨叶细条 + 桨毂点（桨毂照操纵系统）。图用不了退回原来方块拼的。
+    WtIcons.lua 飞机四种兵种图标换成一张图（`G.unitTopView`），小地图上按航向转（Hud.lua；盘跟着机头转时减自己的航向）；TankHud.lua 圆形小地图正中换成自己那架的剪影（22 像素，没有的退回 radarJet）。
+  - 测试：wtair（损伤图是歼-20 的剪影、各层齐、打坏左发那层变红右发不变）、icons（飞机兵种图标是一张图、换色、32 像素那套）；hudshot 加 `wtap= wfire=1 wwing=L`（直接写部件血看上色）；
+    uidump / hud_render 认 `AirTop` 属性的图。
+
+- **B 第五十七包（12-06 夜）**：用户「现在的文字和ui ai感强」
+  - 先拍全套界面（uishots / uishots2 / uishots3 / hudshot 坦克 · 喷气机 · 直升机）逐张找「AI 味」，归成五类：「·」把几样东西串成一长串、括号里补一句解释、
+    说话腔（「攒了」「再研究 2 辆」「这一级暂无载具」「还能出 1 次」）、同一件事说两遍 / 写给开发看的备注露在屏幕上、电脑兵叫「AI」。规则（以后写界面字照这个）：
+    **一行一件事，并列的用空格或顿号隔开，不用「 · 」串；不在括号里补说明；名词短语，不用说话腔；开发备注只进输出窗口**。
+  - 工具（scratchpad，没进仓库）：`ui57/py/strscan.py <目录> [字符]`（列出注释以外字符串字面量里带某字符的地方）、`ui57/py/langset.py <Lang.lua> <tsv>`（按键批量改中英文）。
+  - **战斗**：WtTank 弹药名牌「型号   类型   穿深 N 毫米」；WtHud 命中细节用「、」（sep()，英文「, 」）；WtFlight 底下「已选武器 / 导引头」两行 `Visible = false`
+    （字照旧算，seeker / wtflight 测试读 Text）；WtBattle 击杀栏没有玩家名的只写车名（原来「AI」）、结算横幅不接 MVP；准备阶段「准备阶段」+「战斗即将开始  N」；
+    OobWarn 第五十六包的；GunSight 望远镜提示只写「车长望远镜」；ArtyView 提示「[左键] 开火 [Shift] 退出」。
+  - **机库（TechUI）**：顶上「地图    历史 ▼」、第二行「准备阶段 0:28     BR 6.7 – 7.7」（原来「本局 BR 6.7（可出到 7.7）」）；左边卡「中国    I    BR 6.7」（不写年份）、
+    「乘员等级 0」「改装 0/18」、「主炮  …」「最大穿深  390 mm」两行，**不写「模型暂用同族的 …」**；空位写「空位」（原来「研究载具」）；右边「乘员」「资料卡」；
+    资料卡标题只写车名、装甲表头「装甲  动能 / 破甲  毫米」、飞机的「飞行物理」一页气动系数换成「飞行性能」六项（最大速度、推重比、持续 / 瞬时转弯、最大过载、滚转）；
+    科技树「III    1976–1983」、锁着的级「需研究 II 级载具  1/3」；结算第二行不接「（模式 ×1.3）」「（研究完：…）」。
+  - **武器名**（Lang vw.*，47 条中文）：型号挪到前面——「2A46M-5 125 毫米炮」「59 式 100 毫米炮」，括号里是中文说明的直接去掉；英文没动。
+  - **大地图（WtMap）**：左栏缩成上面一小块，只剩「剩余时间    SP」和五个据点（字母、归属、争夺进度、格子坐标）；标题、「出过的车」、「B / Esc 关闭」不显示。
+  - **别的窗口**：计分板组头「联军   1」；出击页「SP 0    出击阵容 0/5」、按钮「加入战斗  N」；改装窗「研究  260 RP」「需购买 II 级改装  0/2」；挂载窗、配弹窗、
+    观战、雷达、导弹视角、坦克资料等的「·」都换成空格。Lang 改了 137 条（`tools/i18n` 没重抽：extract.py 要 lua5.4），zh-TW 用 opencc s2twp 跟着改了；别的语言是老译文。
+  - **说话腔的提示**（第二轮，14 条，中英文都改）：「目标点已取消」「无炸弹」「存档读取中」「未购买」「已研究」「敌弹跳弹」「未被击穿」「火已扑灭」「出生位被占用」
+    「左翼断裂 / 右翼断裂」「被友军 {1} 击毁」、确认按钮「确定」。击毁奖励栏（KillFx）不再打头写「击毁 / 击落」（准星下面 WtHud 已经写了），第一行只写车名、白字；
+    `Title` 标签还在（`Visible = false`，字照旧填）。
+  - **开发提示**：右上「战场地形生成中 24%」→「地形载入 24%」；屏幕中间每 90 秒一条红字「地形生成中，可能出现卡顿」不弹了（`G.unbakedToast = true` 才弹）；
+    Studio 里坠毁原因只打到输出窗口（原来还弹红字「坠毁原因（调试）」）。
+  - 测试改：match（「战斗即将开始」「加入战斗」）。
+
+- **B 第五十六包（12-06 夜）**：用户「地图不够还原战雷」→「不是 我意思是整个地图 / 交战区有点小 衔接有点不自然」
+  - 依据：战雷官方论坛 2026-11「The 30-second destruction timer when leaving the map boundaries」（地面车出界：大红字「return to the battlefield」、
+    读 30 秒、最后一段闪，读完判毁；没有看不见的墙）、「True ground map size in war thunder」（交战区外地形一直铺到四十多公里，只是画得粗）、
+    官方维基地面图尺寸（交战区 1.2～2.7 公里见方，大的 4 公里）。我们的交战区按用户要的放大，比战雷大。
+  - **尺寸**：`HoggarTerrain.ZONE` 8400 → **11200**（8 × 8 公里，正好一块沙丘地块见方，交战区里地形不重复）；体素 `HT.CORE` ±10240 → **±12288**
+    （12 × 12 块 2048；`Map.SEA_R` 跟着、`Map.COLL / landBoxes` 自动）；`Map.TERRAIN_VER` 1201p → **1206z**（插件开 Studio 自动重烘，体素多四成四）；
+    `Map.R` 12288 → 14336（地面车 / 炮弹的硬边：出界读 30 秒开不到）；`Map.UIBOX` ±12288（坦克的小地图 / 大地图：交战区 + 界外一圈）；`Map.NAVBOX` ±11264。
+    出生点、据点没动（还是 dune_layout.py 挑的那几处）。
+  - **没有墙了**：`HoggarBuild` 的 `Bounds` 整段删了（别处 `Name == "Bound"` 的跳过判断留着，没有墙时不起作用）。
+    `Armor.lua` 出界：`OOB_T` 10 → **30**，读秒线就是 `Map.ZONE`（原来离墙 260 格）；剩几秒写车的 **`Oob` 属性**（不再每秒发 `center` 字）；`G.vehOobStep` 测试用。
+    新客户端模块 **`OobWarn.lua`**（init.client 列表里 WtMap 后面）：开着的地面车有 `Oob` 时屏幕上方正中大红字 `ui.oobBig`「返回战场！」+ `m:ss`，≤ 10 秒一秒闪两下；
+    `G.oobWarnLeft()` 测试用。飞机出界照旧（Air.lua、平显上写）。
+  - **石头 / 树越过界线慢慢变稀**（`MapHoggar`）：`Map.edgeD(x, z)` = 圆角方距离（|x|⁴ + |z|⁴ 开四次方）+ 值噪声 `Map.vnoise`（整数哈希，不用 math.noise / sin：
+    服务器、各家客户端算出来一样）起伏 ±1300；`Map.edgeW(x, z, d0, ext)` 0～1。石头 ③（700 格一格，**格子里随便哪儿**，原来留边看得出一排排）按
+    `edgeW(ZONE − 1200 → EXT = ZONE + 4800)`；新的 **⑤**：3200 格一格整张图，挨着交战区那圈就开始（`smooth(ZONE + 300, ZONE + 3000)`），
+    再乘大尺度起伏 `rocky`（0.1～0.9：多石的一片片 / 光沙丘），方山（1.3～2.9 倍）/ 矮崖（2.2～3.8 倍）/ 一簇石柱 + 两到五块碎石，`q.far = true`；
+    ④ 地标 9 → 14 个。`q.col` = 界外 2600 格（`Map.COLR`）以内：**服务器只给这些摆碰撞体**（1715 块），远处的只在客户端画。
+    占地半径 > 60 的石头登记在它盖到的每一格（`rockAt` 原来只找中心那格往外 60 格）。仙人掌 / 枯树：`edgeW(ZONE − 600 → TEXT = ZONE + 2400)`。
+    数：石头 7441（交战区里 1362）、树 4640；载入（模拟器）0.2 秒。俯视对比图：scratchpad `mapr/cmp40.png`（工具 `mapr/py/topview.py`）。
+  - `BigRocks.lua`：`q.col` 的照旧一直画；远处的按大小收（占地半径 × 450 格，2400～42000，一成滞回；`place(r, false)` 收回池子）；
+    整张图都画（原来离交战区四万格外收起）。离地 1600 米在正中：远处画着的 155 块、9.4 万片三角形；交战区那批全用远档 35.6 万片。
+  - `Pebbles.lua`：碎石越过界线按 `edgeW(ZONE − 600 → TEXT)` 变稀。`Fly.lua`：撞进 `q.col == false` 的岩体（八成半径、八成高）照撞石头判坠毁。
+  - `MapUI.lua` **界外红区**：`Bounds` 层（ZIndex 2，地图和标记之间）——坦克按 `Map.ZONE`、飞机按 `Map.PLAY`：界外四条带子淡红底 + 45° 红斜线（间隔地图宽 2.2%，
+    转 45° 的细条、带子 ClipsDescendants），界线 2 像素红线；开飞机时坦克那一块描 1 像素细框（`ZoneEdge`）。换图 / 上下飞机 `rebuildAll` 里重画。
+  - 文案：`map.hoggar.desc` 6 × 6 → 8 × 8（Lang + 8 个语言包 + `tools/i18n/source.json` + `tr/hoggar3.tsv`）；`ui.oobBig` 新增（语言包手加 + `tr/b56_map.tsv`；
+    `extract.py` 要 lua5.4，这台机器没有，source.json 没重抽）。
+  - 测试：hoggarmap（改：碰撞的在 COLR 里、界线两边密度比、远处岩体、天上的三角形预算、树到 TEXT、体素到 ±12288、新校验数）、hoggar（没有墙、只有 col 的有碰撞体）、
+    farlod（没导入石头模型时界外放大方山的圆球过了 160 格，记成大块零件——只许是 Rock_）、bounds ⑤（Oob 属性 30 秒、开回来停、20 秒还活着、读完判毁）。
+  - **没在真 Roblox 里看过**：体素多四成四以后烘焙的时间、内存；远处岩体在雾里的样子；红区斜线在小地图上的密度。
+
+- **B 第五十五包（12-06 夜）**：用户「吊舱改了吗 现在你改东西完全不要考虑我之前说的限制和要求 你直接把吊舱一比一还原」「锁定画面也给我改了」
+  「agent烧token」（以后不开 agent / 工作流）
+  - 调研笔记（只在 scratchpad，没进仓库）：`podr/A/notes.md`（官方 CDK 按键、更新日志里每个功能的来历和行为）、`podr/B/notes.md`（吊舱画面每样东西按屏高的比例，
+    官方「Aiming Points」视频 + 官方维基 LANTIRN 原图量的）、`podr/E/notes.md`（锁定标记的官方说明）。
+  - `Fly.lua` 吊舱层 `TG.wt` 重写（几何全按 notes B §2）：`W.lines` out/in/cap/dg/br/gt/los/car、`W.sq` 实心点、`W.tape`（ClipsDescendants 截边，刻度不转角度）、
+    `W.seek` 导引头圈、`W.stat` 状态行、`W.info` 九行（thr/ias/spd/w1-4/flr/chf，每行 cap/val/nm/pre）。没有光晕、没有按倍率缩放（`Wz.zoom` 删了）。
+  - 机制：`PD.relFrom`（相对机头的 eoAz/eoEl）、`PD.zr`（倍率范围 `PD.ZR`）、`PD.pick(wide)`、`PD.track`、`PD.stab`（稳定键循环）、`PD.lock`（老入口）、`PD.poiOff`；
+    **setEO 在 PD 前面定义：用 `G.podEye / G.podRelFrom / G.podZr`**。不稳定时鼠标改 `st.eoAz/eoEl`，每帧 `eoYaw/eoPitch = 机头 + 它`；
+    稳定点只在 `st.tgp and st.tgpSlew` 时挪；惯性跟踪 `tg.inert / inP / inV / rootP`（3 秒）；遮挡按真车 `rootP` 判。
+    兴趣点同步：`st.poi = tg.p`，`st.poiLast` 判外面改了（大地图、测试直接设）→ 稳定点跟过去 / 清掉；`st.poiCcrp`：自己标的才自动投（CCRP）。
+    `G.flyRadarLock`（有雷达的飞机 Y）开着吊舱时走 `PD.stab`。V 热像 ↔ 电视（`st.eoPal` 记白 / 黑热），B 白热 ↔ 黑热，Z 最小 ↔ 最大，Alt+中键 / Alt+右键。
+  - `Bombsight.lua` 兴趣点标记：`PoiBox` 里 `PoiCorner` ×8、`PoiTrack` ×4、`PoiDot`，`PoiDist`、`LaserSpot`；Fly 给 `s2.eo / track / inert / inLim / lase`。
+    `WtFlight.lua`：`WtTgpMark` 小菱形有兴趣点时不画；`SeekerTvBox`（guide == "tv"：点 / 十字 / 空框）。
+  - 测试改成战雷行为：podshot（换 AH-64E：有激光）、tgp、tgpsmooth、eoview、hud、bombsight（`poiCcrp`）。
+  - **还欠着**：吊舱画面的武器行「(L)」左右标记、发射窗口的精确角度（`w.offAng` 没写的按 45°，估）、各机型倍率 / 热像代数（只查到卡-52、虎）、导引头视角（Optical Seeker View）。
+
+- **B 第五十四包（12-06 夜）**：用户「现在机枪弹道不太真实 不太还原」
+  - **数据**：`tools/wt/mgtable.py` 读 `units.json`（官方维基车型页，`wikiunits.py` 抓的）→ `src/ReplicatedStorage/WtMg.lua`：VehDefs 的 id →
+    `coax / hmg / pkt` → `{ n 型号, rof 发/分, belt, rounds, rl {基础, 王牌}, tr 曳光顺序（"." / "T"）, fill, pen[6] }`。对法：coax ↔ 标 (coaxial) 的、
+    7.62 / 5.8 优先；hmg ↔ ≥ 12 毫米且不是并列的；pkt ↔ BMPT 的并列。豹 2 的车顶机枪战雷是 7.62 MG3，我们是 12.7 的 hmg：不对（没盖），留着。
+  - `VehDefs.wOf(d, wid)`：机枪按 WtMg 克隆一张（`base` 指回 `VehDefs.W[wid]`，`rate = 60 / rof`、`mag`、`reserve = rounds − belt`、`reload = rl[1]`、
+    `trc`、`wtName`、`pen`），按 d 缓存；不是机枪 / 没数据的原样返回 `VehDefs.W[wid]`。**用到的地方**：Armor（`wst` 初始化、`fire`）、AIVeh `fire`、
+    Drive `tryFire` 和连发判断、VehHud 的装填条 / 弹药行。其余 80 多处读 `VD.W[wid]` 的只看 kind / 炮的参数，没改。
+  - `Armor.fire`：机枪早到 30% 以内也认，`st.next = max(t, st.next) + rate`（平均射速不变；MG3 一秒 20 发，网络一抖就挤在一起）。
+  - **服务器子弹在飞**（`Weapons.lua`）：`G.mgShot(from, dir, w, src, ignore, wid, ex, ey, opt)` 不再当场打——进 `mgFly` 表，`G.onFrame` 里每颗
+    每 `MG_DT = 0.05` 秒 `mgAdvance` 到 `now − t0`（子段 ≤ 0.12 秒，`BAL.mgAt`），每段 `cast` + 真人的 `G.rewindShot`（每段按「现在 − 画面晚 − 延迟」判）；
+    打中 `mgHit`（`hitRewound` / `hitThing`、`treeRay`、`G.shotDir`）。上限 `MG_CAP = 800`（超了最早那颗当场飞完）。`G.mgFlying()` 测试用。
+    `opt = { tr = 曳光弹?, vid = 车 id }`；fx：`{ k = "gun", a, u, m, fly = true, tr / nt, vid, … }`——**不带 b / tf / h**。
+  - 弹带：`Ballistics.mgTracer(trc, n)`（没数据按 ".T"，估）；`BAL.mgTof(m, 米)`。第几发：服务器 `e.mgN[wid]`（Armor、AIVeh），客户端 `st.mgN[wid]`（Drive）。
+  - 客户端 `Fx.lua`：`RT.mgResolve(e)`（`RT.mgP`；离镜头 900 格外、弧线也不从 300 格内过的不算）照 `BAL.mgArc` + `G.rayThrough` / `G.rayFar` 算 `e.b / e.tf / e.h`，
+    排除开火那辆车的 `v.em`、`v.model`；`gunFx` 的 `arc.nt` → 不画曳光和光晕。`nearMiss`：`e.fly` 时按 `mgTof` 延迟响。
+  - `AIVeh.aimAndFire`：机枪按目标水平速度（`e.ai.tv`，0.08 秒以上两次位置差，平滑一半）× 飞行时间打提前量，抬 `0.5 g t²`（`mgDrop`，RWS 也加）。
+  - 测试：`tools/mock/mgfly.lua`。aiveh 五处 / impact 三处 / hitreg 一处是老问题（干净副本上一样）。
+  - **还欠着**：机枪穿深接到伤害上（`pen` 已经在 WtMg 里）；QJT 5.8 毫米自己的弹道；曳光颜色 / 烧完距离（没有公开数据）。
+
+- **B 第五十三包（12-06 夜）**：用户「直升机坠毁很奇怪」
+  - 原因：`Fly.lua` 直升机残骸（`why` 不是 crash / blast / wing、桨叶还在）用 `gk 0.45→0.85`（旋翼托着）、`yaw`（反扭矩越转越快）、`wob`，
+    `WreckPhys` 碰地以后照旧加，而且硬撞以后弹性还是 0.12～0.15：机身边角一碰地就被撬起来（实测弹回 12 米、二十几秒不停）。
+  - `WreckPhys.new` 新字段 `rotor`；`sub()` 里 `contact and b.rotor` → 断桨：`rotor = false`、`gk = 1`、`gkTo = nil`、`yaw = wob = 0`、`w *= 0.35`；
+    硬撞（法向速度 > `hard`）以后 `b.e = min(b.e, 0.03)`。
+  - `Fly.lua`：直升机 `crash` 不随机翻（`w0` 0.05～0.25），`blast / wing / bladesGone` 1.8 以内，其余带 `rotor = true`、`yawMax 5`；`wreckMove` 里
+    `B.everContact` 第一次为真 → `W.rotorBroke`、调 `G.airBreakApart`（桨叶飞出去）；旋翼转动条件加 `not v.wreck.rotorBroke`。
+  - 测试：`tools/mock/wreckphys.lua` ⑩（100 米掉落：最大角速度 ≤ 5.5、碰地断桨、碰地后高度 < 机身高、4 秒内停稳）。heli 两处老问题照旧。
+
+- **B 第五十二包（12-06 夜）**：用户「开镜那个白圈去掉吧」「为什么开镜能看穿障碍物后的载具」「为什么那个爆炸的火花是一个动图 非常诡异」
+  「为什么步战车开机炮后坐力那么大」「给所有载具在所有环节的所有动作都还原物理引擎」
+  - `GunSight`：镜里的 `cur.mouse`（`AaMouse`）坦克镜不画；防空镜只在 `info.sam`（`Drive` 给：选着防空导弹）时画（导引头圈）。
+  - `FarSee`：`NEAR_ZOOM / NEAR_ANY` 2200 / 4000；`fullyClear()` 六点全通才画替身；`FarLod` 不再排除；`G.terrainBlocks`、`G.smokeBlocksC`（`Fx.lua` 新加，
+    `ArmorFx` 的 `essPuff` 用 `G.smokeAddC` 登记）也算挡；0.2 秒查一次。**替身是界面层，不会被深度挡：只要露一点就整辆盖在上面——宁可不画。**
+  - 火花：`WreckFx.SPK.jet` 空函数（`wJet` 不喷）；`VfxLib.emitIn`：`prio == 3 and vp` 的层不走远处缩小（照真位置喷）；`FarBoom.F.hit` 不再画界面层的闪光和亮条。
+  - 后坐：`VehDefs.recoilOf(wid)` → 冲量（千牛·秒）、行程（米），`VehDefs.recoilRel(d, wid)` = 冲量 ÷ 车重 ÷（28 ÷ 64.6）。
+    `Drive` 开火按 `rel` 推悬挂 / 晃镜头；`View.G.vehRecoil(id, g, wid)` 炮管行程、车身晃动按它，记 `v.shotRel`；`Interior` 每发的震动按 `v.shotRel`（> 0.25 才闪光、扬灰）。
+    服务器 `Armor.lua` 的 `vfire` 带上 `w = wid`（别人的车也按炮算）。
+  - **还欠着**：用户要「所有载具所有动作都按物理」——要先出一张「哪些是真算的、哪些是写死的」清单再分包；光电按键逐个对战雷；机枪弹道（飞行时间、曳光）。
+
+- **B 第五十一包：第五十包的返工（12-06 夜）**——用户看了第五十包以后：「开镜没有渐变 太生硬了」「现在这游戏被你改的四不像」「爆炸效果也有bug」
+  「光电也不还原 直升机 你只是把样子做出来了你也没去查到底每个按键会怎么动」「目前火箭弹的那个标丑死了」
+  「开镜之所以有白色圈 是因为那是鼠标的圈啊而且没那么小」「aa车为什么现在有那么多个圈乱七八糟的 给我简化」「现在机枪弹道不太真实」
+  - **教训（重要）**：① 我们的预览工具（hud_render.py）画什么都干净，真 Roblox 不是——几像素的旋转小零件、半透明叠半透明、一圈圈 UIStroke 叠渐变，
+    真机上都难看 / 出不来。界面零件要粗、要实心、数量要少；渐变只用 UIGradient。② 别照压缩过的截图抠到像素（珠子、半透明底）。
+    ③ **先查战雷里这个东西怎么动（按键、状态、什么时候出现），再画样子**——用户原话「你只是把样子做出来了」。
+  - `GunSight.layoutVig`：圆框 = 16 块 `VigP`（黑底 + `UIGradient`，转 22.5° 一块），每块渐变 smoothstep^1.8、从 0.89 r0 到 1.05 r1；
+    `VigR` / `VigOut`（圆环描边）、`VigG`（四边）都删了。`SightDefs.WT.mask.mod` 改按半条对角线（0.705 / 1.035）。`VigFade`：进镜 0.22 秒淡入。
+  - 镜里的鼠标圈 `cur.mouse`（名字还叫 `AaMouse`）：44 框 + 2 线宽（× 屏高 / 1080），一直显示。
+  - `Fly.lua` 火箭准星：实线（`Bead` 没有了）。`WtTank.lua`：`cat == "aa"` 只留大圈（小圈离中心 10 像素以外才画、半透明小圈不画）。
+  - `WreckFx.hatchJet`：strong 那根的挂点等黑烟散完（1.6 × secs + 6）再删。用户说的爆炸 bug 没描述，不一定是这处。
+  - **没做完的**：直升机光电的按键逐个对战雷（先查官方资料）、机枪弹道（飞行时间、曳光间隔和颜色）。
+
+- **B 第五十包：所有准心照官方截图重画（12-06）**（用户「所有准心」「不够还原」）
+  - **参照在哪**：官方维基 `wiki.warthunder.com/mechanics/177-ballistic-computer`（`curl` 直接取，页面里十六张图，把 `_preview-680` 去掉就是 1920×1080 原图）；
+    坦克第三人称：官网新闻 3781《Parallax and Updated Sights for Ground Vehicles》（三个标记的定义 + 截图）。都下在 scratchpad `wtret/`（只看不进仓库）。
+    **量法：裁出准星、`Image.NEAREST` 放大十倍，再把那几行像素的亮度直接打印出来看**（哪几个像素白、哪几个黑、多宽）。头一轮只在 LANCZOS 放大图上目测，
+    线画粗了一倍、颜色太实，用户一眼看出「不够还原」。**以后做界面先找官方图、量到像素，别凭印象。**
+  - **坦克第三人称改成战雷的三个标记**（`WtTank.lua` 的 `AIM`）：`WtGunAim.Ring`（大圈，中线直径 46）、`WtGunMark`（不透明小圈 21，炮此刻的落点 `I.p`）、
+    `WtGunWant`（半透明小圈，炮转到位以后的落点 `I.q`；和不透明小圈重合时不画）。小十字、穿深变色、红叉（`WtGunBlocked`）去掉了——
+    `penColor` 留着挂在 `G.wtPenColor`（测试照样拿它和服务器对板；历史模式不画穿深指示）。大小跟屏幕高度缩放（`AIM.scale` / `gunScale` / `wantScale`）。
+    `Drive.lua`：`aimTurret` 记 `st.wantTy / st.wantGp`（射界、俯仰限位里夹过的目标角），`gunImpact` 多算 `st.gunWant = { p, R, inst }`
+    （按目标角从炮口打射线；炮已到位就抄 `st.gunHit` 的点）；`G.driveGunWant()` 给测试。`VehHud.lua` 把 `q` 传给 `G.wtTankStep`。
+    这是替掉用户 11-28 / 11-29 自己定的样子（大圈在鼠标、小十字在炮口落点、颜色 = 打不打得穿）——已在导入说明里写明、可换回。
+  - 固定翼：`WtFlight.lua` 的 `bore`（名字还叫 `WtBore`）= 四道 `Stem`（1.2 粗黑线，离中心 5.5～9.5）+ 四道 `Dash`（白芯黑边，9.5～13）+ `Dot`（3 像素）
+    + 四道 `Diag`（`info.gunCc` 有值时亮、整个挪到落点）；`dashOf()` 画一小段短杠。
+    `Fly.lua`：`st.gunCc`（机炮落点，≤ 2600 米）、`PD.rktMark = { x = RktRet（四道 Dash + 每道四颗 Bead + Dot）, lad = RktLadder（Stem + 四道 Rung） }`
+    （落点 ≤ 5200 米用 X；颜色暗土黄 118,112,56 半透明 + 亮珠 206,198,142）、`PD.bombRet`（`BombRet`：十字 + 十二个 `Diamond` 每 22.5° 一个，
+    竖线和椭圆都按视线俯角压扁）；原来的 `pipper`「◎」不再显示。`AirHud.lua` 的 `A.maim` 40 像素。
+  - 直升机（`WtFlight.lua` 的 `HG`）：`aim` 38、`gun` = `Side` × 4 + `Mid` × 4 + `Whisker` × 4、`rkt` = `Top` / `Bottom` / `StemL` / `StemR` + `Whisker` × 4；距离数字不显示了。
+  - **`tools/mock/hud_render.py` 修了旋转**：带圆角或描边的框原来不跟 `Rotation` 转（只有「没圆角、没描边」的才转）——准星上竖着的小胶囊画成横的、
+    斜条的描边留在原地是个没转的方框。现在 `rotated_box()` 放大四倍画平的、转完缩回来。**凡是之前拿它出的带旋转小零件的图都不可信，要重出。**
+  - `tools/mock/hudshot.lua` 加了 `bomb=1`、`maim=1`、`swing=<度>`（截图前甩一下镜头、炮塔还在转：三个标记都看得见）、
+    坦克的 `id=<型号>`、开镜后的 `zoom=<档>` / `range=<米>` / `lase=1`。
+  - **坦克炮长瞄准镜（同一包，用户「坦克炮瞄准镜不够还原」「为什么外框是方的」）**：参照 = 官方维基 `mechanics/235-optics` 的十一张 1080p 开镜截图
+    + 官方新闻 9066 的视频（`staticfiles.warthunder.com/upload/video/DevBlogs/2024/en_tank_reticles_….mp4`，里面是瞄准镜设置的预览）。scratchpad `wtsight/`。
+    - `SightDefs.WT` 重量了一遍（数都在注释里）：字号、距离刻度的位置 / 长短、中心小刻度、测距读数、装定距离读数（`corr` 现在是文字中心、在左上）、
+      新加 `mask = { old, mod }`。**这些「屏高」尺寸是最低倍率时的；`GunSight.drawWt` 里乘 `P.k`（= tan(最低倍率视场 / 2) ÷ tan(当前视场 / 2)，
+      `Drive` 给 `info.fov1 = ZOOMS[1]`）**——12-04 那版当成不随倍率变，而且量的那张图不是最低倍率，数大了三成。
+    - `GunSight.layoutVig(vp, kind)`：`"aa"` 防空镜（照旧）、`"old"` / `"mod"` 坦克镜的圆框（`cur.kit.nv` 是 th1 / th2 / th3 算 mod）；四条边那套 `VIGE` 不再显示。
+      12-03 用户让「恢复」的方框就是 `VIGE`——这次他自己问「为什么外框是方的」，所以改回圆的；别再退回去。
+    - 分划的字：`RC.font = SourceSansBold`（`c.text` 认 `c.font`），别的分划家族还是等宽字；`rangeT` / `setT` 进战雷那套时也换粗体。
+    - `Lang` 的 `gs.sightSet` 改成「距离: {1}」。
+    - 圆框分老 / 新两种尺寸是我从两组官方图推的（见导入说明「还没对上的 ⑦」），用户要是说现代车也该是整圈黑，把 `mask.mod` 改成 `mask.old` 的数就行。
+- **B 第四十九包：火箭弹照真弹道飞、落点准星（12-05）**（用户「准心和火箭弹」）
+  - **`AirDefs.RKT[武器]`**（v0 出管速度、dv 烧完多出来的速度、burn、k 阻力、disp 散布、life；挂在武器上是 `w.rk`）+ **`AirDefs.rocketStep(p, v, dt, r, age)`**：
+    推力顺着速度方向、阻力 k·v²、全重力；**里面按 1/60 秒一小步走**——出管那零点几秒速度低，方向对步长很敏感：服务器的弹 0.1 秒走一步、
+    客户端一帧一步、准星 1/30 秒一步，不切成一样的小步三处的弹道对不上（一开始差了二十来米才查出来）。
+  - 三处都用它：`Air.lua guideRocket`（`s.rv` 是真速度，`s.vel` 给成这一步的平均速度，引擎 `pos += vel × dt` 正好落在算出来的点上）、
+    `Fx.lua stepShots`（`s.rk`：机载火箭弹不走通用的匀速那条路）、`Fly.lua shotImpact(…, rk)`（落点准星）。
+    表里的 `speed` / `range` 现在只是「头两公里的平均速度 / 有效射程」，给挂载界面和电脑的提前量用，不决定弹道。
+  - 准星：`st.rktFc` 所有飞机都算；直升机的工字在 `WtFlight.lua`（`HeliRktRet`，14 × 52），固定翼的在 `Fly.lua`（`PD.rktMark`，名字 `RktRet`——
+    Fly.lua 主函数局部变量满了，零件挂在 PD 上）。烟：`MslSmoke.ROPE.rkt`（两层细带子），`Fx.lua` 里火箭弹 `s.rope`。
+  - `tools/mock/hudshot.lua` 多了 `rkt=1`（能挂火箭弹的挂点全挂上、进去就选着）、`pitch=-8`（压机头）。新测试 `tools/mock/rockets.lua`。
+  - 「准心」用户没说是哪个，按火箭弹的落点准星做的；别的准心（普通准心、机炮、坦克）等他说。
+- **B 第四十八包：殉爆的火和烟照战雷的节奏重排（12-05）**（用户「这个游戏还是不够还原」——没说哪里，先做刚看过的殉爆）
+  - **怎么对的**：官方视频 NEW_GF_exp.mp4（虎式殉爆）`ffmpeg -vf fps=10` 抽帧拼联系表（scratchpad `wtvis/exp10/sheet_*.jpg`，只看不进仓库），
+    我们的用 `boomshot.lua at=0.1,0.3,0.5,0.7,1.1,1.6,3,6` + `boom_render.py … cols=4 wide=99` 出同样时刻的图，并排比。
+    战雷：+0～0.2 秒白闪盖住三个车长；+0.3～0.6 黄褐色（偏橄榄 / 芥末黄）的火云、芯白；+0.7 整团转深褐 / 黑烟；座圈火柱（白黄芯、橙边、顶上黑烟）一直烧；
+    车体四周贴地一圈灰烟；一串串亮点。
+  - **`WreckFx.lua`**（只动车上炸的那种，半空炸开的 var A 照旧）：`wFlash` R × 1.8～3.4、0.16～0.24 秒；`wCore` 寿命 0.9～1.6、颜色到深褐、`le 0.55`、亮度 3
+    （加色高了后半段叠在蓝天上发粉红）；`wHeart` 0.32～0.6 秒；`wFire` 0.7～1.3 秒、后半段偏褐；新层 **`wChar`**（火云烧成的烟：SOOT、受光照、
+    `box` 同火云、头 8% 寿命淡入，`blast()` 里 0.28 秒后喷 16 + 8 颗）；`hatchJet(strong)` 火团 4.5 → 11 → 5 格、初速 22～44、另加柱顶黑烟（Rate 5）。
+    `Fx.lua` 的 `eBillow` 透明度第一点 0.7 → 1（出生先藏着）。
+  - **别踩的**：用户 12-02 嫌过「坦克爆炸的烟雾过于大 过于规律」、11-28「不要一下子就消失要慢慢消失」、12-02（截图）「窜出来的是大面积不规则的……应该不是烟」——
+    所以 wChar 不比火云大、颗数少；想做成战雷那种盖住半个画面的黑烟要先问。
+- **B 第四十七包：殉爆的火星一大片、导弹烟绳改连续、出示意图的工具（12-05）**（用户「坦克爆炸效果截图发我」「火花不够」「要有大量火星子」）
+  - **出示意图的工具（以后改特效先用它看）**：这边没有 Roblox 的渲染器。`tools/mock/boomshot.lua out=<json> [veh=] [why=ammo] [dist=150] [secs=12] [at=…]`
+    在模拟器里打爆一辆车、导出：每个 ParticleEmitter 每一次喷（`rbx.lua` 的 `R.peLog` 钩子记 Emit；开着的 Rate 每帧按 Rate × dt 记）带当时的全部属性，
+    点光源每帧多亮，`at=` 那几个时刻附近的零件，碎块 / 负重轮（物理零件，模拟器里不动）的出生位置和速度、拖的 Trail。
+    **镜头要摆到车旁边**（脚本里 `holdCam`）：进局以后模拟器的镜头停在七百多格高，特效按远近分档只出一半。
+    `tools/mock/boom_render.py <json> <jpg> [w=] [cols=] [fov=] [cam=] [cam2=] [wide=] [dir=]` 照 Roblox 粒子的规则重放（散开角、Drag 每 1/Drag 秒减半、
+    加速度、WindAffectsDrag、大小 / 透明度带起伏、颜色曲线、LightEmission 加色、Brightness、ZOffset、VelocityParallel / Perpendicular、按零件和地面遮挡），
+    碎块按抛物线（重力 45）、Trail 沿弹道画，灯照地面 / 零件 / 受光的烟，泛光 + 压高光。`DEBUG=1` 列出最大的那些粒子（查「这一团是哪层」）。
+    **是示意图**：贴图是照 `VfxLib.TX` 的说明仿的，Squash 按 2^s 算（官方没给公式），亮度 / 泛光 / 色调映射是估的（`EXPO`）；
+    形状、大小、颜色走向、先后次序是真参数。给用户看的时候图上已经写明「不是游戏截图」。
+  - **殉爆的火星**（`WreckFx.lua`）：新层 `wStreak`（长亮线）、`wEmber`（烟里飘的小火星，`site = true`、带 `box`、大小 / 透明度带起伏）、`wJet`（一串亮点）；
+    `SPK.storm(p, R, k, tl, m, H)` 一下的全套（tl 3 只留往上一股；2 没有那几串；1 全套）、`SPK.jet(p, dir, spd, secs)`（RenderStepped 里每帧 `emitK` 一颗，
+    同一个 CFrame、初速 ±3%）、`SPK.pop`（一发发殉爆）；`hatchJet(strong)` 多一股常喷的火星喷泉。`fireball(…, noSpark = false)` 那条路也走 `SPK.storm(…, 2, 0.5)`。
+    **`wt`（VfxLib 新字段）**：记进粒子预算时一颗算几颗——小火星 0.35（`account`、`rateK` 第五个参数）；一辆车殉爆记 735（SOFT 1800）。
+    颗数（k = 1）：wSpark 110、wStreak 60、wSparkRing 36、wEmber 140 + 120 + 100、wJet 6 串 × 18～30、喷泉 60 / 秒起。
+    用户要的是「大量」：以后别为了省又砍回去；真卡了先看 `VL.stat.cut`。
+  - **导弹烟绳第二版**（`MslSmoke.lua` 的 `ROPE`）：烟身 `body` 是四层**不带贴图**的 Trail 一层套一层（`nest` 1 / 0.8 / 0.6 / 0.4），`lumps` 是带 SMOKE 贴图的毛边。
+    第一版（第四十六包）烟身用带贴图的 Trail——贴图沿长度一格格铺、格间是空的，是一串珠子（示意图上才看出来）。**带贴图的 Trail 只能做点缀，不能当主体**。
+  - **示意图上看出来、还没改的**（下一步）：火球白亮的时间偏长（wCore / wFire 寿命 1.1～2.1 秒、加色叠起来一秒多还是一大团白——战雷是一闪就转橙、
+    很快被黑烟裹住）；`eBillow` 五处烟团炸开那一刻就摆在车顶上方 17～51 格（透明度从 0.7 起，等于凭空出现）；爆炸的烟被风吹走（每秒十格）跟残骸的烟柱断开。
+- **B 第四十六包：雷达量程放回真实值、防空车指令弹、红外弹咬友机 / 太阳（12-05）**（接着第四十五包「留着的坑」①②③）
+  - **雷达量程不压缩了**：`Radars.lua` `r.range = km × 1000 × M`（原来 `K·√km`，`RD.K` 没了）、`RD.ACQ` = 51800 格（10 海里）、`RD.rangeK` 指数 0.125 → 0.25
+    （雷达方程的四次方根）；每部雷达多了 `scales`（量程档，公里）/ `scale0`（默认档）——`RD.LADDER` 四套（nmi / awg9 / ru / cn，`SC_OF` 指派，没写的是 cn），
+    档位表只有海里那一套有出处（战雷论坛 APG-65），别的是估的。`GroundRadars.lua` 的 range / track / eo 也是线性的（`GR.K` 没了）——这些公里数本来就是战雷的。
+    `Client/Radar.lua`：屏上的量程 = `scaleKm(rd)`（`S.scale` 是第几档，nil = 默认档；和 `rd.range` 无关——同战雷，目标在档位外面不画）；
+    `G.radarNext` 没有当前目标时挑「离扫描中心近的」那条的距离权重从 4000 格 → 28000 格一度。补了七型直升机的 RCS（`RD.RCS`）。
+    **谁还在假设「雷达最远一万多格」**：测试里摆靶机的距离（`radar.lua` 数据链段现在放 60000 格、近战自动截获的反例 60000 格、F-22 可见距离 0.07 倍量程；
+    `aaradar.lua` 丢锁的反例 46000 格）。服务器那边本来就不看雷达量程（`lockOn` 的上限早改成整张图）。
+  - **防空车的指令 / 驾束弹**：`AaFcs.lua` 锁着目标（不是弹药、不是记忆外推）每 0.3 秒 `Act("samTrack", id)` → `GroundRadar.lua` `G.ACT.samTrack` 记
+    `e.samTrkId / samTrkT`（服务器时间）→ `Armor.lua` 玩家打的 SACLOS / Beam-riding 地空弹带 `sref = 目标, cmdSam = true` → `Air.lua` `sarhStep` 的
+    `cmdSam` 分支：跟踪断了 1 秒丢、回来接上（同半主动弹的照射那一套）。机器人的防空车不带 `cmdSam`（照旧自寻）。
+  - **红外弹咬友机 / 太阳**（官方维基「Infrared Missiles in War Thunder」的原话抄在 `AirDefs.lua`）：
+    `AirDefs.IR.sun`（20 / 7 / 3 度，估——CDK 的 `minAngleToSun`）、`IR.swap`（1.15）、`IR.fov`（2°）、`AirDefs.sunAngle(w, wid)`。
+    服务器 `Air.lua`：`irDistract(s, w)`（`guideMissile` 里红外空空 / 地空弹每步调：太阳在目标背后 → `s.sun = true`、`aimPt` = 朝太阳的远点、不再找；
+    视场里另一架信号强 `swap` 倍的飞机 → 换目标，不分敌我、不算发射机 `s.byEnt`）；`validTarget` 红外空空弹收同队的飞机（`G.airValidTarget` 测试用）；
+    `searchFor` 红外的不分敌我；`fireStore` 收 `tid == "sun"`。**太阳方向是客户端报的**：`DayNight.lua` `G.sunDirNow()` + 每两秒看一眼、转了 0.3° 或隔 30 秒
+    `Act("sunDir", 方向)` → `G.sunDir / G.sunT`（服务器不渲染，自己的 Lighting 不跟钟点走；没人报过就没有太阳这一条）。
+    客户端 `Fly.lua`：`candidates(w)` 红外空空弹把友机（`friend = true`）和太阳（`id = "sun"`、`sun = cos(那个角度)`、假目标 `G.flySunEm`——
+    workspace 下一个叫 SeekerSun 的看不见的零件，摆在太阳方向 60000 格外）也放进去；`pickTarget` 太阳优先；锁定维持那一段太阳的角度代替小圈；
+    `G.flyIrRange` 太阳返回无穷远；`info.lock.sun / friend`（`AirHud.lua` 咬着太阳不写距离）。模拟器里太阳方向用 `R.sunDir = function() … end` 给。
+  - **测试**：`wtmissiles.lua` ⑩（太阳 / 换目标 / 友机）、`seeker.lua` ⑩（客户端：友机、太阳、报方向、朝太阳打）、`radar.lua` / `aaradar.lua` / `tools/test/radar.luau` 改前提
+    （lune 那份顺手把早就过期的几条断言也对上了：28 部雷达、单键、资料卡不写「估」）。
+  - **留着的坑**：① 机载雷达的 `km` 是真机公开数，不是战雷游戏里的（新维基载具页只有型号 / 波段 / TWS / IFF）；② `IR.sun / swap / fov` 是估的；
+    ③ 友机在平显上没有特别的标记（战雷也没有：靠名字牌的颜色认）；④ 机器人不会利用太阳，也不会被友机挡住就不打。
+  - **画面第一批（用户 12-05「画面还原度仔放大一百倍」，接着「不做要agent你自己做」：不开子代理 / 工作流，自己做）**：
+    - **参照物**：战雷官方开发日志的演示视频（warthunder.com/en/news/ 下 `10314-…eagles-shadow-new-visual-effects`、`9710-…tusk-force`、
+      `7843-…drone-age`、`8451-…sons-of-attila`、`7612-…dagor-engine-6-5`、`6911-…visual-effects-for-aviation`、`6984-…visual-effects-for-ground-vehicles`，
+      视频在 staticfiles.warthunder.com/upload/video/…）。下在 scratchpad `wtvis/vid/`（**只用来看 / 量，不进仓库**），`ffmpeg` 抽帧拼成 3×3 的联系表
+      （`sheets/`）用看图工具看。十二段：Missilesmoketrails、NozzleSmoke、Muzzle_Flashes、Ground_Impacts、SmokeTrailsfromBulletsandShells、
+      FlashesfromIncendiaryandHEShells、BulletHitsonAircraft、NEW_GF_exp、NEW_GF_Damage_FX、NEW_Plane_Burn、FireEffects、Effects。
+      这是目前唯一能「看见」的参照：我们自己的游戏在这边出不了图（模拟器不渲染）。用户发过的图里没有我们游戏的实机截图（都是战雷 / 参考）。
+    - **`VfxLib.trailWide(tr, seq)`**：Trail 的 `WidthScale` 官方文档写明只能 0～1（宽 = 附着点间距 × 倍数）。以前写大于 1 的：`AirFire.lua`（黑烟到 6.5）、
+      `WreckFx.lua` 碎块烟（4.2）、`AirFx.lua` 翼尖涡（3）、`Fx.lua` 炮弹烟线（3.8）/ 惊雷-1 尾迹（3.2）/ 导弹远处那条细线（2.4）——都被截成等宽。
+      现在：附着点拉开到最宽、倍数归一。**以后写 Trail 的宽度一律用它**（或者自己保证 ≤ 1）。
+    - **`MslSmoke.rope(cls, d, lifeK, thin)` / `ropeOn` / `ropeEnd`**：导弹的烟绳（`ROPE` 表：low 一层；med 五层——GLOW 打底 + SMOKE 两层的「新烟」3.4 秒，
+      GLOW + SMOKE 的「老烟」14 秒，头 17% 藏着、接新烟的班；heavy 同样的层宽 1.5 倍、20 秒）。`TextureMode.Static`（团块钉在世界里）、`LightEmission 0`。
+      `Fx.lua` 的 `FARM`（远处也看得见的那三样）里原来那条细线换成它：`FARM.step` 按这一刻的烟档（`AD.smokeOf`）和是不是续航段（`aw.thr` 第二段）建 / 换，
+      `s.camFollow` 时关。数是照视频估的：白天量到的烟色 (232～244, 234～244, 240～247)。**用户 11-30 嫌过「白色的光带」、12-02 要过「烟淡一点」**——
+      这次按官方视频又做实了，文档里请用户看了反馈；他要是再嫌，先调 `ROPE` 里新烟的透明度 / 宽度，别整条删。
+    - **`FL.samLaunch(M, dir, tl, wid)`**：地空弹发射的烟尘按弹重（卡上的 kg）的立方根分大小（0.8～2.2），四面 / 后喷方向 `muzzleDust`；服务器 `vfire` 事件带 `w`。
+    - **接下来**（同一批视频）：NEW_GF_exp（殉爆：整屏白闪 → 橙黄火球 → 拖深灰烟带的负重轮 / 装甲板 → 舱口一根翻滚的火柱 + 大团黑烟）、
+      Muzzle_Flashes、Ground_Impacts、SmokeTrailsfromBulletsandShells、NEW_Plane_Burn（着火的发动机后面一条比机身还长的翻滚火舌 → 黑烟）——
+      先看图、对着我们的层（`WreckFx` / `Fx` / `WtVfx` / `AirFire`）列差距再改。光照那块（`LightLooks.lua`）11-27 已经照 Eagle's Shadow 调过一轮，没动。
+- **B 第四十五包：导弹照战雷全部对齐（12-05）**（用户「导弹还原不对 跟战雷全部对齐」）
+  - **数据从哪来**：`tools/wt/missiles.py`（新）把我们的 50 型导弹对到战雷官方维基的资料卡——机载的在 `tools/wt/airweapons.json`
+    （`airweapons.py` 这次修了一个漏：没有收藏页链接的武器原来被跳过，天燕-90、鹰击-83K、R-98、阿斯派德……都漏了；185 → 219 种），
+    地空弹在 `tools/wt/units.json`，霹雳-2 / 91 式两张从页面上抄在生成器里。输出 `src/ReplicatedStorage/WtMissiles.lua`：
+    `C[武器]` 卡（原样）、`K[武器]` 飞行参数（估）、`V[WtShells 的弹]` 地空弹换型。**改数改生成器再跑，别手改 Lua**。
+    不碰解包仓库（`add_repo` 被拒过）；维基的 `/api/search` 也被拒过，别再试。
+  - **机制的依据**（都是官方维基）：`/cdk/2452-cdk-missile-variables`（导弹的变量：rangeBand0 / 1 后半球 / 全向截获、fov 小圈、lockAngleMax 大圈、
+    warmUpTime、workTime、gateWidth、endSpeed 封顶、timeLife、reqAccelMax、timeOut、force / timeFire）、`/129-infrared-missiles-in-war-thunder`
+    （开导引头 → 冷却约一秒 → 绿圈闪 + 嗡嗡 → 实心红圈 + 变调；通电有时限；小圈 / 大圈；雷达随动；头盔）、
+    `/mechanics/5026-aerial-infrared-countermeasures-flares`（诱弹信号更强才被拉走、越近越难骗、关加力；IRCCM 两类：缩视场 / 暂停制导）、
+    `/212-avoiding-air-to-air-missiles`（置零 + 箔条、主动弹要对弹自己的雷达置零、指令 / 驾束弹拉几个 G 就跟不上）。
+  - **`AirDefs.lua`**：`applyCard(w, c, kn)` 在原来 W / MOTOR / REAL / BAL 之后把卡盖上去——`speed` = 卡上的最大速度（`w.cap`：封顶）、`g`、`life` = 制导时间、
+    `rng` 发射距离、`lockR / lockA / rear`、`act`（主动弹 16 公里）/ `seekLock` + `iog`（半主动）、`thr`（推力段）/ `k` / `bleed` / `vG`（满过载速度）、`out = 0`、
+    `lockTime = 0.05`、`saclos`。`motorAcc` 认 `w.thr`。`irRange(w, cosT, thr, heli)`：红外截获距离（方位、加力、慢车、直升机；`AirDefs.IR` 里的系数是估的）。
+    `flareHit(...)` → `"decoy" / "susp" / nil`（`AirDefs.FLARE`、`AirDefs.IRCCM`）。`cardRows(w, T)`：资料卡的行。**BAL 表只剩 tvc（推力矢量）还在用**。
+  - **`Air.lua`**：`guideMissile` 封顶、`vG`、巡航弹加速、`s.susp`（暂停制导）、`s.saclos`（跟 `sightOf`）；`sarhStep`（发射时带 `sref`）；`irSees`（`G.airIrSees`）；
+    `sight(e, p, id)` / op `"sight"`；`flare` 改成调 `AD.flareHit`（雷达弹的箔条还是原来的几率）；`lockOn` 的距离上限 7 公里 → 整张图；
+    近炸炸点 = `tp + relM + dvR * tt`（相对目标的最近点）。`G.airFlare(e)`、`G.airSight`、`G.airSarhStep` 测试用。
+  - **`Fly.lua`**（主函数局部变量顶到 200 个上限了——**不能再加 `local`**，新东西挂 `PD` / `G`；`syntax.lua` 查不出这个，要真跑一个进飞机的测试）：
+    `PD.seekToggle / seekState`、`G.flySeeker(on)`、`G.flySeekerSkipWarm(sec)`；R（`G.flyNextTarget`）选着红外弹时是开关导引头；`G.flyIrRange`；
+    `G.flyOnFlares`（`Fx.lua` 收到 flares 转过来）；`PD.cmdFlying` + chk 里报 `sight`；发射半自动指令弹不带锁。`WtFlight.lua` 圈的状态
+    （off 不画 / warm 常亮 / search 闪 / lock 红；红外弹的圈是 `HUD` 绿）、`AirAudio.lua`（off / warm 不出声）。
+  - **`Armor.lua` / `VehDefs.lua`**：地空弹射程 = 卡；换型用 `WM.V` 的卡（`AD.applyCard` 盖在克隆上）；红外地空弹发射前 `G.airIrSees`；
+    垂直冷发射（`sam.up`）的弹带 `tilt`——`guideMissile` 在抛射段结束那一下把速度方向、`s.ax` 扳向目标。
+  - **`Fx.lua`**：没收到校正之前的本地预测也减阻力、封顶；`fixShot` 里「差太远一下跳过去」的门槛从固定 300 格改成 `max(300, 0.35 秒的路程)`。
+    `mslcam.lua` 的「一帧最多转几度」在这台机器上本来就时过时不过（第四十一包的代码同样：2.1° / 12.6° / 2.2°），跟这一包无关。
+  - 仓库根目录误提交的 `01_menu.json` … `07_results.json`（跑 `uishots.lua` 没给 `dir=` 写在当前目录、被 `git add -A` 带进去的）删了。
+    **跑截图类的测试记得给 `dir=`**；`loadshots.lua` 进了回归列表的话会往仓库根写一堆 JSON，跑完看一眼 `git status`。
+  - **界面**：`WsArms.lua` 详情卡对有卡的导弹画 `ui.dCard`（14 行，栏目 / 数），卡片高度跟行数；`Hangar.lua` 四行挑制导、发射距离、最大速度、最大过载。
+    字：`wc.*`、`wgd.*`、`wt.seekOff / seekWarm`（七种语言 + 繁中补了：`tools/i18n/tr/b45_missiles.tsv`；这台机器没有 `lua5.4` 可执行文件，
+    `extract.py` 要它——用 liblua5.4 包一个同名脚本放进 PATH 就能跑）。
+  - **测试**：新 `wtmissiles.lua`；改写 `seeker.lua`、`mslbalance.lua`；`missiles.lua`、`mslenergy.lua`、`wtflight.lua`、`hud.lua`、`radar.lua`（测数据链那几段临时把
+    开机距离改回 7000 格）、`aaradar.lua`、`laserwt.lua`、`samlaunch.lua`、`aa10.lua`（靶机放到 1.5 公里）按新机制改了前提。
+  - **留着的坑**：① 雷达量程（`Radars.lua` / `GroundRadars.lua` 的 `K·√公里`）没动——最远 16 公里，跟 16 公里开机的主动弹凑在一起，数据链段基本用不上；
+    要对战雷得把量程放回真的；② 防空车的指令 / 驾束弹还是锁住自寻的；③ 不锁太阳 / 友机；④ `AirDefs.IR / FLARE / IRCCM` 和 `K` 里的数是估的；
+    ⑤ 每架的挂载表没逐架对（#154）；⑥ 直升机指令弹的提示（准星要压住）界面上没写。
+- **B 第四十四包：换字体、整套配色重定、顶栏图标换成字（12-05）**（用户「大胆做」）
+  - **字体**：`Theme.F` 的 body / bold / title 全是 `Enum.Font.Roboto`（常规体），各模块里直接写的 `Enum.Font.BuilderSans*` 217 处一并换掉（`WsKit.lua` 的 `BOLD_FAMILY` 也是）。
+    **新界面别再写 Builder Sans，也别靠字重分层次**——用字号、`C.TEXT` / `C.MUTE` 和位置。
+  - **配色**（`Theme.C`）：照官方截图量的——对话框主体 22,31,41、标题条 45,52,60、选中页签 49,58,65、按钮 58,71,79、正文字 187,190,194、标题字 231,234,238（都偏蓝，
+    我们取同样深浅的中性灰）：`BG 16,18,20`、`PANEL 25,28,31`、`RAISE 60,66,71`、`SEL 86,93,99`、`TEXT 220,224,227`、`MUTE 156,162,166`；
+    `GOOD 120,186,112`、`BAD 216,84,68`、`WARN 222,174,80`、`HUD 84,222,104`。模块里写死的高饱和红 / 琥珀还有一百多种（多数是火、曳光这类效果色），没动。
+  - **机库顶栏**：`TechUI.lua` 图标键改成文字键（`word()`；`G.uiPictoIcons = true` 时还画原来拼的图标）；`AmmoBtn` 的字跟着选中的车换「弹药 / 挂载」。
+  - **测试**：`hud.lua`、`wtflight.lua`、`radarsync.lua` 里「是红的 / 是黄的」的门槛从 R > 0.9 放到 R > 0.8（按色相）。`tools/mock/hud_render.py` 把 Roboto 画成 Inter Regular。
+  - **飞机的圆图（机头朝上的灰盘）**：`TankHud.lua` `airBox` 在战雷式飞行界面里设 `G.miniHeadUp`，每帧写 `G.miniDialHdg`（机头方位）、`dialTurn()` 摆外圈字母 / 刻度 / 十字；
+    `Hud.lua` 见 `G.miniHeadUp` 就把地图底图（`G.mapRoot`）收起、盘底设成半透明灰、`place()` 把亮点按机头方位转过去。坦克的 `G.miniFixed` 那套不变。
+    依据：官方空战截图右上角的圆图（半透明灰盘、N 偏在右上、视野扇形朝正上）。测试 `tools/mock/airdial.lua`。
+- **B 第四十三包：界面去「AI 感 / 卡通感」第二轮（12-04）**：`Theme.lua` 加 `C.SEL`（选中 / 主按钮的底，比 RAISE 亮一档）；`Theme.button`、`Theme.setSelected`、
+  `TechUI.lua` 自己的 `button`、`Workshop.lua` 的 `paintTabs` 都改成平涂深灰 + 白字（不再白底黑字、不描边）；`Theme.F.title` 降成 `BuilderSansMedium`
+  （一处改动，所有用它的标题都不再是最粗）；`ModTree.lua` 照科技树的卡片收；`TechUI.lua` 装甲厚度色带去蓝；`AaFcs.lua` 友机绿；
+  `Fly.lua` 吊舱方位带 N/E/S/W；`TankHud.lua` 战雷式对局里不画 `RadarDeco`。新截图工具 `tools/mock/uishots2.lua`（机库里各个窗口）。
+  **新界面照这个做**：按钮用 `Theme.button`，别再自己写白底主按钮；标题用 `F.bold` + 17～21 号。
+- **B 第四十二包：界面去「AI 感 / 卡通感」第一轮 + 飞机参数表排版 + 手控导弹（12-04）**（用户 12-04「目前游戏ui ai感卡通感很强」「继续做」）
+  - **依据**：战雷官方维基的机库 / 设置界面截图（`wiki.warthunder.com/mechanics/vehicle_presets`：车位卡、国家页签、预设页签、对话框、筛选窗；
+    `cdk/creation_sight` 的瞄准镜设置页：面板、下拉、按钮）。量出来的画法：面板 / 按钮是**平涂的深色块**（没有描边、没有圆角、没有角标），
+    字是细而小的灰白字（1080 高约 15 像素），选中的页签只是底色亮一档，强调只用一种橙黄色的字。只照这套「克制」，美术还是我们自己的；
+    战雷的面板偏蓝灰——我们守「不用蓝」的规矩，用中性的深灰。图存在草稿目录，没进仓库。
+  - **什么算「AI 感 / 卡通感」**（这一轮按这张清单改，后面的界面也照它查）：① 四角括号、斜切的条、发光描边这类「科幻界面」装饰；
+    ② 深色牌子 + 左边一道色条的「信息卡片」；③ 实心圆 / 圆环套粗字（等级圈、硬币、据点）；④ 一屏里 29～46 号的最粗标题；
+    ⑤ 中文底下再挂一行小英文；⑥ 同一块里三四种饱和色的数字；⑦ 半透明的层互相透出来叠在一起、字被截断。
+  - **改了哪**：`TechUI.lua`（`corners()` 默认不画，`G.uiBrackets = true` 才画；`navBtn` 平涂、不带副标题；车位卡 `Foot` 条；科技树卡片 `State` 小方点、
+    `VehName` 写全；`treeShown` 收起 `H.match`；`H.selBox` 高度跟内容）、`Hud.lua`（比分条）、`UI.lua`（`G.toast` 一行字；战况表挪进 `Scoreboard` 这层，
+    `cols[t].line` 在 `drawBoard` 里按 `TH.side` 上色；`boardBtn` 只在触屏显示）、`WtBattle.lua`（奖章、结算页、聊天窗位置）、`KillFx.lua`
+    （`G.killFxFancy = true` 才画环和折角）、`MapUI.lua`（`dot`：细圈，圈和字跟着 `BackgroundColor3` 走）、`WtHud.lua`（`WtCrew` 面板）、`Coins.lua`、`Perf.lua`、`WtTank.lua`（准星圈）。
+  - **飞机参数表**（`WtFlight.lua`）：`LAY.x1 > 0` 时数右对齐到一条竖线、`ext` 那一格是单位 / 型号（`put(..., unit = true)` 把「558 km/h」从空格拆开）；
+    行距 `0.02037 × 屏高`、字号 `0.0165 × 屏高`（官方 1920 × 1080 的图上量：行距 22 像素、大写字母高 13 像素）；直升机那套不动（照用户的截图）。
+  - **手控导弹**：`Armor.lua` `weaponOf` 见资料卡 `gd == "Manual (MCLOS)"` 记 `mclos`；发射时车模型属性 `Mclos` 递增（客户端 `Drive.lua` 见它在变就把 W/S/A/D
+    发成 `mc = { x, y }`、不给车）；`G.atgmStep` 的 `s.mclos` 分支按指令转（0.3 弧度 / 秒，估）。测试 `tools/mock/mclos.lua`。
+  - **机载武器资料卡**：`tools/wt/airweapons.py fetch|build|show` → `tools/wt/airweapons.json`（62 架、185 种挂载的制导方式、锁定 / 发射距离、速度、过载、制导时间、装药）。
+    我们的空战是压缩尺度（导弹 480～820 格 / 秒、射程 1100～4600 格），绝对数不能直接抄，下一步按比例对。
+  - **没用多代理**：用户点了 workflow，但启动被自动权限判定拦下（之前有「别搞子代理、你自己做」的话），这一轮是我自己逐屏审、逐屏改的。
+  - **下一轮**：整备 / 挂载页的白底页签和主按钮（`Theme.setSelected` / `Theme.button` 的白底）、出击选车页（`WtSpawn.lua`）、设置、阵亡镜头、吊舱画面、图标键那几个拼出来的图标。
+- **B 第四十一包：坦克战斗界面、瞄准镜、开镜手感、动能弹掉速照战雷（12-04）**（用户 12-04「资料卡过了 弄ui」「以及各种弹道 全部百分百还原战雷」「ui也要完美还原」）
+  - **依据**：战雷官方维基的 CDK 文档「User-made sighting reticles」（`wiki.warthunder.com/cdk/creation_sight`）：默认瞄准镜的参数表（`thousandth`、`crosshairHorVertSize`、
+    `crosshairDistHorSizeMain / Additional`、`rangefinderVerticalOffset / HorizontalOffset`、`distanceCorrectionPos`、`crosshair_distances`、`crosshair_hor_ranges` ……）
+    和几张官方截图（2017 年 1920 × 1080 的坦克界面、2024 年 2560 × 1440 的瞄准镜设置页）。文档没写的尺寸在截图上按像素量——量法和数都在
+    `ReplicatedStorage/SightDefs.lua` 的 `S.WT`（每个数后面写着是哪个参数 / 截图上多少像素）。数据源还是不能用数据挖掘仓库（见第四十包）。
+  - **瞄准镜**：`SightDefs.FAMILY.wt`（战雷的 Default grid sight），`S.familyOf` 默认都返回它（防空车照旧 `aa`）；`S.style = "real"` 时才走原来按真车分家的
+    那几套（TSh / TPD / 数字火控 / 北约……，`optics.lua` 测试里用）。`GunSight.lua` 的 `drawWt`：横竖线铺满；横刻度按密位（随倍率缩放，写数的 ±3、不写数的 ±2）；
+    距离刻度的位置 / 长短按屏高比例（不随倍率变），纵向按 `Ballistics.superElev` 的真弹道；刻度挤到不足 3 像素时隔格画（`stride`）。
+    测距读数 `GsRange`（中心线右 0.007、上 0.1556 屏高，只写数）、进度条 `GsRfBar`、装定距离 `GsSet`（中心左 0.1、下 0.05 屏高，一直写着）。
+    方位带 `drawTape(P, hdg, wt)`：`SD.tapeSteps(pxDeg, H)` 定几度一格，带子上每一项记在 `tape.items`，带子挪了才按离中心多远改透明度。
+  - **暗角**：挪到单独的 ScreenGui `SightVig`（DisplayOrder −1，垫在主界面 Main 下面），跟着 `sightFrame.Visible` 开关；`WtTank` 的 DisplayOrder 5 → 6。
+    找暗角零件的测试改成看 `PlayerGui.SightVig.Vig`。
+  - **倍率 → 视场**：`SightDefs.fovOf(mag)` = 水平 73° ÷ 倍率（16:9）折成竖直视场；`Drive.lua` 的 `zoomList` / `ZOOMS0` 用它（原来 70 / 倍率）。
+  - **开镜手感（Drive.lua，都在 `SDm.style ~= "real"` 分支里）**：
+    - 镜里 `cam.CFrame = lookAt(eye, eye + glos)`（glos = 炮管去掉超高角）；鼠标方向 `st.sightWant` 最多离 glos 视场半高的 0.85；`info.markPt` 给鼠标方向、
+      `info.markMouse = true`，`GunSight` 画小圈（复用防空镜的 `AaMouse`）。瞄准点 `st.aimPt` 放在鼠标方向上 `max(装定距离, 2000 米)`（只管方向）。
+    - `aimTurret`：超高角 = `BAL.superElev(弹, 装定距离)`，装定距离 = `f.R`（测距 / 手拨）或调整页调过的 `f.bsR`，都没有就是 0——不再按瞄准点的几何距离算。
+      `bsRange` 默认返回 0；自动提前量关掉。
+    - `gunImpact`（车外小十字、穿深指示用的那条射线）：`seOf` 固定用 `st.fcsSE`——标记 = 瞄准线直着打到的地方。
+    - 靠「瞄哪打哪」的测试要先装定距离：`C.driveRange(米)` 或 `C.driveLase()`（见 `wtreal.lua` 的 `fireAt`）。
+  - **界面布局**：`TankHud.tankBox`（小地图右下、边长屏高 0.3、`G.miniFixed = true`、`G.wtMiniBox = { w, m }`）；`Hud.lua` 小地图在 `G.miniFixed` 时以战区中心为中心、
+    半边 = `G.mapSpan / 2`，自己的「▲」按位置摆，`WtGrid`（图内的数字 / 字母，只有字）；地图根上的 10 × 10 网格线是 `WtComms` 画的（每格小字删了、
+    MapUI 自己的 8 × 8 网格收起），`G.gridRef` 改成「字母行 + 数字列」（同 `G.mapGridRef`）。
+    `WtTank.lua`：`DI`（`WtDamageInd`）改成圆盘（`RB = 107` × 屏高 / 720），`sch.Rotation` = 车头相对镜头的角度、小人反着转回来；乘员数 `CrewCount`；
+    提示 / 抢修进度 / 待发弹架在 `Tips`；左上角 `WtParams`（档位 / 转速 / 速度 / 稳定器：转速按 `st.rpmP`，怠速 / 最高转速按是不是燃气轮机，估）。
+    `WtBattle.lua`：`feedLayout()`——有 `G.wtMiniBox` 时击毁记录挂在小地图上方（`feedSlot(i)` 从下往上排），没有照旧在左边。
+  - **动能弹掉速**：`tools/wt/modtrees.py` 的 `drag_fit`（文件里有推导）→ `WtShells.lua` 每种动能弹多一个 `k`（`kEst`：钢弹体长杆 / 弹带里的弹）；
+    `Ballistics.lua` 并表时 `r.k` 盖掉手写 / 模板的 `k`。破甲弹、榴弹没有（反推不出来）。
+  - **修了的测试**：`tankfcs.lua` ④ 一直不过的原因是第一发把靶车打毁了、后面打的是残骸——换一辆新靶车、按命中次数认；`overpressure.lua`、`optics.lua`、
+    `gunsight.lua`、`aascope.lua`、`wtreal.lua` 跟着这一包的改动更新。
+- **B 第四十包：每辆车自己的改装科技树 + 每辆车的弹药照战雷（12-04）**（用户 12-04「每一个坦克的改造都开一个科技树 且要有合载具科技树一样的风格」
+  「我需要完美还原 完美还原 百分百还原 这是硬要求」「机制还原是基础 ui还原是最重要的」）
+  - **数据从哪来**：战雷官方维基每辆车的页面（`tools/wt/wikiunits.py`：这一包加了每门炮每种弹的资料卡、弹带、原厂 / 满改两套数、研发和购买价）→ `tools/wt/units.json`（72 辆）；
+    我们这边每辆车的武器 `tools/wt/dump_ours.lua` → `ours.json`；`python3 -I tools/wt/modtrees.py [report]` 把两边对起来，生成两个模块（**不要手改，改生成器**）：
+    - `ReplicatedStorage/WtModTrees.lua`：`T[科技树键] = { unit, near, like, hp = { 满改, 原厂 }, trav, elev, rp, sl, mods = { { 战雷改装 id, 栏, 级, 第几个, 研究点, 银狮, w = 武器, a = 弹 }, … } }`
+    - `ReplicatedStorage/WtShells.lua`：`S.A[弹] = { n, ty, cal, kg, v, tab[6], a30, a60, jet[3], he, tnt, ex, exp, gd, rng, spd, gt, belt, est }`（资料卡）、
+      `S.V[车][武器] = { 弹… }`（这辆车这门炮打得了的，战雷的顺序）、`S.NEED[车][弹] = 改装 id`（要研究的）、`S.PIC`（没有立体图的弹借哪种的图）、`S.SAM`
+    - 战雷里没有的车：`near`（借最接近的一辆，wikiunits.py 的 `NEAR`）或 `like`（BRDM-2、C-RAM、爱国者：`modtrees.py` 的 `GENERIC` 通用排法）；
+      借来的车不照搬人家的发射架弹药表
+    - 弹的键：能对上老键的用老键（`ALIAS`：3BM42 → `bm42`、DM53 L/55 → `dm53`、DTP-125 → `heat125`、1985-I → `dtw125`……存档、配弹、图标都认老键），新的按名字生成；
+      机炮弹带 `BELT_GUN` 前缀（`b30` 2A42、`z30` ZPT99、`m25` M242、`k35` 厄利空……），带里每一发 `est = true`（资料卡只给整条的穿深，单发的初速 / 装药是估的）
+  - **`Ballistics.lua`**：`B.AMMO` / `B.GUN` 在文件后半段按 WtShells 合并（老键只换名字、初速、弹种；新键按弹种模板 `TPL` 建）；`B.GUN0` = 合并前的表（`dump_ours.lua` 用）。
+    每辆车的弹药一律走这几个函数，**不要再直接读 `B.GUN[wid]`**（那是所有车的并集，只用来判「这门炮有没有弹种可换」）：
+    `B.gunList(wid, 车 id)`、`B.needMod(车 id, 弹)`、`B.gotSet(表 或 "a,b" 或 "*")`、`B.usable(wid, 车 id, got)`（got = nil → 全部）、`B.canUse`、`B.default`、
+    `B.samVar(wid, 车 id, got)`（地空导弹换型：射程 / 速度 / 制导时间和原厂那型的比）、`B.aiAmmo(wid, 车 id, 打硬目标)`
+  - **`WtDamage.lua`**：`W.AMMO` 同样按 WtShells 合并；动能弹带 `tab`（六个距离的穿深）、`W.tabAt(tab, 米)`、`W.pen(w, 米)` 照表线性插值（2000 米以外照最后一段接着掉）；
+    破甲弹 `p0 = jet[1]`、碎甲弹 `t = "hesh"`、榴弹 `p0 = he`；**装甲那一侧（`W.PROF`）还是我们自己估的**，没动
+  - **`WtMods.lua`**（重写）：`M.DEF[战雷改装 id] = { zh, en, pic, fx, dz, de }`（44 项通用 / 专用改装；弹药类的不用登记，名字就是弹名）、`M.KIT`（防护套件折成各面加厚 + 重量）、
+    `M.list(it)` / `M.tree(it)` / `M.get` / `M.cost`（研究点）/ `M.price`（金币；0 = 研究完直接装上，飞机那套）/ `M.tierOpen` / `M.canResearch(it, done, key, res)` / `M.nextKey` /
+    `M.migrate(it, 老存档的 done)` / `M.fx(it, done)` / `M.all(it)`。`M.fx` 的字段见函数上面的注释（`power`、`accel`、`turn`、`brake`、`susp`、`trav`、`elev`、`disp`、`repK`、`extN`、`extK`、
+    `smoke`、`ess`、`arty`、`crewRep`、`lws`、`lrf`、`rf`、`nvd` 0/1/2、`shells`、`kits`、`gen`）。飞机 / 直升机还是 `M.AIR` 那八项
+  - **`Tech.lua`**：存档 `tree.mods[键] = { done, res, rp, cur }`（`res` = 研究完还没买）；`addModRp` 研究完进 `res`（`M.price > 0`）并提示 `tree.modRes`；
+    `G.ACT.treeMod(键, 改装)` 选研究目标、`G.ACT.treeModBuy(键, 改装)` 买下（`Config.Economy.infinite` 时不扣）；`applyFx` 往车模上写
+    `ModSpd / ModAcc / ModTurn / ModTrav / ModElev / ModBrake / ModDisp / ModSusp / ModNvd / ModLrf / ModArty / ModEss / ModSmoke / ExtN / ModShells（"a,b"）/ SamRk / FcsGen / ModFcs / CrewRel`，
+    `e.essOff`、`e.lwsOff`、`e.extLeft`、`G.wtKitArmor(e, fx.kits)`（`e.wtArmorAdd[zone][face] = { 动能, 破甲 }`，Wt.lua 判穿时加上）。没有 `e.wtFx` 的车（老模式放出来的、电脑车）= 全部可用
+  - **服务器别处**：`Wt.lua` `G.wtGot(e)`、`ammoInitOne` / 补给按 `B.usable`、`wtExt` 按 `e.extLeft`、乘员补充一条命一次；`Armor.lua` 开火时 `msg.am` 要过 `gunList` + `canUse`，
+    `weaponOf` 给克隆的武器表写 `smokeShell`（烟幕弹，`Ents.lua` 落点 `G.smokeAt`）、`prox` / `proxAir`（近炸 / 定时引信：`Ents.lua` 每步查离敌机多近）、发射架换弹的 `speed` / `range` / `beam`；
+    地空导弹换型 `samW` 克隆；`AIVeh.lua` `e.ai.amPick` 缓存 `B.aiAmmo`；`WtMatch.lua` 炮火支援要改装、侦察距离、`s.airCut`；`Kit.lua` `lwsOf` 看 `lwsOff`
+  - **客户端**：`ModTree.lua`（新，`"ModTree"` 排在 `"TechUI"` 后面加载）——`G.openMods(it)` / `G.modTreeClose` / `G.modTreeOpen()` / `G.modTreeRefresh` / `G.modTreeSelect(改装)` /
+    `G.modTreeState(it, 改装)`（own / res / cur / can / lock）/ `G.modTreeLayout()`（测试量位置）/ `G.modsGui`。卡片 `Mod_<id>`（属性 `St`）、栏头 `Head_<栏>`、级带 `Tier_<n>`、
+    锁 `Locked_<级>`、右边 `Detail`（`Research` / `Buy` 两个按钮、`Pen1..6`）。样式全走 `Theme.lua`（`rankColor`、`rankGrad`、`glow`、`stroke`），没有蓝色。
+    图标：弹药 `G.ammoPicName("ammo", 弹)`；改装 `M.DEF[id].pic` → `ActionPics`（**第三张图集** `models/ui/actpics3.glb`，网格名 `N_uiact2__Body`，
+    `tools/models/actionicons_blender.py` 里 `m_tracks … m_kit` 22 个、`actionicons_pack.py` 的 `NAMES3`）；零备件 / 灭火 / 炮火 / 烟幕 / 光学借动作栏原来的图
+    `Drive.lua` / `WtTank.lua` / `WtAmmo.lua` / `GunSight.lua` / `TechUI.lua` 的弹药表都改成 `B.usable` / `B.gunList`；`TechUI.lua` 里原来的改装弹窗删了（`openMods` 只是转给 `G.openMods`）
+  - **图标的立体图**：`python3 -I tools/models/ammopics.py alias` 把 `WtShells.PIC`（新弹借哪种老弹的图）并进 `AmmoPics.lua`；新弹自己的立体图（#137 / #142 一起）还没做
+  - **测试**：`wtmods.lua`（重写：数据 / 效果 / 原厂出击 / 研究 / 购买 / 重新出击 / 界面 / 乘员 / 老存档）、`wtshells.lua`（新：数据、烟幕弹、近炸、发射架换弹、电脑挑弹）；
+    `variants.lua`、`bmpt2.lua`、`wttank.lua`、`fponly.lua` 跟着改了。界面预览：`tools/mock/uidump.lua` 记 `actpic`、`hud_render.py` 画 ActionPics
+  - **后来补的（同一包）**：`B.default(wid, 车, got)` = 首发弹（脱壳穿甲弹里 1000 米穿得最深的；`KE_RANK`），`B.loadOrder` = 默认配弹的先后（`Wt.lua ammoInitOne`、`WtAmmo.lua defaultsOf` 都按它分 5:3:2:1:1）；
+    `B.AMMO.tow2b.ota = 2.25`（米）→ `weaponOf` 的 `c.ota`（格）→ `G.atgmStep` 掠飞攻顶：瞄准线抬高 `ota`、每步沿要飞的那一段每 7 格往下打一条射线，
+    下面是敌车车体中段（`|z| ≤ max(4, L × 0.27)`、`|x| ≤ W / 2`）就放两发 `efp = true` 的往下飞的弹（主动防护不拦）；
+    **地空导弹的发射架不进 `B.GUN`**（`samList`：整张表都是 `ty == "SAM"` 的不并进去），不然弹药栏、配弹页、Q 换弹、武器测试场都把它当能换弹种的炮；
+    **防空车（`d.cat == "aa"`）不走坦克火控的开镜分支**（`Drive.lua`：`if am and d.cat ~= "aa"`），`G.aaFcs({ bal = 弹 })` → `AaFcs.lua intercept` 用 `BAL.flight` 算飞行时间和下坠；
+    `G.modsGui`（改装页外框）的 `Visible` 跟着开关走——`TechUI.stageFree`、`Workshop.panelOpen` 都按它认；`WtDamage`：地空导弹没有 `he` 的按装药查 `W.hePen`，
+    装药数和维基上四舍五入的对得上（差 3% 以内）就留原来更细的；`XrRound.ATGM_LIKE` 加了新导弹；`ArmoryDefs`：`v:kornet` 变成 `v:kornet:m133` / `:m133fm3`
+  - **用户 12-04 追加（同一包发）**：「空格要能同时操控所有机枪」——`Drive.lua` `mgWeapons()`（这辆车所有 `kind = "gun"` 的武器，缓存在 `st.mgList`）、
+    按下 / 按住空格每挺 `tryFire(wid)`，枪声循环按整张表收尾，`G.driveMgList()` 给测试；测试 `tankmg.lua` ④（59 式两挺一起打、各扣各的弹）。
+    「文字太尴尬了」——**屏幕上不放开发口吻的长句**：`Perf.lua` 的 TerrainNote 只显示 `shortText`（「战场地形生成中 N%」），Studio 的根治说明 `warn` 一次；
+    `DuneTiles.lua` 的 `hint` 只 `warn`；`Hud.lua` 的「目标与据点」（`G.hudTips == true` 才出）、`Coach.lua` 的三步卡（`G.coachCards == true` 才出）默认关；
+    顶栏 `s.name` / `goal` 清空、`mode` 只在准备 / 加时写字；`UI.lua` `kind == "stage"` 的屏幕中间大字不弹；`WtTank.lua` 准星旁不写 `wtt.rkey`、
+    左下只写待发弹架；`WtHud.showHit` 击毁不写部件清单（没击毁最多三样）；`Juice.juiceHit` 开着车 / 飞机直接返回；`KillFx` 的研究点那行改短；`Coins.lua` 打仗时不弹。
+    战斗界面整体照战雷重排（小地图右下方形、击杀栏右上、损伤图左下角……）是任务 #149
+  - **战雷里是金币车的**（`de_leo2a0` → `germ_leopard_2a4_pzbtl_123`）：页面上改装的研发点 / 银狮都是 0，`modtrees.py` 的 `PRICE_REF` 指一辆同系的普通车借价钱
+  - **回归怎么查的**：`<scratch>/sweep.sh <输出目录> <并发> <测试…>` 跑一遍 → 失败的那些再在上一包的检出里跑（`git worktree add --detach <目录> <上一包的提交>`，
+    `python3 <目录>/tools/mock/run.py <目录>/tools/mock/<t>.lua`）→ 逐个测试比「不对」的行。模拟器里老早就不过的一大批（步兵出生、岛图、整备的几处……约 40 个）不是这一包的
+  - **还没做 / 要接着做的**（卡片在、功能不全）：推土铲（`fx.dozer` 只是个标记）、侦察无人机（`fx.uav`）、伪装网（`fx.net`）；空袭 / 改进型光学设备是简化的；
+    各车俯仰速度没按车分（固定 35°/s × `ModElev`）；客户端的穿深指示没算防护套件加的装甲；9M14、HJ-73 在战雷是手控（MCLOS），这里还是半自动；
+    陶 2B 的攻顶没做；飞机 / 直升机的改装还是通用八项；新弹的立体图
+  - **标「估」的**：`M.TIER_NEED = 2`、`HP_FILTER / HP_ENGINE` 怎么分、履带 0.94 / 传动 0.96、0.97 / 制动 0.8 / 火炮校正 1.3 / 零备件 1.5、`M.KIT` 各面加厚、
+    近炸半径 `proxAir = 9` 格、烟幕弹半径 ×1.25、弹带单发的初速 / 装药、`B.aiAmmo` 给老弹带打的分、空袭一成 / 光学 ×1.2
+- **B 第三十九包：界面文字不出戏（12-04）**（用户 12-04「不要有任何的出戏文字表达 机制还原是基础 ui还原是最重要的」）
+  - **写法（以后新加的字都照这个）**：玩家看得到的字只写状态 / 短句；不解释机制、不提别的游戏、不写「估」、不写出处、不写开发口吻；
+    信息不够靠界面元素表达，不靠一句长话。「估」和出处写在代码注释、文档里。占位符 `{1}` `{2}`（`Lang.t` 不认 `%s`）
+  - **工具**：`tools/i18n/terse.py`（一张「键 → 新中文 / 新英文」的表，`python3 -I tools/i18n/terse.py` 写进 Lang.lua；键对不上不动文件）。
+    改完跑 `tools/i18n/extract.py`、`build.py` 重新生成各语言包（按英文原文对译文：改过英文的那几条旧译文作废，退回英文，等在 `tools/i18n/tr/` 里补新行）。
+    这台机器没有命令行的 `lua5.4`（只有 liblua5.4）：extract.py 要的话用 ctypes 包一个最小的 `lua5.4 脚本 参数…` 放进 PATH；繁中要 `pip install opencc-python-reimplemented`
+  - **测试**：`tools/mock/uitext.lua`（新）——Lang.lua 的中 / 英文里不出现别的游戏名字、「估」、出处、开发口吻；战斗提示那几组（air / veh / drv / eo / kit / wt / wta / nuke / aa / aps / rd / nvg，
+    不算成排键位和帮助）不超过 30 个字；没有 `%s` / `%d`。`i18n.lua` 的「只有简体才有的字」表里去掉了「装」「会」（日文也用：原来日文包的「性能 · 装甲」一直被判成漏翻）
+  - **战雷官方维基的车辆数据**（给 #143 瞄准镜、#144 改装科技树、#138 逐系统对照用）：`tools/wt/wikiunits.py fetch | build | show`——
+    `https://wiki.warthunder.com/unit/<单位 id>`（curl 带浏览器 UA、`-L`；id 表从 `/ground`、`/helicopters`、`/aviation` 三个列表页来），解析出
+    辅助系统、观瞄（炮长 / 车长 / 驾驶员的倍率和热像 / 夜视、有没有激光测距）、改装表（栏 → 级 → 名字 / 研发点数 / 说明）、弹药穿深表、前进 / 倒车速度、重量，
+    写 `tools/wt/units.json`（67 辆地面车；`MAP` 我们的键 → 战雷 id，`NEAR` 是战雷里没有、借最接近的——用它的数据时标「估」）。只取数据，不取网站的图标图片
+- **B 第三十八包：激光制导整套照战雷（12-04）**（用户 12-03「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」；12-04「不要有任何的出戏文字表达 机制还原是基础 ui还原是最重要的」）
+  - **数据**：`AirDefs.LASER[弹]` = `{ mode = "salh" | "beam", loal, bomb, fov, gim, rng, min }`；`AirDefs.laserAcq(L, 照射器离光斑多远)`、
+    `AirDefs.laserSees(L, pos, axis, 光斑, dLtd, 跟踪中)`。出处和标「估」的写在表上面（战雷论坛「Laser Spot Tracking mechanics」等帖子的玩家实测；
+    解包数据的仓库这边读不了）
+  - **服务器 `Air.lua`**：`lase()` 记 `e.lase = { p, tgt, t, o, smoked }`（烟幕只打标记：半主动的看不见、驾束的照用、告警不响）；`laseOf(s)` 多返回
+    照射距离、照射器位置、smoked；`guideMissile` 的激光那段分驾束 / 半主动，状态 `s.lsr` = `"trk"` / `"iog"`（朝 `s.iogPt` 飞）/ `"lost"`（不再找），
+    变了发 `G.fx({ k = "shotLsr", id, m, p })`；`guideBomb` 按视场和截获距离；`fireStore`：不给发的走 `refuse(键)`（提示 + `{ op = "storeFix" }`
+    让客户端按服务器的弹数重新对）。测试用的计数：`G.laserRefused`、`G.laseSmoked`
+  - **客户端 `Fly.lua`**（都挂在 `PD` 表上，`Fly.new` 的局部变量快到 200 个上限了）：`PD.laserSet(开, 自动的, 不提示)`、`PD.spot(驾束)`（照哪）、
+    `PD.mark()`（把目标点定在准心对着的地方）、`PD.laseSend`、`PD.laserFire(弹)`（按发射键时这一下发不发、惯性段飞向哪）、`PD.hasLaser()`；
+    `G.flyLaserInfo()` 给平显 / 吊舱页面 / 动作栏（has、on、lasing、key、m、tti、alert）；`G.flyLaserSet(开)` 给测试 / 手机按钮。
+    固定翼选着激光弹不再 `pickTarget`。按键 `G.airKeys.laser`（设置 `akLaser`，默认分号——字母键都占满了，U 在座舱 / 车内是「隐藏界面」）、`G.autoLaserOff`（设置 `autoLaser`）
+  - **平显 `WtFlight.lua`**：`W.laserTxt`（下方中间那一行）、`W.laserAlert`（顶上闪的「开启激光照射」）；`Fx.lua` 收 `"shotLsr"`（弹还没传到时先记在 `RT.lsrWait`）
+  - **动作栏**：`FuncIcons` 多一格 `laser`（立体图 `fLaser`）。**后加的立体图标放第二张图集** `models/ui/actpics2.glb`（`N_uiact1__Body`）：
+    `ActionPics.atlas[名] = { x, y, "uiact1" }`，`HudArt.actAtlas(图集名)` 一张一张找；第一张 `actpics.glb` 不动（`actionicons_pack.py` 要 `sheet1=1` 才重写它）
+  - **地面的激光**：`Armor.lua` 的 `G.laserLine(o, 方向, 最远, 自己这队)`——线上（旁边 14 格以内）带激光告警的敌车 `G.lwsPing`；坦克测距时客户端发
+    `{ op = "lrf", dir }`（`Drive.lua` `laseNow`），驾束导弹（`VehDefs.W.kornet.beam`、`Ballistics.AMMO` 的 `refleks` / `m120` / `m120f` `.beam`）
+    `G.atgmStep` 里每 0.5 秒查一次
+  - **界面文字**（用户 12-04）：玩家看得到的字只写状态、短句，不解释机制、不提别的游戏、不写「估」；占位符是 `{1}` 不是 `%s`。
+    全游戏逐条过是下一步（任务 #146），各语言包里还有十几处提到别的游戏名字
+  - **测试**：`tools/mock/laserwt.lua`（新）；`tgp.lua` 第 ④ 项改成先开照射器、在弹道投弹点投；`barpics.lua`（新，给 #145 用：现在有 17 辆车的武器栏凑不齐立体图，会不过）
+- **B 第三十七包：爆反逐块切割（12-04）**（用户 12-03「精准识别我们的坦克的建模等每一块爆反等精确位置然后把那一块建模单独截取 然后做出爆反效果」）
+  - **工具**：`tools/models/erasplit.py <键> scan|zones|preview|write`。原模型里一块爆反基本是一个独立的连通块（按位置焊接 2 毫米）：`SPEC[键].rules` 按
+    「哪块网格 / 哪个盒子里 / 多大 / 多少三角形」或者点名（ids，scan / zones 图上的编号）挑；`merge` 把一块砖拆成的几个连通块并起来，`grab` 把落在种子块盒子里的
+    顶面片 / 压条 / 里外两层收进来，`cut` 把和别的东西连成一块的裙板沿板缝切出来，`extra` 规则是只跟着走的（贴花、绑带、橡胶帘、卡箍），
+    同一块网格里贴在砖上的小件（≤ 0.34 格）自动跟着走。**永远从切之前的原样开始**（`orig` = git blob），调规则可以反复重跑。
+    `tools/models/zrender.py` 是带深度缓冲的正交渲染（按像素取贴图），预览、核对都用它；写完以后和原模型逐像素比过（合成组 / 全拆开两种状态都一致）
+  - **写出来的东西**：GLB 里每块砖一个节点 `Body_E<n>` / `Turret_E<n>`（多种材质的再有 `…b`、`…c`；元数据 `k = "era"`, `ek`, `eg`）、
+    同一区同一侧的砖合成 `Body_G<组>` / `Turret_G<组>`（`k = "erag"`, `eg`, `rep` = 用到的原块；`eo` = 这一组是侧裙板本身）、被切过的原块改名 `<原名>x`（`rep = { 原名 }`）。
+    原块的元数据留着：没重新导入的照旧用原块。`tools/models/erabricks.json` 记每块的几何（c 里面那一面的中心、n、u、w、h、t、颜色、open、bk）
+  - **重新生成的顺序**：`erasplit.py <键> write` → `eralayout.py <键>`（EraMeta：自带的块直接用 erabricks.json，每行多四项 [19] 块号 [20] 组 [21] 后面是空的 [22] 离后面的车体表面多远）
+    → `tint.py`（ImportedTint 补新块的平均色）。**履带那几块（TrackLoops 的 trk）不能动**，工具自己跳过
+  - **客户端**：`VehModels.build` 里 `p.k == "era"` 的不建（只记模板 `eraT[块号]`）、`"erag"` 的照常建并登记 `M.eraG[组]`；`VehModels.eraBlown(M, i)`：
+    这一组头一回有块被炸 → 合成块藏起来（透明 + 缩成一点）、别的块克隆出来（`M.eraSpawn(块号)`，接进 M.parts）；以后只藏被炸的那块。
+    `ArmorFx` 的 era 特效：`flyBrick` 克隆那一块熏黑了飞出去（离得远、`VfxLib.lod` 第 3 档以上不画）。`d.noEra` 的型号不建 `erag`（`eo` 的除外）
+  - **服务器**：`Era.lua` 的 `rayBlock` 先按块本身的大小找（弹道真穿过哪块就是哪块），都没穿过才按放大的盒子；`blockAt` 取面上最近的那块
+  - **TankMods**：爆反位置串换成 `TM.epOf(id, cells)` / `TM.epCells(id, ep)`（"+" 开头，只数不是自带的格）；老串作废照出厂。`TM.epEncode / epDecode` 还在（底层）
+  - **块数变了**：T-72B3 37 → 81、T-80U 22 → 45、M1A2 10 → 64、T-90M 50、BMPT 36（variants.lua 的 KEEP 表、tankkit.lua 已照改）。
+    ARAT-2 的增重按块数算，M1A2 挂 ARAT-2 现在多一吨多（原来两百多公斤）
+  - **没切的**：ztz99a2、ztz96（模型上没有爆反块的网格，EraMeta 还是网格估的、没有 [19]）；m1a1i（裙板和 ARAT 是一整张网格）；m1a1.glb 没人用
+  - 测试 `tools/mock/erabrick.lua`（数据一致、只炸打中的那块、分组拆开、真块飞出去、noEra 不画、没重新导入照旧、位置串）
+- **B 第三十六包：导弹照真弹飞 + 激光告警按车型 + 吊舱里看得见远处的导弹**（用户 12-03「你去查询一下每个导弹的轨迹…吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」
+  「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」）：
+  - `AirDefs.FLIGHT`（`AirDefs.flightOf(武器号, 机载武器表)`）：每型 roll 转 / 秒（0 = 滚转稳定）、helix { 起始半径米, 稳定半径米, 收敛秒, 圈 / 秒 }、beacon、wire、loft。
+    车载的也在这张表里（键是 VehDefs.W 的键）。**估的数写在表头注释里**（突击 / 攻击 / 旋风 / 短号 / 红箭-8 / HOT 的转速、螺旋的大小、AKD-10 的抬高角）
+  - 客户端 Fx.lua：`s.spin` 按表（没有 = 不转；原来 12-03 上午一律转）；`s.helix` 在 stepShots 里给整枚弹（cf）加一个绕弹轴的偏移——尾焰、尾烟跟着走；
+    `FARM`（attach / step / stop）：喷口亮点 + 弹尾信标（BillboardGui）+ 烟线（Trail，挂在跟着弹走的空零件上）。**烟线是 Trail**：11-30 用户说过
+    「导弹不要带一个白色的光带」——那是近处又宽又亮的烟带；这条很细很淡（宽 1～2 格、透明度 0.62～0.8），近处埋在粒子烟里。要是用户又嫌近处看得出带子，调 FAR_TRAIL
+  - 服务器 Air.lua guideMissile：`w.loft` 的弹中段朝「目标上方 tan(loft) × 剩余水平距离 × √k」的点飞（tpG），末段（剩 38% 且不小于 1 公里）直指目标；引信、导引头视场照旧按真目标
+  - 激光告警：`VehDefs` 的 `lws = true`（照战雷）；Kit.lua `lwsOf`（改装件优先，其次型号自带）、`G.lwsPing(车, 激光源)`（2.5 秒一次；自动烟幕 20 秒一组）；
+    Air.lua `lase()` 每 0.5 秒问一次（照的车 / 照射点 14 格以内的敌车）。**坦克自己的激光测距、车载驾束弹（短号、反射）还没接 lwsPing**
+  - 我们的型号 ↔ 战雷 unit id：直升机 ah64a/d/e → ah_64a/d/e、mi24 → mi_24v、mi28 → mi_28n、ka52 → ka_52、ah1w/z/s → ah_1w/z/s、oh58d → oh_58d、rah66 → rah_66、
+    z9w/z9wa → z_9w/z_9wa、z10 → z_10、tiger → tiger_uht、mh60l → mh_60l_dap；地面 ztz99a → cn_ztz_99a、ztz96a → cn_ztz_96a、t90a → ussr_t_90a、t90m → ussr_t_90m_2020、
+    t80u → ussr_t_80u、t80bvm → ussr_t_80bvm、t72b3 → ussr_t_72b3_2011、leo2a6 → germ_leopard_2a6、leo2a7v → germ_leopard_2a7v、m1a2（SEPv2）→ us_m1a2_sep2_abrams、
+    leclerc → fr_leclerc_s1、type10 → jp_type_10、type74g → jp_type_74_mod_g_kai、bmpt → ussr_bmpt、zbd04g → cn_zbd_04a……数据在 `tools/wt/`（README 写了怎么抓、怎么解析）
+  - 测试：`tools/mock/mslflight.lua`（38 项）；mslcam 里「空空弹也转」改成「不转」
+- **B 第三十五包：直升机机炮照真炮真弹 + 直升机平显重排**（用户 12-03「目前直升机的ui丑死了 而且乱 而且有ai感 而且跟战雷不一样 而且操控机枪很鸡肋」
+  「我需要完美还原 完美还原 百分百还原 这是硬要求」「ui也要完美还原」「把这个游戏每个地方都给我改成和战雷一模一样」）：
+  - **以后的标准（用户的硬要求）**：数据逐项按真实资料 / 战雷资料卡查证后写进游戏，查不到的明确写「估」；机制、手感、界面放什么信息放在哪向战雷对齐，
+    多的删、缺的补（任务 #138 逐系统列差异）。**战雷自己的美术（图标、字体、贴图、界面皮肤）不逐像素照搬、没授权的模型不用**——这两条已和用户说明、不改口。
+    战雷维基的机型页抓得到（`https://wiki.warthunder.com/unit/<id>`：机炮 / 备弹 / 射速 / 弹链穿深、General characteristics 里有没有热像 / 夜视 / 弹道计算机 /
+    头盔瞄准具 / 激光告警、可挂武器）；scratchpad 的 wt_parse.py 能批量解析
+  - 直升机的炮（AirDefs.W 的 mv / kd / effM / belt / disp / hot，文件末尾那段算 speed / drag / range / life；固定翼的炮没写 mv、不动）：
+    真初速、空气阻力（kd 每米，按真弹飞行时间反推）、真重力（AirDefs.gunG()）、弹链一发一发轮（Air.lua roundW：每种弹一份武器表，
+    WtDamage.AMMO 的 m789 / m53 / m56 / b32 / z23ap……；穿甲弹 cls = ap 不炸）。**原来这些炮没有穿深表项，落到 W.KIND.gun 的 8 毫米**
+  - **炮弹积分（别再用显式欧拉算阻力大的弹）**：服务器每 Config.Tick = 0.1 秒走一步，显式欧拉的 M230 弹 1.3 公里外比连续解近九米。
+    `AirDefs.shellStep`（重力半步 + 阻力解析解 + 重力半步）步长无关（0.1 秒一步和 1/4000 秒一步差 0.03 格）；服务器 Ents.lua 的 `s.xd`、客户端 Fx 的 `xd`、
+    火控解算 `AirDefs.gunSolve`（打靶法 4 轮）、弹着点预测 `Fly.lua shotImpact` 都用它。坦克炮弹（阻力小）还是原来的欧拉 + Ballistics.lua 自己那套
+  - 炮口朝向：客户端每次报状态带 `gdw`（世界方向），服务器在这一型炮塔转动范围（AirDefs gunTur，放 6°）里就按它打——
+    属性 Ty / Gp 取到半度只给别人看炮管用（一公里外半度就是好几米）
+  - 平显（WtFlight.lua 的直升机段）：位置比例照战雷 AH-64 截图量（scratchpad/wt_bc）；`HG.aim` 鼠标环、`HG.gun` 机炮准星（info.gun）、`HG.rkt` 火箭准星（info.rkt）；
+    姿态符号组在鼠标环下面屏高 6.5%；直升机的大圈只按真实离轴角画（比画面大不画）；AirHud 的 MouseAim / GunCross 在直升机 + 战雷式平显时不画
+  - 测试：`tools/mock/heligunfc.lua [air=…]`（65 项）；heli / usheli 的参数表、横杠位置的检查照新版式改了
+  - 没做（接着做）：各机型炮手瞄准镜 / 吊舱画面按真机系统（#135）、爆反逐块切（#136）、导弹精模和弹道（#137）、激光制导整套（#140）、
+    坦克机枪 bug（#139：机枪的三个测试都过，等用户说现象）、固定翼机炮换真弹道
+- **B 第三十四包：爆炸分拍 + 带火的碎块 + 远处（吊舱里）的爆炸**（用户 12-03「现在爆炸的特效不够丰富 要炮弹击中先有火花 再有各种 以及拖着火光和火花
+  四处炸射出去的一堆零件 要能在光电吊舱清晰看清」，之后「你这个爆炸过于卡通 我要和现实一模一样的」「我记得roblox自带烟啊 你不需要用贴图 也不需要自己建模」）：
+  - **引擎的限制（别再踩）**：Roblox 的粒子离镜头远了引擎自己淡掉、不画（按发射器离镜头多远 + 画质档，`Emit` 也躲不开；开镜、吊舱放大了照样；
+    论坛「Increase Particle Emitters View Distance」2017 起一直没解决）。
+  - **远处的粒子怎么画（VfxLib.lua「远处的：缩小了摆在镜头跟前」）**：`emitIn` 里 `L.farAt(p)`（离镜头 > `MINI.FAR` 900、< 16000）的喷到「缩小的一处」——
+    零件摆在 镜头 +（真位置 − 镜头）× sq（sq = 1.25^n，让它落在离镜头 `MINI.D` 200 格上下），发射器的配置是原来那一层 × sq（`miniCfg`：大小、速度、
+    加速度、出生范围、ZOffset 全乘；跟着风的换成等效加速度 阻力 × 风速 × sq），`LockedToPart = true`，每帧 `miniStep` 按镜头现在的位置重摆
+    （以镜头为中心的相似缩放：每颗粒子的视线方向、张角跟真的一样）。小亮点（最大 ≤ 1.2 格）按当时的倍率撑到 `MINI.px` 2.2 像素（1.5 倍一档，最多 7.6 倍）。
+    挡没挡着用 `G.farSee.clear`（64 格一格、0.35 秒一次），挡住的挪到地底下。上限 `MINI.max` 240 处；`G.farMini = false` 关掉。
+    所有走 `VL.emit / emitK` 的层自动生效（爆炸、殉爆、打地、炮口……），**不走池的常喷发射器（车身的火和烟、舱口火柱、碎块拖的）远处还是不画**——
+    残骸的火和烟 WreckFx `farBurn` 另用池里的层 `wfFire / wfSmoke` 一下下喷。
+  - **别再用零件 / 色块拼火和烟**：中间做过一版（FarBoom 用椭球、圆柱在 FarSee 视口里拼火球、烟团，还建过一套烟团模型），用户看了示意图说卡通、
+    又说不要自建模型不要贴图——都拆了。FarBoom.lua 现在只画带火碎块的亮点 + 亮线，和 `mark / blast / hit / pop`（给碎块登记「这一处」、殉爆时 `FS.veil`）。
+  - `FarSee.lua`：残骸也画替身（变残骸那帧重拷，活车排前面）；位置用 `v.cf`（不再每帧 GetPivot）；导出 `G.farSee = { world, vpf, mode, clear, veil, NEAR_ZOOM, NEAR_ANY }`
+    （`veil(p, R, 秒)`：替身是界面层、盖在粒子上面，车刚被打爆先收起来）；测试钩子 `G.farSeeMode` 强制颜色模式。
+  - 新模块 `Client/Shards.lua`（`G.shards`，在 WreckFx 后面）：带火的碎块，自己算弹道（重力 45、阻力、按 `Map.height` 落地弹，不走 Roblox 物理）。
+    `burst(p, o)`（n / big / v0 / v1 / axis + deg / low / burn / owner / keep / ev …）。近处（VfxLib.lod ≤ 2 且没有 ev）是池里的真零件：火光 = Trail
+    「Glow」（0.09～0.12 秒、收尖）、火星发射器「Sparks」（VelocityInheritance 0.35）、火苗「Flame」（VelocityInheritance 0.85：跟着走）、停住以后「Smoke」；
+    有 ev（远处）只算位置、FarBoom 画亮点。上限 MAX 44 块 / RIGS 26 套。**12-01 用户嫌过「零件的尾焰很出戏」**（那版是火颗粒留在原地拖成粗长的火尾巴）：
+    这次的火光是又短又细的亮带、火苗跟着碎块走——再改别改回留在原地的火颗粒。
+  - `Fx.lua`：`boom` 分两拍（`BX.LEAD` 0.045 秒，`G.fxLead` 可临时改——老测试 boom / boom3d / groundhit / vfxreal 设成 0 只数层）：第一拍 eFlash +
+    火星（地上新层 `eFrag`、车上 eMetal / eJet、半空 eSparkA），第二拍 `rest()` 是原来其余的层，再 `bits()` 崩碎块；`hotSparks` 三拍
+    （hsFlash + hsSpark + 新层 `hsRing` → `hsLong` + `hsPuff` + 碎块 → `hsSpurt`），远近按看上去的远近（原来真距离 1500 一刀切）；
+    几处「太远不画」的门槛遇到 `G.farFx.on(p)`（= `VL.farAt`）放行。
+  - `WreckFx.lua`：殉爆三拍（flashAt + wSpark + 新层 `wSparkRing` → `LEAD` 0.06 秒后 fireball / groundRing / chunks / `burning()`）；`farKill()`（登记 + veil + farBurn）；
+    烧着的钢板碎块加 `glowTrail` + 火星发射器（`c.gl` / `c.sk`）；cookOff 每下偶尔崩碎块。殉爆第一秒预算 350 → 600（vfxreal.lua，实测 ~570，多的全是小火星）。
+  - 测试：`tools/mock/blastfx.lua`（近处分拍、碎块）、`tools/mock/farboom.lua`（远处缩小画：在视线上、跟着镜头、比例、撑大、挡住、殉爆、上限）。
+  - **没验证的（模拟器验不了，要进游戏看）**：引擎是不是照常画那些缩小的近处粒子（按规则应该：发射器离镜头两百格）、LockedToPart 跟着零件挪的实际观感、
+    缩小的那一团画在远处所有东西前面（真被挡住的靠射线藏；半挡的会露出来）。
+- **B 第二十七包：炮塔顶笼子防攻顶 + 导弹自转**（用户 12-03「有个带帽子的坦克应该能防攻顶吧」「导弹飞起来应该要能顺时针旋转吧」）：
+  TankMods `TM.COPE`（按 ImportedMeta 模型键：t72b3 那块笼子顶面在炮塔系里的范围）+ `TM.copeOf(id)`；Kit.lua `copeOf / copeCross`（来路往下超过 12° 穿过那一层）、
+  `G.kitCopeShell`（Wt.lua 在 kitSlatShell 后面乘）、`G.kitRocket` 先判笼子（五成哑火，消息 kit.copeDud / kit.copeSaved）。笼子不在 slatSecs 里
+  （客户端不另画、不会被打掉）。别的车模型带顶棚笼子的，TM.COPE 加一行就行。
+  导弹自转：Fx.lua newShot 所有导弹 spin（指令 / 驾束 15、别的 8 rad/s；炸弹不转）；Ents.lua `shotWid`：车载武器（VehDefs.W 没有 id）发射时反查键发给客户端
+  （炮弹不发：炮的键会跟机载武器撞名），客户端按 XrRound.ATGM_LIKE 借机载外形画。**测试 mslcam.lua 原来查「空空弹不转」，改成也转、比反坦克弹慢**。
+- **B 第二十六包：X 光回放里飞进来的那一发按型号拼**（用户 12-03「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」）：
+  服务器 Wt.lua wtShellHit 的 xr 加了 `am`（弹种键，s.w.ammo）、`wid`（武器型号：s.w.id，或 `W.widOf(s.w.base or s.w)`——WtDamage 把 widOf 导出了）、
+  `wk`（s.kind）。客户端新模块 Client/XrRound.lua（不在 init 列表里，WtHud require）：`XrRound.spec(xr)` 认型号——AirDefs.W 有的走 WeaponModels.spec
+  （同飞出去的那一枚）；车载反坦克导弹 / 炮射导弹按 `ATGM_LIKE` 借机载型号；火箭弹、坦克炮弹（Ballistics.kindOf 分类，口径按炮的键里的数，例外 `CAL`）
+  程序化拼。WtHud：xaBuild / xkBuild 里 `A.rd = roundOf(x)`，xaStep / xkStep 的「① 飞进来」用 `roundAt` 摆模型（原来那根发光的 A.shell 有模型时藏着），
+  打上收起来；静止的回放用 `xr0`（主循环 xr0Step，跳弹顺着 rv 飞走）。xr 里没有 am / wid 的（老消息、近炸）照旧画发光棍。
+  测试 tools/mock/xrround.lua；tools/mock/vp_render.py 认楔形零件（WedgePart）、`VP_CYCLES=1` 没显卡库时用 Cycles 渲。
+- **B 第二十五包：动作栏功能格精简 + 立体图标**（用户 12-03「把另一个ai做的图标给3d化」「图标太多 只把用得上留住 参考战雷」）：
+  FuncIcons.lua `G.FUNC_KEYS.air` / `.tank` 只回这辆车有、用得上的装备格（hover、radar、pod、droptank、follow；tank：plow、防空车 radar），
+  纯按键（起落架、减速板、迎角、键鼠、锁定、换目标、雷达模式 / 量程 / 扫描、夜视、轰炸镜、投弹数、自由看、地图、跳伞 / 下车、瞄准镜、光电、倍率、
+  测距、换弹、表尺、透视、回机库）不再进动作栏——**别再加回去**；要加格子先想战雷的动作栏有没有这一格。`G.funcIcon` 先试立体图（ActionPics 的
+  fRadar / fPod / fDrop / fFollow / fHover / fPlow，tools/models/actionicons_blender.py 建模渲、actionicons_pack.py 打包），装不上画剪影（DEF 只留这六种）。
+  **ActionPics 加了图集**：models/ui/actpics.glb（N_uiact0__Body，512 × 256，18 格含六张弹的去色版 <名字>_g；写法抽到 tools/models/uiatlas_glb.py），
+  HudArt `G.actionPicOn` 导入了就截图集、没导入现解 EditableImage。测试 tools/mock/funcbar.lua。
+- **B 第二十三包：地面载具平衡**（用户 12-02「根据最新的提交给地面载具做一个平衡性调整」）：**改穿深、战斗等级前先跑 tools/mock/gbal.lua**——
+  全科技树地面车的对照表（出厂 / 研究满 = 前三种弹里最强的 1 公里穿深，第四种起研究不到不算；装甲按 WtDamage.prof；夜视按 WtOptics.kit），
+  后面一段是守住的几条（射流弹 ≤ 同口径最好的常规破甲弹 × 1.15；BR < 9 的主战坦克研究满 ≤ 560；BR ≥ 10.7 研究满 ≥ 550；豹 2A5 / 10 式出厂 ≥ 550；
+  74 式改 = 豹 1A5、豹 2A0 ≥ M1、BMPT ≤ 11.0、96 式 ≤ T-72B）。WtDamage jet105 / 120 / 125 → 480 / 650 / 800；新弹 dm43（600）、t10ap（680）
+  （Ballistics.AMMO、WtDamage.AMMO、WtTank AMMO_INFO 弹名、AmmoPics 借 dm33 / dm53 的图）；新炮 VehDefs.W gun120l44a5（豹 2A5）、gun120t10（10 式），
+  B.GUN 同名；Lang vw.* + 七个语言包。**AmmoPics.lua 的 ammo 别名表收进了生成器**（tools/models/ammopics.py AMMO_ALIAS：原来 b30*、m120、xm578、br412 /
+  br365 / o365 是生成后手加的，重新生成会丢）——以后借图的弹种加在 AMMO_ALIAS 里，再手改 AmmoPics.lua 同一行。TechTree 六处 BR（见 import_guide）。
+  没动的：苏系 9M119「反射」在弹种表里排第四（研究不到，注释写着「游戏里没有」），T-80U / T-90A 出厂 3BM42 530 靠装甲、破甲弹——同战雷。

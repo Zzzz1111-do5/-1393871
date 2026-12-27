@@ -39,7 +39,7 @@ local function dumpVp(path, name)
     if R.base.IsA(p, "BasePart") then
       local sm = p:FindFirstChildOfClass("SpecialMesh")
       parts[#parts + 1] = {
-        name = p.Name, cls = p.ClassName, shape = enumName(p.Shape), size = { p.Size.X, p.Size.Y, p.Size.Z }, cf = cfa(p.CFrame),
+        name = p.Name, cls = p.ClassName, shape = (p.ClassName == "Part") and enumName(p.Shape) or nil, size = { p.Size.X, p.Size.Y, p.Size.Z }, cf = cfa(p.CFrame),
         col = c3(p.Color), tr = p.Transparency, mat = enumName(p.Material), mesh = sm and enumName(sm.MeshType) or nil,
         ghost = p:GetAttribute("XrGhost"), gk = p:GetAttribute("XrGhostKey"),
       }
@@ -85,4 +85,14 @@ shoot("leo_apfsds", { op = "wtHit", id = 0, veh = "leo2a6", r = "pen", kill = fa
 shoot("ztz_ric", { op = "wtHit", id = 0, veh = "ztz99a", r = "ric", kill = false, why = nil, parts = {},
   pen = 450, arm = 520, dist = 650,
   xr = { p = { 4.4, 2.6, 2.0 }, d = { -1, -0.1, -0.2 }, ty = 0, seed = 99, half = 18, n = 0, core = 0, sub = "fs" } }, { 1.0 })
+-- 12-03 用户「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」：飞进来的那一发是这一型的模型（XrRound.lua）
+--   DM43 长杆打穿豹 2A6、地狱火打穿 T-90M、3OF26 榴弹打 M1A2、M830 破甲弹打 T-72B3——都拍弹快到命中点的那一刻
+shoot("rd_dm43", { op = "wtHit", id = 0, veh = "leo2a6", r = "pen", kill = false, parts = { { k = "drv", kind = "crew", s = 1 } }, pen = 570, arm = 80, dist = 1200,
+  xr = { p = { 4.6, 3.0, 1.0 }, d = { -1, -0.08, 0.15 }, ty = 25, seed = 778, half = 14, n = 10, core = 3, sub = "fs", am = "dm43", wid = "gun120l44a5", wk = "shell" } }, { 0.3 })
+shoot("rd_agm114", { op = "wtHit", id = 0, veh = "t90m", r = "pen", kill = false, parts = { { k = "gnr", kind = "crew", s = 1 } }, pen = 800, arm = 500, dist = 3000,
+  xr = { p = { 0, 4.2, -5.5 }, d = { 0.1, -0.35, 1 }, ty = 0, seed = 4322, half = 16, n = 12, core = 4, jet = true, wid = "agm114", wk = "missile" } }, { 0.45 })
+shoot("rd_of26", { op = "wtHit", id = 0, veh = "m1a2sep", r = "np", kill = false, parts = {}, pen = 42, arm = 300, dist = 900,
+  xr = { p = { 4.4, 2.6, 2.0 }, d = { -1, -0.1, -0.2 }, ty = 0, seed = 98, half = 18, n = 0, core = 0, sub = "he", am = "of26", wid = "gun125r", wk = "shell" } }, { 0.35 })
+shoot("rd_m830", { op = "wtHit", id = 0, veh = "t72b3", r = "pen", kill = false, parts = { { k = "drv", kind = "crew", s = 1 } }, pen = 600, arm = 450, dist = 1000,
+  xr = { p = { 4.0, 2.6, 0.5 }, d = { -1, -0.05, 0.1 }, ty = 0, seed = 97, half = 16, n = 10, core = 3, jet = true, am = "m830", wid = "gun120", wk = "shell" } }, { 0.45 })
 T.summary()

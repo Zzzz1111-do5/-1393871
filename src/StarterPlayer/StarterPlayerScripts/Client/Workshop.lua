@@ -333,9 +333,10 @@ function Workshop.init(G)
   local function paintTabs()
     for key, t in pairs(ui.tabs or {}) do
       local on = key == W.tab
-      t.b.BackgroundColor3 = C.TEXT
+      -- 12-04（去卡通感）：选中的页签底色亮一档、白字（原来白底黑字）
+      t.b.BackgroundColor3 = C.SEL or C.RAISE
       t.b.BackgroundTransparency = on and 0 or 1
-      t.b.TextColor3 = on and C.BG or C.MUTE
+      t.b.TextColor3 = on and C.TEXT or C.MUTE
     end
   end
   -- 现有的面板开着没有 / 关上

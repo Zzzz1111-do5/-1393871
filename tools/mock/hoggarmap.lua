@@ -1,7 +1,9 @@
 -- 阿哈加尔第三版（纯沙丘 + 摆上去的石头、仙人掌、枯树）的地图数据（不开服，几秒）：python3 tools/mock/run.py tools/mock/hoggarmap.lua [dump=<文件>]
 --   ① 出生点、据点都在平缓的地方、在交战区里；两边出生点一样高、互相看不见
---   ② 石头：只在交战区里、不压出生点和据点、不悬空（下坡那一侧埋在沙里）、据点四周都有、数量在预算里
---   ③ 仙人掌 / 枯树：只在交战区里、不长在石头里和陡坡上
+--   ② 石头：不压出生点和据点、不悬空（下坡那一侧埋在沙里）、据点四周都有、数量在预算里；
+--      12-06（交战区 8 × 8 公里，「衔接有点不自然」）：越过界线慢慢变稀（界外那一圈不是一刀切）、整张图零星有岩体、
+--      服务器摆碰撞的只到界外 2600 格、镜头在天上时画的三角形在预算里
+--   ③ 仙人掌 / 枯树：交战区里、界外慢慢变稀到 TEXT，不长在石头里和陡坡上
 --   ④ 寻路 / 视线：石头挡路、挡视线；地形函数、体素高度、Map.height 是同一张面
 --   dump=<文件>：把石头、树、据点、出生点写出来（画总览图用）
 local T = dofile(MOCK_DIR .. "/common.lua")
@@ -18,7 +20,7 @@ print(string.format("   载地图用了 %.2f 秒；石头 %d 块、仙人掌 / �
 local HT = Map.HT
 local ZONE = Map.ZONE
 local RM = R.require(RS:FindFirstChild("RockMeta"))
-local ROCK_N, ROCK_SUM, TREE_N, TREE_SUM = 807, 1703525694, 2304, 631198809
+local ROCK_N, ROCK_SUM, TREE_N, TREE_SUM = 7441, 341288340, 4640, 1359395176
 
 print("① 出生点、据点")
 local function maxSlope(x, z, r)
@@ -55,9 +57,17 @@ check(hi - lo > 200, string.format("据点有高有低（%.0f～%.0f 格：洼�
 
 print("② 石头")
 local byK, out, inBase, inPoint, float = {}, 0, 0, 0, 0
+local nCol, colOut, inBand, outBand, farN = 0, 0, 0, 0, 0
 for _, q in ipairs(Map.ROCKS) do
   byK[q.k] = (byK[q.k] or 0) + 1
-  if math.abs(q.x) > ZONE or math.abs(q.z) > ZONE then out = out + 1 end
+  local d = math.max(math.abs(q.x), math.abs(q.z))
+  if q.col then
+    nCol = nCol + 1
+    if d - q.r > Map.COLR then colOut = colOut + 1 end
+  end
+  if d > Map.PLAY or (not q.far and d > Map.EXT) then out = out + 1 end
+  if d > ZONE - 1500 and d <= ZONE then inBand = inBand + 1 elseif d > ZONE and d <= ZONE + 1500 then outBand = outBand + 1 end
+  if q.far and d > 20000 then farN = farN + 1 end
   if q.k ~= "butte" and Map.inBase(q.x, q.z, 40) then inBase = inBase + 1 end
   for _, p in ipairs(Map.POINTS) do
     if (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2 < (Map.POINT_R + q.r * 0.5) ^ 2 then inPoint = inPoint + 1 end
@@ -76,8 +86,13 @@ local parts = {}
 for k, n in pairs(byK) do table.insert(parts, k .. " " .. n) end
 table.sort(parts)
 print("   各种：" .. table.concat(parts, "、"))
-check(#Map.ROCKS >= 350 and #Map.ROCKS <= 1100, "石头数量在预算里（" .. #Map.ROCKS .. " 块：350～1100）")
-check(out == 0, "都在交战区里（出去的 " .. out .. " 块）")
+check(nCol >= 900 and nCol <= 2600 and #Map.ROCKS <= 9000, string.format("石头数量在预算里（摆碰撞的 %d 块：900～2600；一共 %d 块，不到 9000）", nCol, #Map.ROCKS))
+check(colOut == 0, "摆碰撞的都在界外 2600 格以内（出去的 " .. colOut .. " 块）")
+check(out == 0, "一般的石头到 EXT 为止、远处的岩体在作战区里（出去的 " .. out .. " 块）")
+-- 界线两边 1500 格的一圈（面积外圈大一点）：外面那圈的密度不到里面的三成半就是一刀切
+local aIn, aOut = (2 * ZONE) ^ 2 - (2 * (ZONE - 1500)) ^ 2, (2 * (ZONE + 1500)) ^ 2 - (2 * ZONE) ^ 2
+check(outBand / aOut > 0.35 * inBand / aIn, string.format("越过界线慢慢变稀（界里 1500 格一圈 %d 块、界外 1500 格一圈 %d 块）", inBand, outBand))
+check(farN > 300, "交战区外整张图零星有岩体（离中心两万格以外 " .. farN .. " 块）")
 check(inBase == 0 and inPoint == 0, string.format("不压出生点（%d）、不压据点的圈（%d）", inBase, inPoint))
 check(float <= #Map.ROCKS * 0.03, string.format("不悬空（下坡那一侧露底的 %d 块）", float))
 for _, p in ipairs(Map.POINTS) do
@@ -93,15 +108,29 @@ do
   for _, q in ipairs(Map.ROCKS) do
     for tag, v in pairs(RM[q.k].lods) do tris[tag] = tris[tag] + v.tris end
   end
-  print(string.format("   三角形：全用远档 %d 片、全用中档 %d 片、全用近档 %d 片", tris.L, tris.M, tris.H))
-  check(tris.L < 450000, "整个战区的石头都用远档画：不到 45 万片三角形（" .. tris.L .. "）")
+  print(string.format("   三角形（所有石头）：全用远档 %d 片、全用中档 %d 片、全用近档 %d 片", tris.L, tris.M, tris.H))
+  -- 一直画着的（摆碰撞的那些，Client/BigRocks.lua）全用远档；再加上镜头在交战区正中、离地 1600 米时远处按大小没收起来的那些
+  local colL, farL, farDrawn = 0, 0, 0
+  local cam = V3(0, Map.height(0, 0) + 4480, 0)
+  for _, q in ipairs(Map.ROCKS) do
+    local L = RM[q.k].lods.L.tris
+    if q.col then colL = colL + L
+    else
+      local d = (V3(q.x, q.gy, q.z) - cam).Magnitude - q.r
+      if d < math.max(2400, math.min(42000, q.r * 450)) then farL = farL + L farDrawn = farDrawn + 1 end
+    end
+  end
+  print(string.format("   交战区和界外一圈全用远档 %d 片；天上（离地 1600 米）还画着的远处岩体 %d 块、%d 片", colL, farDrawn, farL))
+  check(colL < 600000 and colL + farL < 900000, "镜头在天上看整个战区：石头不到 90 万片三角形（" .. (colL + farL) .. "）")
 end
 
 print("③ 仙人掌、枯树")
-local tk, tout, tin, steep = {}, 0, 0, 0
+local tk, tout, tin, steep, tring = {}, 0, 0, 0, 0
 for _, t in ipairs(Map.TREES) do
   tk[t.k] = (tk[t.k] or 0) + 1
-  if math.abs(t.x) > ZONE or math.abs(t.z) > ZONE then tout = tout + 1 end
+  local d = math.max(math.abs(t.x), math.abs(t.z))
+  if d > Map.TEXT then tout = tout + 1 end
+  if d > ZONE then tring = tring + 1 end
   if Map.rockAt(t.x, t.z, 0) then tin = tin + 1 end
   if Map.slope(t.x, t.z) > 0.42 then steep = steep + 1 end
 end
@@ -109,8 +138,9 @@ parts = {}
 for k, n in pairs(tk) do table.insert(parts, k .. " " .. n) end
 table.sort(parts)
 print("   各种：" .. table.concat(parts, "、"))
-check(#Map.TREES >= 500 and #Map.TREES <= 3500, "数量（" .. #Map.TREES .. " 棵：500～3500）")
-check(tout == 0 and tin == 0 and steep == 0, string.format("都在交战区里（%d）、不长在石头里（%d）、不长在陡坡上（%d）", tout, tin, steep))
+check(#Map.TREES >= 2000 and #Map.TREES <= 6500, "数量（" .. #Map.TREES .. " 棵：2000～6500）")
+check(tout == 0 and tin == 0 and steep == 0, string.format("都在 TEXT 以内（%d）、不长在石头里（%d）、不长在陡坡上（%d）", tout, tin, steep))
+check(tring > 100, "界外那一圈也有（" .. tring .. " 棵：不是在界线上一刀切）")
 check((tk.cactus1 or 0) + (tk.cactus2 or 0) + (tk.cactus3 or 0) > 200 and (tk.deadtree1 or 0) + (tk.deadtree2 or 0) > 100, "仙人掌、枯树都有")
 do
   local t1 = Map.TREES[1]
@@ -136,7 +166,8 @@ do
     if math.abs(h - Map.voxelHeight(x, z)) > 1e-6 or math.abs(h - HT.natural(x, z, 0)) > 1e-6 or math.abs(h - Map.ground(x, z)) > 1e-6 then bad = bad + 1 end
   end
   check(bad == 0, "Map.height、体素高度、地形函数是同一张面")
-  check(Map.chunkKind(0, 0) == "relief" and Map.chunkKind(10240, 0) == "none" and Map.shellCol(0, 0, 100) == true, "体素只写交战区那一块、写成壳")
+  check(Map.chunkKind(0, 0) == "relief" and Map.chunkKind(12288 - 256, 0) == "relief" and Map.chunkKind(12288, 0) == "none" and Map.shellCol(0, 0, 100) == true,
+    "体素只写交战区（±11200）外加一圈那一块（±12288）、写成壳")
   check(Map.material(0, 0, 100, 0) == R.Enum.Material.Sand, "整张图都是沙")
 end
 

@@ -18,14 +18,21 @@ print("① 服务器的清单")
 local info = G.farLodInfo or {}
 local RS = R.services.ReplicatedStorage
 local H = RS:FindFirstChild("FarLod")
--- 阿哈加尔第三版（12-01 夜，纯沙丘）：图上没有楼了——清单是空的；客户端照样载、一个替身都没有、不报错。有楼的图照旧往下查
+-- 阿哈加尔第三版（12-01 夜，纯沙丘）：图上没有楼了——清单里没有楼；客户端照样载、不报错。有楼的图照旧往下查
+--   12-06（界外的大岩体）：没导入石头模型时服务器摆的是看得见的圆球，界外那圈放大的方山圆球最长边过了 160 格，记成「大块零件」的替身——
+--   清单里只能是这些石头（Rock_…），真的都在本机时替身全藏着
 if (info.models or 0) == 0 then
-  check(H ~= nil and (H:GetAttribute("Count") or 0) == 0, "这张图没有楼：清单是空的（" .. tostring(H and H:GetAttribute("Count")) .. " 条）")
+  local CS0 = R.services.CollectionService
+  local tg = CS0:GetTagged("FarLod")
+  local nonRock = 0
+  for _, inst in ipairs(tg) do if not tostring(inst.Name):match("^Rock_") then nonRock = nonRock + 1 end end
+  local cnt = H and H:GetAttribute("Count") or 0
+  check(H ~= nil and cnt == #tg and nonRock == 0, string.format("这张图没有楼：清单里只有圆球代替的大石头（%s 条，不是石头的 %d 条）", tostring(cnt), nonRock))
   local me0 = T.join("P1", 8801, true)
   local C0 = T.C
   T.runUntil(function() return C0.farLodStats and C0.farLodStats().loaded end, 30)
   local st0 = C0.farLodStats and C0.farLodStats() or {}
-  check(st0.loaded == true and (st0.total or 0) == 0 and (st0.shown or 0) == 0, "客户端照样载完：替身 0 个")
+  check(st0.loaded == true and (st0.total or 0) == cnt and (st0.shown or 0) == 0, string.format("客户端照样载完：替身 %s 个、露出来的 %s 个", tostring(st0.total), tostring(st0.shown)))
   local errs0 = R.errors or {}
   check(#errs0 == 0, "没有报错（" .. #errs0 .. "）" .. (errs0[1] and ("：" .. tostring(errs0[1]):sub(1, 300)) or ""))
   if T.fails > 0 then TEST_CODE = 1 end

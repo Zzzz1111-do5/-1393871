@@ -22,6 +22,7 @@ me:SetAttribute("Side", "atk")
 G.pushOne(P)
 R.run(1)
 local C = T.C
+C.fxLead = 0   -- 12-03 起爆炸分两拍（火星先出、火晚 0.045 秒：tools/mock/blastfx.lua 测先后）；这里只数一次爆炸喷了哪些层，不分拍
 -- 出生点（11-27 审查 15a）：老测试用的是岛图的名字（af2 机场岛）——现在的图（沙海、钢城）走 Map.BASES，出生点叫 base / baseAir（Round.lua）
 if C.menuShown and C.menuShown() then C.menuEnter() R.run(0.5) end
 T.act("deploy", "rifle", "base")

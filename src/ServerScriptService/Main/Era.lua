@@ -40,35 +40,48 @@ function Era.init(G)
     e.model:SetAttribute("EraX", "")
   end
 
+  -- 射线（块自己的坐标里：起点 lo、方向 ld）和半边长 half 的盒子求交（slab 法）：打中返回进盒子的 t，不然 nil
+  local AXES = { "X", "Y", "Z" }
+  local function slab(lo, ld, half, maxT)
+    local t0, t1 = 0, maxT
+    for _, ax in ipairs(AXES) do
+      local p, q, hh = lo[ax], ld[ax], half[ax]
+      if math.abs(q) < 1e-6 then
+        if math.abs(p) > hh then return nil end
+      else
+        local a, c = (-hh - p) / q, (hh - p) / q
+        if a > c then a, c = c, a end
+        t0, t1 = math.max(t0, a), math.min(t1, c)
+        if t0 > t1 then return nil end
+      end
+    end
+    return t0
+  end
   -- 射线 o + t·d（t 在 0~maxT）打第一块还在的块：返回块号、t、块的 CFrame（Z 朝外）
+  --   12-04：自带的块换成从模型里逐块切出来的以后（首上的砖只有 0.4 格宽、一排排像瓦片那样叠着），先按块本身的大小找——弹道真穿过哪一块就是哪一块；
+  --   一块都没穿过（打在块和块的缝里、命中盒比真的块靠外一两格对不准）才按放大的盒子（四周 0.35 格、厚度 0.6 格）找最先碰到的
   local function rayBlock(e, o, d, maxT)
     local E = e.era
     local base = baseOf(e)
     local best, bt, bcf = nil, maxT, nil
+    local exact, et, ecf = nil, maxT, nil
     for i, b in ipairs(E.L.b) do
       if not E.dead[i] and not (E.off and E.off[i]) then
         local cf, w, h, t = TM.blockCF(E.L, b, base, e.ty or 0, TM.own(E.L, b) and 1 or E.kind.th)
-        -- 射线进块的局部坐标，和放大一点（0.35 格）的盒子求交（slab 法）
-        local lo = cf:PointToObjectSpace(o)
-        local ld = cf:VectorToObjectSpace(d)
-        local half = V(w / 2 + 0.35, h / 2 + 0.35, t / 2 + 0.6)
-        local t0, t1 = 0, bt
-        local ok = true
-        for _, ax in ipairs({ "X", "Y", "Z" }) do
-          local p, q, hh = lo[ax], ld[ax], half[ax]
-          if math.abs(q) < 1e-6 then
-            if math.abs(p) > hh then ok = false break end
-          else
-            local a, c = (-hh - p) / q, (hh - p) / q
-            if a > c then a, c = c, a end
-            t0, t1 = math.max(t0, a), math.min(t1, c)
-            if t0 > t1 then ok = false break end
+        -- 要从外面打进来（来向和块朝外的面相对），背面打穿过去的不算
+        if d:Dot(cf.ZVector) < 0.25 then
+          local lo = cf:PointToObjectSpace(o)
+          local ld = cf:VectorToObjectSpace(d)
+          local tx = slab(lo, ld, V(w / 2 + 0.04, h / 2 + 0.04, t / 2 + 0.1), et)
+          if tx and tx < et then exact, et, ecf = i, tx, cf end
+          if not exact then
+            local t0 = slab(lo, ld, V(w / 2 + 0.35, h / 2 + 0.35, t / 2 + 0.6), bt)
+            if t0 and t0 < bt then best, bt, bcf = i, t0, cf end
           end
         end
-        -- 要从外面打进来（来向和块朝外的面相对），背面打穿过去的不算
-        if ok and t0 < bt and d:Dot(cf.ZVector) < 0.25 then best, bt, bcf = i, t0, cf end
       end
     end
+    if exact then return exact, et, ecf end
     return best, bt, bcf
   end
 
@@ -106,14 +119,18 @@ function Era.init(G)
   local function blockAt(e, p)
     local E = e.era
     local base = baseOf(e)
+    local best, bcf, bd = nil, nil, 1e9   -- 12-04：块小了、挨得密，几块的放大盒子会叠着——取面上离得最近的那块
     for i, b in ipairs(E.L.b) do
       if not E.dead[i] and not (E.off and E.off[i]) then
         local cf, w, h, t = TM.blockCF(E.L, b, base, e.ty or 0, TM.own(E.L, b) and 1 or E.kind.th)
         local lp = cf:PointToObjectSpace(p)
-        if math.abs(lp.X) <= w / 2 + 0.5 and math.abs(lp.Y) <= h / 2 + 0.5 and math.abs(lp.Z) <= t / 2 + 1.2 then return i, cf end
+        if math.abs(lp.X) <= w / 2 + 0.5 and math.abs(lp.Y) <= h / 2 + 0.5 and math.abs(lp.Z) <= t / 2 + 1.2 then
+          local dd = math.max(math.abs(lp.X) - w / 2, 0) + math.max(math.abs(lp.Y) - h / 2, 0) + math.abs(lp.Z) * 0.25
+          if dd < bd then best, bcf, bd = i, cf, dd end
+        end
       end
     end
-    return nil
+    return best, bcf
   end
   -- 机枪弹、机关炮弹直接打在车上（Ents.lua hitThing、下面 G.eraShell）：p 打中的点、d 弹道方向（没有就朝车中心）；打掉了返回 true
   function G.eraChip(e, p, w, dmg, d)

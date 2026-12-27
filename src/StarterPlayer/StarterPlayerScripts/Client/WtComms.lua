@@ -1,6 +1,8 @@
 --!optimize 2
 -- Roblox全面大战场（客户端）——地图方格、标点、无线电（用户 11-25「全部都做」⑭，B 挑刺 13）
---   · 方格：大地图、小地图（同一张 MapUI 的图）上画 A～J（列）/ 1～10（行）的网格，每格左上角小字「C3」；G.gridRef(x, z) → "C3"
+--   · 方格：大地图、小地图（同一张 MapUI 的图）上画 10 × 10 的网格；G.gridRef(x, z) → "C3"
+--     12-04 照战雷：字母是行（A～J，从上到下）、数字是列（1～10，从左到右），「C3」= C 行 3 列（同 WtMap 的 G.mapGridRef；原来反着）；
+--     图上每格里不再写小字——坐标只写在边上（大地图 WtMap、小地图 Hud 各自画）
 --   · I 标点：把准星对着的地方标给全队（服务器 WtMatch.lua 的 G.ACT.wtPing 转发）——地图上一个黄圈、三维里一个黄菱形写「C3 · 谁」，10 秒
 --   · O 无线电：小菜单，按数字选一句（需要支援 / 跟我来 / 收到 / 不行 / 撤退 / 这里有敌人 / 进攻、守住最近的据点），全队左边一行字；
 --     「需要支援」「这里有敌人」顺手标点。菜单开着时数字键不换弹（Drive.lua 问 G.radioOpen）
@@ -15,7 +17,7 @@ function WtComms.init(G)
   local me = Players.LocalPlayer
   local RGB, UD2, V2, V3 = Color3.fromRGB, UDim2.new, Vector2.new, Vector3.new
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD, MED = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans
+  local BOLD, MED = Enum.Font.Roboto, Enum.Font.Roboto
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local YEL, WHITE, DIM = TH.C.WARN, TH.C.TEXT, TH.C.MUTE
   local COLS = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" }
@@ -26,7 +28,7 @@ function WtComms.init(G)
     local u, v = G.mapUV(x, z)
     local c = math.clamp(math.floor(u * 10) + 1, 1, 10)
     local r = math.clamp(math.floor(v * 10) + 1, 1, 10)
-    return COLS[c] .. r
+    return COLS[r] .. c
   end
   G.gridRef = gridRef
   task.spawn(function()
@@ -54,19 +56,9 @@ function WtComms.init(G)
         l.Parent = layer
       end
     end
-    for c = 1, 10 do
-      for r = 1, 10 do
-        local t = Instance.new("TextLabel")
-        t.BackgroundTransparency = 1
-        t.Size = UD2(0.1, -4, 0, 12)
-        t.Position = UD2((c - 1) / 10, 3, (r - 1) / 10, 2)
-        t.Text = COLS[c] .. r
-        t.TextSize, t.Font = 10, MED
-        t.TextColor3, t.TextTransparency = WHITE, 0.45
-        t.TextXAlignment = Enum.TextXAlignment.Left
-        t.ZIndex = 3
-        t.Parent = layer
-      end
+    -- MapUI 自己那套 8 × 8 的细网格和这里的 10 × 10 对不上：收起
+    for _, g in ipairs(root:GetChildren()) do
+      if g.Name == "Grid" and g:IsA("GuiObject") then g.Visible = false end
     end
   end)
 
@@ -131,7 +123,7 @@ function WtComms.init(G)
     n.BackgroundTransparency = 1
     n.Size = UD2(1, 0, 0, 16)
     n.Position = UD2(0, 0, 0, 22)
-    n.Text = grid .. " · " .. (who or "")
+    n.Text = grid .. "    " .. (who or "")
     n.TextSize, n.Font = 12, BOLD
     n.TextColor3 = YEL
     n.TextStrokeTransparency = 0.3
@@ -186,13 +178,14 @@ function WtComms.init(G)
   -- 准星对着哪（开车：瞄准点；开飞机：镜头前方打到的地面；步行：鼠标指的地方）
   local function aimPoint()
     local st = G.drive
-    if st and st.aimPt then return st.aimPt end
+    if st and st.aimPt and not st.free then return st.aimPt end   -- 按住 C 自由观察（st.free）：标镜头正看着的地方，不是炮指着的
     local cam = workspace.CurrentCamera
     local o, d = cam.CFrame.Position, cam.CFrame.LookVector
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Exclude
     local ex = { fold }
     if me.Character then table.insert(ex, me.Character) end
+    if st and st.em then table.insert(ex, st.em) end
     rp.FilterDescendantsInstances = ex
     local res = workspace:Raycast(o, d * 30000, rp)
     return res and res.Position or (o + d * 3000)
@@ -252,6 +245,12 @@ function WtComms.init(G)
     end
   end)
 
+  -- 队友标点、呼叫：电台接通那一声；录音还没载上用原来的按键声
+  local function radioSnd()
+    if not G.sfx then return end
+    pcall(G.sfx, (G.mixHas and G.mixHas("radio") and G.realSound and G.realSound("radioIn")) and "radio" or "uiClick")
+  end
+
   ---------------------------------------------------------------- 服务器转发来的
   G.R.Drive.OnClientEvent:Connect(function(m)
     if type(m) ~= "table" then return end
@@ -259,11 +258,11 @@ function WtComms.init(G)
       local grid = gridRef(m.p.X, m.p.Z)
       addPing(m.p, m.from, grid)
       addLine(T("wtr.pinged", m.from or "?", grid))
-      if G.sfx then pcall(G.sfx, "uiClick") end
+      radioSnd()
     elseif m.op == "wtRadio" and type(m.k) == "string" then
       addLine(T("wtr.line", m.from or "?", T("wtr." .. m.k, m.arg or "")))
       if typeof(m.p) == "Vector3" then addPing(m.p, m.from, gridRef(m.p.X, m.p.Z)) end
-      if G.sfx then pcall(G.sfx, "uiClick") end
+      radioSnd()
     end
   end)
 
