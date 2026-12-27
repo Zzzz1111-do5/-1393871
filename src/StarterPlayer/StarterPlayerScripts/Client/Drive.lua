@@ -3584,15 +3584,13 @@ function Drive.init(G)
           info.markPt = cam.CFrame.Position + st.sightWant * 2000
           info.markMouse = true
         end
+        -- 火控状态：只写反常的（12-27：原来一串英文缩写一直挂着；稳定器关了车旁有提示，手动装定看读数就知道）
         local parts = {}
-        if f.mode == 2 then table.insert(parts, "EMER") elseif f.mode == 3 then table.insert(parts, "MAN") end
-        if st.stab == false then table.insert(parts, "STAB OFF") end
-        if f.arm == false then table.insert(parts, "LRF SAFE") end
-        -- 「MRS」（炮口校正该做了）不再写在镜里（12-02 晚用户嫌镜里的字乱）
-        if f.man then table.insert(parts, "MAN RNG") end
-        if f.estimating then table.insert(parts, (st.d.lrf == false) and "RANGING" or "CALC") end   -- 测距 / 弹道计算机解算中
-        if f.trk then table.insert(parts, "TRACK") end   -- 自动目标跟踪锁着
-        if f.R ~= nil and f.multi == true then table.insert(parts, "MULTI") end   -- 多回波
+        if f.mode == 2 then table.insert(parts, T("sgs.emer")) elseif f.mode == 3 then table.insert(parts, T("sgs.man")) end
+        if f.arm == false then table.insert(parts, T("sgs.safe")) end
+        if f.trk then table.insert(parts, T("sgs.track")) end   -- 自动目标跟踪锁着
+        if f.R ~= nil and f.multi == true then table.insert(parts, T("sgs.multi")) end   -- 多回波
+        info.man = (f.mode or 1) >= 2
         info.status = table.concat(parts, "   ")
       else
         -- 不是坦克炮（机炮、机枪）：镜头顺着炮管看，中心就是炮的指向；小十字画鼠标想去的地方（炮塔正往那转）

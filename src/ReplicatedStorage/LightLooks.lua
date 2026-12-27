@@ -27,7 +27,7 @@ local L = {}
 
 -- 参与混合的字段（DayNight 每次更新都按这张表插值）
 L.KEYS = { "bright", "amb", "oamb", "top", "bot", "diff", "spec", "exp", "shadow", "dens", "off", "acol", "adec", "glare", "haze",
-  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge" }
+  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge", "fogcA", "fogsA", "fogeA" }
 -- 字段 → 设到哪（文档、测试用）
 L.PROP = { bright = "Lighting.Brightness", amb = "Lighting.Ambient", oamb = "Lighting.OutdoorAmbient", top = "Lighting.ColorShift_Top",
   bot = "Lighting.ColorShift_Bottom", diff = "Lighting.EnvironmentDiffuseScale", spec = "Lighting.EnvironmentSpecularScale",
@@ -117,10 +117,18 @@ HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 
 --   正好铺到雾满的地方、最外沿抬到镜头的高度：地一直淡到地平线，不露天空盒下半截
 --   12-02 用户「我想看到颜色统一」（截图：交战区外面四五公里就发白）：白天起雾挪到 8000 格（约 2.9 公里，交战区边上）——
 --   原来 1200 格起，五公里外已经掺了一成半淡蓝灰的雾；雾满还是 88000 格（地平线照样融进去），二三十公里外和原来差不多
-HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(198, 211, 224), 8000, 88000
-HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(232, 170, 128), 1200, 88000
-HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(226, 190, 170), 1200, 88000
-HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200, 88000
+--   12-27 晚用户「远近景画面立体感」（实机截图：脚下的沙和两公里外的沙一样黄、一样亮，一整片是平的）：在地面上时空气厚一些——
+--     两百来米起一点一点变淡，一公里 6%、三公里两成多、五公里三分之一，十三公里化进地平线；颜色偏冷的灰白，近处暖、远处冷，沙脊一层层分得开。
+--     （fogc / fogs / foge；地平线上再叠一层往上淡掉的薄霾：Client/HazeBand.lua）
+--     飞起来以后照旧看得远、颜色统一：镜头越高越接近原来那套（fogcA / fogsA / fogeA，DayNight 按高度掺）
+HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(203, 209, 212), 600, 36000
+HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(226, 168, 130), 500, 32000
+HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(220, 190, 172), 400, 28000
+HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 900, 60000
+HOGGAR.day.fogcA, HOGGAR.day.fogsA, HOGGAR.day.fogeA = RGB(198, 211, 224), 8000, 88000
+HOGGAR.dusk.fogcA, HOGGAR.dusk.fogsA, HOGGAR.dusk.fogeA = RGB(232, 170, 128), 1200, 88000
+HOGGAR.dawn.fogcA, HOGGAR.dawn.fogsA, HOGGAR.dawn.fogeA = RGB(226, 190, 170), 1200, 88000
+HOGGAR.night.fogcA, HOGGAR.night.fogsA, HOGGAR.night.fogeA = RGB(16, 18, 26), 1200, 88000
 
 ---------------------------------------------------------------- 赤桥雪谷（12-19：codex 的阿尔卑斯河谷，秋天）
 -- 谷里是秋天的林子、草场，四周是雪山：太阳暖一点（codex 在 Blender 里就是一盏偏暖的日光，东南方三十多度高），背光面吃偏冷的天光；
@@ -182,12 +190,13 @@ L.LEGACY_FOG = { hoggar = true, hangar = true, apron = true, menu = true }   -- 
 L.CLOCK = { hangar = 7.72, apron = 8.05, menu = 21.4 }   -- 钉住的钟点（只是这三处画面用的，战场的钟点照走）
 L.SUN_X = { hangar = 1, apron = 1 }   -- 太阳该在哪一边（+X）：Roblox 要是把太阳放到了另一边，DayNight 换成 24 − 钟点
 -- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
-for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL }) do
+for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL, HANGAR, APRON, MENU }) do
   for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
     local v = P[k]
     if v.fogc == nil then v.fogc = v.acol end
     if v.fogs == nil then v.fogs = 900 end
     if v.foge == nil then v.foge = 100000 end
+    if v.fogcA == nil then v.fogcA, v.fogsA, v.fogeA = v.fogc, v.fogs, v.foge end   -- 没写飞起来那一套的：和地面上一样
   end
 end
 

@@ -14,12 +14,12 @@ local function near(a, b) return a and math.abs(a - b) < 0.002 end
 local function atm() return L:FindFirstChildOfClass("Atmosphere") end
 T.runUntil(function() return L:FindFirstChild("NightGrade") ~= nil end, 60)
 check(near(L.ClockTime, R.require(R.services.ReplicatedStorage:FindFirstChild("Config")).DayNight.lockDay) and near(L.Brightness, day.bright) and near(L.ExposureCompensation, day.exp), "开服即这张图的白天钟点（12-27：上午八点半前后，太阳三十四度高）的亮度与曝光")
-check(not atm() and L.FogStart == 8000 and L.FogEnd == 88000 and near(L.FogColor.B, day.fogc.B), "第一帧就用阿哈加尔距离雾")
+check(not atm() and L.FogStart == day.fogs and L.FogEnd == day.foge and near(L.FogColor.B, day.fogc.B), "第一帧就用阿哈加尔距离雾")
 check(day.oamb.B > day.oamb.R and day.top.R > day.top.B and day.ccTint.B > 0.96 and day.spec <= 0.35, "冷色天光、暖色日照，保持哑光砂岩")
 local smooth, last = true, nil
 for minute = 0, 1440 do
   local v = LL.at("hoggar", LL.weights((minute / 60) % 24, DC))
-  if not (v.bloomI >= 0 and v.bloomI < 0.5 and v.bloomT > 1 and v.rays >= 0 and v.fogs < v.foge and v.foge == 88000)
+  if not (v.bloomI >= 0 and v.bloomI < 0.5 and v.bloomT > 1 and v.rays >= 0 and v.fogs < v.foge and v.foge <= 60000 and v.fogeA == 88000)
     or (last and (math.abs(v.bright - last.bright) > 0.07 or math.abs(v.ccTint.B - last.ccTint.B) > 0.012)) then
     smooth = false
   end
@@ -60,7 +60,7 @@ local first = atm()
 check(C.lightKey == "range" and first and not C.fogLegacy and near(first.Density, LL.LOOK.range.day.dens), "训练场按需创建大气")
 check(near(C.nightClouds.Cover, 0.64) and near(C.farBlur.FarIntensity, 0.06), "训练场保留原云量和景深")
 step(CF(0, 900, 0))
-check(C.fogLegacy and not atm() and near(C.nightClouds.Cover, 0.38) and L.FogStart == 8000, "返回后恢复沙漠，天气无残留")
+check(C.fogLegacy and not atm() and near(C.nightClouds.Cover, 0.38) and L.FogStart == day.fogs, "返回后恢复沙漠，天气无残留")
 step(CF(zone.x, 100, zone.z))
 check(first and first == atm(), "再次进入训练场复用大气")
 quality("auto")

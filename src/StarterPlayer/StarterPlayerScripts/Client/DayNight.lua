@@ -306,12 +306,18 @@ function DayNight.init(G)
       put(Lighting, "ShadowSoftness", v.shadow)
       -- 距离雾（LightLooks 的 fogc / fogs / foge）：有 Atmosphere 在时 Roblox 按大气算远处，这个基本不起作用；
       --   阿哈加尔（LL.LEGACY_FOG）把 Atmosphere 拿掉、就靠它——飞得高雾推远一点、暴风雨拉近
-      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or (v.fogc or v.acol))
-      -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
+      --   12-27：地面上一套（厚，近景远景一层层分开），飞起来越高越接近另一套（A：看得远、颜色统一）；热像看得透霾，用飞起来那一套
       local fl0 = G.fly
       local podK = (fl0 ~= nil and fl0.eo == true) and 1 or 0
-      put(Lighting, "FogStart", (v.fogs or 900) * (1 + 3 * podK))
-      put(Lighting, "FogEnd", (v.foge or 100000) * (1 - 0.7 * wk) * (1 + 1.5 * podK))
+      local fogA = (ir or podK == 1) and 1 or hk   -- 吊舱画面照旧（12-02「吊舱在白天看东西发白」）
+      local fogC = (v.fogc or v.acol):Lerp(v.fogcA or v.fogc or v.acol, fogA)
+      local fog0, fog1 = v.fogs or 900, v.foge or 100000
+      fog0, fog1 = fog0 + ((v.fogsA or fog0) - fog0) * fogA, fog1 + ((v.fogeA or fog1) - fog1) * fogA
+      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or fogC)
+      G.hazeNow = { col = fogC, k = (LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not LL.stageOf(Map, cam and cam.CFrame.Position) and not ir) and (1 - 0.45 * hk) * (1 - wk) or 0, day = vk }
+      -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
+      put(Lighting, "FogStart", fog0 * (1 + 3 * podK))
+      put(Lighting, "FogEnd", fog1 * (1 - 0.7 * wk) * (1 + 1.5 * podK))
     end)
     pcall(function()
       -- 阿哈加尔用距离雾，暂存本机的大气，换区时复用。
@@ -431,6 +437,17 @@ function DayNight.init(G)
       or (fl ~= nil and fl.eo == true) or (G.killcamOn ~= nil and G.killcamOn()) or (G.perfK or 1) < 0.7
     -- 阿哈加尔的山脊已经有距离雾分层，减轻正常视角的模糊，低档和手机自动档省掉整屏景深。
     local want = not sharp and not reducePostEffects()
+    -- 12-27 晚用户「瞄准镜…还有远近景画面立体感」：高倍镜对焦在远处，车前五十米以内的沙、草、自己的炮口是虚的；目标和它后面都清楚
+    --   （Roblox 的景深对焦最远 200 + 50 格，正好只虚近处）。热像、夜视的屏幕没有这回事；画面卡时不开
+    local lens = dr ~= nil and (dr.binoc == true or (dr.sight == true and (dr.mode or 1) == 1)) and not reducePostEffects() and (G.perfK or 1) >= 0.7
+    local near = lens and ((dr.binoc == true) and 0.42 or 0.62) or 0
+    if far.NearIntensity ~= near then far.NearIntensity = near end
+    if lens then
+      if far.FocusDistance ~= 200 then far.FocusDistance, far.InFocusRadius = 200, 50 end
+      if far.FarIntensity ~= 0 then far.FarIntensity = 0 end
+      if not far.Enabled then far.Enabled = true end
+      return
+    end
     local base = (look == "hoggar") and (fl and 0.015 or 0.026) or (fl and 0.035 or 0.06)
     -- 按住 X 看自己的车（XrayOwn 的 G.xrayFocus，11-28）：对焦到车上、远处虚掉一些，部件跳出来；松手渐渐回到平时的远处微糊
     local xr = G.xrayFocus

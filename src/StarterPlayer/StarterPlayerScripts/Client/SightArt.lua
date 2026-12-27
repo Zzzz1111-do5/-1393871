@@ -756,8 +756,8 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       local h = clamp(round(H * 0.04), 18, 52)
       local y = c.cy + round(H * 0.29)
       local col = (fam.digits == "amber") and AMBER or GREEN
-      local sh = K.tex(box, K.TX.dark, "Shade", 1, 0.5)   -- 数字后面一团淡淡的暗：亮沙地上也读得清
-      sh.AnchorPoint, sh.Position, sh.Size = V2(0.5, 0.5), off(0, y), off(round(h * 9), round(h * 3.4))
+      local sh = K.tex(box, K.TX.dark, "Shade", 1, 0.78)   -- 数字后面一点点暗：亮沙地上也读得清
+      sh.AnchorPoint, sh.Position, sh.Size = V2(0.5, 0.5), off(0, y), off(round(h * 8), round(h * 3.2))
       if vid then   -- 视频镜子：一行字，中间弹种和距离，左边倍率、右边火控在自动还是手动
         local fs = clamp(round(H * 0.031), 14, 44)
         local l = word(box, "Range", 0, y, fs, 0.5, col, FN.mono)
@@ -883,7 +883,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
         end
         for i, q in ipairs({ { -0.31, 0.12, 0.05, 0.9 }, { 0.24, -0.21, 0.034, 0.91 }, { 0.4, 0.05, 0.07, 0.93 }, { -0.14, -0.29, 0.026, 0.9 }, { 0.12, 0.23, 0.04, 0.93 } }) do
           local z = spots[i]
-          z.Position, z.Size, z.ImageTransparency = off(c.cx + round(H * q[1]), c.cy + round(H * q[2])), off(round(H * q[3] * 2), round(H * q[3] * 2)), q[4]
+          z.Position, z.Size, z.ImageTransparency = off(c.cx + round(H * q[1]), c.cy + round(H * q[2])), off(round(H * q[3] * 2), round(H * q[3] * 2)), q[4] + 0.025
         end
       else
         ro.c = c
@@ -961,7 +961,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       if ro.tb ~= b then ro.tb = b ro.tr2.Text = b end
     end
     if ro.bar then ro.bar.Visible = ready end
-    -- 旁边一行小字：主炮坏了 > 车长在估距 > 火控状态（MAN、STAB OFF……）> 还有几秒装好（数码管 / 滚轮那种镜子；别的写在弹药栏上）
+    -- 旁边一行小字：主炮坏了 > 车长在估距 > 火控状态（应急、手动、跟踪……）> 还有几秒装好（数码管 / 滚轮那种镜子；别的写在弹药栏上）
     local bad = G.wtLoadBad == true and fam.strip ~= nil
     local msg = (bad and G.wtLoadLine) or (busy and info.lrf == false and G.T and G.T("wtt.est")) or (info.status ~= "" and info.status) or (fam.strip and G.wtLoadLine) or ""
     if ro.msg ~= msg or ro.bad ~= bad then
