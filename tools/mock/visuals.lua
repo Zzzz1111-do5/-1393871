@@ -13,9 +13,9 @@ local day = LL.LOOK.hoggar.day
 local function near(a, b) return a and math.abs(a - b) < 0.002 end
 local function atm() return L:FindFirstChildOfClass("Atmosphere") end
 T.runUntil(function() return L:FindFirstChild("NightGrade") ~= nil end, 60)
-check(near(L.ClockTime, 11) and near(L.Brightness, day.bright) and near(L.ExposureCompensation, day.exp), "开服即上午 11 点的亮度与曝光")
-check(not atm() and L.FogStart == 8000 and L.FogEnd == 88000 and near(L.FogColor.B, day.fogc.B), "第一帧就用阿哈加尔距离雾")
-check(day.oamb.B > day.oamb.R and day.top.R > day.top.B and day.ccTint.B > 0.96 and day.spec <= 0.35, "冷色天光、暖色日照，保持哑光砂岩")
+check(near(L.ClockTime, 16.6) and near(L.Brightness, day.bright) and near(L.ExposureCompensation, day.exp), "开服即 16.6 点（微电影的低太阳）的亮度与曝光")
+check(not atm() and L.FogStart == 4000 and L.FogEnd == 88000 and near(L.FogColor.B, day.fogc.B), "第一帧就用阿哈加尔距离雾")
+check(day.oamb.B > day.oamb.G and day.top.R > day.top.B and day.ccTint.B > 0.96 and day.spec <= 0.35, "冷色天光、暖色日照，保持哑光砂岩")
 local smooth, last = true, nil
 for minute = 0, 1440 do
   local v = LL.at("hoggar", LL.weights((minute / 60) % 24, DC))
@@ -44,7 +44,7 @@ local function quality(k)
 end
 step()
 local bloom, grade, rays = L:FindFirstChild("NightBloom"), L:FindFirstChild("NightGrade"), L:FindFirstChild("SunShafts")
-check(C.lightKey == "hoggar" and C.fogLegacy and not atm() and near(C.nightClouds.Cover, 0.38), "阿哈加尔晴天使用疏云和距离雾")
+check(C.lightKey == "hoggar" and C.fogLegacy and not atm() and near(C.nightClouds.Cover, 0.55), "阿哈加尔晴天使用薄云和距离雾")
 check(near(bloom.Intensity, day.bloomI) and near(bloom.Threshold, day.bloomT) and near(grade.Contrast, day.ccC), "开场与客户端调色一致")
 check(bloom.Enabled == (not touch) and C.farBlur.Enabled == (not touch), "自动画质按设备选择泛光和景深")
 quality("low")
@@ -59,7 +59,7 @@ local first = atm()
 check(C.lightKey == "range" and first and not C.fogLegacy and near(first.Density, LL.LOOK.range.day.dens), "训练场按需创建大气")
 check(near(C.nightClouds.Cover, 0.64) and near(C.farBlur.FarIntensity, 0.06), "训练场保留原云量和景深")
 step(CF(-200000, 900, 0))
-check(C.fogLegacy and not atm() and near(C.nightClouds.Cover, 0.38) and L.FogStart == 8000, "返回后恢复沙漠，天气无残留")
+check(C.fogLegacy and not atm() and near(C.nightClouds.Cover, 0.55) and L.FogStart == 4000, "返回后恢复沙漠，天气无残留")
 step(CF(zone.x, 100, zone.z))
 check(first and first == atm(), "再次进入训练场复用大气")
 quality("auto")

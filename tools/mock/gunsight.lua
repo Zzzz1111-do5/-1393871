@@ -8,6 +8,8 @@
 --   ⑤ 弹药栏、左下损伤图在镜里也画；烟幕那格写 M、望远镜那格写 C
 --   ⑥ 望远镜：C 打开（8 倍、两个圆、密位刻度）、R 车长估距（打到前面 500 米那辆车）、C 收起；望远镜里 Shift 直接进炮长瞄准镜
 --   ⑦ T-90M：同一套默认网格瞄准镜；激光测距的结果写在中心线右上（一个数），装定的距离写在中心左下
+--   12-27 起坦克默认换成微电影里的炮长镜（SightDefs.style = "film"，Client/FilmSight.lua）：①～⑦ 测的是留着的战雷网格镜（style 拨回 "wt"），⑧ 测新的：
+--   圆形目镜、荧光绿分划、两边的真读数、打激光跳数 + 亮「激光」+ 框住目标、装填倒数、换倍率一下到位、出镜以后比分条的暗底还回去
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF, Enum = T.R, T.V3, T.CF, T.Enum
 local check = T.check
@@ -42,6 +44,8 @@ check(P.alive, "出生了")
 local RS = R.services.ReplicatedStorage
 local VD = R.require(RS:FindFirstChild("VehDefs"))
 local SD = R.require(RS:FindFirstChild("SightDefs"))
+check(SD.style == "film", "坦克的镜子默认是微电影炮长镜（" .. tostring(SD.style) .. "）")
+SD.style = "wt"
 local BAL = R.require(RS:FindFirstChild("Ballistics"))
 local Map = G.Map
 local cam = R.services.Workspace.CurrentCamera
@@ -575,6 +579,90 @@ if st then
   if SHOT then dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/gunsight_t90m.json", true) end
   R.as("client", function() C.driveSetSight(false) end)
   settle(0.3)
+
+  print("⑧ 微电影炮长镜（默认）：T-90M")
+  SD.style = "film"
+  st.fcs.R, st.fcs.laseT, st.fcs.box = nil, nil, nil
+  R.as("client", function() C.driveSetSight(true) end)
+  settle()
+  local W = SD.FILM
+  local fs = gs.film
+  local vp2 = cam.ViewportSize
+  local eye2, read = find("FilmEye"), find("FilmRead")
+  check(C.gunSightFamily == "film" and shown(eye2) and shown(read), "开镜：圆形目镜 + 两边的读数（" .. tostring(C.gunSightFamily) .. "）")
+  local rad = math.min(vp2.Y * W.R.h, vp2.X * W.R.w)
+  check(math.abs(fs.R - rad) < 1 and rad * 2 < vp2.X * 0.7, string.format("目镜半径 %.0f（画面 %d × %d）", fs.R, vp2.X, vp2.Y))
+  local rc2 = find("Reticle")
+  local g0, nl = nil, 0
+  for _, f in ipairs(rc2:GetChildren()) do
+    if f.Name == "L" and f.Visible then
+      nl = nl + 1
+      if f.BackgroundColor3.G > 0.9 and f.BackgroundColor3.R < 0.8 then g0 = f end
+    end
+  end
+  check(nl >= 40 and g0 ~= nil, string.format("荧光绿的分划（%d 根线）", nl))
+  -- 密位尺：第一个写数的刻度真在那么多密位上
+  local g = gs.geom(cam.FieldOfView, 6000)
+  local n1 = fs.nums and fs.nums[1]
+  local tx = n1 and retText(string.format("%g", n1), 0.5)
+  check(n1 ~= nil and tx ~= nil and math.abs(math.abs(tx.Position.X.Offset) - g.m(n1)) <= 1.5, string.format("密位尺写着 %s，离中心 %.0f 像素", tostring(n1), tx and math.abs(tx.Position.X.Offset) or -1))
+  local lv = cam.CFrame.LookVector
+  check(fs.row[1].val.t.Text == string.format("%05.1f°", SD.heading(math.atan(-lv.X, -lv.Z)) % 360), "方位是真的：" .. fs.row[1].val.t.Text)
+  check(math.abs((tonumber((fs.row[2].val.t.Text:gsub("°", ""))) or 99) - math.deg(math.asin(lv.Y))) < 0.02, "俯仰是真的：" .. fs.row[2].val.t.Text)
+  check(fs.rng.val.t.Text == "----" and shown(fs.rdy.val.t) and not shown(fs.laser.t) and not shown(fs.ring), "没测距：---- ，待发：" .. fs.rdy.val.t.Text)
+  check(not shown(find("GsRange")) and not shown(find("GsAmmo")) and not shown(find("GsSet")), "旧镜子的读数都收着")
+  check(C.scoreBar == nil or C.scoreBar.BackgroundTransparency == 1, "比分条的暗底收起")
+  -- 换倍率：0.15 秒里就到
+  local z0, f0 = st.zoom, cam.FieldOfView
+  st.zoom = (z0 == 1) and 2 or 1
+  R.run(0.05)
+  local bl = 0
+  for _, b in ipairs(cam:GetDescendants()) do if b.Name == "SightFocus" and b.Enabled then bl = math.max(bl, b.Size) end end
+  for _, b in ipairs(R.services.Lighting:GetDescendants()) do if b.Name == "SightFocus" and b.Enabled then bl = math.max(bl, b.Size) end end
+  R.run(0.15)
+  local f1 = cam.FieldOfView
+  settle(0.6)
+  local f2 = cam.FieldOfView
+  check(math.abs(f2 - f0) > 1 and math.abs(f1 - f2) < math.abs(f0 - f2) * 0.03, string.format("换倍率一下就到：%.2f° → 0.2 秒 %.2f° → %.2f°", f0, f1, f2))
+  check(bl > 1, string.format("换的那一下画面糊一下（%.1f）", bl))
+  check(math.abs((tonumber((fs.row[3].val.t.Text:gsub("×", ""))) or 0) - SD.magOf(f2)) < 0.11, "倍率是真的：" .. fs.row[3].val.t.Text)
+  st.zoom = z0
+  settle(0.6)
+  -- 打激光：前面放一辆车
+  local lv2 = cam.CFrame.LookVector
+  local tp = cam.CFrame.Position + V3(lv2.X, 0, lv2.Z).Unit * 420
+  local tg = G.newVehicle("atk", "t72a", G.vehBaseAt(VD.get("t72a"), tp.X, tp.Z, V3(1, 0, 0)))
+  R.run(0.5)
+  local hit = tg.root.CFrame.Position
+  for _ = 1, 60 do   -- 镜里画面跟着炮走：等炮塔、炮管转到车上
+    aimAt(hit)
+    R.run(0.1)
+    local dv = (hit - cam.CFrame.Position).Unit
+    if dv:Dot(cam.CFrame.LookVector) > 0.99995 then break end
+  end
+  settle(0.5)
+  R.as("client", function() C.driveLase() end)
+  local sawL, sawRun = false, false
+  for _ = 1, 40 do
+    R.run(0.03)
+    if shown(fs.laser.t) and shown(fs.ring) then sawL = true end
+    if st.fcs.laseT then sawRun = true break end
+  end
+  R.run(0.35)
+  check(sawL and sawRun, "打激光：右边亮「激光」、中心一个圈")
+  check(st.fcs.R ~= nil and fs.rng.val.t.Text == string.format("%04d", st.fcs.R) and not shown(fs.laser.t), "测出来的距离写在右边：" .. fs.rng.val.t.Text .. "（" .. tostring(st.fcs.R) .. "）")
+  if st.fcs.box or st.fcs.trk then
+    check(fs.boxed ~= nil and fs.boxed.w > 5, string.format("打在车上：框住它（半宽 %.0f、半高 %.0f 像素）", fs.boxed and fs.boxed.w or -1, fs.boxed and fs.boxed.h or -1))
+    R.run(3)
+    check(st.fcs.trk ~= nil or fs.boxed == nil, "两秒多以后框自己收掉")
+  else
+    check(false, "激光没打在前面那辆车上")
+  end
+  if SHOT then dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/gunsight_film.json", true) end
+  R.as("client", function() C.driveSetSight(false) end)
+  settle(0.3)
+  check(C.scoreBar == nil or C.scoreBar.BackgroundTransparency < 1, "出镜：比分条的暗底还回去")
+  G.removeEnt(tg)
   dismount(e2)
 end
 T.summary()

@@ -244,6 +244,7 @@ function DayNight.init(G)
     --   车辆的白热高亮（Fly 的 EoHeat，不吃光照）在灰底上跳出来；曝光往下压，地面落在中灰（黑热的地面亮一点）
     local fl1 = G.fly
     local ir = (fl1 ~= nil and fl1.eo == true) and G.podIr or nil
+    local sir = (not ir and (key == "hoggar" or key == "range")) and (G.sightIr or G.opticIr) or nil
     pcall(function()
       -- 太阳 / 月亮的位置分步挪：每格 0.02 小时（游戏里 1.2 分钟，现实里一两秒一格，影子挪 0.3°，看不出跳）——
       --   太阳一动整张阴影图都要重算，原来每 0.1 秒挪一下（用户 11-18「一卡一卡的」；11-25「特别卡」）
@@ -271,18 +272,27 @@ function DayNight.init(G)
         exp = (ir == "bhot") and -0.2 or -0.5
         put(Lighting, "Brightness", bright)
       end
+      -- 坦克的热像镜（Drive.lua 的 G.sightIr、车里的热像 Interior.lua 的 G.opticIr）：同一个道理（用户 12-02「处理敌载具 路面就用灰色吧 这样看得清」）。
+      --   12-27 阿哈加尔、训练场的太阳压低以后，热像里沙丘向阳背阴差得太多、背阴一片黑：太阳压弱、天光拉满——地面还是原来那种中灰（约 117），
+      --   天也还是原来那么灰，车照旧跳出来
+      if sir then
+        bright, diff = 1.2, 0
+        amb, oamb = RGB(90, 90, 90), RGB(255, 255, 255)
+        exp = 0.05
+        put(Lighting, "Brightness", bright)
+      end
       put(Lighting, "Ambient", amb)
       put(Lighting, "OutdoorAmbient", oamb)
       put(Lighting, "ExposureCompensation", exp)
       put(Lighting, "ColorShift_Top", v.top)
       put(Lighting, "ColorShift_Bottom", v.bot)
       put(Lighting, "EnvironmentDiffuseScale", diff)
-      put(Lighting, "EnvironmentSpecularScale", ir and 0 or v.spec)
+      put(Lighting, "EnvironmentSpecularScale", (ir or sir) and 0 or v.spec)
       -- 影子：白天收紧（边缘清楚又不抖）、黄昏软一点、夜里（月光、灯光）更软
       put(Lighting, "ShadowSoftness", v.shadow)
       -- 距离雾（LightLooks 的 fogc / fogs / foge）：有 Atmosphere 在时 Roblox 按大气算远处，这个基本不起作用；
       --   阿哈加尔（LL.LEGACY_FOG）把 Atmosphere 拿掉、就靠它——飞得高雾推远一点、暴风雨拉近
-      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or (v.fogc or v.acol))
+      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or (sir and RGB(188, 188, 188)) or (v.fogc or v.acol))
       -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
       local fl0 = G.fly
       local podK = (fl0 ~= nil and fl0.eo == true) and 1 or 0
@@ -334,7 +344,7 @@ function DayNight.init(G)
       --   开着夜视只留三成；机器跟不上（自动画质降下来）、手机 / 低画质也关
       local rays = Lighting:FindFirstChild("SunShafts")
       if rays then
-        local ri = v.rays * (nv and 0.3 or 1) * (ir and 0 or 1)
+        local ri = v.rays * (nv and 0.3 or 1) * ((ir or sir) and 0 or 1)
         local on = ri > 0.004 and not reducePostEffects() and not G.mobile
         if rays.Enabled ~= on then rays.Enabled = on end
         if on then

@@ -469,7 +469,7 @@ function Drive.init(G)
       blur.Enabled = false
       clearHl()
       sight.Visible = false
-      G.sightNv = false
+      G.sightNv, G.sightIr = false, nil
       return
     end
     sight.Visible = true
@@ -479,6 +479,7 @@ function Drive.init(G)
     if G.opticsDead and G.opticsDead() and (m == "whot" or m == "bhot") then m = "day" end
     G.sightNv = m == "nv" or m == "ir"   -- 镜里的夜视档：昼夜（DayNight.lua）照夜视仪那样增亮（夜视仪开着镜时让出画面，增亮原来也跟着撤了）
     local thermal = m == "whot" or m == "bhot"
+    G.sightIr = thermal and m or nil   -- 热像档：地面的光压平（DayNight.lua）
     -- 用户 11-27（截图「这个样子」）：全屏，不套圆形目镜 / 热像屏幕框；分划换成 GunSight 画的细线（照真镜子、按密位）
     eyepiece.Visible = false
     screenBox.Visible = false
@@ -502,7 +503,7 @@ function Drive.init(G)
     cc.Enabled = true
     local retCol = st.retNight and RET_DIM or RET   -- 红分划（钢铁猛兽那样）：分划照明旋钮白天亮红、夜间暗红
     if m == "day" then
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -0.1, 0.08, 0, Color3.new(1, 1, 1)
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = (SDm.style == "film") and -0.16 or -0.1, 0.08, 0, Color3.new(1, 1, 1)   -- 微电影的镜子里颜色淡一点
       clearHl()
     elseif m == "nv" then
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.35, 0.06, RGB(236, 238, 240)   -- 微光：黑白（12-02 用户「不要有绿光夜视仪 统一成黑白那种」）
@@ -2524,11 +2525,14 @@ function Drive.init(G)
     if est and m then m = m * (1 + (math.random() * 2 - 1) * (errK or 0.08)) end   -- 车长估的：上下差 8% 以内（火控好的少）
     local ry, rp = f.ry or 0, f.rp or 0
     -- 自动目标跟踪（猎歼式火控）：激光打在一辆车上就锁住它
-    local hitM = nil
-    if st.fcsP and st.fcsP.track and laseHit then
+    local hitM, boxM = nil, nil
+    if laseHit then
       local inst = laseHit
       while inst and inst.Parent and inst.Parent ~= workspace and not inst:GetAttribute("EntId") do inst = inst.Parent end
-      if inst and inst:IsA("Model") and inst:GetAttribute("EntId") and inst ~= st.em then hitM = inst end
+      if inst and inst:IsA("Model") and inst:GetAttribute("EntId") and inst ~= st.em then
+        boxM = inst   -- 刚量过距离的这辆：镜里框它两秒多（微电影炮长镜，FilmSight.lua）
+        if st.fcsP and st.fcsP.track then hitM = inst end
+      end
     end
     local function apply()
       f.laseT = os.clock()
@@ -2539,6 +2543,7 @@ function Drive.init(G)
       f.man = nil
       f.leadY, f.leadP = ry, rp   -- 测距那一刻跟踪的角速度（弧度 / 秒）：提前量
       f.trk = hitM
+      f.box = boxM and { m = boxM, t = os.clock() } or nil
       st.trkMove = 0
       -- 第一次锁上：提示一句（不知道有这个功能的，会以为镜子自己在转）
       if hitM and not st.trkTold and G.toast then
@@ -3311,7 +3316,7 @@ function Drive.init(G)
       local tcf = VD.turretCF(d, base, st.ty)
       local eye = (tcf * CF(d.sight)).Position
       local zi = (G.opticsDead and G.opticsDead()) and 1 or st.zoom   -- 观瞄打坏了：只剩最低倍率
-      cam.FieldOfView = cam.FieldOfView + (ZOOMS[zi] - cam.FieldOfView) * math.min(1, dt * 10)
+      cam.FieldOfView = cam.FieldOfView + (ZOOMS[zi] - cam.FieldOfView) * math.min(1, dt * ((SDm.style == "film") and 28 or 10))   -- 微电影那只镜子：换倍率一下就到（GunSight 同时糊一下）
       local am = fcsAmmo()
       -- 防空车（12-04：机炮有了战雷的弹带以后也在 Ballistics.GUN 里）不走坦克那套火控：镜里就是炮的指向，提前量归防空火控（AaFcs.lua）
       if am and d.cat ~= "aa" then
@@ -3551,9 +3556,10 @@ function Drive.init(G)
     local wid = weaponId()
     local ammo = vs.ammo and wid and vs.ammo[wid]
     local kmh = math.floor(math.abs(st.speed) / 2.8 * 3.6 + 0.5)
-    local rel = 1
+    local rel, relLeft = 1, 0
     if wid and w then
       local left = (st.next[wid] or 0) - os.clock()
+      relLeft = math.max(left, 0)
       local full = G.driveRelFull(wid) or ((ammo and ammo[1] == w.mag and left > w.rate) and (w.reload or w.rate) or w.rate)
       rel = 1 - math.clamp(left / math.max(full, 0.01), 0, 1)
     end
@@ -3566,7 +3572,8 @@ function Drive.init(G)
       local f = st.fcs
       local lv = cam.CFrame.LookVector
       local info = { am = am, wid = gwid, amKey = f.am, fcs = f, yaw = math.atan2(-lv.X, -lv.Z), lrf = st.d.lrf ~= false,
-        ready = rel >= 0.999, trk = f.trk, est = f.est }
+        ready = rel >= 0.999, trk = f.trk, est = f.est, relLeft = relLeft, empty = ammo ~= nil and ammo[1] ~= nil and ammo[2] ~= nil and ammo[1] + ammo[2] <= 0,
+        pitch = math.asin(math.clamp(lv.Y, -1, 1)), stab = st.stab, fovT = ZOOMS[(G.opticsDead and G.opticsDead()) and 1 or st.zoom] }
       if am then
         info.R0 = f.R or bsRange(am)
         info.bs = bsRange(am)

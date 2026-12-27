@@ -35,8 +35,9 @@ function Settings.init(G)
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   -- sand：交战区沙色（见下面 sandTone）。12-02 默认 −20（用户第二次说「沙漠地图交战区发白」）：Roblox 体素地形的沙子贴图比零件的亮，
   --   同一个色值写到地形上要亮一截，交战区正好是体素那一块；默认把本机体素的沙色压深、压黄一档（外面的零件 / 网格不动），还不对在设置里拖
+  --   12-27 默认归零：光照和沙子的底色照微电影一起重配了（LightLooks / HoggarTerrain.COLORS），不用再靠这一条压；老存档里的 −20 不认
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, volEng = 1, volUi = 1, volAmb = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "mouse", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 4, gfx = "auto", view = "far", sand = -20,
+    airAim = "mouse", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 5, gfx = "auto", view = "far", sand = 0,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
     hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S",
@@ -136,7 +137,7 @@ function Settings.init(G)
       local okM, m = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Map", 5)) end)
       Map = okM and m or nil
     end
-    -- 只管沙漠图（阿哈加尔）：别的图上 Sand 不是一地的沙（赤桥雪谷：土路、砾石滩，颜色照地表图定的，不能照默认的 −20 再压深）
+    -- 只管沙漠图（阿哈加尔）：别的图上 Sand 不是一地的沙（赤桥雪谷：土路、砾石滩，颜色照地表图定的，不能跟着这一条变）
     local c = Map and Map.DESERT and Map.COLORS and Map.COLORS.Sand
     if typeof(c) ~= "Color3" then return end
     if s == 0 and not G.sandToned then return end   -- 从来没调过：不碰地形
@@ -232,7 +233,7 @@ function Settings.init(G)
     local spv = (type(t.pv) == "number") and t.pv or 1
     local old = spv < DEF.pv
     -- 存档的设置版本低于这个数：这一项不读、用现在的默认（airAim：11-28 默认改纯键盘；sand：12-02 交战区沙色默认调深——老存档里的 0 是当时的默认）
-    local RESET = { airAim = 4, sand = 3 }   -- airAim 4：12-06 默认改回战雷鼠标瞄准
+    local RESET = { airAim = 4, sand = 5 }   -- airAim 4：12-06 默认改回战雷鼠标瞄准；sand 5：12-27 沙子底色重配，默认归零
     for k, v in pairs(DEF) do
       local skip = (k == "pv" and old) or (RESET[k] ~= nil and spv < RESET[k])
       if type(t[k]) == type(v) and not skip then P[k] = t[k] end

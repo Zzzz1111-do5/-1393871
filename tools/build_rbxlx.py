@@ -143,7 +143,7 @@ ws_item = Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'tr
 ws_item.kids.append(Item('Terrain', 'Terrain', props=[('bool', 'Decoration', 'true'), ('float', 'GrassLength', '1'),
                                                       ('bool', 'SmoothVoxelsUpgraded', 'false')]))
 services.append(ws_item)
-# 同 tools/build.luau：阿哈加尔白天（开服时 World.lighting 还会再设一遍）；新版光照 LightingStyle = Realistic（0）、PrioritizeLightingQuality = false
+# 同 tools/build.luau：阿哈加尔白天（LightLooks.HOGGAR.day、钟点 Config.DayNight.lockDayMap，12-27 照微电影重配；开服时 World.lighting 还会再设一遍）；新版光照 LightingStyle = Realistic（0）、PrioritizeLightingQuality = false
 #   （画质档往下降时先保视野距离：用户要视野无限远、M3 上丝滑；游戏脚本写不了这两项，只能写进地点文件）。Technology（弃用）不再写：
 #   原来的 Future（4）读进来对成 Realistic + true，会把 false 盖回去
 def rgb(red, green, blue):
@@ -151,12 +151,12 @@ def rgb(red, green, blue):
 
 
 services.append(Item('Lighting', 'Lighting', props=[
-    ('float', 'Brightness', '3.15'), ('float', 'ClockTime', '11'), ('string', 'TimeOfDay', '11:00:00'),
-    ('float', 'EnvironmentDiffuseScale', '0.52'), ('float', 'EnvironmentSpecularScale', '0.32'),
-    ('float', 'ExposureCompensation', '-0.16'), ('float', 'ShadowSoftness', '0.18'), ('float', 'GeographicLatitude', '27'),
-    ('Color3', 'Ambient', rgb(30, 32, 39)), ('Color3', 'OutdoorAmbient', rgb(94, 103, 118)),
-    ('Color3', 'ColorShift_Top', rgb(255, 242, 219)), ('Color3', 'ColorShift_Bottom', rgb(103, 83, 64)),
-    ('Color3', 'FogColor', rgb(198, 211, 224)), ('float', 'FogStart', '8000'), ('float', 'FogEnd', '88000'),
+    ('float', 'Brightness', '2'), ('float', 'ClockTime', '16.6'), ('string', 'TimeOfDay', '16:36:00'),
+    ('float', 'EnvironmentDiffuseScale', '0.3'), ('float', 'EnvironmentSpecularScale', '0.32'),
+    ('float', 'ExposureCompensation', '-0.55'), ('float', 'ShadowSoftness', '0.26'), ('float', 'GeographicLatitude', '27'),
+    ('Color3', 'Ambient', rgb(44, 43, 47)), ('Color3', 'OutdoorAmbient', rgb(191, 181, 191)),
+    ('Color3', 'ColorShift_Top', rgb(255, 231, 201)), ('Color3', 'ColorShift_Bottom', rgb(84, 66, 50)),
+    ('Color3', 'FogColor', rgb(205, 189, 155)), ('float', 'FogStart', '4000'), ('float', 'FogEnd', '88000'),
     ('bool', 'GlobalShadows', 'true'), ('token', 'LightingStyle', '0'), ('bool', 'PrioritizeLightingQuality', 'false')]))
 # 新版（2022）材质（同 tools/build.luau 的说明：没写就是旧版材质，体素地形的自定义沙色发白、和外面零件拼的地形对不上）
 services.append(Item('MaterialService', 'MaterialService', props=[('bool', 'Use2022MaterialsXml', 'true')]))

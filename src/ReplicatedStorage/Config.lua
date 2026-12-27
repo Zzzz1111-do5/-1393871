@@ -86,7 +86,8 @@ Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraC
 --   训练场服务器整个钉住（DayClock）；别的服务器上试驾（雪山图上、老训练场区块）客户端 DayNight 也换成这个钟点
 --   用户 12-02「把昼夜更替关掉先」：lockDay = 钟点——所有地图一直停在这个白天钟点（上午 11 点，同训练场：太阳高、影子不长不短），
 --   昼夜那一套留着（lockDay = nil 就又走起来）；DayFix（PvE 夜战关卡、测试钉的钟点）照旧优先
-Config.DayNight = { lockNight = false, lockDay = 11, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 11 }
+--   12-27 lockDayMap：按图各定一个钟点（没写的图照 lockDay）——阿哈加尔照微电影的光：太阳压到 21°（16.6 点，还算白天，没到黄昏那一套）；训练场同一个钟点
+Config.DayNight = { lockNight = false, lockDay = 11, lockDayMap = { hoggar = 16.6 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 16.6 }
 Config.RallyBack = 200   -- 守方集结点：据点后面多远（格，150～250），守方在这里出生（用户：出生点跟着战线走）
 Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方向多远（格，200～300），第一波以后攻方在这里出生（Round.lua）
 

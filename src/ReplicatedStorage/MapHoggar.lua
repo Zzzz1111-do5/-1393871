@@ -70,7 +70,7 @@ local PLAIN = HT.PLAIN
 Map.PLAIN = PLAIN
 Map.ZONE = HT.ZONE     -- 交战区半边长（11200）：出了界读秒（Armor.lua），没有墙（12-06 以前 HoggarBuild.lua 在这里立了一圈看不见的墙）
 -- 客户端远处那圈平地（Scenery.lua）：沉在沙丘最低处的底下
-Map.FAR = { color = Color3.fromRGB(238, 192, 112), mat = "Sand", y = PLAIN - 16 }
+Map.FAR = { color = Color3.fromRGB(217, 180, 114), mat = "Sand", y = PLAIN - 16 }   -- 同远处零件的沙色（HoggarFar.lua sandFar）
 Map.FAR_N = 14
 Map.BUILD = "HoggarBuild"   -- 开服时摆东西的模块（ServerScriptService.Main.HoggarBuild，World.build 调）
 

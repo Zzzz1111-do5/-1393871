@@ -71,6 +71,7 @@ function Hud.init(G)
   --   这里留一层很淡的中性深色（天亮的时候字还看得清），不描边不画角
   local top = ui.frame(G.gui, UDim2.fromOffset(BW, BH), UDim2.new(0.5, 0, 0, mobile and 4 or 10), RGB(10, 12, 14), 0.62, V2(0.5, 0))
   top.Name = "ScoreBar"
+  G.scoreBar = top   -- 坦克镜子里不垫这条暗底（FilmSight.lua）
   top.ZIndex = 12
   do   -- 12-13：底色两头淡出（原来一整块 600 宽的深色方块，两头只有队名、常常空着一大截，看着像个盒子；战雷是一条两头渐隐的暗带）
     local gr = Instance.new("UIGradient")

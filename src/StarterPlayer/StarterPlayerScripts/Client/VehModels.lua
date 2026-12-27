@@ -95,6 +95,26 @@ local CAMO = {
 }
 local TRACK, RUBBER, STEEL, GLASS = RGB(44, 44, 46), RGB(28, 28, 30), RGB(70, 72, 74), RGB(40, 54, 62)
 
+-- 载具的质感照微电影（用户 12-27「把宣传片的画质……以及你做的载具和飞机的质感」）：
+--   Roblox 的 Metal 是一面镜子（粗糙度 0.18、整块当金属反光），拿它当车漆就是一层亮铁皮；SmoothPlastic 发亮发油。真车是哑光迷彩漆，上面落一层土。
+--   · 漆面一律 Concrete：粗糙度 0.71、不反金属光，自己的底色最接近白——迷彩颜色不走样；
+--   · 深色的枪管、枪架、履带、轮胎用 Rubber：粗糙度 0.58、只带一点点金属光（磷化钢、橡胶）；
+--   · 土：车轮和履带盖四成，车体越靠近地面越多（离地 1.5 米以下三成渐变到一成），炮塔、炮薄薄一层
+local PAINT, DULL = MAT.Concrete, MAT.Rubber
+local function matte(mat, c)
+  if mat == nil or mat == MAT.Metal or mat == MAT.SmoothPlastic or mat == MAT.Plastic or mat == MAT.DiamondPlate then
+    return (c.R + c.G + c.B < 0.72) and DULL or PAINT
+  end
+  return mat
+end
+VehModels.matte = matte
+-- 土的颜色跟着图走：沙漠是沙尘，别的图是干泥巴
+local function dustColor()
+  local ok, Cfg = pcall(function() return require(RS:WaitForChild("Config", 3)) end)
+  if ok and type(Cfg) == "table" and Cfg.Map == "hoggar" then return RGB(188, 156, 112) end
+  return RGB(122, 106, 84)
+end
+
 -- paint：科技树暂用车的真车涂装（TechTree.paint，{ base, dark, light } 各是 RGB 三元组）；没给就按阵营
 function VehModels.build(d, team, mods, paint)
   local C = CAMO[team] or CAMO.atk
@@ -106,13 +126,20 @@ function VehModels.build(d, team, mods, paint)
   m.Name = d.id
   local parts, wheels = {}, {}
   local rng = Random.new(#d.id * 7919 + (team == "def" and 1 or 0))
+  local DUSTC = dustColor()
 
   local function add(group, size, off, color, mat, shape, idx)
+    local mt = matte(mat, color)
+    if mt == PAINT or mt == DULL then   -- 落土（见 matte 上面的说明）
+      local k = (group == "wheel" or group == "seg") and 0.4
+        or (group == "hull") and 0.1 + 0.24 * math.clamp((4.2 - off.Y) / 3.2, 0, 1) or 0.08
+      color = color:Lerp(DUSTC, k)
+    end
     local p = Instance.new((shape == "wedge") and "WedgePart" or "Part")
     if shape and shape ~= "wedge" then p.Shape = shape end
     p.Size = size
     p.Color = color
-    p.Material = mat or MAT.SmoothPlastic
+    p.Material = mt
     p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
     p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
     p.CFrame = off
@@ -303,10 +330,13 @@ function VehModels.build(d, team, mods, paint)
         end
         -- 原模型里这块本来就没贴图（JLTV、M270 整车都是）：照原材质的颜色上色——Studio 导入时不一定把材质颜色带过来
         local okT, tid = pcall(function() return mp.TextureID end)   -- 不是 MeshPart 的没有这个属性
-        if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") and (not okT or (tid or "") == "") then
+        local hasSA = mp:FindFirstChildOfClass("SurfaceAppearance") ~= nil
+        if p.col and not hasSA and (not okT or (tid or "") == "") then
           mp.Color = Color3.fromRGB(p.col[1], p.col[2], p.col[3])
-          mp.Material = p.met and Enum.Material.Metal or Enum.Material.SmoothPlastic
+          mp.Material = p.a and Enum.Material.SmoothPlastic or matte(nil, mp.Color)   -- 12-27 哑光（见 matte）；透明的（玻璃）照旧
           if p.a then mp.Transparency = 1 - p.a end
+        elseif not hasSA and p.k ~= "glass" and p.k ~= "cav" and mp.Transparency < 0.1 and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
+          mp.Material = PAINT   -- 只有底色贴图的：导入器给的塑料换成哑光漆（颜色还是贴图的）
         end
         local c = gunScaled or v3o(p.c)
         local grp, off, wi = "hull", CF(c), nil
@@ -697,7 +727,7 @@ function VehModels.build(d, team, mods, paint)
       end
       extra.nBarrels = 2
     else
-      tube(gun, 0, 0, -0.6, -Gd.len, Gd.cal, RGB(52, 54, 52))
+      tube(gun, 0, 0, -0.6, -Gd.len, Gd.cal, (Gd.cal >= 0.3) and C.base:Lerp(RGB(52, 54, 52), 0.25) or RGB(52, 54, 52))   -- 坦克炮管和车身同一道漆，机关炮管是裸钢
       tube(gun, 0, 0, -0.9, -Gd.len * 0.5, Gd.cal * 1.18, C.base)   -- 热护套
       if Gd.fume then tube(gun, 0, 0, -Gd.len * 0.42, -Gd.len * 0.55, Gd.cal * 1.7, C.base) end
       if Gd.brake then gun(V(Gd.cal * 2.4, Gd.cal * 1.5, Gd.cal * 2.8), CF(0, 0, -Gd.len), RGB(48, 50, 50)) end

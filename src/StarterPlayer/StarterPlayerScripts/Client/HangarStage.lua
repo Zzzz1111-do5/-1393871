@@ -311,6 +311,9 @@ end
 ---------------------------------------------------------------- 灯
 
 local function lights(m)
+  -- 12-27 沙漠图的光照照微电影重配，曝光压低了四分之一：灯提回来，厂房里的车和原来一样亮
+  local okM, Mp = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Map", 5)) end)
+  local LK = (okM and type(Mp) == "table" and Mp.NAME == "hoggar") and 1.31 or 1
   local function W(name, size, cf, color, mat, shape) return part(m, name, size, cf, color, mat, shape) end
   local LY = 37   -- 灯口离地
   local function lamp(x, z, shadow, bright)
@@ -323,7 +326,7 @@ local function lights(m)
     h.CastShadow = false
     local sl = Instance.new("SpotLight")
     sl.Face = Enum.NormalId.Bottom
-    sl.Angle, sl.Range, sl.Brightness = 112, 60, bright or 2.6
+    sl.Angle, sl.Range, sl.Brightness = 112, 60, (bright or 2.6) * LK
     sl.Color = WARM
     sl.Shadows = shadow == true
     sl.Parent = h
@@ -354,7 +357,7 @@ local function lights(m)
     h.Transparency = 1
     h.CastShadow = false
     local pl = Instance.new("PointLight")
-    pl.Range, pl.Brightness = 46, 0.7
+    pl.Range, pl.Brightness = 46, 0.7 * LK
     pl.Color = RGB(236, 232, 220)
     pl.Parent = h
   end

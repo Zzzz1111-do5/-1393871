@@ -9,6 +9,8 @@
 --   · 装定距离一改（PageUp / PageDown、R 测距 / 估距），镜里左边写一会儿「表尺 1200 米」
 --   · 车长望远镜（C）：两个圆的视场、8 倍、6000 制密位刻度（横、竖）和 2.7 米测距曲线；R 车长估距
 --   外观（字体）用游戏自己的 Theme；分划的样子照真镜子
+--   · 12-27 用户「把宣传片（微电影）的画质和开镜准心在游戏里实现」：坦克的镜子默认换成微电影里那只炮长镜（SightDefs.style = "film"，画在 FilmSight.lua）；
+--     防空车照旧。战雷默认网格（"wt"）、真车分家（"real"）那两套留着
 local RS = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 
@@ -165,7 +167,8 @@ function GunSight.new(G, sightFrame, gui)
   vfade.ZIndex = 6
   vfade.Parent = vroot
   local vigSig, vigR = nil, nil
-  -- kind："aa" 防空镜；"old" / "mod" 坦克镜（SightDefs.WT.mask）。
+  local FS = nil   -- 微电影炮长镜（FilmSight.lua，下面建）
+  -- kind："aa" 防空镜；"old" / "mod" 坦克镜（SightDefs.WT.mask）；"film" 微电影的圆形目镜（FilmSight.eye）。
   --   old：老式光学镜子——半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑（官方维基《Optics》历史模式的截图逐点量的）
   --   mod：带热像的新镜子——按半条对角线算（0.705 开始暗、1.035 全黑：四个角是黑的；官方 2024 视频是 1600 × 860 量的，
   --        换成对角线的比例，16:10 的屏幕上四个角照样黑——原来按屏高算，窄屏上暗角几乎出不来）
@@ -173,6 +176,8 @@ function GunSight.new(G, sightFrame, gui)
     local sig = vp.X .. "x" .. vp.Y .. kind
     if sig == vigSig then return end
     vigSig = sig
+    if kind == "film" then vigR = FS.eye(vp) return end
+    if FS then FS.hide() end
     local hd = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y)
     local r0, R
     if kind == "aa" then
@@ -333,6 +338,8 @@ function GunSight.new(G, sightFrame, gui)
     cur.mouse, cur.mouseS = mf, ms
   end
   o.cur = cur
+  FS = require(script.Parent:WaitForChild("FilmSight")).new({ G = G, SD = SD, cam = cam, root = root, vroot = vroot, vig = VIGP, RC = RC, DC = DC, cur = cur })
+  o.film = FS   -- 测试看
   local COL = {
     day = RGB(14, 14, 14), nv = RGB(10, 18, 10), ir = RGB(206, 236, 206), whot = RGB(238, 238, 238), bhot = RGB(14, 14, 14),
     night = RGB(232, 92, 56),   -- 白天通道夜里分划照明（真镜子的红色照明）：天黑了自动开，不然黑线看不见
@@ -348,6 +355,7 @@ function GunSight.new(G, sightFrame, gui)
     cur.east = kit and kit.east == true
     local col = COL[m] or COL.day
     if m == "day" and ((st and st.retNight) or cur.night) then col = COL.night end
+    if fam and fam.film then col = (st and st.retNight) and COL.night or FS.col end   -- 荧光绿自己发光：哪一档、白天夜里都是它（手拨了红色照明的除外）
     cur.col = col
     cur.tr = ({ 0, 0.25, 0.5, 0.75 })[((st and st.retLvl) or 0) + 1] or 0
     cur.symTr = ({ 0, 0.3, 0.6, 1 })[((st and st.symLvl) or 0) + 1] or 0
@@ -359,6 +367,7 @@ function GunSight.new(G, sightFrame, gui)
     for _, t in ipairs({ rangeT, ammoT, statT, setT }) do t.TextColor3, t.TextTransparency = col, cur.symTr end
     readyS.Color, readyS.Transparency = col, cur.symTr
     readyB.BackgroundColor3 = col
+    if fam and fam.film then FS.color(col, cur.tr) else FS.hide() end
     cur.sig = nil
     G.gunSightFamily = name   -- 测试、车里的面板看
     G.gunSightKit = kit   -- 测试看（圆框按有没有热像分两种）
@@ -574,7 +583,10 @@ function GunSight.new(G, sightFrame, gui)
     local isAa = fam ~= nil and fam.aa == true
     cur.ring.Visible, cur.mouse.Visible = isAa, false   -- 12-06 夜用户「开镜那个白圈去掉吧」：镜里不画鼠标的白圈（坦克、防空车都不画）
     if cur.mouse.Position.X.Offset ~= 0 or cur.mouse.Position.Y.Offset ~= 0 then cur.mouse.Position = UDim2.fromScale(0.5, 0.5) end
-    if fam and fam.wt then
+    if fam and fam.film then
+      FS.draw(P, info.ladder)
+      return
+    elseif fam and fam.wt then
       drawWt(RC, P, fam.lat, info.ladder)
     elseif isAa then
       drawAa(RC, P, fam.lat)
@@ -683,7 +695,7 @@ function GunSight.new(G, sightFrame, gui)
     local P = geom(fov, fam.unit)
     -- 当前倍率 ÷ 最低倍率（战雷的分划跟着放大）：视场的正切之比
     P.k = (fam.wt and info.fov1) and math.max(1, math.tan(math.rad(info.fov1) / 2) / math.tan(math.rad(fov) / 2)) or 1
-    layoutVig(P.vp, (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old"))
+    layoutVig(P.vp, (fam.film and "film") or (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old"))
     -- 对焦、开炮的一糊
     do
       local now = os.clock()
@@ -694,6 +706,14 @@ function GunSight.new(G, sightFrame, gui)
         fs = 9 * (1 - u) ^ 3
       end
       if cur.fireSeen then fs += 3 * math.exp(-(now - cur.fireSeen) * 10) end
+      if fam.film then   -- 换倍率：镜头一下就到，画面糊一下再清楚（片子里 ×4 → ×12 那一下）
+        if cur.fovT and info.fovT and math.abs(info.fovT - cur.fovT) > 0.01 then cur.snapT = now end
+        cur.fovT = info.fovT
+        if cur.snapT then
+          local u = (now - cur.snapT) / 0.16
+          if u < 1 then fs += 7 * (1 - u) ^ 2 else cur.snapT = nil end
+        end
+      end
       focus.Size = fs
       focus.Enabled = fs > 0.05
       local ft = cur.focusT and math.clamp((now - cur.focusT) / 0.22, 0, 1) or 1
@@ -710,6 +730,17 @@ function GunSight.new(G, sightFrame, gui)
       if fam.top and info.wid then info.top = SD.topScales(BAL, info.wid, key, R0, G.driveAmmoList and G.driveAmmoList() or nil) end
       drawReticle(fam, P, info)
       o.lastLadder, o.lastTop = info.ladder, info.top
+    end
+    if fam.film then   -- 微电影炮长镜：读数、目标框都在 FilmSight 里；方位写在左边，顶上那条带子收起
+      tapeShow(false)
+      rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible, setT.Visible = false, false, false, false, false
+      if cur.rfBack.Visible then cur.rfBack.Visible = false end
+      if cur.mouse.Visible then cur.mouse.Visible = false end
+      DC.begin()
+      FS.step(st, info, P, os.clock())
+      DC.finish()
+      cur.lastR = info.fcs and info.fcs.R or -1
+      return
     end
     -- 每帧：炮管指向（小圈）、自动跟踪框
     DC.begin()
@@ -862,7 +893,7 @@ function GunSight.new(G, sightFrame, gui)
   end
 
   function o.reset(on)   -- 进镜 / 出镜（Drive setSight）：下次进镜从头画；进镜对焦、出镜撤掉模糊
-    cur.sig, cur.lastR, cur.setMsg = nil, nil, nil
+    cur.sig, cur.lastR, cur.setMsg, cur.fovT, cur.snapT = nil, nil, nil, nil, nil
     if on then
       cur.focusT, cur.lastFire = os.clock(), nil
       focus.Size, focus.Enabled = 9, true
@@ -871,6 +902,7 @@ function GunSight.new(G, sightFrame, gui)
       cur.focusT = nil
       focus.Size, focus.Enabled = 0, false
       vfade.BackgroundTransparency = 1
+      FS.scoreBand(false)
     end
   end
 

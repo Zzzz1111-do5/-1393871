@@ -89,12 +89,14 @@ function DuneTiles.init(G)
 
   local sets = nil
   local folder = nil
-  local SANDC = Color3.fromRGB(238, 192, 112)
+  local SANDC = Color3.fromRGB(224, 186, 130)
   local SANDC0 = SANDC   -- 服务器设的原色
   -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
   --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
-  local FAR_K = { 0.85, 0.745, 0.545 }
+  -- 12-27 光照照微电影重调：上面那两次是照过曝的画面凑的（红的一路已经顶到头，差多少看不出来）。按新的曝光重算：两边底色其实一样，
+  --   零件那边多吃一层天光的反光（发蓝、发亮一点）——所以绿、红压一点点，蓝多压一点
+  local FAR_K = { 0.97, 0.97, 0.88 }
   -- 12-06（用户「指的是交战区内外地图颜色」）：「交战区沙色」只调里面的体素，外面固定（同 HoggarFar.lua sandFar）
   local function sandFar()
     return Color3.new(math.clamp(SANDC0.R * FAR_K[1], 0, 1), math.clamp(SANDC0.G * FAR_K[2], 0, 1), math.clamp(SANDC0.B * FAR_K[3], 0, 1))

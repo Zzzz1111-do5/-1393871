@@ -312,9 +312,10 @@ function Warfx.init(G)
   -- 上色：钟点的颜色再按暴风雨压暗（原来暴风雨按开局那一刻的夜色插，白天下过一场雨云就一直是深灰蓝的）
   local function paintClouds()
     if not clouds then return end
-    -- 沙漠晴天下留出蓝天，云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
+    -- 云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
+    --   沙漠（12-27 照微电影的天）：灰蓝的天上一层薄云，比原来铺得开、薄一点（0.38 / 0.43 → 0.55 / 0.36）——默认天空盒那片艳蓝盖掉一半
     local desert = G.lightKey == "hoggar"
-    local cover, density = desert and 0.38 or 0.64, desert and 0.43 or 0.56
+    local cover, density = desert and 0.55 or 0.64, desert and 0.36 or 0.56
     clouds.Cover = cover + (0.9 - cover) * cloudStorm
     clouds.Density = density + (0.82 - density) * cloudStorm
     clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm)
@@ -328,7 +329,8 @@ function Warfx.init(G)
     local key = dk + tw * 3
     if tintLook == G.lightKey and math.abs(key - tintK) < 0.02 then return end
     tintK, tintLook = key, G.lightKey
-    cloudCol = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
+    -- 沙漠白天的云发灰、偏冷（照微电影），不是雪白的一团团
+    cloudCol = RGB(66, 72, 88):Lerp((G.lightKey == "hoggar") and RGB(200, 206, 218) or RGB(244, 242, 238), dk):Lerp(C_TW, tw)
     paintClouds()
   end
   pcall(stepCloudTint)   -- 进来就按现在的钟点上色

@@ -599,12 +599,20 @@ local function axisY(a)
   return CFrame.fromAxisAngle(up:Cross(a).Unit, math.acos(dot))
 end
 
+-- 蒙皮的质感照微电影（用户 12-27「以及你做的载具和飞机的质感」）：Metal 是一面镜子，机身成了亮铁皮、颜色跟着天空变；
+--   换成 Rubber——粗糙度 0.58、带一成八的金属光：军机那种半哑光的低可视漆。起落架镀铬的活塞杆照旧是亮金属
+local SKINM = MAT.Rubber
+local function skinMat(mat, c)
+  if mat == MAT.Metal and c.R + c.G + c.B < 2.5 then return SKINM end   -- 只有镀铬的活塞杆留着金属
+  return mat
+end
+
 local function newPart(m, size, color, mat, shape, tr, cls)
   local p = Instance.new(cls or "Part")
   if shape then p.Shape = shape end
   p.Size = V(math.max(size.X, 0.05), math.max(size.Y, 0.05), math.max(size.Z, 0.05))
   p.Color = color
-  p.Material = mat or MAT.SmoothPlastic
+  p.Material = skinMat(mat, color) or MAT.SmoothPlastic
   p.Transparency = tr or 0
   p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
   p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
@@ -1331,7 +1339,7 @@ function AM.build(d, team, load)
               local mp = Tint.fix(src:Clone(), src)
               mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.CastShadow = true, false, false, false, false
               mp.Size = V(p.s[1], p.s[2], p.s[3]) * k
-              if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") then mp.Color, mp.Material = RGB(p.col[1], p.col[2], p.col[3]), MAT.Metal end
+              if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") then mp.Color, mp.Material = RGB(p.col[1], p.col[2], p.col[3]), MAT.Rubber end   -- 12-27 烧过的喷管是暗的，不反镜面光
               mp.Parent = m
               local cc0 = CF(throat + V(p.c[1], p.c[2], p.c[3]) * k) * TURN
               local H = hinge[p.g]
@@ -2140,11 +2148,14 @@ function AM.build(d, team, load)
         if imp.plain then   -- 拿美军机代的：去掉原机涂装（国籍标志、舷号在底色贴图里），按我方蒙皮色
           for _, sa in ipairs(mp:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
           pcall(function() mp.TextureID = "" end)
-          if not p.a then mp.Color, mp.Material = skin, MAT.SmoothPlastic end
+          if not p.a then mp.Color, mp.Material = skin, SKINM end
         elseif p.col and bare then   -- 原模型这块本来就没贴图：照原材质颜色（Studio 导入不一定带过来）
           mp.Color = RGB(p.col[1], p.col[2], p.col[3])
-          mp.Material = p.met and MAT.Metal or MAT.SmoothPlastic
+          mp.Material = p.a and MAT.SmoothPlastic or SKINM
           if p.a then mp.Transparency = 1 - p.a end
+        elseif not mp:FindFirstChildOfClass("SurfaceAppearance") and not p.a and mp.Transparency < 0.1
+          and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
+          mp.Material = SKINM   -- 只有底色贴图的：导入器给的塑料换成半哑光的蒙皮漆
         end
         local gl = I.glow and I.glow[name]
         if gl then   -- 自己发光的灯带（歼-20 机头两侧、两片垂尾上的绿色电致发光编队灯，tools/models/airpaint.py）：去掉贴图，Neon

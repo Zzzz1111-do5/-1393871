@@ -64,8 +64,12 @@ CITY.night = { bright = 2.0, amb = RGB(8, 10, 14), oamb = RGB(34, 40, 56), top =
 CITY.dawn = with(CITY.dusk, { top = RGB(255, 190, 150), acol = RGB(220, 180, 166), adec = RGB(120, 90, 100), glare = 0.7, haze = 0.7, ccS = 0.06 })
 
 ---------------------------------------------------------------- 训练场：白天大气淡一点、地面反光偏暖土色；黄昏、夜里同钢城
+--   12-27 白天照微电影那一套光（见下面 HOGGAR.day 的说明）：低太阳的暖侧光、天光托着背阴面、整体退色；这里是草地，
+--   比沙子暗得多，曝光、亮度比沙漠高一档。钟点 Config.DayNight.rangeClock = 16.6（太阳二十度）
 local RANGE = {
-  day = with(CITY.day, { dens = 0.07, haze = 0.3, bot = RGB(52, 46, 38) }),
+  day = with(CITY.day, { bright = 2.4, amb = RGB(40, 41, 45), oamb = RGB(168, 164, 172), top = RGB(255, 231, 201), bot = RGB(66, 58, 46),
+    diff = 0.35, spec = 0.5, exp = -0.2, shadow = 0.26, dens = 0.07, haze = 0.3, bloomI = 0.3, bloomT = 1.3, rays = 0.06, raysSpread = 0.6,
+    ccC = 0.1, ccS = -0.2, ccTint = RGB(255, 247, 246) }),
   dusk = CITY.dusk, dawn = CITY.dawn, night = CITY.night,
 }
 
@@ -92,10 +96,19 @@ SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192
 -- 暖色留给日照和沙地反光。背光面吃灰蓝色天光，白色物体不再被日光和全屏滤色反复染黄。
 -- 沙子用哑光，降低高光溢出；远山靠距离雾分层，保留地平线和近处纹理。
 local HOGGAR = {}
-HOGGAR.day = { bright = 3.15, amb = RGB(30, 32, 39), oamb = RGB(94, 103, 118), top = RGB(255, 242, 219), bot = RGB(103, 83, 64),
-  diff = 0.52, spec = 0.32, exp = -0.16, shadow = 0.18, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
-  glare = 0.4, haze = 0.8, bloomI = 0.18, bloomS = 16, bloomT = 1.65, rays = 0.035, raysSpread = 0.48,
-  ccB = 0, ccC = 0.105, ccS = 0.035, ccTint = RGB(255, 253, 249) }
+-- 12-27（用户「把宣传片的画质和开镜准心在游戏里实现」）：白天这一套照微电影调的光重解——片子里太阳离地平线二十来度、暖白的侧光、
+--   长而软的影子、背阴的一面吃得到天光（不发黑）、沙子是哑的浅褐黄、天是灰蓝、远处一层淡淡的暖尘。怎么解的：先从用户 12 月初的截图里
+--   反推 Roblox 的曝光 → 色调映射 → 调色这条链（截图里沙子、仙人掌、天各是什么颜色，当时的数各是多少），再倒过来求：
+--   太阳高度 21°（钟点 16.6，Config.DayNight.lockDayMap）时，沙子受光 / 背阴、绿漆受光分别落到片子里的
+--   (176,147,115) / (122,103,86) / (101,91,61)。几条要点：
+--   · 太阳弱（3.15 → 2.0）、天光强（OutdoorAmbient 94,103,118 → 191,181,191）：明暗的差收到片子那么大；天光反照（diff）只留三成，
+--     天空盒是蓝的，开大了背阴的沙子发青
+--   · 曝光 −0.55：默认天空盒太亮、太蓝，压下来才是片子里的灰蓝；火光、曳光这些自己发光的一起按比例暗一点（还在泛光门槛上面）
+--   · 饱和 −0.28：整张图退掉「又黄又艳」；沙子、石头的底色（HoggarTerrain.COLORS）跟着一起改了，两边要一起动
+HOGGAR.day = { bright = 2.0, amb = RGB(44, 43, 47), oamb = RGB(191, 181, 191), top = RGB(255, 231, 201), bot = RGB(84, 66, 50),
+  diff = 0.3, spec = 0.32, exp = -0.55, shadow = 0.26, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
+  glare = 0.4, haze = 0.8, bloomI = 0.3, bloomS = 24, bloomT = 1.3, rays = 0.06, raysSpread = 0.6,
+  ccB = 0, ccC = 0.1, ccS = -0.28, ccTint = RGB(255, 245, 248) }
 HOGGAR.dusk = { bright = 2.45, amb = RGB(30, 28, 37), oamb = RGB(107, 94, 111), top = RGB(255, 158, 97), bot = RGB(106, 69, 52),
   diff = 0.46, spec = 0.34, exp = 0.04, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
   glare = 0.8, haze = 0.8, bloomI = 0.32, bloomS = 22, bloomT = 1.35, rays = 0.105, raysSpread = 0.75,
@@ -115,7 +128,9 @@ HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 
 --   正好铺到雾满的地方、最外沿抬到镜头的高度：地一直淡到地平线，不露天空盒下半截
 --   12-02 用户「我想看到颜色统一」（截图：交战区外面四五公里就发白）：白天起雾挪到 8000 格（约 2.9 公里，交战区边上）——
 --   原来 1200 格起，五公里外已经掺了一成半淡蓝灰的雾；雾满还是 88000 格（地平线照样融进去），二三十公里外和原来差不多
-HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(198, 211, 224), 8000, 88000
+--   12-27：雾的颜色换成片子里那层暖尘（画面上约 172,156,136，和远处的沙同一个色系）——原来的淡蓝灰在新的光底下比沙子亮、发白。
+--   雾满的距离没动（八十多公里，「视野无限远」照旧）；颜色和沙接近了，起雾可以近一点（4000 格，约 1.4 公里），远近一层层淡下去
+HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(205, 189, 155), 4000, 88000
 HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(232, 170, 128), 1200, 88000
 HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(226, 190, 170), 1200, 88000
 HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200, 88000

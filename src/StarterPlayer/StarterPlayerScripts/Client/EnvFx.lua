@@ -26,7 +26,7 @@ function EnvFx.init(G)
   end
 
   ---------------------------------------------------------------- 风沙
-  local SAND = { RGB(232, 206, 158), RGB(224, 196, 146) }
+  local SAND = { RGB(214, 182, 138), RGB(206, 172, 126) }
   VL.def("sandDrift", function()   -- 贴着沙面跑的一缕
     return { tex = TX.SMOKE, life = { 1.8, 3.2 }, spd = { 16, 30 }, dir = NID.Front, spread = { 9, 2 }, vp = true, sq = ns(0, 1.1, 1, 1.5), site = false,
       size = VL.nsE(0, 2.2, 0.6, 0.4, 4.6, 1.4, 1, 7, 2), tr = ns(0, 1, 0.22, 0.5, 0.65, 0.62, 1, 1), col = cs(SAND[1], SAND[2]), li = 1, prio = 3 }
