@@ -91,7 +91,14 @@ def blow(c, wind=WIND, a0=0.5, H=0.30, near=1.5, far=260.0, sc=1.0, seed=0, thr=
     n = 0.50*noise2((u-sp*1.6*t)*0.42*sc+seed, v*2.2*sc)+0.32*noise2((u-sp*2.1*t)*1.1*sc+40+seed, v*5.5*sc+9)+0.18*noise2((u-sp*2.4*t)*3*sc+90, v*13*sc); g = noise2((u-sp*1.0*t)*0.07*sc+13+seed, v*0.16*sc+7); fd = ss(c.dist, 22, 90); q = ss(n+(g-0.5)*1.1, *thr)*(1-fd)+fd*0.16*ss(g, 0.4, 0.8); al = ok*(1-np.exp(-0.42*a0*q*H/th))*ss(c.dist, near, near*4)*(1-ss(c.dist, far*0.4, far))*ss(dz, 0.002, 0.045)*ground(c); al = np.minimum(al, 0.42)[..., None].astype(np.float32); c.C *= 1-al; c.C += dustlit(c, d)*al
 def crestline(c, thr=3000.0, win=0.30, soft=5):
     """沙脊线：每一列从画面底往上找第一处天空（飞在天上的东西不算），车挡住的地方用两边补上"""
-    sky = (c.dist >= thr) | (c.S > 0.5); top = np.where(sky[::-1].any(0), c.H-sky[::-1].argmax(0), 0).astype(np.float32); n = int(win*c.W); y = grey_closing(np.pad(top, n, mode="edge"), size=n)[n:-n]; y = cv2.GaussianBlur(y[None].astype(np.float32), (0, 0), soft*c.k+0.5)[0]; D = c.dist[np.clip(y.astype(int)+3, 0, c.H-1), np.arange(c.W)]; ok = (np.abs(top-y) < 6*c.k) & (D < thr); return y, np.interp(np.arange(c.W), np.flatnonzero(ok), D[ok]) if ok.any() else np.full(c.W, thr)
+    sky = (c.dist >= thr) | (c.S > 0.5); top = np.where(sky[::-1].any(0), c.H-sky[::-1].argmax(0), 0).astype(np.float32); n = int(win*c.W); X_ = np.arange(c.W); Dt = c.dist[np.clip(top.astype(int)+3, 0, c.H-1), X_]; car = np.zeros(c.W, bool)
+    for k in [k for k in c.m if k.startswith("rig") and isinstance(c.m[k], dict) and "hull" in c.m[k]]:      # 车的轮廓不是沙脊：这几列用两边的沙脊接上
+        M = np.array(c.m[k]["hull"]); q = np.array([hpt(M, x, y, z) for x in (-2.2, 2.2) for y in (-7.5, 7.5) for z in (0, 4.5)]); p, d = c.px(q); ok = np.isfinite(p[:, 0]); r = np.linalg.norm(M[:3, 3]-c.ro)
+        if ok.any() and r < thr*0.3: x0, x1 = (np.nanmin(p[ok, 0]), np.nanmax(p[ok, 0])) if ok.all() else (0, c.W); car |= (X_ >= x0-8) & (X_ <= x1+8) & (Dt < r+9)
+    if car.any() and (~car & (Dt < thr)).sum() > 0.08*c.W: g_ = np.flatnonzero(~car & (Dt < thr)); top = np.where(car, np.interp(X_, g_, top[g_]), top).astype(np.float32)
+    y = grey_closing(np.pad(top, n, mode="edge"), size=n)[n:-n]; y = cv2.GaussianBlur(y[None].astype(np.float32), (0, 0), soft*c.k+0.5)[0]; D = c.dist[np.clip(y.astype(int)+3, 0, c.H-1), np.arange(c.W)]; ok = (np.abs(top-y) < 6*c.k) & (D < thr) & ~car
+    if not ok.any(): return y, np.full(c.W, thr)
+    from scipy.ndimage import median_filter as mf; g_ = np.flatnonzero(ok); return y, cv2.GaussianBlur(np.interp(X_, g_, mf(D[g_], min(len(g_), int(0.05*c.W)) | 1, mode="nearest"))[None].astype(np.float32), (0, 0), 0.035*c.W)[0]      # 沙脊边上的距离有毛刺：不抹平的话天上会出竖条
 def spindrift(c, a0=0.6, Hm=0.8, V=6.0, slope=0.10, seed=0, line=None, sc=1.0):
     """沙脊上被风吹起来的沙尘；V 是沿画面水平方向的风速（米/秒，向右为正）"""
     y0, D = crestline(c) if line is None else line; P, d = world(c); s = 2*c.ty/c.H*D; h = (y0[None]-(np.arange(c.H)+0.5)[:, None])*s[None]; x = (c.X*c.tx)*D[None]+c.ro@c.right; h = h.astype(np.float32); x = x.astype(np.float32); X = x-V*c.t; q = np.maximum(h, 0)
@@ -100,7 +107,9 @@ def motes(c, n=90, R=2.6, size=0.0022, inten=0.8, seed=0, wind=(0.9, 0.35, 0.05)
     """镜头前的浮尘，逆光时发亮"""
     r = np.random.RandomState(seed); p = r.rand(n, 3)*2*R; w = np.array(wind)
     def P(t): q = (p+w*t+0.05*np.sin(p[:, ::-1]*7+t*3)-c.ro) % (2*R)-R+c.ro; return q
-    b = P(c.t); a = b-w*0.5/FPS; v = b-c.ro; z = v@c.fwd; ok = z > 0.25; dv = v/np.linalg.norm(v, axis=1, keepdims=True); l = 0.25+0.8*ph(dv@c.sun, 0.75); col = np.array([1, 0.86, 0.66])*l[:, None]*float(c.sun_rgb.mean()); c.lines(a[ok], b[ok], col[ok], (size*0.55*(0.4+r.rand(n)**2*1.6))[ok], inten*1.5, minw=0.6)
+    b = P(c.t); a = b-w*0.5/FPS; v = b-c.ro; z = v@c.fwd; ok = z > 0.45; dv = v/np.linalg.norm(v, axis=1, keepdims=True); l = 0.25+0.8*ph(dv@c.sun, 0.75); col = np.array([1, 0.86, 0.66])*l[:, None]*float(c.sun_rgb.mean()); W0 = size*0.55*(0.4+r.rand(n)**2*1.6)
+    k = inten*1.5*ss(z, 0.45, 1.3)/(1+0.14*np.linalg.norm(a-b, axis=1)/W0); h = (a+b)/2      # 拖得越长越淡、贴着镜头的淡掉、两头渐隐：不然像画面上的划痕
+    c.lines(a[ok], h[ok], col[ok], W0[ok], k[ok], fade=(0.0, 1.0), minw=0.6); c.lines(h[ok], b[ok], col[ok], W0[ok], k[ok], fade=(1.0, 0.0), minw=0.6)
 def ring(c, C, pos, R, amp, w=0.12):
     """冲击波：一圈折射"""
     p, d = c.px([pos])
@@ -270,9 +279,6 @@ def fx_s06a(c, geo):
     c.vol(sim("screen").at(72+c.t*22), P+np.array([1.0, -34.0, 0]), euler(math.radians(82)), 0.10, (0.80, 0.80, 0.79), None, shadow=0.35, g=0.45); c.after.append(lambda: blow(c, a0=0.4, near=2))
 def fx_s06b(c, geo):
     sundisc(c, 220, 0.42, (1, 0.88, 0.68)); m = np.array(c.m["muzzle"]); g = np.array(c.m["gundir"]); m0 = np.array(MUZ["s06b"]); gunfire(c, 0.92, m0, g, 1.5, seed=2); chunks(c, 0.95, m0+g*2.2-np.array([0, 0, 1.9]), 130, 2, 11, 1.4, 5, col=(0.30, 0.22, 0.14), w=0.014, up=0.9, spread=1.0)
-    M = np.array(c.m["rig0"]["hull"])
-    if c.t > 0.94:          # 炮声把车身上的浮沙震起来
-        R = np.random.RandomState(3); p = np.array([hpt(M, R.uniform(-1.6, 1.7), R.uniform(-2.5, 3.4), R.uniform(1.1, 1.6)) for _ in range(60)]); q = c.t-0.94; puffs(c, p+np.array([0.5, 0.2, 0.42])*q, np.full(60, q), 0.08, 0.42, SAND, 0.16, 1.3, seed=4)
     c.after.append(lambda: (blow(c, a0=0.45, H=0.22, near=1.2, far=200, sc=1.1), spindrift(c, 0.4, 1.2, 6, seed=2, line=crestline(c, win=0.10))))
 def fx_s06c(c, geo):
     m = np.array(c.m["muzzle"]); g = np.array(c.m["gundir"]); t = c.t; pr = np.array(c.m["proj"]); fr = 5+t*15.0; c.vol(sim("muzzle_slow").at(min(fr, 89)), m-np.array([0, 0, 2.15]), ldir(g), 0.75, (0.52, 0.50, 0.47), SAND2, fire=0.9*math.exp(-t/2.4), shadow=0.5, glow=2.0*math.exp(-t/0.9), step=0.8, colors=GUNFIRE); glowball(c, m+g*0.5, 0.5, (1, 0.72, 0.4), 30*math.exp(-t/0.35)); R = np.random.RandomState(5); n = 170; d = R.randn(n, 3)*0.30+g; d /= np.linalg.norm(d, axis=1, keepdims=True); v = R.uniform(0.7, 4.6, n); s = v*(t+0.18); P = m+d*s[:, None]; c.lines(P-d*(v*0.030)[:, None], P, np.array([10, 4.6, 1.5])*(0.4+R.rand(n))[:, None], 0.0035, (0.8*np.exp(-t*R.uniform(0.3, 1.5, n))))
@@ -301,7 +307,7 @@ def fx_s08(c, geo):
     # 车尾慢慢飘的黑烟
     n = 34; a = (np.arange(n)/n*2.6+c.t) % 2.6; b = hpt(M2, -0.6, -3.0, 1.7); puffs(c, b+np.stack([a*2.4+0.25*np.sin(np.arange(n)*2.1), a*0.9+0.2*np.cos(np.arange(n)*1.7), a*1.7], 1), a+0.05, 0.22, 1.5, (0.10, 0.095, 0.09), 0.34, 2.7, seed=12)
     if c.t > 1.0:          # 落下来的沙粒
-        q = R.rand(700, 3)*np.array([7, 7, 5.0])+c.ro+c.fwd*4-np.array([3.5, 3.5, 2.5]); f = np.clip((c.t-0.95)/0.2, 0, 1)*np.clip((2.3-c.t)/0.9, 0, 1); z = (q[:, 2]-(c.t*(4+3*R.rand(700)))) % 5+c.ro[2]-2.0; q[:, 2] = z; (c.lines(q[np.linalg.norm(q-c.ro, axis=1) > 1.3]+np.array([0.012, 0, 0.075]), q[np.linalg.norm(q-c.ro, axis=1) > 1.3], (0.40, 0.30, 0.19), 0.0013, 0.42*f, mode=1, minw=0.4) if f > 0 else None)
+        q = R.rand(700, 3)*np.array([7, 7, 5.0])+c.ro+c.fwd*4-np.array([3.5, 3.5, 2.5]); f = np.clip((c.t-0.95)/0.2, 0, 1)*np.clip((2.3-c.t)/0.9, 0, 1); z = (q[:, 2]-(c.t*(4+3*R.rand(700)))) % 5+c.ro[2]-2.0; q[:, 2] = z; q = q[np.linalg.norm(q-c.ro, axis=1) > 1.9]; d_ = np.array([0.006, 0, 0.030]); [c.lines(q+d_*(i+1), q+d_*i, (0.40, 0.30, 0.19), 0.0013, 0.24*f, fade=((0, 1), (1, 0))[1-i], mode=1, minw=0.4) for i in (0, 1) if f > 0]
     c.after.append(lambda: blow(c, a0=0.4, near=2))
 def fx_s07b(c, geo):
     P = [np.array(q) for q in c.m["muz"]]; F = {2: 0.62, 3: 1.52, 1: 2.30}

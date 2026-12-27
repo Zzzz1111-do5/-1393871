@@ -7,6 +7,17 @@ rad = math.radians
 def ss(x, a, b): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
 
 # ---------------- 读写 / 色彩 ----------------
+def leaves(M):
+    """灌木叶子透光，距离那一层在叶子上全是噪点（好多正好是 0）：找出这些地方，换成它脚下那块地面的距离；衬着天空的另算透出多少天"""
+    k = cv2.boxFilter((M <= 1e-6).astype(np.float32), -1, (9, 9)) > 0.05
+    if not k.any(): return M, None, None
+    from scipy.ndimage import median_filter as mf; k = cv2.dilate(k.astype(np.uint8), np.ones((5, 5), np.uint8)); H, W = M.shape; n, lab, st, _ = cv2.connectedComponentsWithStats(k); k = k > 0; F = M.copy()
+    for i in range(1, n):          # 一丛一丛来：每一列取脚下那处干净地面的距离，左右再取中位数
+        x, y, w, h = st[i, :4]; L = lab[y:y+h, x:x+w] == i; b = y+h-L[::-1].argmax(0)+3; X = np.arange(x, x+w); ok = (b+7 < H) & ~k[np.minimum(b+7, H-1), X]
+        if ok.any(): v = np.interp(X, X[ok], np.median(np.stack([M[b[ok]+r, X[ok]] for r in range(8)]), 0))
+        else: g = np.flatnonzero(~k[y+h-1]); v = np.interp(X, g, M[y+h-1, g]) if len(g) else np.full(w, 0.005)          # 一直到画面底边的：同一行左右两边的地面接上
+        q = F[y:y+h, x:x+w]; q[L] = np.broadcast_to(mf(v, min(w, 41) | 1, mode="nearest"), L.shape)[L]
+    F = F.astype(np.float32); S = np.clip((cv2.blur(M, (7, 7))-F)/np.maximum(1-F, 0.02), 0, 1); return F, k, np.where(S < 0.12, 0, S).astype(np.float32)
 def load(p, far=900.0):
     """底图、距离（米）、天空占比 S（抗锯齿边缘、履带缝、旋翼残影里透出多少天）。far：地形最远到哪（再远的“中间距离”只能是物体和天空混出来的）"""
     import OpenEXR; f = OpenEXR.File(p); C = M = None
@@ -14,8 +25,9 @@ def load(p, far=900.0):
         for k, c in part.channels.items():
             if "ombined" in k: C = c.pixels[..., :3]
             elif "Mist" in k: M = c.pixels
-    M = M.astype(np.float32); K = np.ones((3, 3), np.uint8); n = cv2.erode(M, K); S = np.clip((M-n)/np.maximum(1-n, 0.02), 0, 1)*(cv2.dilate(M, K) > 0.97)
+    M = M.astype(np.float32); M, leaf, SL = leaves(M); K = np.ones((3, 3), np.uint8); n = cv2.erode(M, K); S = np.clip((M-n)/np.maximum(1-n, 0.02), 0, 1)*(cv2.dilate(M, K) > 0.97)
     if far: w = cv2.erode(M, np.ones((61, 61), np.uint8)); S = np.where(M*4000 > far, np.clip((M-w)/np.maximum(1-w, 0.02), 0, 1), S)
+    if leaf is not None: S = np.where(leaf, SL, S)
     S = np.where(M > 0.985, 1.0, S).astype(np.float32); M = cv2.morphologyEx(M, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))      # 灌木叶缝、天线边上的远处小亮点
     return np.maximum(np.nan_to_num(C.astype(np.float32)), 0), M*4000.0, S
 _M = np.array([[0.842479062253094, 0.0784335999999992, 0.0792237451477643], [0.0423282422610123, 0.878468636469772, 0.0791661274605434], [0.0423756549057051, 0.0784336, 0.879142973793104]]); _I = np.linalg.inv(_M)
