@@ -132,6 +132,14 @@ function GunSight.new(G, sightFrame, gui)
   vroot.BackgroundTransparency = 1
   vroot.Size = UDim2.fromScale(1, 1)
   vroot.Parent = vgui
+  vgui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+  -- 遮罩单独一层：开炮一震、开车轻晃的时候整个挪一点（SightArt），分划不动
+  local mroot = Instance.new("Frame")
+  mroot.Name = "Mask"
+  mroot.BackgroundTransparency = 1
+  mroot.Size = UDim2.fromScale(1, 1)
+  mroot.ZIndex = 5
+  mroot.Parent = vroot
   sightFrame:GetPropertyChangedSignal("Visible"):Connect(function() vgui.Enabled = sightFrame.Visible end)
   o.vigGui = vgui
   -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框不再用一圈套一圈的描边（真机上一道道台阶），换成十六块转了角度的黑底 + UIGradient。
@@ -241,7 +249,7 @@ function GunSight.new(G, sightFrame, gui)
       end)
     end)
   end)
-  local VIGP = vigParts(vroot, 5)
+  local VIGP = vigParts(mroot, 5)
   -- 进镜那一下从黑里淡出来（0.22 秒）：原来一按就整屏硬切到镜里（用户 12-06 夜「开镜…太生硬了」）；同对焦的模糊一起放
   local vfade = Instance.new("Frame")
   vfade.Name = "VigFade"
@@ -249,20 +257,47 @@ function GunSight.new(G, sightFrame, gui)
   vfade.BackgroundTransparency = 1
   vfade.BorderSizePixel = 0
   vfade.Size = UDim2.fromScale(1, 1)
-  vfade.ZIndex = 6
+  vfade.ZIndex = 20
   vfade.Parent = vroot
+  local ART = require(script.Parent:WaitForChild("SightArt")).new(G, SD, BAL, vroot, mroot)   -- 真镜子的分划、读数（SightDefs.look = "real"）
+  o.art = ART
+  -- 光阑：真镜子的圆视场是一圈干净的边（渐变到边上大约六成暗，出了圈就是黑的）。一块透明的圆、外面套一圈很粗的黑边
+  local stopF = Instance.new("Frame")
+  stopF.Name = "Stop"
+  stopF.BackgroundTransparency = 1
+  stopF.AnchorPoint = V2(0.5, 0.5)
+  stopF.Position = UDim2.fromScale(0.5, 0.5)
+  stopF.ZIndex = 6
+  stopF.Visible = false
+  local stopS = Instance.new("UIStroke")
+  do
+    local u = Instance.new("UICorner")
+    u.CornerRadius = UDim.new(0.5, 0)
+    u.Parent = stopF
+    stopS.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stopS.Color = Color3.new(0, 0, 0)
+    stopS.Parent = stopF
+  end
+  stopF.Parent = mroot
   local vigSig, vigR = nil, nil
   -- kind："aa" 防空镜；"old" / "mod" 坦克镜（SightDefs.WT.mask）。
   --   old：老式光学镜子——半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑（官方维基《Optics》历史模式的截图逐点量的）
   --   mod：带热像的新镜子——按半条对角线算（0.705 开始暗、1.035 全黑：四个角是黑的；官方 2024 视频是 1600 × 860 量的，
   --        换成对角线的比例，16:10 的屏幕上四个角照样黑——原来按屏高算，窄屏上暗角几乎出不来）
-  local function layoutVig(vp, kind)
+  local function layoutVig(vp, kind, stop)
     local sig = vp.X .. "x" .. vp.Y .. kind
     if sig == vigSig then return end
     vigSig = sig
     local hd = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y)
     local r0, R
-    if kind == "aa" then
+    stopF.Visible = stop ~= nil
+    if stop then   -- 真镜子：镜筒里一圈清楚的光阑（圈外全黑），圈里靠边的一段慢慢暗下去；屏高的几倍，窄屏按宽折算，左右照样看得见圆
+      local h = math.min(vp.Y, vp.X / 1.6)
+      local rs = math.floor(h * stop + 0.5)
+      r0, R = rs * 0.6, rs * 1.31
+      stopF.Size = UDim2.fromOffset(rs * 2, rs * 2)
+      stopS.Thickness = math.ceil(rs * 0.42)   -- 再往外遮罩自己已经是黑的
+    elseif kind == "aa" then
       -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
       R = hd * 0.92
       r0 = math.min(vp.Y * 0.45, R * 0.6)
@@ -431,7 +466,14 @@ function GunSight.new(G, sightFrame, gui)
     cur.night = (G.isNight and G.isNight()) and true or false
     cur.east = kit and kit.east == true
     local col = COL[m] or COL.day
-    if m == "day" and ((st and st.retNight) or cur.night) then col = COL.night end
+    cur.lit = m == "day" and ((st and st.retNight) or cur.night) and true or false
+    if cur.lit then col = COL.night end
+    if fam and fam.real and m == "day" then   -- 真镜子：刻的线白天是黑的、夜里照明成橙色；M1 的淡红、豹 2 的淡黄是射进来的，白天也亮着
+      if fam.ret == "pink" then col = cur.lit and RGB(214, 92, 92) or RGB(255, 118, 126)
+      elseif fam.ret == "cream" then col = cur.lit and RGB(222, 206, 160) or RGB(255, 246, 218)
+      elseif cur.lit then col = RGB(240, 134, 94)
+      else col = RGB(8, 9, 8) end
+    end
     cur.col = col
     cur.tr = ({ 0, 0.25, 0.5, 0.75 })[((st and st.retLvl) or 0) + 1] or 0
     cur.symTr = ({ 0, 0.3, 0.6, 1 })[((st and st.symLvl) or 0) + 1] or 0
@@ -762,6 +804,19 @@ function GunSight.new(G, sightFrame, gui)
   end
   o.tapeState = function() return { base = tape.base, xo = tape.xo, clip = tapeClip, strip = HC.root } end   -- 测试用
 
+  G.gunSightReal = function() return cur.fam ~= nil and cur.fam.real == true end   -- Hud：真镜子里把比分条、据点收起来
+  local function drawTrack(trk, P)   -- 自动跟踪锁着的车：四个角的框
+    local ok, pv = pcall(function() return trk:GetPivot().Position end)
+    if not ok then return end
+    local sp, on = cam:WorldToViewportPoint(pv)
+    if not on then return end
+    local dx, dy, b = sp.X - P.hw, sp.Y - P.hh, 22
+    DC.line(dx - b, dy - b, dx - b * 0.4, dy - b, 1) DC.line(dx + b * 0.4, dy - b, dx + b, dy - b, 1)
+    DC.line(dx - b, dy + b, dx - b * 0.4, dy + b, 1) DC.line(dx + b * 0.4, dy + b, dx + b, dy + b, 1)
+    DC.line(dx - b, dy - b, dx - b, dy - b * 0.4, 1) DC.line(dx - b, dy + b * 0.4, dx - b, dy + b, 1)
+    DC.line(dx + b, dy - b, dx + b, dy - b * 0.4, 1) DC.line(dx + b, dy + b * 0.4, dx + b, dy + b, 1)
+  end
+
   -- info（Drive 每帧给）：
   --   am / wid / amKey 弹、炮、弹种键（不是坦克炮时 nil）；R0 装定距离（米，没装定是 bs 战斗瞄准距离）；man / est 手动装定、车长估的；
   --   markPt 炮管实际指着的点（世界坐标，不含超高角）；trk 自动跟踪锁着的车；fcs 火控状态（数字读数）；ready 装好弹；yaw 镜头偏航
@@ -775,7 +830,8 @@ function GunSight.new(G, sightFrame, gui)
     local P = geom(fov, fam.unit)
     -- 当前倍率 ÷ 最低倍率（战雷的分划跟着放大）：视场的正切之比
     P.k = (fam.wt and info.fov1) and math.max(1, math.tan(math.rad(info.fov1) / 2) / math.tan(math.rad(fov) / 2)) or 1
-    layoutVig(P.vp, (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old"))
+    if fam.real then layoutVig(P.vp, fam.key, fam.stop)
+    else layoutVig(P.vp, (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old")) end
     -- 对焦、开炮的一糊
     do
       local now = os.clock()
@@ -791,6 +847,25 @@ function GunSight.new(G, sightFrame, gui)
       local ft = cur.focusT and math.clamp((now - cur.focusT) / 0.22, 0, 1) or 1
       vfade.BackgroundTransparency = ft * ft * (3 - 2 * ft)
     end
+    -- 真镜子：分划、读数全在 SightArt 里画（遮罩底下）；这里只剩自动跟踪的框
+    if fam.real then
+      local now = os.clock()
+      if cur.sig ~= "real" then
+        cur.sig = "real"
+        RC.begin()
+        RC.finish()
+        cur.ring.Visible, cur.mouse.Visible = false, false
+        rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible, setT.Visible, cur.rfBack.Visible = false, false, false, false, false, false
+        tapeShow(false)
+      end
+      DC.begin()
+      if info.trk and info.trk.Parent then drawTrack(info.trk, P) end
+      DC.finish()
+      ART.step(st, info, fam, cur.mode, geom, cur.col, cur.tr, cur.lit, now, math.clamp(now - (cur.artT or now), 0, 0.1))
+      cur.artT = now
+      return
+    end
+    ART.hide()
     -- 表尺、上方表尺（弹种、装定距离变了才重算）
     local R0 = info.R0 or 0
     local key = info.amKey or ""
@@ -826,19 +901,7 @@ function GunSight.new(G, sightFrame, gui)
         end
       end
     end
-    if info.trk and info.trk.Parent then
-      local ok, pv = pcall(function() return info.trk:GetPivot().Position end)
-      if ok then
-        local sp, on = cam:WorldToViewportPoint(pv)
-        if on then
-          local dx, dy, b = sp.X - P.hw, sp.Y - P.hh, 22
-          DC.line(dx - b, dy - b, dx - b * 0.4, dy - b, 1) DC.line(dx + b * 0.4, dy - b, dx + b, dy - b, 1)
-          DC.line(dx - b, dy + b, dx - b * 0.4, dy + b, 1) DC.line(dx + b * 0.4, dy + b, dx + b, dy + b, 1)
-          DC.line(dx - b, dy - b, dx - b, dy - b * 0.4, 1) DC.line(dx - b, dy + b * 0.4, dx - b, dy + b, 1)
-          DC.line(dx + b, dy - b, dx + b, dy - b * 0.4, 1) DC.line(dx + b, dy + b * 0.4, dx + b, dy + b, 1)
-        end
-      end
-    end
+    if info.trk and info.trk.Parent then drawTrack(info.trk, P) end
     DC.finish()
     -- 方位刻度
     do   -- 镜里的方位带：颜色跟分划（防空镜是绿的）
@@ -954,7 +1017,8 @@ function GunSight.new(G, sightFrame, gui)
   end
 
   function o.reset(on)   -- 进镜 / 出镜（Drive setSight）：下次进镜从头画；进镜对焦、出镜撤掉模糊
-    cur.sig, cur.lastR, cur.setMsg = nil, nil, nil
+    cur.sig, cur.lastR, cur.setMsg, cur.artT = nil, nil, nil, nil
+    ART.hide()
     if on then
       cur.focusT, cur.lastFire = os.clock(), nil
       focus.Size, focus.Enabled = 9, true

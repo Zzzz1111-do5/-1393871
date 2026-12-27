@@ -503,6 +503,11 @@ function Drive.init(G)
     local retCol = st.retNight and RET_DIM or RET   -- 红分划（钢铁猛兽那样）：分划照明旋钮白天亮红、夜间暗红
     if m == "day" then
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -0.1, 0.08, 0, Color3.new(1, 1, 1)
+      local gl = GS.cur.fam   -- 真镜子：镜片的颜色、透光（SightDefs.S.GLASS）
+      if gl and gl.real then
+        local t, sa, co, br = SDm.glass(gl, G.isNight and G.isNight() or false)
+        cc.TintColor, cc.Saturation, cc.Contrast, cc.Brightness = Color3.new(t[1], t[2], t[3]), sa, co, br
+      end
       clearHl()
     elseif m == "nv" then
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.35, 0.06, RGB(236, 238, 240)   -- 微光：黑白（12-02 用户「不要有绿光夜视仪 统一成黑白那种」）
@@ -3592,6 +3597,13 @@ function Drive.init(G)
       else
         -- 不是坦克炮（机炮、机枪）：镜头顺着炮管看，中心就是炮的指向；小十字画鼠标想去的地方（炮塔正往那转）
         info.markPt = st.aimPt
+      end
+      do   -- 真镜子（SightArt）：目标倍率（分划先按它画好，跟着变倍一起放大）、主炮和它带的弹（距离表）、选着机枪时那挺枪的弹道
+        info.fovT = ZOOMS[(G.opticsDead and G.opticsDead()) and 1 or st.zoom] or ZOOMS[1]
+        info.main = mainBal()
+        info.list = info.main and ammoList(info.main) or nil
+        info.wsel = wid
+        if not am and w and w.kind ~= "sam" then info.mg = BAL.mgSpec(wid, w) end
       end
       info.fov1 = ZOOMS[1]   -- 这一档光电通道最低倍率的视场：战雷的分划按「当前倍率 ÷ 最低倍率」放大（GunSight drawWt）
       do local wsel = VD.W[st.d.weapons[st.wi] or ""] info.sam = wsel ~= nil and wsel.kind == "sam" end   -- 选着防空导弹：镜里正中那个细圈是导引头（GunSight）

@@ -126,12 +126,178 @@ function S.fovOf(mag)
   return math.deg(2 * math.atan(math.tan(h / 2) * 9 / 16))
 end
 
--- 分划用哪一套：nil / "wt" 战雷默认网格瞄准镜（所有坦克）；"real" 按真车的镜子分家（TSh、TPD、数字火控、北约……，下面 TREE / VEH）
+function S.magOf(fov)   -- 反过来：这个竖直视场是几倍
+  return S.FOV1 / math.deg(2 * math.atan(math.tan(math.rad(fov) / 2) * 16 / 9))
+end
+
+-- 炮怎么抬（Drive.lua）："wt" 战雷历史模式——只按装定的距离抬，准星就是炮指的地方；"real" 弹道计算机自动装定
 S.style = "wt"
+-- 镜子里画什么（12-27 用户「瞄准镜需要改」「瞄准镜不够拟真硬核感」）："real" 每辆车照自己的真镜子画（下面 S.REAL，画法在客户端 SightArt.lua）；
+--   "wt" 原来那套战雷默认网格。只管画面，不影响炮怎么抬
+S.look = "real"
+
+---------------------------------------------------------------- 真镜子（S.look = "real"）
+-- 每一种镜子：
+--   art 画法（SightArt.ART）；unit 密位制；stop 镜筒里那圈光阑的半径（屏高；窄屏按宽折算）：圈外全黑，圈里靠边的一段慢慢暗下去；
+--   strip 镜子下沿那条黑的仪表："led" 数码管、"drum" 滚轮读数（老光学镜子没有电的读数），nil 没有这条，读数直接亮在视场里（digits 是它的颜色）；
+--   let 弹种代号写哪一套（S.LETTER）；glass 镜片（S.GLASS）；ret 分划本身是亮的（pink 射进来的淡红、cream 淡黄），没有就是刻的黑线
+-- 尺寸、样子的依据：
+--   苏式 1G42 / 1G46：中央尖角 + 两边每 8 密位一个小尖角、中间短竖线，右边 2.7 米目标测距曲线，上面一根横线、穿甲（Б）斜着排、破甲（Н）榴弹（О）竖着排的距离表，
+--     视场下面一条黑的，数码管写弹种 + 距离，左边待发灯（thesovietarmourblog 的 T-80 篇，还有公开的镜内照片）
+--   TPD-2-49 / TPD-K1：8 倍、视场 9°，距离盘从上面伸进视场、跟着装定的距离转，盘上面一盏红的待发灯，右边 / 中间是并列机枪表尺（同站 T-72 篇）
+--   TSh-2：上面一根固定的横线，各弹种的距离表竖着排，装定时整块表往下走
+--   TZF（德国，二战）：中间一个大三角、两边各三个小三角（4 密位一个），视场边上一圈距离刻度，转到上面的指标下面（lonesentry 上 1944 年的美军情报摘要、TM-E 30-451）
+--   M70 / M71（美国，二战）：上面的十字是炮膛轴线，往下一排横线是各个距离，横线两头是提前量
+S.REAL = {
+  tsh = { art = "tsh", unit = 6000, east = true, stop = 0.75, strip = "drum", let = "tsh", glass = "amber" },
+  tmfd = { art = "tsh", unit = 6000, east = true, stop = 0.57, strip = "drum", let = "tsh", glass = "amber" },   -- 二战的苏式
+  tshl = { art = "tsh", unit = 6000, east = true, stop = 0.75, strip = "led", let = "cn", glass = "amber" },   -- 69 式：老镜子加激光测距
+  tpd = { art = "tpd", unit = 6000, east = true, stop = 0.78, strip = "drum", let = "ru", glass = "olive" },
+  g42 = { art = "g42", unit = 6000, east = true, stop = 0.81, strip = "led", let = "ru", glass = "green" },
+  sosna = { art = "vid", unit = 6000, east = true, stop = 0.83, digits = "green", let = "ruv", glass = "clear" },
+  cnf = { art = "cnf", unit = 6000, east = true, stop = 0.81, strip = "led", let = "cn", glass = "green" },
+  cnv = { art = "vid", unit = 6000, east = true, stop = 0.83, digits = "green", let = "cn", glass = "clear" },
+  m105 = { art = "m105", unit = 6400, stop = 0.78, strip = "drum", let = "us", glass = "warm" },
+  m35 = { art = "m105", unit = 6400, stop = 0.78, strip = "led", let = "us", glass = "warm" },
+  gps = { art = "gps", unit = 6400, stop = 0.84, digits = "green", let = "us", ret = "pink", glass = "cool" },
+  isu = { art = "isu", unit = 6400, stop = 0.83, strip = "led", let = "isu", glass = "cool" },
+  tem = { art = "emes", unit = 6400, stop = 0.78, strip = "drum", let = "de", glass = "warm" },
+  emes = { art = "emes", unit = 6400, stop = 0.84, digits = "amber", let = "de", ret = "cream", glass = "warm" },
+  vidw = { art = "vid", unit = 6400, stop = 0.83, digits = "green", let = "us", glass = "clear" },
+  tzf = { art = "tzf", unit = 6400, stop = 0.525, strip = "drum", let = "de2", glass = "zeiss" },
+  m70 = { art = "m70", unit = 6400, stop = 0.57, strip = "drum", let = "us2", glass = "warm" },
+}
+-- 镜片：隔着一组玻璃看出去比肉眼暗一档、反差低一点、颜色淡，各国的镀膜、老玻璃各带一点颜色（12-27 用户「有的颜色和透光度不太对」；
+--   照公开的游戏镜内截图用眼睛对的）。tint 乘在画面上，sat / con / bri 是 ColorCorrection 的三项
+S.GLASS = {
+  amber = { tint = { 220, 212, 170 }, sat = -0.4, con = -0.14, bri = 0 },     -- 老苏式：发黄
+  olive = { tint = { 212, 214, 178 }, sat = -0.4, con = -0.14, bri = 0 },
+  green = { tint = { 204, 216, 192 }, sat = -0.42, con = -0.16, bri = 0 },    -- 八十年代苏式、国产：灰绿
+  cool = { tint = { 206, 216, 208 }, sat = -0.36, con = -0.1, bri = 0 },      -- 美国：偏冷
+  warm = { tint = { 218, 214, 196 }, sat = -0.36, con = -0.12, bri = 0 },
+  zeiss = { tint = { 224, 218, 190 }, sat = -0.38, con = -0.1, bri = 0 },     -- 德国二战：干净、微微发黄
+  clear = { tint = { 220, 224, 216 }, sat = -0.28, con = -0.04, bri = 0 },    -- 新镜子：接近本色
+}
+-- 这种镜子白天通道的调色：返回 tint（0～1 的三个数）、sat、con、bri。夜里本来就暗：只留颜色，不再压亮度
+function S.glass(fam, night)
+  local g = S.GLASS[fam.glass or "clear"] or S.GLASS.clear
+  local r, gg, b = g.tint[1] / 255, g.tint[2] / 255, g.tint[3] / 255
+  if night then
+    local k = 1 / math.max(r, gg, b)
+    r, gg, b = r * k, gg * k, b * k
+  end
+  return { r, gg, b }, night and g.sat * 0.6 or g.sat, night and 0 or g.con, g.bri
+end
+for k, v in pairs(S.REAL) do v.key, v.real = k, true end
+
+S.REAL_TREE = {
+  cn_59 = "tsh", cn_86 = "tsh", ru_bmp1 = "tsh", ru_bmp2 = "tsh", ru_brdm2 = "tsh", cn_69 = "tshl",
+  cn_t26 = "tmfd", ru_kv1 = "tmfd", ru_t34 = "tmfd", ru_t3485 = "tmfd", ru_su100 = "tmfd", cn_t3485 = "tmfd", cn_su100 = "tmfd",
+  ru_t64a = "tpd", ru_t72 = "tpd", ru_t72a = "tpd", ru_t72b = "tpd",
+  ru_t64b = "g42", ru_t80b = "g42", ru_t80u = "g42", ru_t90a = "g42", cn_t80u = "g42",
+  ru_t72b3 = "sosna", ru_t80bvm = "sosna", ru_t90m = "sosna", ru_bmp2m = "sosna", ru_bmpt = "sosna",
+  cn_96 = "cnf", cn_96a = "cnf", cn_99 = "cnf", cn_96b = "cnv", cn_99a = "cnv", cn_zbd04g = "cnv", cn_zbl08g = "cnv",
+  us_m60 = "m105", us_m60a1 = "m105", us_m60a1rise = "m105", us_m551 = "m105", us_m60a3 = "m35", jp_type74 = "m35", jp_type74g = "m35", jp_type87rcv = "m105",
+  us_m1 = "gps", us_m1ip = "gps", us_m1a1 = "gps", us_m1a1hc = "gps", us_m1a2 = "gps", us_m1a2sep = "gps", us_m1a2sep2 = "gps", us_m1a2sep3 = "gps",
+  us_m2 = "isu", us_m2a2 = "isu", us_m2a3 = "isu",
+  de_leo1 = "tem", de_leo1a1a1 = "tem", de_kpz70 = "tem", de_marder1a3 = "tem",
+  de_leo1a5 = "emes", de_leo2a0 = "emes", de_leo2a4 = "emes", de_leo2a5 = "emes", de_leo2a6 = "emes", de_leo2a7v = "emes",
+  jp_type10 = "vidw",
+  de_pz3j = "tzf", de_pz4h = "tzf", de_tiger1 = "tzf",
+  us_m4 = "m70", us_m26 = "m70", cn_m4a4 = "m70", jp_chiha = "m70", jp_chinu = "m70",
+}
+S.REAL_VEH = {   -- 没走科技树的（沙盒、电脑车）按型号
+  type59 = "tsh", type86 = "tsh", bmp1 = "tsh", bmp2 = "tsh", brdm2 = "tsh", type69 = "tshl",
+  t26 = "tmfd", kv1 = "tmfd", t34m42 = "tmfd", t3485 = "tmfd", su100 = "tmfd",
+  t64a = "tpd", t72ural = "tpd", t72a = "tpd", t72b = "tpd", t64b = "g42", t80b = "g42", t80u = "g42", t90a = "g42",
+  t72b3 = "sosna", t80bvm = "sosna", t90m = "sosna", bmp2m = "sosna", bmpt = "sosna",
+  ztz96base = "cnf", ztz96a = "cnf", ztz99base = "cnf", ztz96 = "cnv", ztz99a = "cnv", zbd04g = "cnv", zbl08g = "cnv",
+  m60 = "m105", m60a1 = "m105", m60a1rise = "m105", m551 = "m105", type87rcv = "m105", m60a3 = "m35", type74 = "m35", type74g = "m35",
+  m1 = "gps", m1ip = "gps", m1a1base = "gps", m1a1 = "gps", m1a1hc = "gps", m1a2base = "gps", m1a2sep = "gps", m1a2 = "gps", m1a2sep3 = "gps",
+  m2a0 = "isu", m2a2 = "isu", m2a3 = "isu", leo1 = "tem", leo1a1a1 = "tem", kpz70 = "tem", marder1a3 = "tem",
+  leo1a5 = "emes", leo2a0 = "emes", leo2a4 = "emes", leo2a5 = "emes", leo2a6 = "emes", leo2a7v = "emes", type10 = "vidw", leclerc = "vidw",
+  pz3j = "tzf", pz4h = "tzf", tiger1 = "tzf", sherman = "m70", m4a4 = "m70", m26 = "m70", chiha = "m70", chinu = "m70",
+}
+
+-- 弹种代号：刻在 / 亮在镜子上的，照那个国家的设备写，不跟着界面语言翻
+--   苏式数码管只有七段：Б 写成 6 的样子、Н、0、П、У（lcd 是七段的样子，SightArt 用）
+S.LETTER = {
+  ru = { ap = "Б", heat = "Н", he = "О", mg = "П", atgm = "У" },
+  tsh = { ap = "БР", heat = "К", he = "ОФ", mg = "П", atgm = "У" },
+  ruv = { ap = "БР", heat = "НР", he = "ОФ", mg = "ПКТ", atgm = "УР" },
+  cn = { ap = "穿", heat = "破", he = "榴", mg = "枪", atgm = "弹" },
+  us = { ap = "SABOT", heat = "HEAT", he = "HE", mg = "COAX", atgm = "MSL" },
+  us2 = { ap = "AP", heat = "HEAT", he = "HE", mg = "MG", atgm = "MSL" },
+  isu = { ap = "AP", heat = "HE", he = "HE", mg = "7.62", atgm = "MSL" },
+  de = { ap = "KE", heat = "MZ", he = "HE", mg = "MG", atgm = "LFK" },
+  de2 = { ap = "PZGR", heat = "HL", he = "SPRGR", mg = "MG", atgm = "LFK" },
+}
+S.CLSORD = { ap = 1, heat = 2, he = 3, mg = 4, atgm = 5 }
+-- 这一发算哪一类：ap 穿甲 / heat 破甲 / he 榴弹 / mg 机枪 / atgm 导弹（弹带看里面哪种多）
+function S.classOf(BAL, a)
+  if type(a) ~= "table" then return "mg" end
+  local c = a.cls
+  if c == "ap" or c == "he" or c == "atgm" then return c end
+  if c == "heat" or c == "jet" or c == "mpat" then return "heat" end
+  if c == "hesh" or c == "can" then return "he" end
+  if c == "belt" then
+    local ap, he = 0, 0
+    for _, k in ipairs(a.belt or {}) do
+      local b = type(k) == "table" and k or BAL.AMMO[k]
+      local n = type(k) == "string" and string.lower(k) or ""
+      if (b and b.cls == "ap") or string.find(n, "ap", 1, true) or string.find(n, "br", 1, true) then ap += 1 else he += 1 end
+    end
+    return (ap >= he) and "ap" or "he"
+  end
+  return "ap"
+end
+
+-- 镜身上刻的型号（查得到的才写）
+S.PLATE = {
+  cn_59 = "ТШ2-22", cn_t26 = "ТОП-1", ru_kv1 = "ТМФД-7", ru_t34 = "ТМФД-7", ru_t3485 = "ТШ-16", cn_t3485 = "ТШ-16", ru_su100 = "ТШ-19", cn_su100 = "ТШ-19",
+  ru_bmp1 = "1ПН22М1", cn_86 = "1ПН22М1", ru_bmp2 = "БПК-2-42", ru_brdm2 = "ПП-61АМ",
+  ru_t64a = "ТПД-2-49", ru_t72 = "ТПД-2-49", ru_t72a = "ТПД-К1", ru_t72b = "ТПД-К1",
+  ru_t64b = "1Г42", ru_t80b = "1Г42", ru_t80u = "1Г46", cn_t80u = "1Г46", ru_t90a = "1Г46", ru_t72b3 = "СОСНА-У", ru_t80bvm = "СОСНА-У", ru_t90m = "СОСНА-У",
+  us_m4 = "M70F", cn_m4a4 = "M70F", us_m26 = "M71C", us_m60 = "M105D", us_m60a1 = "M105D", us_m60a1rise = "M105D", us_m60a3 = "M35E1", us_m551 = "M127A1",
+  us_m2 = "ISU", us_m2a2 = "ISU", us_m2a3 = "IBAS",
+  de_pz3j = "TZF 5e", de_pz4h = "TZF 5f/1", de_tiger1 = "TZF 9b", de_leo1 = "TEM 2A", de_leo1a1a1 = "TEM 2A", de_leo1a5 = "EMES 18", de_marder1a3 = "PERI-Z11",
+  de_leo2a0 = "EMES 15", de_leo2a4 = "EMES 15", de_leo2a5 = "EMES 15", de_leo2a6 = "EMES 15", de_leo2a7v = "EMES 15",
+}
+
+function S.realOf(kit, vid, treeKey)
+  local name = (treeKey and S.REAL_TREE[treeKey]) or (vid and S.REAL_VEH[vid])
+  if not name then
+    local ret = kit and kit.ret or "dig"
+    if kit and kit.east then name = (ret == "sov" and "tsh") or (ret == "lrf" and "g42") or "cnv"
+    else name = (ret == "sov" or ret == "nato") and "m105" or (ret == "lrf" and "m35") or "vidw" end
+  end
+  return name, S.REAL[name]
+end
+
+-- 这件武器打 r 米远要抬几密位：返回 f(r), 表尺画到几米；没有弹道的（导弹、霰弹）返回 nil
+--   a = Ballistics.AMMO 的一项；没有（机枪）就按 mg = Ballistics.mgSpec 的初速、阻力算
+S.RMAX = { ap = 4000, heat = 4000, he = 5000, mg = 1800 }
+function S.elev(BAL, a, mg, unit)
+  local q = a
+  if q then
+    if q.cls == "atgm" or q.cls == "can" then return nil end
+  elseif mg then q = { k = mg.k, v0 = mg.v0, cls = "mg" }
+  else return nil end
+  local k = 1 / S.rad(unit)
+  return function(r) return (r and r >= 1) and BAL.superElev(q, r, 0) * k or 0 end, S.RMAX[a and S.classOf(BAL, a) or "mg"] or 3000
+end
+-- 每几米写一个数：m(密位) → 像素；头一段最密，按它挑（数字之间至少 gap 像素）
+function S.labelStep(th, m, gap)
+  for _, L in ipairs({ 200, 400, 500, 1000, 2000 }) do
+    if m(th(L)) >= gap then return L end
+  end
+  return 2000
+end
 
 -- 这辆车用哪一家分划：kit = WtOptics.kit(...)（{ ret, east, gen … }），vid 型号，treeKey 科技树的键（可空），cat 车种（"aa" 防空车一律防空瞄准镜）
 function S.familyOf(kit, vid, treeKey, cat)
   if cat == "aa" then return "aa", S.FAMILY.aa end
+  if S.look == "real" then return S.realOf(kit, vid, treeKey) end
   if S.style ~= "real" then return "wt", S.FAMILY.wt end
   local name = (treeKey and S.TREE[treeKey]) or (vid and S.VEH[vid])
   if not name then

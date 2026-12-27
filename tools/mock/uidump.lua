@@ -50,7 +50,22 @@ end
 -- 排版（同 Roblox）：每个元素在父元素「没缩放」的坐标里按 Size / Position / AnchorPoint 排，再乘上祖先的 UIScale；
 --   元素自己的 UIScale 以它的锚点为中心放大它自己和子孙（ScreenGui 底下的 UIScale 当成每个顶层元素自己的）
 --   walk(o, ax, ay, uw, uh, s)：o 的框左上角在屏幕的 (ax, ay)，没缩放的大小 uw × uh，o 里面的坐标乘 s 才是屏幕像素
-local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
+--   xf：祖先转过的角度合起来的变换 { deg, c, s, tx, ty }（Roblox 里子元素跟着父框绕父框的中心一起转）；cg：只算 CanvasGroup 的裁剪——
+--   转过角度的元素 ClipsDescendants 裁不到（CanvasGroup 照裁）
+local function xfAt(xf, x, y)
+  if not xf then return x, y end
+  return xf.c * x - xf.s * y + xf.tx, xf.s * x + xf.c * y + xf.ty
+end
+local function xfRot(xf, deg, cx, cy)   -- 先绕 (cx, cy) 转 deg，再过祖先的变换
+  if not deg or math.abs(deg) < 1e-4 then return xf end
+  local a = math.rad(deg)
+  local c, s = math.cos(a), math.sin(a)
+  local tx, ty = cx - (c * cx - s * cy), cy - (s * cx + c * cy)
+  if not xf then return { deg = deg, c = c, s = s, tx = tx, ty = ty } end
+  local nx, ny = xfAt(xf, tx, ty)
+  return { deg = xf.deg + deg, c = xf.c * c - xf.s * s, s = xf.s * c + xf.c * s, tx = nx, ty = ny }
+end
+local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, xf, cg)
   ga = ga or 1
   -- 子元素：有 UIListLayout 的按顺序排
   local layout = o:FindFirstChildOfClass("UIListLayout")
@@ -173,6 +188,14 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       end
     end
     rec.clip, rec.ga = clip, ga
+    -- 转：自己的中心过祖先的变换，角度加起来
+    local xf2 = xfRot(xf, rec.rot, x + w / 2, y + h / 2)
+    if xf then
+      local nx, ny = xfAt(xf, x + w / 2, y + h / 2)
+      rec.x, rec.y = nx - w / 2, ny - h / 2
+      rec.rot = xf.deg + (rec.rot or 0)
+    end
+    if xf2 and math.abs(((xf2.deg + 180) % 360) - 180) > 0.01 then rec.clip = cg end
     if c._cls == "ViewportFrame" then rec.vp = c._p.Name pcall(vpDump, c, rec) end
     local grad = c:FindFirstChildOfClass("UIGradient")
     if grad then
@@ -190,18 +213,15 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
     end
     items[#items + 1] = rec
     perGui[guiName] = (perGui[guiName] or 0) + 1
-    local kidClip, kidGa = clip, ga
+    local kidClip, kidGa, kidCg = clip, ga, cg
     if c._cls == "CanvasGroup" then
       kidGa = ga * (1 - (c.GroupTransparency or 0))
       kidClip = cut(clip, x, y, w, h, rec.corner)
+      kidCg = cut(cg, x, y, w, h, rec.corner)
     elseif c.ClipsDescendants then
       kidClip = cut(clip, x, y, w, h, nil)
     end
-    -- 转过的框里、居中摆着的子元素（小地图上按航向转的飞机图标：框转、里面一张图铺满）：Roblox 里子元素跟着父框一起转——这里把父框的角度加给它
-    if prot and prot ~= 0 and math.abs((x + w / 2) - (ax + uw * s / 2)) < 1.5 and math.abs((y + h / 2) - (ay + uh * s / 2)) < 1.5 then
-      rec.rot = (rec.rot or 0) + prot
-    end
-    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa, nil, rec.rot) end
+    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa, nil, xf2, kidCg) end
   end
 end
 local pg = me:FindFirstChildOfClass("PlayerGui")
@@ -282,6 +302,14 @@ do
     print(string.format("机头全息标记：四个角 (%.0f,%.0f) (%.0f,%.0f) (%.0f,%.0f) (%.0f,%.0f)", q[1][1], q[1][2], q[2][1], q[2][2], q[3][1], q[3][2], q[4][1], q[4][2]))
   else
     print("机头全息标记：没显示")
+  end
+end
+-- 瞄准镜的调色（Drive.lua 的 SightCC）：只作用在 3D 画面上，hud_render.py 先调背景再画界面
+do
+  local cc = R.services.Lighting and R.services.Lighting:FindFirstChild("SightCC")
+  if cc and cc.Enabled then
+    local t = cc.TintColor
+    table.insert(items, 1, { cc = { t.R, t.G, t.B, cc.Saturation, cc.Contrast, cc.Brightness }, order = -200, x = 0, y = 0, w = 1, h = 1, gui = "SightCC", name = "SightCC" })
   end
 end
 if out then

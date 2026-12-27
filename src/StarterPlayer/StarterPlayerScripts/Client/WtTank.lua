@@ -1106,7 +1106,12 @@ function WtTank.init(G)
     local bw = ((plateC.nameW or 0) > 0) and (plateC.nameW * 1.25 + 40) or 0
     if rk then bw = math.max(bw, loadTxt.Position.X.Offset + 60) end
     put(plateC, "bgW", plateBg, "Size", UD2(0, math.ceil(bw), 0, 22))
-    put(plateC, "bgV", plateBg, "Visible", bw > 0)
+    -- 炮长镜下沿有一条黑的读数（SightArt）：弹种、装填写在那儿，这一行让位
+    local inStrip = G.sightStrip ~= nil and G.sightStrip.y ~= nil
+    put(plateC, "bgV", plateBg, "Visible", bw > 0 and not inStrip)
+    put(plateC, "anV", ammoName, "Visible", not inStrip)
+    put(plateC, "ltV", loadTxt, "Visible", not inStrip)
+    G.wtLoadLine, G.wtLoadBad = rk and loadTxt.Text or nil, gunDmg and true or false
   end
 
   ---------------------------------------------------------------- 左下：损伤示意图
@@ -1532,13 +1537,16 @@ function WtTank.init(G)
   --   哪一帧 VehHud 没调到，就藏一下再淡入一次，看着就是一闪一闪。现在：连着 4 帧没人调、而且过了 0.25 秒才收；
   --   收起来不到 0.6 秒又出来的（卡了一下、漏调几帧）不重新淡入，直接亮着
   local shownF, frameNo, hiddenT = -99, 0, -9
+  local barTop, lastSs = nil, nil
+  G.wtBarTop = function() return gui.Enabled and barTop or nil end   -- 弹药栏（连上面一排键位）的上沿在屏幕上多高：炮长镜的读数条贴着它（SightArt）
   local function layout()
     local vp = cam.ViewportSize
     local bw = BAR.Size.X.Offset
     local mbw = G.wtMiniBox and G.wtMiniBox.w or 0   -- 右下角的小地图晚一两帧才挪过来：它来了要重排（不然弹药栏右端伸到它下面）
     local ph = PR.Size.Y.Offset
-    if vp == lastVp and bw == lastBarW and mbw == lastMapW and ph == lastPh then return end
-    lastVp, lastBarW, lastMapW, lastPh = vp, bw, mbw, ph
+    local ss = G.sightStrip   -- 在真镜子里（SightArt）
+    if vp == lastVp and bw == lastBarW and mbw == lastMapW and ph == lastPh and ss == lastSs then return end
+    lastVp, lastBarW, lastMapW, lastPh, lastSs = vp, bw, mbw, ph, ss
     local ds = math.clamp(vp.Y / 720, 0.8, 2.2)   -- 圆盘半径 = 屏高的 0.148（RB 107 / 720）
     diScale.Scale = ds
     -- 弹药栏按 720p 设计：屏幕高 / 720，夹在 0.9～1.7；底边上方 14 像素、水平居中——
@@ -1552,6 +1560,7 @@ function WtTank.init(G)
     local cx = math.clamp(vp.X / 2, diRight + half, math.max(diRight + half, mapLeft - half))
     barScale.Scale = s
     BAR.Position = UD2(0, cx, 1, -14 * s)
+    barTop = vp.Y - (14 + AH + TAB) * s
     -- 车速那块牌：圆盘和弹药栏之间放得下就贴着屏幕底；放不下就在弹药栏上面
     local ps = math.clamp(vp.Y / 720, 0.9, 1.8)
     prScale.Scale, tipScale.Scale = ps, ps
@@ -1559,6 +1568,8 @@ function WtTank.init(G)
     if cx - half - diRight < VW * ps + 12 then up = (14 + AH + TAB + PLATE) * s + 8 end
     PR.Position = UD2(0, diRight, 1, -up)
     TIPS.Position = UD2(0, diRight, 1, -(up + ph * ps + 6))
+    PR.Visible = ss == nil   -- 镜子里不摆车速表；提示挪到圆盘旁边的黑底上
+    if ss then TIPS.Position = UD2(0, diRight, 1, -14 * ds) end
   end
   -- I：{ p 炮这一刻打到的点、q 炮转到位以后会指着的点、o 炮口、relK / ready / left 装填、wid / w 选中的武器、am 弹种 }；
   --   没有炮（车上只有机枪的）I.p 是 nil：只画弹药栏、损伤图

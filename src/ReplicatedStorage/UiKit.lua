@@ -230,24 +230,32 @@ local SEG = {   -- 上 右上 右下 下 左下 左上 中
   ["0"] = "1111110", ["1"] = "0110000", ["2"] = "1101101", ["3"] = "1111001", ["4"] = "0110011", ["5"] = "1011011", ["6"] = "1011111",
   ["7"] = "1110000", ["8"] = "1111111", ["9"] = "1111011", ["-"] = "0000001", [" "] = "0000000",
   A = "1110111", b = "0011111", C = "1001110", E = "1001111", F = "1000111", H = "0110111", L = "0001110", P = "1100111", U = "0111110",
+  n = "1110110", y = "0111011",   -- 俄文 П、У 的样子（Б 就是 6、Н 就是 H、О 就是 0）
 }
-function K.led(parent, n, h, col, pos, z)
+--   off：没亮的笔画多透明（默认 0.93，留一点影子；视场里的数字给 1 = 完全看不见）
+function K.led(parent, n, h, col, pos, z, off, wide)
+  off = off or 0.93
   col = col or RGB(255, 62, 40)
-  local w, t = math.floor(h * 0.54 + 0.5), math.max(2, math.floor(h * 0.12 + 0.5))
-  local pitch = w + math.max(3, math.floor(h * 0.24 + 0.5))
+  local r2 = function(x) return math.floor(x + 0.5) end
+  local t = math.max(2, r2(h * 0.095))            -- 笔画
+  local w = r2(h * (wide or 0.52))
+  local g = (h >= 40) and 2 or 1                  -- 两段之间的缝
+  local e = r2(t * 0.6)                           -- 横的两头让出来的角
+  local pitch = w + math.max(3, r2(h * 0.2))
   local f = mk("Frame", parent, "Led", z or 2)
   f.BackgroundTransparency, f.Size, f.Position = 1, UDim2.fromOffset(n * pitch - (pitch - w), h), pos or UDim2.new()
   local dig = {}
-  local m = math.floor(h / 2 + 0.5)
+  local m = r2((h - t) / 2)                       -- 中间那横的上沿
+  local up, lo = m - t - g * 2, h - m - t * 2 - g * 2
   for i = 1, n do
     local x = (i - 1) * pitch
     local r = {}
-    for k, q in ipairs({ { t, 0, w - 2 * t, t }, { w - t, t * 0.6, t, m - t * 1.1 }, { w - t, m + t * 0.5, t, m - t * 1.1 }, { t, h - t, w - 2 * t, t },
-      { 0, m + t * 0.5, t, m - t * 1.1 }, { 0, t * 0.6, t, m - t * 1.1 }, { t, m - t / 2, w - 2 * t, t } }) do
+    for k, q in ipairs({ { e, 0, w - 2 * e, t }, { w - t, t + g, t, up }, { w - t, m + t + g, t, lo }, { e, h - t, w - 2 * e, t },
+      { 0, m + t + g, t, lo }, { 0, t + g, t, up }, { e, m, w - 2 * e, t } }) do
       local s = mk("Frame", f, "S", 2)
       s.Position, s.Size = UDim2.fromOffset(x + q[1], q[2]), UDim2.fromOffset(q[3], q[4])
-      s.BackgroundColor3, s.BackgroundTransparency = col, 0.92
-      Theme.corner(s, 1)
+      s.BackgroundColor3, s.BackgroundTransparency = col, off
+      if h >= 26 then Theme.corner(s, 1) end
       r[k] = s
     end
     dig[i] = r
@@ -264,7 +272,7 @@ function K.led(parent, n, h, col, pos, z)
       local g = SEG[string.sub(str, i, i)] or SEG[" "]
       for k = 1, 7 do
         dig[i][k].BackgroundColor3 = c2
-        dig[i][k].BackgroundTransparency = (string.byte(g, k) == 49) and 0.02 or 0.93
+        dig[i][k].BackgroundTransparency = (string.byte(g, k) == 49) and 0.02 or off
       end
     end
     glow.ImageColor3 = c2

@@ -40,6 +40,59 @@ def lat_font(kind, sz):
     return _latf[k]
 
 
+# RBXFONT=<文件夹>：里面有 Roboto-*.ttf、RobotoCondensed-*.ttf 时用真字体画（em = TextSize ÷ 1.1719：Roblox 的 TextSize 是升部 + 降部的高，
+#   Roboto 是 (1900 + 500) / 2048）；没给照旧用相近的字体代
+def _rfont_files():
+    import os
+    d = os.environ.get('RBXFONT')
+    out = {}
+    if d and os.path.isdir(d):
+        for root, _, fs in os.walk(d):
+            for f in fs:
+                if f.endswith('.ttf') and 'Italic' not in f:
+                    out[f[:-4]] = os.path.join(root, f)
+    return out
+
+
+_RF = None
+REAL_K = 1.171875
+
+
+def real_face(it, bold=False):
+    """这个字标签在游戏里用的真字体文件（只认 Roboto / RobotoCondensed）"""
+    global _RF
+    if _RF is None:
+        _RF = _rfont_files()
+    if not _RF:
+        return None
+    ff, fw, name = it.get('ff') or '', it.get('fw') or 'Regular', it.get('font') or ''
+    if ff:
+        fam = 'RobotoCondensed' if 'RobotoCondensed' in ff else ('Roboto' if '/Roboto.' in ff else None)
+    else:
+        fam, fw = ('RobotoCondensed' if name == 'RobotoCondensed' else ('Roboto' if name == 'Roboto' else None)), 'Regular'
+    if not fam:
+        return None
+    if bold:
+        fw = 'Bold'
+    order = {'Thin': ['Thin', 'Light'], 'ExtraLight': ['Light'], 'Light': ['Light'], 'Regular': ['Regular'], 'Medium': ['Medium', 'Regular'],
+             'SemiBold': ['Bold'], 'Bold': ['Bold'], 'ExtraBold': ['Bold'], 'Heavy': ['Bold']}.get(fw, ['Regular'])
+    for w in order + ['Regular']:
+        p = _RF.get(fam + '-' + w)
+        if p:
+            return p
+    return None
+
+
+_rff = {}
+
+
+def real_font(path, ts):
+    k = (path, round(ts / REAL_K * 4) / 4)
+    if k not in _rff:
+        _rff[k] = ImageFont.truetype(path, k[1])
+    return _rff[k]
+
+
 def font_kind(name):
     if not name:
         return None
@@ -112,9 +165,11 @@ def text_runs(it, ts, base_col):
                     if curC:
                         heavy = bold or kind in ('bold', 'title')
                         out.append((cur, font(sz), 1.0, max(1, int(sz / 22 + 0.5)) if heavy else 0, col))
+                    elif real_face(it, bold):
+                        out.append((cur, real_font(real_face(it, bold), sz), 1.0, 0, col))
                     else:
                         kk = 'bold' if bold and kind not in ('title',) else kind
-                        out.append((cur, lat_font(kk, sz), 0.86 if kk == 'cond' else 1.0, 0, col))
+                        out.append((cur, lat_font(kk, sz / 1.319 if (_RF and kk == 'mono') else sz), 0.86 if kk == 'cond' else 1.0, 0, col))
                 cur, curC = '', c
             if ch != '\0':
                 cur += ch
@@ -725,7 +780,17 @@ def main():
         for y in range(H):   # 夜里的天和地：上暗下亮一点
             c = int(40 + 30 * y / H)
             d0.line([(0, y), (W, y)], fill=(c, c + 6, c + 12, 255))
-    items = [dict(it, _i=i) for i, it in enumerate(items)]
+    for it in items:   # 瞄准镜的调色（SightCC）：先淡色、再压反差、加减亮度，最后乘镜片的颜色
+        if it.get('cc'):
+            import numpy as np
+            r, g, b, sat, con, bri = it['cc']
+            a = np.asarray(bg.convert('RGB')).astype('float32') / 255
+            lum = (a @ np.array([0.2126, 0.7152, 0.0722], 'float32'))[..., None]
+            a = lum + (a - lum) * (1 + sat)
+            a = (a - 0.5) * (1 + con) + 0.5 + bri
+            a = np.clip(a, 0, 1) * np.array([r, g, b], 'float32')
+            bg = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype('uint8'), 'RGB').convert('RGBA')
+    items = [dict(it, _i=i) for i, it in enumerate(items) if not it.get('cc')]
     items.sort(key=lambda it: (it.get('order', 0), it['_i']))
     img = bg
     for it in items:
@@ -926,6 +991,9 @@ def main():
                         cur.append((part,) + r[1:])
             lines.append(cur)
             lh = ts * 1.15
+            real = bool(real_face(it)) and not any(is_cjk(ch) for ch in t)   # 真字体、没有汉字：一行正好 TextSize 高，基线在 1900 / 2400 处
+            if real:
+                lh = ts
             if it.get('wrap'):   # TextWrapped：按宽折行（汉字逐字、拉丁字母按词），超出高度的截掉
                 import re as _re
                 wls = []
@@ -964,6 +1032,12 @@ def main():
             outline = None
             if (it.get('tsT') if it.get('tsT') is not None else 1) < 0.99:
                 outline = (0, 0, 0, int(255 * (1 - it.get('tsT')) * ga))
+            # 转过角度的字（表盘上的数字、径向的刻度）：先画平的，再绕自己的中心转
+            rsub, rx, ry = None, 0, 0
+            if abs(rot) > 0.05:
+                rs = int(math.ceil(max(w, h, max(widths or [0]), th) * 1.5)) + 8
+                rx, ry = int(math.floor(x + w / 2 - rs / 2)), int(math.floor(y + h / 2 - rs / 2))
+                rsub = Image.new('RGBA', (rs, rs), (0, 0, 0, 0))
             for k, ln in enumerate(lines):
                 xa = it.get('xa') or ''
                 tw = widths[k]
@@ -975,7 +1049,19 @@ def main():
                     tx = x + (w - tw) / 2
                 am, dm = font(ts).getmetrics()
                 base = ty + k * lh + (lh - (am + dm)) / 2 + am
-                draw_runs(ov, ln, tx, base, a, outline)
+                if real:
+                    base = ty + k * lh + ts * 1900 / 2400
+                if rsub is not None:
+                    draw_runs(rsub, ln, tx - rx, base - ry, a, outline)
+                else:
+                    draw_runs(ov, ln, tx, base, a, outline)
+            if rsub is not None:
+                rc = (x + w / 2 - rx, y + h / 2 - ry)
+                rsub = rsub.rotate(-rot, resample=Image.BICUBIC, center=rc)
+                cx0, cy0 = max(0, -rx), max(0, -ry)
+                cx1, cy1 = min(rsub.width, W - rx), min(rsub.height, H - ry)
+                if cx1 > cx0 and cy1 > cy0:
+                    ov.alpha_composite(rsub.crop((cx0, cy0, cx1, cy1)), (rx + cx0, ry + cy0))
         elif t and (it.get('tT') or 0) < 0.99:
             ts = it.get('ts') or 14
             if it.get('scaled'):

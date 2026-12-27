@@ -736,7 +736,10 @@ function Hud.init(G)
     -- 比分条：战斗中和部署界面都有；选阵营、结算、开服加载时不显示
     -- 试驾场（用户 11-25 晚「训练场为什么会有……一堆乱七八糟的据点占领啥的」）：比分条、据点菱形、地图上的据点字母都不画
     local td = G.inTestDrive and G.inTestDrive()
-    top.Visible = S ~= nil and S.picked ~= false and not G.factionOpen and (S.phase == "battle" or S.phase == "prep")
+    -- 12-27：坦克的炮长镜里什么都不压（比分、据点、世界里的据点标记都收起来），真镜子里只有分划和读数；防空车的镜子照旧
+    local dv = G.drive
+    local inSight = dv ~= nil and dv.sight == true and dv.d ~= nil and dv.d.cat ~= "aa" and G.gunSightReal ~= nil and G.gunSightReal()
+    top.Visible = not inSight and S ~= nil and S.picked ~= false and not G.factionOpen and (S.phase == "battle" or S.phase == "prep")
       and (S.progress or 1) >= 1 and (P.hud.Visible or deployOn) and not td and not (G.wtMapOpen and G.wtMapOpen())
     if not S or not top.Visible then
       for _, m in pairs(marks) do m.bb.Enabled = false end
