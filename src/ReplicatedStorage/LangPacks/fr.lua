@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2067 / 2934 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2068 / 2933 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1895,7 +1895,6 @@ return {
     ["zone.taking"] = "Capture en cours",
   },
   p = {
-    ["  (%d left)"] = "  (%d restants)",
     [" mm"] = " mm",
     [" mods +"] = " modifs +",
     [" players, bots fill the rest"] = " joueurs, le reste en bots",
@@ -1903,6 +1902,7 @@ return {
     [" studs"] = " studs",
     [" votes"] = " votes",
     ["%d hardpoints"] = "%d points d'emport",
+    ["%d left"] = "encore %d",
     ["1RS1 search / 1RS2 tracking radar"] = "Radar de veille 1RS1 / de poursuite 1RS2",
     ["AAM"] = "AA",
     ["ACTIVE IR"] = "IR ACTIF",
@@ -1939,7 +1939,6 @@ return {
     ["Airframe HP +5%"] = "PV de la cellule +5 %",
     ["Ambience volume"] = "Volume ambiant",
     ["Ammo detonation"] = "Explosion des munitions",
-    ["Ammo: as loaded in the hangar"] = "Munitions : comme chargées au hangar",
     ["Angle "] = "Angle ",
     ["Antenna"] = "Antenne",
     ["Anti-air vehicle"] = "Véhicule antiaérien",
@@ -2118,6 +2117,7 @@ return {
     ["Invalid code"] = "Code invalide",
     ["Invert mouse Y"] = "Inverser l'axe Y de la souris",
     ["Japan"] = "Japon",
+    ["Join battle"] = "Rejoindre le combat",
     ["KE"] = "Cinétique",
     ["KE / HEAT  mm"] = "Cinétique / charge creuse  mm",
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (désignation contestée)",
@@ -2149,6 +2149,7 @@ return {
     ["Loading"] = "Chargement",
     ["Loading terrain"] = "Chargement du terrain",
     ["Loadout"] = "Armement",
+    ["Loadout presets"] = "Préréglages d'armement",
     ["Locked"] = "Verrouillé",
     ["Low"] = "Faible",
     ["MISSILE"] = "MISSILE",
@@ -2288,6 +2289,7 @@ return {
     ["Sandstone detail %d / %d"] = "Grès au premier plan %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Agrandit le hangar, l'arbre et les paramètres",
     ["Score"] = "Score",
+    ["Scores"] = "Scores",
     ["Search"] = "Rechercher",
     ["Search range"] = "Portée de recherche",
     ["Secured"] = "Contrôlé",
@@ -2311,7 +2313,6 @@ return {
     ["Speed while using a sight, multiplied by the base speed"] = "Vitesse dans le viseur, multipliée par la vitesse de base",
     ["Stall speed"] = "Vitesse de décrochage",
     ["Standard"] = "Standard",
-    ["Statistics"] = "Statistiques",
     ["Stats card"] = "Fiche technique",
     ["Stores"] = "Emports",
     ["Stores weight"] = "Masse des emports",

@@ -17,7 +17,8 @@ function HazeBand.init(G)
   local bb = Instance.new("BillboardGui")
   bb.Name = "HazeBand"
   bb.AlwaysOnTop, bb.LightInfluence, bb.ResetOnSpawn = false, 0, false
-  bb.Size = UDim2.fromScale(D * 5, (up + down) * 1)   -- 单位是格：多宽都行，屏幕外的不画
+  local lastW = D * 5
+  bb.Size = UDim2.fromScale(lastW, up + down)   -- 单位是格
   bb.Adornee = part
   bb.Enabled = false
   local f = Instance.new("Frame")
@@ -61,6 +62,13 @@ function HazeBand.init(G)
         if roll ~= lastRoll then
           lastRoll = roll
           f.Rotation = roll
+        end
+        -- 开高倍镜时板在屏幕上会放大到十几万像素宽：按视场收窄，比屏幕宽一半就够
+        local vp = cam.ViewportSize
+        local w = math.clamp(D * 2 * math.tan(math.rad(cam.FieldOfView) / 2) * (vp.X / math.max(vp.Y, 1)) * 1.6, D * 0.1, D * 5)
+        if w > lastW or w < lastW * 0.6 then
+          lastW = w * 1.2
+          bb.Size = UDim2.fromScale(lastW, up + down)
         end
         setK(0.86 * h.k)
         if h.col ~= lastC then

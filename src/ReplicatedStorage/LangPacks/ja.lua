@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2140 / 2934 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2142 / 2933 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1972,7 +1972,6 @@ return {
     ["zone.taking"] = "占領中",
   },
   p = {
-    ["  (%d left)"] = "  (残り %d 回)",
     [" XP"] = " 経験値",
     [" mm"] = " mm",
     [" mods +"] = " 改修 +",
@@ -1982,6 +1981,7 @@ return {
     [" studs"] = " スタッド",
     [" votes"] = " 票",
     ["%d hardpoints"] = "ハードポイント %d 箇所",
+    ["%d left"] = "残り %d 回",
     ["1RS1 search / 1RS2 tracking radar"] = "1RS1 捜索 / 1RS2 追尾レーダー",
     ["AAM"] = "空対空",
     ["ACTIVE IR"] = "アクティブ赤外線",
@@ -2020,7 +2020,6 @@ return {
     ["Airframe HP +5%"] = "機体 HP +5%",
     ["Ambience volume"] = "環境音量",
     ["Ammo detonation"] = "弾薬誘爆",
-    ["Ammo: as loaded in the hangar"] = "弾薬：格納庫での搭載どおり",
     ["Angle "] = "入射角 ",
     ["Antenna"] = "アンテナ",
     ["Anti-air vehicle"] = "自走対空車両",
@@ -2040,6 +2039,7 @@ return {
     ["Azimuth"] = "方位角",
     ["BATTLESIGHT"] = "バトルサイト",
     ["BOMB"] = "爆弾",
+    ["BR "] = "BR ",
     ["Ballistic telescope"] = "弾道目盛り望遠照準器",
     ["Banks left while hovering"] = "ホバリング中に左へ傾く",
     ["Banks right while hovering"] = "ホバリング中に右へ傾く",
@@ -2201,6 +2201,7 @@ return {
     ["Invert mouse Y"] = "マウス上下反転",
     ["J/APG-1 AESA"] = "J/APG-1 AESA",
     ["Japan"] = "日本",
+    ["Join battle"] = "戦闘に参加",
     ["KE"] = "運動エネルギー弾",
     ["KE / HEAT  mm"] = "徹甲 / 成形炸薬  mm",
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA（型式に諸説あり）",
@@ -2232,6 +2233,7 @@ return {
     ["Loading"] = "装填",
     ["Loading terrain"] = "地形を読込中",
     ["Loadout"] = "兵装",
+    ["Loadout presets"] = "兵装プリセット",
     ["Locked"] = "ロック中",
     ["Low"] = "低",
     ["MEM"] = "記憶",
@@ -2372,6 +2374,7 @@ return {
     ["Sandstone detail %d / %d"] = "近景の砂岩 %d / %d",
     ["Scales the hangar, tech tree and settings"] = "格納庫・技術ツリー・設定の拡大縮小",
     ["Score"] = "スコア",
+    ["Scores"] = "戦況",
     ["Search"] = "検索",
     ["Search range"] = "捜索距離",
     ["Secured"] = "確保済み",
@@ -2395,7 +2398,6 @@ return {
     ["Speed while using a sight, multiplied by the base speed"] = "照準器を使うときの速さ。基本速度に掛かります",
     ["Stall speed"] = "失速速度",
     ["Standard"] = "標準",
-    ["Statistics"] = "統計",
     ["Stats card"] = "性能表",
     ["Stores"] = "外部搭載",
     ["Stores weight"] = "搭載重量",

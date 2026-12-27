@@ -8,6 +8,7 @@
 --   · 底下一条：数据统计（战况表）· 观战模式 · 退出战斗；右边大按钮「加入战斗（重生次数：N）」，回车也是它
 --   · 左上：模式 · 地图、阶段、剩余时间、我的 SP
 --   什么时候出来：在局里（服务器推的 S.pick：这一局算他的、人还没出生）、阵亡镜头放完了、没开主菜单 / 设置 / 观战 / 战况表。
+--   12-27 起外观照机库那一套（UiKit）：顶上一条、车卡同机库的卡、选项是一排页签，全页只有一个主按钮的颜色
 --   开着它的时候机库（TechUI.lua G.hangarSet）不出来；阵容、SP 规矩、能不能出全借机库那边（G.techLineup），出击发同一个 deployVeh
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -59,25 +60,10 @@ function WtSpawn.init(G)
     t.Parent = parent
     return t
   end
-  local function btn(parent, s, size, pos, name, primary)
-    local b = Instance.new("TextButton")
-    b.AutoButtonColor = false
-    b.Text = s
-    b.Size, b.Position = size, pos or U2.new()
-    b.Font = primary and TH.F.bold or TH.F.body
-    b.TextSize = primary and TH.S.sub or TH.S.small
-    b.TextColor3 = primary and RGB(24, 18, 8) or TEXT
-    b.BackgroundColor3 = primary and AMBER or TH.C.RAISE
-    b.BackgroundTransparency = primary and 0 or 0.15
-    b.BorderSizePixel = 0
-    if name then b.Name = name end
-    b.Parent = parent
-    TH.corner(b, 2)
-    -- 12-04（去卡通感，同机库的「加入战斗」）：主按钮渐变收窄（原来亮黄到橙）；别的按钮平涂、不描边
-    if primary then TH.grad(b, RGB(226, 168, 62), RGB(196, 134, 38)) end
-    b.MouseEnter:Connect(function() if not primary then b.BackgroundColor3 = RGB(48, 54, 60) end end)
-    b.MouseLeave:Connect(function() if not primary then b.BackgroundColor3 = TH.C.RAISE end end)
-    return b
+  local K = G.Kit or require(RS:WaitForChild("UiKit"))
+  local function btn(parent, s, size, pos, name, kind, onClick, o)
+    o = o or {}
+    return K.button(parent, { name = name, text = s or "", ts = o.ts or TH.S.small, kind = kind or "btn", align = "center", mark = false, size = size, pos = pos, z = o.z, hint = o.hint, hintW = o.hintW, onClick = onClick })
   end
 
   -- 手机横屏用短画布，留足底部按钮高度。窄屏按实际视口缩放，不能把出击按钮裁到画面外。
@@ -87,6 +73,7 @@ function WtSpawn.init(G)
   local scale = Instance.new("UIScale")
   scale.Parent = root
   local dim = frame(gui, U2.fromScale(1, 1), nil, RGB(9, 12, 15), 0, "Dim")   -- 遮住上一页残留的提示
+  K.pageBack(dim)
   dim.ZIndex = 0
   root.ZIndex = 1
   local function layout()
@@ -94,64 +81,72 @@ function WtSpawn.init(G)
     if vs.X > 0 and vs.Y > 0 then scale.Scale = math.min(vs.X / width, vs.Y / height) end
   end
 
-  ---------------------------------------------------------------- 左上：这一局
-  local info = text(root, "", U2.fromOffset(260, 18), U2.fromOffset(width / 2 - 320, 10), TH.S.body, TEXT, TH.F.bold, nil, "Info")
-  local info2 = text(root, "", U2.fromOffset(320, 18), U2.fromOffset(width / 2 - 56, 10), TH.S.body, TEXT, TH.F.body, Enum.TextXAlignment.Right, "Info2")
-  local info3 = text(root, "", U2.fromOffset(128, 18), U2.new(1, -148, 0, 10), TH.S.body, MUTE, TH.F.body, Enum.TextXAlignment.Right, "Info3")
+  ---------------------------------------------------------------- 顶上一条：地图、阶段和时间、我的重生点
+  local BH = mobile and 28 or 44
+  local topBar = frame(gui, U2.new(1, 0, 0, BH), nil, nil, 0, "TopBar")   -- 整屏宽（画布按窗口缩放，条自己跟着高度走）
+  K.skin(topBar, "bar", { r = 0, edge = false })
+  topBar.ZIndex = 0
+  local head = frame(root, U2.fromOffset(width, BH), nil, TH.C.BG, 1, "Head")
+  local M = mobile and 16 or 28
+  local info = K.text(head, "", mobile and TH.S.body or TH.S.sub, TEXT, U2.fromOffset(300, BH), U2.fromOffset(M, 0))
+  info.Name = "Info"
+  local info2 = K.text(head, "", TH.S.small, MUTE, U2.fromOffset(160, BH), U2.new(0.5, -168, 0, 0), Enum.TextXAlignment.Right)
+  info2.Name = "Info2"
+  local clockT = K.text(head, "", mobile and TH.S.sub or TH.S.title, TEXT, U2.fromOffset(120, BH), U2.new(0.5, 4, 0, 0), nil, "num")
+  clockT.Name = "Clock"
+  local info3 = K.text(head, "", TH.S.body, TEXT, U2.fromOffset(200, BH), U2.new(1, -M - 200, 0, 0), Enum.TextXAlignment.Right, "num")
+  info3.Name = "Info3"
 
-  ---------------------------------------------------------------- 顶上一排出击阵容卡
-  local CW, CH, CG = 168, mobile and 76 or 92, 8
-  local row = frame(root, U2.fromOffset(5 * CW + 4 * CG, CH), U2.fromOffset((width - 5 * CW - 4 * CG) / 2, mobile and 36 or 62), TH.C.BG, 1, "Lineup")
-  local tab = btn(row, L("加入战斗", "Join battle"), U2.fromOffset(CW - 24, 22), U2.fromOffset(0, -24), "JoinTab", true)
-  tab.TextSize = TH.S.small
-  tab.ZIndex = 3
+  ---------------------------------------------------------------- 一排出击阵容卡（同机库的卡：灯、名字、车图、底下战斗等级和这一局的状态）
+  local CW, CH, CG = mobile and 168 or 198, mobile and 76 or 98, mobile and 8 or 10
+  local FOOT, HEADH = mobile and 16 or 20, mobile and 18 or 24
+  local row = frame(root, U2.fromOffset(5 * CW + 4 * CG, CH), U2.fromOffset((width - 5 * CW - 4 * CG) / 2, mobile and 38 or 82), TH.C.BG, 1, "Lineup")
+  local tab, tabP = btn(row, L("加入战斗", "Join battle"), U2.fromOffset(CW - 48, 22), U2.fromOffset(0, -25), "JoinTab", "go", nil, { z = 3 })
   local cards = {}
 
   ---------------------------------------------------------------- 左栏：这一辆的出击设置、任务目标
-  local LX, LY, LW = mobile and 16 or 28, mobile and 134 or 186, mobile and 316 or 340
-  local MS = height - LY - (mobile and 66 or 84)
-  local side = frame(root, U2.fromOffset(LW, MS), U2.fromOffset(LX, LY), TH.C.PANEL, 0.1, "Side")
-  TH.corner(side, 2)
-  TH.stroke(side)
-  local selName = text(side, "", U2.new(1, -24, 0, 26), U2.fromOffset(12, 8), TH.S.title, TEXT, TH.F.title, nil, "SelName")
+  local LX, LY, LW = M, mobile and 134 or 198, mobile and 316 or 340
+  local MS = height - LY - (mobile and 66 or 76)
+  local side = frame(root, U2.fromOffset(LW, MS), U2.fromOffset(LX, LY), nil, 0, "Side")
+  K.skin(side, "panel")
+  local selName = text(side, "", U2.new(1, -24, 0, 26), U2.fromOffset(12, 10), TH.S.title, TEXT, TH.F.title, nil, "SelName")
   selName.TextTruncate = Enum.TextTruncate.AtEnd
   local selSub = text(side, "", U2.new(1, -24, 0, 18), U2.fromOffset(12, 36), TH.S.small, MUTE, TH.F.body, nil, "SelSub")
-  local opts = frame(side, U2.new(1, -24, 1, -114), U2.fromOffset(12, 64), TH.C.BG, 1, "Options")
-  local status = text(side, "", U2.new(1, -24, 0, 38), U2.new(0, 12, 1, -46), TH.S.body, MUTE, TH.F.bold, nil, "SpawnStatus")
+  K.line(side, U2.new(1, -24, 0, 1), U2.fromOffset(12, 64), 0.86)
+  local opts = frame(side, U2.new(1, -24, 1, -126), U2.fromOffset(12, 76), TH.C.BG, 1, "Options")
+  local status = text(side, "", U2.new(1, -24, 0, 38), U2.new(0, 12, 1, -44), TH.S.small, MUTE, TH.F.body, nil, "SpawnStatus")
   status.TextWrapped = true
+  status.Visible = not mobile   -- 手机上地方小：能不能出看出击键上的字
 
   ---------------------------------------------------------------- 右边：大地图
   local MX, MY = LX + LW + (mobile and 32 or 48), LY
-  local mapBox = frame(root, U2.fromOffset(MS, MS), U2.fromOffset(MX, MY), RGB(0, 0, 0), 0.2, "MapBox")
-  TH.stroke(mapBox)
+  local mapBox = frame(root, U2.fromOffset(MS, MS), U2.fromOffset(MX, MY), nil, 0, "MapBox")
+  K.skin(mapBox, "well", { r = 0 })
   local holder = frame(mapBox, U2.fromScale(1, 1), nil, RGB(0, 0, 0), 1, "Holder")
   holder.ClipsDescendants = true
   local grid = frame(mapBox, U2.fromScale(1, 1), nil, RGB(0, 0, 0), 1, "Grid")
   grid.ZIndex = 20
   local ROWS = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" }
   for i = 1, 9 do
-    frame(grid, U2.new(0, 1, 1, 0), U2.fromScale(i / 10, 0), RGB(255, 255, 255), 0.82).ZIndex = 20
-    frame(grid, U2.new(1, 0, 0, 1), U2.fromScale(0, i / 10), RGB(255, 255, 255), 0.82).ZIndex = 20
+    frame(grid, U2.new(0, 1, 1, 0), U2.fromScale(i / 10, 0), RGB(0, 0, 0), 0.72).ZIndex = 20
+    frame(grid, U2.new(1, 0, 0, 1), U2.fromScale(0, i / 10), RGB(0, 0, 0), 0.72).ZIndex = 20
   end
   for i = 1, 10 do   -- 行 A～J 在左边、列 1～10 在上边（战雷）
-    text(mapBox, ROWS[i], U2.new(0, 20, 0.1, 0), U2.new(0, -22, (i - 1) / 10, 0), TH.S.small, MUTE, TH.F.bold, Enum.TextXAlignment.Center)
-    text(mapBox, tostring(i), U2.new(0.1, 0, 0, 16), U2.new((i - 1) / 10, 0, 0, -18), TH.S.small, MUTE, TH.F.bold, Enum.TextXAlignment.Center)
+    text(mapBox, ROWS[i], U2.new(0, 20, 0.1, 0), U2.new(0, -22, (i - 1) / 10, 0), TH.S.tiny, FAINT, TH.F.num, Enum.TextXAlignment.Center)
+    text(mapBox, tostring(i), U2.new(0.1, 0, 0, 16), U2.new((i - 1) / 10, 0, 0, -17), TH.S.tiny, FAINT, TH.F.num, Enum.TextXAlignment.Center)
   end
 
   ---------------------------------------------------------------- 底下一条
-  local bar = frame(root, U2.fromOffset(width - 2 * LX, 48), U2.fromOffset(LX, height - 56), TH.C.BG, 1, "Bar")
-  local bStats = btn(bar, "", U2.fromOffset(124, 48), U2.fromOffset(0, 0), "Stats")
-  local bSpec = btn(bar, "", U2.fromOffset(124, 48), U2.fromOffset(132, 0), "Spectate")
-  local bLeave = btn(bar, "", U2.fromOffset(124, 48), U2.fromOffset(264, 0), "SpawnLeave")
-  local go = btn(bar, "", U2.fromOffset(330, 48), U2.new(1, -330, 0, 0), "SpawnGo", true)
-  local goSub = text(go, "", U2.new(1, -16, 0, 12), U2.new(0, 8, 1, -13), TH.S.tiny, RGB(60, 42, 14), TH.F.bold, Enum.TextXAlignment.Center, "GoSub")
-  go.TextYAlignment = Enum.TextYAlignment.Top
-  local goPad = Instance.new("UIPadding")
-  goPad.PaddingTop = UDim.new(0, 6)
-  goSub.TextTruncate = Enum.TextTruncate.AtEnd
-  goPad.Parent = go
-  local hint = text(root, L("[回车] 加入战斗    [Tab] 战况", "[Enter] Join    [Tab] Scores"), U2.fromOffset(300, 14), U2.new(1, -328, 1, -76), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Right, "Hint")
-  if mobile then hint.Visible = false end
+  local bar = frame(root, U2.fromOffset(width - 2 * LX, 48), U2.fromOffset(LX, height - 60), TH.C.BG, 1, "Bar")
+  local bStats, pStats = btn(bar, "", U2.fromOffset(132, 40), U2.fromOffset(0, 4), "Stats", "btn", function() if G.boardToggle then G.boardToggle(true) end end)
+  local bSpec, pSpec = btn(bar, "", U2.fromOffset(132, 40), U2.fromOffset(140, 4), "Spectate", "btn", function() if G.wtSpecStart then G.wtSpecStart() end end)
+  local bLeave, pLeave = btn(bar, "", U2.fromOffset(132, 40), U2.fromOffset(280, 4), "SpawnLeave", "btn", function() act("matchLeave") end)
+  local _, _, _ = bStats, bSpec, bLeave
+  local go, pGo = btn(bar, "", U2.fromOffset(330, 48), U2.new(1, -330, 0, 0), "SpawnGo", "go", nil, { ts = mobile and TH.S.sub or 19 })
+  pGo.label.Size = U2.new(1, 0, 0, 30)
+  pGo.label.Position = U2.fromOffset(0, 2)
+  local goSub = K.text(go, "", TH.S.tiny, RGB(244, 214, 190), U2.new(1, -16, 0, 14), U2.new(0, 8, 1, -17), Enum.TextXAlignment.Center, "num")
+  goSub.Name = "GoSub"
 
   ---------------------------------------------------------------- 状态
   local on = false
@@ -177,22 +172,19 @@ function WtSpawn.init(G)
 
   -- 一个选项行：标题 + 一排小按钮（点一个就是它；当前的那个亮）
   local function optRow(y, title, choices, cur, onPick, name)
-    text(opts, title, U2.new(1, 0, 0, 16), U2.fromOffset(0, y), TH.S.tiny, MUTE, TH.F.bold)
+    text(opts, title, U2.new(1, 0, 0, 16), U2.fromOffset(0, y), TH.S.tiny, MUTE, TH.F.body)
     local n = #choices
-    local w = math.floor((LW - 24 - (n - 1) * 4) / math.max(n, 1))
+    local well = frame(opts, U2.new(1, 0, 0, 30), U2.fromOffset(0, y + 20), nil, 0, (name or "Opt") .. "Row")
+    K.skin(well, "well", { hi = false })
+    local w = (LW - 24 - 4) / math.max(n, 1)
     for i, c in ipairs(choices) do
-      local b = btn(opts, c.label, U2.fromOffset(w, 28), U2.fromOffset((i - 1) * (w + 4), y + 18), (name or "Opt") .. "_" .. tostring(c.v))
-      b.TextSize = TH.S.tiny
-      b.TextWrapped = true
       local isCur = c.v == cur
-      if isCur then
-        b.BackgroundColor3, b.BackgroundTransparency = RGB(70, 58, 30), 0
-        local st = b:FindFirstChildOfClass("UIStroke")
-        if st then st.Color, st.Transparency = AMBER, 0.2 end
-      end
-      b.MouseButton1Click:Connect(function() if not isCur then onPick(c.v) end end)
+      local b, bp = btn(well, c.label, U2.fromOffset(math.floor(w) - 2, 24), U2.fromOffset(math.floor(3 + (i - 1) * w), 3), (name or "Opt") .. "_" .. tostring(c.v), "tab",
+        function() if not isCur then onPick(c.v) end end, { ts = (n > 3) and TH.S.tiny or TH.S.small })
+      bp.set(isCur)
+      if isCur then frame(b, U2.new(1, -12, 0, 2), U2.new(0, 6, 1, -2), AMBER, 0, "CurLine").ZIndex = 3 end
     end
-    return y + 52
+    return y + 62
   end
 
   local function fillOptions()
@@ -205,7 +197,7 @@ function WtSpawn.init(G)
     end
     selName.Text = sel.name or it.key
     local kind = (it.branch == "air") and L("战机", "Aircraft") or (it.branch == "heli") and L("直升机", "Helicopter") or L("地面车", "Ground vehicle")
-    selSub.Text = kind .. "    BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("    ☢ " .. T("nuke.badge")) or "")
+    selSub.Text = kind .. "    " .. L("战斗等级 ", "BR ") .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("    ☢ " .. T("nuke.badge")) or "")
     local a = (it.branch ~= "ground") and AD.get(it.play, it.key) or nil
     local y = 0
     if a and G.treeAirLoad and G.treeSaveLoad then
@@ -258,13 +250,8 @@ function WtSpawn.init(G)
         fillOptions()
       end, "Fuel")
       -- 挂载表（战雷的「挂载」窗口，LoadoutWin.lua；用户 11-28「飞机选挂载我还是没找到位置 你给我做成这样」）
-      local lb = btn(opts, L("挂载方案…", "Loadout presets…"), U2.new(1, 0, 0, 28), U2.fromOffset(0, y + 2), "OpenLoadout")
-      lb.TextSize = TH.S.small
-      lb.MouseButton1Click:Connect(function() if G.openLoadout then G.openLoadout(it.key) end end)
-      y += 36
-    else
-      text(opts, L("弹药：按机库里配的出击", "Ammo: as loaded in the hangar"), U2.new(1, 0, 0, 18), U2.fromOffset(0, y), TH.S.small, MUTE, TH.F.bold)
-      y += 26
+      btn(opts, L("挂载方案", "Loadout presets"), U2.new(1, 0, 0, 32), U2.fromOffset(0, y + 2), "OpenLoadout", "btn", function() if G.openLoadout then G.openLoadout(it.key) end end)
+      y += 44
     end
     -- 出生区（赤桥雪谷 12-19：每边两处车场，北边的离 A 近、南边的离 C 近；固定翼在空中出生，不用选）：
     --   没选过时哪个也不亮——服务器挑（上次用的那处 / 有空车位的那处，Tech.lua padFor）
@@ -272,7 +259,7 @@ function WtSpawn.init(G)
     local PD = MP and MP.PADS
     if PD and it.branch ~= "air" then
       local pts = MP.POINTS or {}
-      local function near(i) return pts[i] and (" · " .. pts[i].id) or "" end
+      local function near(i) return pts[i] and ("  " .. pts[i].id) or "" end
       optRow(y, L("出生区", "Spawn zone"), {
         { v = 1, label = L("北", "North") .. near(1) },
         { v = 2, label = L("南", "South") .. near(#pts) },
@@ -280,33 +267,39 @@ function WtSpawn.init(G)
         spawnZone = v
         fillOptions()
       end, "SpawnZone")
+      y += 62
+    end
+    -- 剩下的地方写这辆车的主要数据（同机库左边那张，VehSpec.lua）
+    local okS, spec = pcall(function() return G.vehSpec and G.vehSpec(it) end)
+    if okS and spec then
+      local holder = frame(opts, U2.new(1, 0, 1, -y), U2.fromOffset(0, y), nil, 1, "Spec")
+      K.specs(holder, LW - 24, spec, mobile and 17 or 22, mobile and 18 or 26, 14, nil, MS - 126 - y)
     end
   end
 
   -- 战况独立于选车刷新。控件只建一次，换点、争夺和兵力变化不重建五张车卡。
   local ox = MX + MS + (mobile and 16 or 36)
-  local overview = frame(root, U2.fromOffset(width - ox - LX, MS), U2.fromOffset(ox, LY), TH.C.PANEL, 0.1, "Overview")
-  TH.corner(overview, 2)
-  TH.stroke(overview)
+  local overview = frame(root, U2.fromOffset(width - ox - LX, MS), U2.fromOffset(ox, LY), nil, 0, "Overview")
+  K.skin(overview, "panel")
   local scores = {}
   for i, color in ipairs({ GOOD, BAD }) do
     local box = frame(overview, U2.new(0.5, -18, 0, 52), U2.new((i - 1) * 0.5, i == 1 and 12 or 6, 0, 10), TH.C.BG, 1)
-    local tag = text(box, "", U2.new(1, 0, 0, 16), nil, TH.S.small, MUTE, TH.F.bold)
-    local value = text(box, "", U2.new(1, 0, 0, 24), U2.fromOffset(0, 16), TH.S.title, color, TH.F.mono, nil, "Tickets" .. i)
-    local track = frame(box, U2.new(1, 0, 0, 4), U2.fromOffset(0, 46), TH.C.RAISE)
+    local tag = text(box, "", U2.new(1, 0, 0, 16), nil, TH.S.tiny, MUTE, TH.F.body)
+    local value = text(box, "", U2.new(1, 0, 0, 24), U2.fromOffset(0, 16), TH.S.title, color, TH.F.num, nil, "Tickets" .. i)
+    local track = frame(box, U2.new(1, 0, 0, 2), U2.fromOffset(0, 46), RGB(12, 13, 11), 0.2)
     scores[i] = { tag = tag, value = value, fill = frame(track, U2.fromScale(1, 1), nil, color) }
   end
-  local headingY = mobile and 72 or 104
-  local objT = text(overview, "", U2.new(1, -24, 0, 20), U2.fromOffset(12, headingY), TH.S.sub, TEXT, TH.F.bold, nil, "ObjTitle")
+  local headingY = mobile and 72 or 88
+  local objT = text(overview, "", U2.new(1, -24, 0, 20), U2.fromOffset(12, headingY), TH.S.body, TEXT, TH.F.bold, nil, "ObjTitle")
   local objective = text(overview, "", U2.new(1, -24, 0, 34), U2.fromOffset(12, headingY + 20), TH.S.small, MUTE, TH.F.body, nil, "Obj0")
   objective.TextWrapped = true
   local objList = frame(overview, U2.new(1, -24, 1, -headingY - 66), U2.fromOffset(12, headingY + 56), TH.C.BG, 1, "Objectives")
   local zones = {}
   local function zoneRow(i)
     local box = frame(objList, U2.fromScale(1, 1), nil, TH.C.BG, 1, "Zone" .. i)
-    local id = text(box, "", U2.new(0.43, 0, 1, -6), nil, TH.S.body, TEXT, TH.F.bold, nil, "GridRef")
-    local state = text(box, "", U2.new(0.57, 0, 1, -6), U2.fromScale(0.43, 0), TH.S.body, TEXT, TH.F.bold, Enum.TextXAlignment.Right, "Control")
-    local track = frame(box, U2.new(1, 0, 0, 3), U2.new(0, 0, 1, -5), TH.C.RAISE)
+    local id = text(box, "", U2.new(0.43, 0, 1, -6), nil, TH.S.body, TEXT, TH.F.num, nil, "GridRef")
+    local state = text(box, "", U2.new(0.57, 0, 1, -6), U2.fromScale(0.43, 0), TH.S.small, TEXT, TH.F.body, Enum.TextXAlignment.Right, "Control")
+    local track = frame(box, U2.new(1, 0, 0, 2), U2.new(0, 0, 1, -4), RGB(12, 13, 11), 0.2)
     local fill = frame(track, U2.fromScale(0, 1), nil, GOOD, 0, "Progress")
     zones[i] = { box = box, id = id, state = state, fill = fill }
     return zones[i]
@@ -364,9 +357,9 @@ function WtSpawn.init(G)
     local mid = S.map or (G.Map and G.Map.id) or ""
     local mapN = T("map." .. mid .. ".name")
     if mapN == "map." .. mid .. ".name" then mapN = mid end
-    info.Text = L("历史", "Realistic") .. ((mapN ~= "") and ("    " .. mapN) or "")
+    info.Text = (mapN ~= "") and mapN or L("历史", "Realistic")
     local phase = S.ot and T("hud.ot") or (S.phase == "prep" and L("准备阶段", "Preparation") or L("剩余时间", "Time left"))
-    info2.Text = phase .. "   " .. left
+    info2.Text, clockT.Text = phase, left
     info3.Text = "SP " .. tostring(w.sp or 0)
   end
 
@@ -390,21 +383,26 @@ function WtSpawn.init(G)
     local can = sel ~= nil and sel.can == true
     local ready = can and not pending
     tab.Visible = ready and not mobile
-    hint.Visible = ready and not mobile
-    go.BackgroundTransparency = ready and 0 or 0.55
-    go.TextColor3 = ready and TH.C.INK or TEXT
-    goSub.TextColor3 = ready and TH.C.INK or TEXT
-    goSub.Text = sel and ((sel.name or "") .. ((sel.sp and sel.sp ~= "") and ("  ·  " .. sel.sp) or "")) or ""
+    pGo.off(not ready)
+    pGo.labelCol = ready and TEXT or MUTE
+    goSub.TextColor3 = ready and RGB(244, 214, 190) or FAINT
+    local bits = {}
+    if sel then
+      bits[1] = sel.name or ""
+      if sel.sp and sel.sp ~= "" then bits[#bits + 1] = sel.sp end
+      if can and left ~= nil then bits[#bits + 1] = string.format(L("还能出 %d 次", "%d left"), left) end
+    end
+    goSub.Text = table.concat(bits, "    ")
     if pending then
-      go.Text = wait > 0 and T("tree.waitDeploy", wait) or L("正在部署…", "Deploying…")
-      status.Text, status.TextColor3 = go.Text, AMBER
+      pGo.label.Text = wait > 0 and T("tree.waitDeploy", wait) or L("正在部署…", "Deploying…")
+      status.Text, status.TextColor3 = pGo.label.Text, AMBER
     elseif not can then
-      go.Text = T("deploy.blocked")
+      pGo.label.Text = T("deploy.blocked")
       status.Text, status.TextColor3 = L("请选择其他载具，或进入观战模式", "Select another vehicle or spectate."), AMBER
     else
-      go.Text = L("加入战斗", "Join battle") .. ((left ~= nil) and string.format(L("（还能出 %d 次）", "  (%d left)"), left) or "")
+      pGo.label.Text = L("加入战斗", "Join battle")
       status.Text = wait > 0 and T("ui.waitRespawn", wait) or T("deploy.ready")
-      status.TextColor3 = wait > 0 and AMBER or GOOD
+      status.TextColor3 = wait > 0 and AMBER or MUTE
     end
   end
 
@@ -434,37 +432,38 @@ function WtSpawn.init(G)
       card.AutoButtonColor = false
       card.Text = ""
       card.Size, card.Position = U2.fromOffset(CW, CH), U2.fromOffset(x, 0)
-      card.BackgroundColor3, card.BackgroundTransparency, card.BorderSizePixel = RGB(27, 31, 36), 0.08, 0
       card.Parent = row
-      TH.corner(card, 2)
       table.insert(cards, card)
       local isSel = c ~= nil and sel ~= nil and c.key == sel.key
       if c and c.lock then card:SetAttribute("Locked", true) end   -- 禁选（还没出过地面车的飞机）
-      -- 12-04：选中 = 1 像素琥珀细线 + 贴底 2 像素（同机库的车位卡；原来 2 像素发光描边）
-      local cs = TH.stroke(card, false, isSel and AMBER or TH.C.LINE)
-      cs.Transparency = isSel and 0.15 or 0.86
-      if isSel then frame(card, U2.new(1, 0, 0, 2), U2.new(0, 0, 1, -2), AMBER, 0, "SelLine").ZIndex = 5 end
       if c then
         local dead = c.can ~= true
-        local bay = frame(card, U2.fromScale(1, 1), nil, RGB(255, 255, 255), dead and 0.8 or 0.35, "Bay")
-        bay.ZIndex = 0
-        TH.corner(bay, 2)
-        if TH.rankGrad then TH.rankGrad(bay, c.it.rank) end
+        K.skin(card, "card", { t = dead and 0.3 or 0.02, line = isSel and AMBER or RGB(8, 9, 7), lineT = isSel and 0.25 or 0.3 })
+        local clip = frame(card, U2.new(1, -4, 1, -HEADH - FOOT), U2.fromOffset(2, HEADH), nil, 1, "PicBox")
+        clip.ClipsDescendants = true
         local img = Instance.new("ImageLabel")
         img.Name = "Pic"
-        img.BackgroundTransparency = 1
-        img.ScaleType = Enum.ScaleType.Fit
-        img.Size, img.Position = U2.new(1, -16, 1, -38), U2.fromOffset(8, 16)
-        img.ImageTransparency = dead and 0.6 or 0
-        img.Parent = card
+        img.BackgroundTransparency, img.ScaleType = 1, Enum.ScaleType.Fit
+        img.AnchorPoint, img.Position, img.Size = V2(0.5, 0.5), U2.fromScale(0.5, 0.48), U2.fromScale(1.16, 1.36)   -- 照片四周留了边：放大一点，边裁掉
+        img.ImageColor3 = isSel and TEXT or MUTE
+        img.ImageTransparency = dead and 0.6 or 0.1
+        img.Parent = clip
         if G.techPicOn then pcall(G.techPicOn, img, c.it) end
-        local name = text(card, c.name or c.key, U2.new(1, -52, 0, 16), U2.fromOffset(6, 2), TH.S.small, dead and MUTE or TEXT, TH.F.bold, Enum.TextXAlignment.Left, "VehName")
-        name.TextTruncate = Enum.TextTruncate.AtEnd
-        local br = text(card, c.br or "", U2.fromOffset(40, 16), U2.new(1, -44, 0, 2), TH.S.small, c.over and BAD or MUTE, TH.F.mono, Enum.TextXAlignment.Right, "Br")
-        br.TextStrokeTransparency = 0.5
-        text(card, "#" .. i, U2.fromOffset(24, 14), U2.new(0, 6, 1, -16), TH.S.tiny, FAINT, TH.F.mono, nil, "Slot")
-        if G.treeNuke and G.treeNuke(c.it) and G.nukeBadge then G.nukeBadge(card, U2.fromOffset(6, 20)) end   -- 挂着核弹（用户 11-28 夜「召唤界面有核弹标识」）
-        text(card, c.sp or "", U2.new(1, -36, 0, 14), U2.new(0, 30, 1, -16), TH.S.tiny, c.spC or MUTE, TH.F.bold, Enum.TextXAlignment.Right, "Sp")
+        if img:GetAttribute("Photo") then
+          img.ImageTransparency = dead and 0.6 or 0
+          img.ImageColor3 = isSel and Color3.new(1, 1, 1) or RGB(206, 206, 206)
+        end
+        local lp = K.lamp(card, 6, 6, 3)
+        lp.f.AnchorPoint, lp.f.Position = V2(0, 0.5), U2.fromOffset(9, HEADH / 2 + 1)
+        lp.set(isSel and AMBER or nil)
+        local name = text(card, c.name or c.key, U2.new(1, -30, 0, HEADH), U2.fromOffset(22, 1), mobile and TH.S.small or TH.S.body, dead and FAINT or TEXT, TH.F.body, Enum.TextXAlignment.Left, "VehName")
+        name.TextTruncate, name.ZIndex = Enum.TextTruncate.AtEnd, 3
+        local foot = frame(card, U2.new(1, 0, 0, FOOT), U2.new(0, 0, 1, -FOOT), RGB(8, 9, 10), 0.55, "Foot")
+        foot.ZIndex = 2
+        local br = text(card, c.br or "", U2.fromOffset(40, FOOT), U2.new(0, 9, 1, -FOOT), TH.S.small, c.over and BAD or (isSel and TEXT or MUTE), TH.F.num, nil, "Br")
+        br.ZIndex = 3
+        if G.treeNuke and G.treeNuke(c.it) and G.nukeBadge then G.nukeBadge(card, U2.fromOffset(6, HEADH + 1)) end   -- 挂着核弹（用户 11-28 夜「召唤界面有核弹标识」）
+        text(card, c.sp or "", U2.new(1, -60, 0, FOOT), U2.new(0, 52, 1, -FOOT), TH.S.small, c.spC or MUTE, TH.F.num, Enum.TextXAlignment.Right, "Sp").ZIndex = 3
         local slotI = i
         card.MouseButton1Click:Connect(function()
           if blocked() or c.lock then return end
@@ -484,18 +483,16 @@ function WtSpawn.init(G)
           setGo()
         end)
       else
+        K.skin(card, "well", { hi = false, t = 0.4, line = Color3.new(1, 1, 1), lineT = 0.92 })
         text(card, L("空位", "Empty"), U2.fromScale(1, 1), nil, TH.S.small, FAINT, TH.F.body, Enum.TextXAlignment.Center)
       end
-      if isSel then tab.Position = U2.fromOffset(x + 12, -24) end
+      if isSel then tab.Position = U2.fromOffset(x + 24, -25) end
     end
     fillOptions()
     setGo()
   end
   go.MouseButton1Click:Connect(deploy)
   tab.MouseButton1Click:Connect(deploy)
-  bStats.MouseButton1Click:Connect(function() if G.boardToggle then G.boardToggle(true) end end)
-  bSpec.MouseButton1Click:Connect(function() if G.wtSpecStart then G.wtSpecStart() end end)
-  bLeave.MouseButton1Click:Connect(function() act("matchLeave") end)
 
   ---------------------------------------------------------------- 开、关
   local function wantOn()
@@ -558,11 +555,10 @@ function WtSpawn.init(G)
     if lastLang ~= G.lang then
       lastLang = G.lang
       lastState = nil
-      bStats.Text = L("数据统计", "Statistics")
-      bSpec.Text = L("观战模式", "Spectate")
-      bLeave.Text = L("退出战斗", "Leave battle")
-      tab.Text = L("加入战斗", "Join battle")
-      hint.Text = L("[回车] 加入战斗    [Tab] 战况", "[Enter] Join    [Tab] Scores")
+      pStats.label.Text = L("战况", "Scores")
+      pSpec.label.Text = L("观战", "Spectate")
+      pLeave.label.Text = L("退出战斗", "Leave battle")
+      tabP.label.Text = L("加入战斗", "Join battle")
     end
     if S ~= lastState then
       lastState = S

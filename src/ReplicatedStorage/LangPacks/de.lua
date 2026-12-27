@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（2052 / 2934 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2053 / 2933 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1871,7 +1871,6 @@ return {
     ["zone.taking"] = "Eroberung",
   },
   p = {
-    ["  (%d left)"] = "  (noch %d)",
     [" XP"] = " EP",
     [" mm"] = " mm",
     [" mods +"] = " Mods +",
@@ -1880,6 +1879,7 @@ return {
     [" studs"] = " Studs",
     [" votes"] = " Stimmen",
     ["%d hardpoints"] = "%d Aufhängungen",
+    ["%d left"] = "noch %d",
     ["1RS1 search / 1RS2 tracking radar"] = "1RS1-Suchradar / 1RS2-Zielverfolgungsradar",
     ["AAM"] = "LL",
     ["ACTIVE IR"] = "AKTIV-IR",
@@ -1916,7 +1916,6 @@ return {
     ["Airframe HP +5%"] = "Zellen-HP +5 %",
     ["Ambience volume"] = "Umgebungslautstärke",
     ["Ammo detonation"] = "Munitionsexplosion",
-    ["Ammo: as loaded in the hangar"] = "Munition: wie im Hangar geladen",
     ["Angle "] = "Winkel ",
     ["Antenna"] = "Antenne",
     ["Anti-air vehicle"] = "Flugabwehrpanzer",
@@ -2095,6 +2094,7 @@ return {
     ["Invalid code"] = "Ungültiger Code",
     ["Invert mouse Y"] = "Maus-Y invertieren",
     ["Japan"] = "Japan",
+    ["Join battle"] = "Ins Gefecht",
     ["KE"] = "KE",
     ["KE / HEAT  mm"] = "KE / HL  mm",
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (Bezeichnung umstritten)",
@@ -2126,6 +2126,7 @@ return {
     ["Loading"] = "Laden",
     ["Loading terrain"] = "Gelände wird geladen",
     ["Loadout"] = "Bewaffnung",
+    ["Loadout presets"] = "Bewaffnungsvorlagen",
     ["Locked"] = "Gesperrt",
     ["Low"] = "Niedrig",
     ["MISSILE"] = "FLUGKÖRPER",
@@ -2265,6 +2266,7 @@ return {
     ["Sandstone detail %d / %d"] = "Sandstein im Nahbereich %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Skaliert Hangar, Technologiebaum und Einstellungen",
     ["Score"] = "Punkte",
+    ["Scores"] = "Punktestand",
     ["Search"] = "Suche",
     ["Search range"] = "Suchreichweite",
     ["Secured"] = "Gesichert",
@@ -2288,7 +2290,6 @@ return {
     ["Speed while using a sight, multiplied by the base speed"] = "Tempo im Zielfernrohr, mal Grundtempo",
     ["Stall speed"] = "Überziehgeschwindigkeit",
     ["Standard"] = "Standard",
-    ["Statistics"] = "Statistik",
     ["Stats card"] = "Datenblatt",
     ["Stores"] = "Außenlasten",
     ["Stores weight"] = "Lastengewicht",

@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2140 / 2934 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2142 / 2933 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1972,7 +1972,6 @@ return {
     ["zone.taking"] = "점령 중",
   },
   p = {
-    ["  (%d left)"] = "  (%d회 남음)",
     [" XP"] = " 경험치",
     [" mm"] = " mm",
     [" mods +"] = " 개조 +",
@@ -1982,6 +1981,7 @@ return {
     [" studs"] = " 스터드",
     [" votes"] = " 표",
     ["%d hardpoints"] = "하드포인트 %d개",
+    ["%d left"] = "%d회 남음",
     ["1RS1 search / 1RS2 tracking radar"] = "1RS1 탐색 / 1RS2 추적 레이더",
     ["AAM"] = "공대공",
     ["ACTIVE IR"] = "능동 적외선",
@@ -2020,7 +2020,6 @@ return {
     ["Airframe HP +5%"] = "기체 체력 +5%",
     ["Ambience volume"] = "환경 음량",
     ["Ammo detonation"] = "탄약 유폭",
-    ["Ammo: as loaded in the hangar"] = "탄약: 격납고에서 넣은 대로",
     ["Angle "] = "입사각 ",
     ["Antenna"] = "안테나",
     ["Anti-air vehicle"] = "자주대공포",
@@ -2040,6 +2039,7 @@ return {
     ["Azimuth"] = "방위각",
     ["BATTLESIGHT"] = "전투 조준",
     ["BOMB"] = "폭탄",
+    ["BR "] = "BR ",
     ["Ballistic telescope"] = "탄도 눈금 망원 조준경",
     ["Banks left while hovering"] = "호버링 중 왼쪽으로 기울임",
     ["Banks right while hovering"] = "호버링 중 오른쪽으로 기울임",
@@ -2201,6 +2201,7 @@ return {
     ["Invert mouse Y"] = "마우스 상하 반전",
     ["J/APG-1 AESA"] = "J/APG-1 AESA",
     ["Japan"] = "일본",
+    ["Join battle"] = "전투 참가",
     ["KE"] = "운동에너지탄",
     ["KE / HEAT  mm"] = "철갑 / 성형작약  mm",
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA(형식 이견 있음)",
@@ -2232,6 +2233,7 @@ return {
     ["Loading"] = "장전",
     ["Loading terrain"] = "지형 로딩",
     ["Loadout"] = "무장",
+    ["Loadout presets"] = "무장 프리셋",
     ["Locked"] = "잠김",
     ["Low"] = "낮음",
     ["MEM"] = "기억",
@@ -2372,6 +2374,7 @@ return {
     ["Sandstone detail %d / %d"] = "근경 사암 %d / %d",
     ["Scales the hangar, tech tree and settings"] = "격납고, 기술 트리, 설정 크기 조절",
     ["Score"] = "점수",
+    ["Scores"] = "전황",
     ["Search"] = "검색",
     ["Search range"] = "탐색 거리",
     ["Secured"] = "점령 완료",
@@ -2395,7 +2398,6 @@ return {
     ["Speed while using a sight, multiplied by the base speed"] = "조준경 사용 시 속도. 기본 속도에 곱해집니다",
     ["Stall speed"] = "실속 속도",
     ["Standard"] = "표준",
-    ["Statistics"] = "통계",
     ["Stats card"] = "제원표",
     ["Stores"] = "외부 무장",
     ["Stores weight"] = "외부 장착 중량",

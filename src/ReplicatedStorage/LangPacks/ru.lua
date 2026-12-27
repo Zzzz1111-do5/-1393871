@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2138 / 2934 条）
+-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2140 / 2933 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1968,7 +1968,6 @@ return {
     ["zone.taking"] = "Захват",
   },
   p = {
-    ["  (%d left)"] = "  (осталось %d)",
     [" XP"] = " опыта",
     [" mm"] = " мм",
     [" mods +"] = " мод. +",
@@ -1978,6 +1977,7 @@ return {
     [" studs"] = " стадов",
     [" votes"] = " голосов",
     ["%d hardpoints"] = "Точек подвески: %d",
+    ["%d left"] = "осталось %d",
     ["1RS1 search / 1RS2 tracking radar"] = "РЛС обнаружения 1РС1 / сопровождения 1РС2",
     ["AAM"] = "В-В",
     ["ACTIVE IR"] = "АКТИВНЫЙ ИК",
@@ -2016,7 +2016,6 @@ return {
     ["Airframe HP +5%"] = "Прочность планера +5%",
     ["Ambience volume"] = "Громкость окружения",
     ["Ammo detonation"] = "Детонация БК",
-    ["Ammo: as loaded in the hangar"] = "Боекомплект: как в ангаре",
     ["Angle "] = "Угол ",
     ["Antenna"] = "Антенна",
     ["Anti-air vehicle"] = "ЗСУ",
@@ -2036,6 +2035,7 @@ return {
     ["Azimuth"] = "По азимуту",
     ["BATTLESIGHT"] = "ПРЯМОЙ ВЫСТРЕЛ",
     ["BOMB"] = "БОМБА",
+    ["BR "] = "БР ",
     ["Ballistic telescope"] = "Баллистический телескопический прицел",
     ["Banks left while hovering"] = "Крен влево при висении",
     ["Banks right while hovering"] = "Крен вправо при висении",
@@ -2197,6 +2197,7 @@ return {
     ["Invert mouse Y"] = "Инверсия мыши по Y",
     ["J/APG-1 AESA"] = "J/APG-1 АФАР",
     ["Japan"] = "Япония",
+    ["Join battle"] = "В бой",
     ["KE"] = "БПС",
     ["KE / HEAT  mm"] = "БПС / КС  мм",
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A АФАР (обозначение спорно)",
@@ -2228,6 +2229,7 @@ return {
     ["Loading"] = "Заряжание",
     ["Loading terrain"] = "Загрузка рельефа",
     ["Loadout"] = "Вооружение",
+    ["Loadout presets"] = "Варианты подвесок",
     ["Locked"] = "Закрыто",
     ["Low"] = "Низкое",
     ["MEM"] = "ПАМ",
@@ -2368,6 +2370,7 @@ return {
     ["Sandstone detail %d / %d"] = "Песчаник вблизи %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Масштаб ангара, дерева и настроек",
     ["Score"] = "Очки",
+    ["Scores"] = "Счёт",
     ["Search"] = "Поиск",
     ["Search range"] = "Дальность поиска",
     ["Secured"] = "Захвачено",
@@ -2391,7 +2394,6 @@ return {
     ["Speed while using a sight, multiplied by the base speed"] = "Скорость в прицеле, умножается на базовую",
     ["Stall speed"] = "Скорость сваливания",
     ["Standard"] = "Стандарт",
-    ["Statistics"] = "Статистика",
     ["Stats card"] = "Характеристики",
     ["Stores"] = "Подвески",
     ["Stores weight"] = "Масса подвесок",

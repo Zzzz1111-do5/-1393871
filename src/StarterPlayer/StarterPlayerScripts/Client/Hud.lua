@@ -925,8 +925,8 @@ function Hud.init(G)
     -- 目标说明：第一次出生后过一秒弹出来，一次进服只一次；开着战况表（Tab）时先让开
     local boardOn = G.boardShown ~= nil and G.boardShown()
     if not tipDone and S.alive and top.Visible and not (G.hangarActive and G.hangarActive()) then
-      tipT0 = tipT0 or t
-      local want = t - tipT0 > 1 and not boardOn and not (G.operationHudVisible and G.operationHudVisible()) and not G.tankHudActive
+      tipT0 = tipT0 or os.clock()
+      local want = os.clock() - tipT0 > 1 and not boardOn and not (G.operationHudVisible and G.operationHudVisible()) and not G.tankHudActive
       if want and not tip.Visible then
         tip.Visible = true
         showTip()

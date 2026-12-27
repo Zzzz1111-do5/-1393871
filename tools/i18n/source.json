@@ -18437,13 +18437,6 @@
 ]
 },
 {
-"zh": "（还能出 %d 次）",
-"en": "  (%d left)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
 "zh": " 分",
 "en": " min",
 "files": [
@@ -18451,8 +18444,15 @@
 ]
 },
 {
-"zh": "弹药：按机库里配的出击",
-"en": "Ammo: as loaded in the hangar",
+"zh": "还能出 %d 次",
+"en": "%d left",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "战斗等级 ",
+"en": "BR ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18535,8 +18535,8 @@
 ]
 },
 {
-"zh": "挂载方案…",
-"en": "Loadout presets…",
+"zh": "挂载方案",
+"en": "Loadout presets",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18584,6 +18584,13 @@
 ]
 },
 {
+"zh": "战况",
+"en": "Scores",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
 "zh": "请选择其他载具，或进入观战模式",
 "en": "Select another vehicle or spectate.",
 "files": [
@@ -18605,15 +18612,8 @@
 ]
 },
 {
-"zh": "观战模式",
+"zh": "观战",
 "en": "Spectate",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "数据统计",
-"en": "Statistics",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18621,13 +18621,6 @@
 {
 "zh": "剩余时间",
 "en": "Time left",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "[回车] 加入战斗    [Tab] 战况",
-"en": "[Enter] Join    [Tab] Scores",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -21548,9 +21541,9 @@
 "Stores",
 "Take-off weight",
 "Prep",
-"  (%d left)",
 " min",
-"Ammo: as loaded in the hangar",
+"%d left",
+"BR ",
 "Deploying…",
 "Enemy tickets",
 "Enemy zones",
@@ -21560,20 +21553,19 @@
 "Join battle",
 "Leave battle",
 "Lineup is empty",
-"Loadout presets…",
+"Loadout presets",
 "Mission objective",
 "North",
 "Our tickets",
 "Our zones",
 "Preparation",
 "Realistic",
+"Scores",
 "Select another vehicle or spectate.",
 "South",
 "Spawn zone",
 "Spectate",
-"Statistics",
 "Time left",
-"[Enter] Join    [Tab] Scores",
 "Connection to the server timed out"
 ]
 }

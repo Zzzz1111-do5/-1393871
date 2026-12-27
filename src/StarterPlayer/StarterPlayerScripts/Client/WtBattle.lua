@@ -202,8 +202,11 @@ function WtBattle.init(G)
   ---------------------------------------------------------------- 结算页
   -- 12-04 用户「目前游戏ui ai感卡通感很强」：结算页的底原来透 22%——后面的提示条、小地图、小队名单、屏幕中间的大字全透出来叠成一团；
   --   改成完全不透。标题不用 46 号最粗的字，下面那道金线去掉；表头的队色线 1 像素；奖励两行用白 / 灰字（原来整行金黄）
+  local K = G.Kit or require(RS:WaitForChild("UiKit"))
   local res = frame(gui, UD2(1, 0, 1, 0), nil, RGB(10, 12, 14), 0)
   res.Name = "WtResults"
+  gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling   -- 底纹、暗角画在 ZIndex 0
+  K.pageBack(res)
   res.Active = true
   res.Visible = false
   -- 遮罩始终铺满屏幕。矮屏只让名次表滚动，标题、个人奖励和倒计时保持可见。
@@ -232,7 +235,7 @@ function WtBattle.init(G)
   local function makeCells(parent, header)
     local cells = {}
     for i = 1, #keys do
-      local l = label(parent, "", UD2(), nil, header and 11 or 13, MUTE, MED, nil, i == 2 and LEFT or nil)
+      local l = label(parent, "", UD2(), nil, header and 12 or 13, MUTE, (header or i == 2) and MED or TH.F.num, nil, i == 2 and LEFT or nil)
       l.TextTruncate = Enum.TextTruncate.AtEnd
       cells[i] = l
     end
@@ -241,6 +244,7 @@ function WtBattle.init(G)
   local function makeTable(name)
     local root = frame(tables, UD2(), nil, RGB(15, 19, 22), 0)
     root.Name = name
+    K.skin(root, "panel", { r = 0, edge = false, grain = false })
     local head = frame(root, UD2(1, 0, 0, 16), UD2(0, 0, 0, 24), INK, 1)
     return {
       root = root, header = makeCells(head, true), rows = {},
