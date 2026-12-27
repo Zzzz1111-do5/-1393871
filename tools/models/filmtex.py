@@ -54,23 +54,27 @@ def mix(f, a, b): f = f[:, None] if getattr(f, "ndim", 0) == 1 else f; return a 
 
 # ---------------------------------------------------------------- 拆片
 @nb.njit(cache=True)
-def _charts(order, F3, N, A, ns, nb_, cosc):
-    """从大面开始，沿共用的边往外长：和起点朝向差不到 cosc 的归一片"""
+def _charts(order, F3, N, A, ns, nb_, cosc, cs, cf):
+    """从大面开始，沿共用的边一圈一圈往外长：和起点朝向差不到 cosc 的归一片；cs / cf：每个面和哪些面投影会叠在一起，叠在一起的不进同一片"""
     n = len(N); lab = np.full(n, -1, np.int64); st = np.empty(n, np.int64); c = 0
     for s in order:
         if lab[s] >= 0: continue
-        lab[s] = c; st[0] = s; m = 1; nx, ny, nz = N[s, 0], N[s, 1], N[s, 2]
-        while m:
-            m -= 1; f = st[m]
+        lab[s] = c; st[0] = s; h = 0; m = 1; nx, ny, nz = N[s, 0], N[s, 1], N[s, 2]
+        while h < m:
+            f = st[h]; h += 1
             for k in range(ns[f], ns[f + 1]):
                 g = nb_[k]
-                if lab[g] < 0 and N[g, 0] * nx + N[g, 1] * ny + N[g, 2] * nz > cosc: lab[g] = c; st[m] = g; m += 1
+                if lab[g] < 0 and N[g, 0] * nx + N[g, 1] * ny + N[g, 2] * nz > cosc:
+                    ok = True
+                    for j in range(cs[g], cs[g + 1]):
+                        if lab[cf[j]] == c: ok = False; break
+                    if ok: lab[g] = c; st[m] = g; m += 1
         c += 1
     return lab, c
-def charts(P, N, A, tol=0.004, deg=48):
+def charts(P, N, A, cf=None, tol=0.004, deg=48):
     W, i = weld(P.reshape(-1, 3), tol); F = i.reshape(-1, 3); n = len(F); E = np.stack([F, F[:, [1, 2, 0]]], -1).reshape(-1, 2); k = np.sort(E, 1); hk = k[:, 0] * len(W) + k[:, 1]; f = np.repeat(np.arange(n), 3); o = np.argsort(hk, kind="stable"); hk = hk[o]; f = f[o]; b = np.concatenate([[True], hk[1:] != hk[:-1]]); g = np.cumsum(b) - 1; cnt = np.bincount(g); fst = np.where(b)[0]; a = []; c = []
     for d in range(1, 4): m = np.where(np.arange(len(hk)) + d < fst[g] + cnt[g])[0]; a += [f[m], f[m + d]]; c += [f[m + d], f[m]]
-    a = np.concatenate(a); c = np.concatenate(c); o = np.argsort(a, kind="stable"); ns = np.zeros(n + 1, np.int64); np.add.at(ns, a + 1, 1); return _charts(np.argsort(-A), F, N, A, np.cumsum(ns), c[o], float(np.cos(np.radians(deg))))
+    a = np.concatenate(a); c = np.concatenate(c); o = np.argsort(a, kind="stable"); ns = np.zeros(n + 1, np.int64); np.add.at(ns, a + 1, 1); cf = np.zeros((0, 2), np.int64) if cf is None else cf[np.argsort(cf[:, 0], kind="stable")]; cs = np.zeros(n + 1, np.int64); np.add.at(cs, cf[:, 0] + 1, 1); return _charts(np.argsort(-A), F, N, A, np.cumsum(ns), c[o], float(np.cos(np.radians(deg))), np.cumsum(cs), cf[:, 1].copy())
 @nb.njit(cache=True)
 def _skyline(wh, W, H):
     """矩形排进 W×H：从左下往上堆；放不下返回 False"""
@@ -187,12 +191,13 @@ def air_paint(col, O, bev, ao, rough=0.42, metal=0.15, line=0.6, px=0.01):
     """飞机漆面：分块色差 + 面板缝 + 油污；px 每个像素几米（缝比像素细就按比例淡掉）"""
     x, y, z = O.T; u = y; v = np.abs(x) + z * 0.9; row = np.floor(v / 0.62); u2 = u - (row % 2) * 0.5 * 1.25; cx = np.floor(u2 / 1.25); fu = (u2 / 1.25 - cx) * 1.25; fv = (v / 0.62 - row) * 0.62; e = np.minimum(np.minimum(fu, 1.25 - fu), np.minimum(fv, 0.62 - fv)); w = 0.006; g = np.clip((w * 0.5 + px * 0.5 - e) / px, 0, 1) * np.minimum(1.0, w / px + 0.35)
     t = (np.sin(row * 12.9898 + cx * 78.233) * 43758.5453) % 1; c = col * mix(np.full(len(col), line, np.float32), np.ones(3), (0.93 + 0.11 * t)[:, None] * np.ones(3)); c = mix(g * line * 0.75, c, c * 0.35); n = noise(O, 0.9, 5, 0.65); n2 = noise(O, (6.0, 0.5, 6.0), 4, 0.6); c = mix(ss(n2, 0.5, 0.8) * 0.28, c, col * 0.55); c = c * ss(n, 0.3, 0.7, 0.88, 1.08)[:, None]; m = ss(bev, 0.3, 0.9) * ss(noise(O, 30, 3, 0.6), 0.5, 0.65) * 0.35; c = mix(m, c, (0.30, 0.30, 0.30)); return c, ss(n, 0.3, 0.7, rough - 0.07, rough + 0.08) + g * 0.2, np.full(len(c), metal, np.float32) + m * 0.5, -g
-RX = dict(glass=re.compile(r"glass|glsaa|lens|optic|window|mirror|visor|canopy|Color_J13|Corrogated_Shiny", re.I), light=re.compile(r"light|lamp", re.I), rubber=re.compile(r"rubber|tire|tyre", re.I), track=re.compile(r"track|chain|gusen", re.I), metal=re.compile(r"chrome|steel|barrel|noz|exhaust", re.I))
+RX = dict(glass=re.compile(r"glass|glsaa|lens|optic|window|mirror|visor|canopy|Color_J13|Corrogated_Shiny", re.I), light=re.compile(r"light(?!_?gr[ae]y)|lamp", re.I), rubber=re.compile(r"rubber|tire|tyre", re.I), track=re.compile(r"track|chain|gusen", re.I), metal=re.compile(r"chrome|steel|barrel|noz|exhaust", re.I))
 CAR = dict(ztz99a2=[(r"sdsd", dict(rough=0.78, dust=0.62, wear=0.75)), (r"Type-99tank", dict(rgb=(0.075, 0.085, 0.045), rough=0.78, dust=0.6)), (r"133009", dict(rgb=(0.05, 0.055, 0.035), rough=0.6, dust=0.65)), (r"A07", dict(rgb=(0.35, 0.012, 0.01), rough=0.25, dust=0.35, wear=0)), (r"D0", dict(rgb=(0.45, 0.40, 0.22), rough=0.25, dust=0.35, wear=0))],
            t90m=[(r".", dict(rough=0.68, dust=0.70, wear=0.6))],
            b2_v4=[(r"material_2|White", dict(rgb=(0.085, 0.088, 0.086), front=-12.0))])      # 原模型这两种材质是纯白的：机头那几块是风挡，其余是后缘舵面
 SAME = dict(gj11=("x47b_v4", (118, 124, 130)), gj2=("mq9_v5", (178, 182, 184)), z20=("uh60", (100, 110, 104)))      # 借外形换涂装的：只出贴图，网格用原来那份
 WHEEL = dict(ztz99a2=[(r"Color_007", dict(rgb=(0.022, 0.021, 0.02), dust=0.95, flat=0.42, wear=0)), (r".", dict(rgb=(0.085, 0.10, 0.055), rough=0.78, dust=0.95, flat=0.50, wear=0.8, grime=1.0))])
+TYRE = {"brdm2", "fk2000", "hmmwv", "jltv", "nasams", "pantsir", "patriot", "stryker", "zbl08g", "type87rcv2", "cram"}      # 轮式车：轮胎上的沙薄一点，看得出是黑胶皮
 def own_mat(tab, key, name):
     for r, d in tab.get(key, []):
         if re.search(r, name): return dict(d)
@@ -348,15 +353,28 @@ def bake(kind, key, size=2048, log=print, skin=None):
             for f0, c0, f1 in ((fa_[m], hc[a][m], fb_[m]), (fb_[m], hc[a + 1][m], fa_[m])): sharp.append(np.stack([ix[f0], c0, ix[f1]], 1))
     sharp = np.concatenate(sharp) if sharp else np.zeros((0, 3), int); sharp = sharp[real[sharp[:, 0]]]
     # 拆片、排版
-    ch = np.full(NT, -1); nc = 0
-    for q in range(len(gu)):
-        for ix in (np.where((gid == q) & real & ~trk)[0], np.where((gid == q) & real & trk)[0]):
-            if len(ix): l, m = charts(P[ix], n[ix], A[ix]); ch[ix] = l + nc; nc += m
-    r3 = np.where(real)[0]; cr = ch[r3]; ax = np.zeros((nc, 3)); np.add.at(ax, cr, n[r3] * A[r3][:, None]); ax /= np.linalg.norm(ax, axis=1, keepdims=True) + 1e-12; up = np.where(np.abs(ax[:, 1:2]) < 0.9, np.array([[0., 1, 0]]), np.array([[0, 0, -1.]])); uu = np.cross(up, ax); uu /= np.linalg.norm(uu, axis=1, keepdims=True); vv = np.cross(ax, uu)      # 从外面看：u 向右、v 向上
-    P2 = np.stack([(P[r3] * uu[cr][:, None]).sum(-1), (P[r3] * vv[cr][:, None]).sum(-1)], -1) * S; an = np.radians(np.arange(0, 90, 5)); Rr = np.stack([np.cos(an), np.sin(an)], 1); ai, lo, wh = _rects(P2, cr, nc, Rr); v90 = np.zeros(nc); np.maximum.at(v90, cr, vis[r3]); hid = v90 <= 0; HB = 10
-    w = np.select([v90 < 0.03, v90 < 0.1], [0.55, 0.8], 1.0); q = np.zeros(nc, int); q[cr] = r3; w = w * np.where(kd[q] == "inside", 0.5, 1) * np.array([0.85 if re.match(r"^W\d", x) else 1 for x in gu])[gid[q]]; pad = 2 if size <= 2048 else 3; sh_ = np.where(~hid)[0]; s, pos_, box_ = pack(np.concatenate([wh[sh_], [[1e-6, 1e-6]]]), np.concatenate([w[sh_], [1.0]]), size, pad, HB); pos = np.zeros((nc, 2), int); box = np.full((nc, 2), HB); pos[:] = pos_[-1]; pos[sh_] = pos_[:-1]; box[sh_] = box_[:-1]
-    X = P2[..., 0] * Rr[ai[cr], 0][:, None] + P2[..., 1] * Rr[ai[cr], 1][:, None]; Y = -P2[..., 0] * Rr[ai[cr], 1][:, None] + P2[..., 1] * Rr[ai[cr], 0][:, None]; eff = w * s; lim = ((box - 1 - 2 * pad) / np.maximum(wh * eff[:, None], 1e-9)).min(1); eff = eff * np.minimum(lim, 1)      # 太长的片单独缩一点；看不见的缩进小格子
-    x = (X - lo[cr, 0][:, None]) * eff[cr][:, None] + pos[cr, 0][:, None] + pad + 0.5; y = size - ((Y - lo[cr, 1][:, None]) * eff[cr][:, None] + pos[cr, 1][:, None] + pad + 0.5); T2 = np.zeros((NT, 3, 2)); T2[r3] = np.stack([x, y], -1); T2 = np.take_along_axis(T2[own], cor[..., None], 1); rv = r3[~hid[cr]]; I, Bc = _raster(T2[rv], size, size, rv.astype(np.int32)); mask = I >= 0; t = I[mask]; b = Bc[mask]; b = np.stack([1 - b[:, 0] - b[:, 1], b[:, 0], b[:, 1]], 1)[..., None]
+    cf = np.zeros((0, 2), np.int64); kept = {}; hs_ = size // 2
+    for tr in range(7):      # 一片里里外两层投影叠在一起的（垂尾外皮和里层的背面）：找出来、拆开、重排
+        ch = np.full(NT, -1); nc = 0
+        for q in range(len(gu)):
+            for v_ in (0, 1):
+                ix = np.where((gid == q) & real & (trk == bool(v_)))[0]
+                if not len(ix): continue
+                loc = np.full(NT, -1); loc[ix] = np.arange(len(ix)); c_ = loc[cf]; c_ = c_[(c_ >= 0).all(1)]
+                if kept.get((q, v_), (None, -1))[1] != len(c_): kept[q, v_] = (charts(P[ix], n[ix], A[ix], c_), len(c_))
+                l, m = kept[q, v_][0]; ch[ix] = l + nc; nc += m
+        r3 = np.where(real)[0]; cr = ch[r3]; ax = np.zeros((nc, 3)); np.add.at(ax, cr, n[r3] * A[r3][:, None]); ax /= np.linalg.norm(ax, axis=1, keepdims=True) + 1e-12; up = np.where(np.abs(ax[:, 1:2]) < 0.9, np.array([[0., 1, 0]]), np.array([[0, 0, -1.]])); uu = np.cross(up, ax); uu /= np.linalg.norm(uu, axis=1, keepdims=True); vv = np.cross(ax, uu)      # 从外面看：u 向右、v 向上
+        P2 = np.stack([(P[r3] * uu[cr][:, None]).sum(-1), (P[r3] * vv[cr][:, None]).sum(-1)], -1) * S; an = np.radians(np.arange(0, 90, 5)); Rr = np.stack([np.cos(an), np.sin(an)], 1); ai, lo, wh = _rects(P2, cr, nc, Rr); v90 = np.zeros(nc); np.maximum.at(v90, cr, vis[r3]); hid = v90 <= 0; HB = 10
+        w = np.select([v90 < 0.03, v90 < 0.1], [0.55, 0.8], 1.0); q = np.zeros(nc, int); q[cr] = r3; w = w * np.where(kd[q] == "inside", 0.5, 1) * np.array([0.85 if re.match(r"^W\d", x) else 1 for x in gu])[gid[q]]; pad = 2 if size <= 2048 else 3; sh_ = np.where(~hid)[0]; s, pos_, box_ = pack(np.concatenate([wh[sh_], [[1e-6, 1e-6]]]), np.concatenate([w[sh_], [1.0]]), size, pad, HB); pos = np.zeros((nc, 2), int); box = np.full((nc, 2), HB); pos[:] = pos_[-1]; pos[sh_] = pos_[:-1]; box[sh_] = box_[:-1]
+        X = P2[..., 0] * Rr[ai[cr], 0][:, None] + P2[..., 1] * Rr[ai[cr], 1][:, None]; Y = -P2[..., 0] * Rr[ai[cr], 1][:, None] + P2[..., 1] * Rr[ai[cr], 0][:, None]; eff = w * s; lim = ((box - 1 - 2 * pad) / np.maximum(wh * eff[:, None], 1e-9)).min(1); eff = eff * np.minimum(lim, 1)      # 太长的片单独缩一点；看不见的缩进小格子
+        x = (X - lo[cr, 0][:, None]) * eff[cr][:, None] + pos[cr, 0][:, None] + pad + 0.5; y = size - ((Y - lo[cr, 1][:, None]) * eff[cr][:, None] + pos[cr, 1][:, None] + pad + 0.5); T2 = np.zeros((NT, 3, 2)); T2[r3] = np.stack([x, y], -1); T2 = np.take_along_axis(T2[own], cor[..., None], 1); rv = r3[~hid[cr]]; rv = rv[np.argsort(-vis[rv], kind="stable")];
+        a_, x_ = _raster(T2[rv] / 2, hs_, hs_, rv.astype(np.int32)); b_, y_ = _raster(T2[rv][::-1] / 2, hs_, hs_, rv[::-1].astype(np.int32)); at = lambda i, w: (P[i] * np.stack([1 - w[:, 0] - w[:, 1], w[:, 0], w[:, 1]], 1)[..., None]).sum(1); k = (a_ >= 0) & (b_ >= 0) & (a_ != b_); d_ = np.linalg.norm(at(a_[k], x_[k]) - at(b_[k], y_[k]), axis=1) > np.maximum(0.05, 3.0 / (eff[ch[a_[k]]] * S)); e_ = np.stack([a_[k][d_], b_[k][d_]], 1); lap = 100 * len(e_) / max((a_ >= 0).sum(), 1)
+        if tr == 0: lap0 = lap
+        if not len(e_) or tr == 6: break
+        cf = np.unique(np.concatenate([cf, e_, e_[:, ::-1]]), axis=0)
+    log(f"里外两层叠在一起的 {lap0:.2f}% → {lap:.2f}%（拆了 {tr} 遍）")
+    if os.environ.get("FTOVL"): raise SystemExit
+    I, Bc = _raster(T2[rv], size, size, rv.astype(np.int32)); mask = I >= 0; t = I[mask]; b = Bc[mask]; b = np.stack([1 - b[:, 0] - b[:, 1], b[:, 0], b[:, 1]], 1)[..., None]
     if os.environ.get("FTDBG"):
         q1 = np.bincount(cr, minlength=nc); a1 = np.bincount(cr, A[r3] * S * S, minlength=nc); kn = np.array(["履带" if trk[x] else "车轮" if re.match(r"^W\d", g[x]) else (kd[x] or "车体") for x in q])
         for x in sorted(set(kn)): z = kn == x; log(f"  {x}：{z.sum()} 片，{q1[z].sum()} 面，{a1[z].sum():.1f} 平方米，占格子 {box[z].prod(1).sum() / size ** 2 * 100:.1f}%，单面片 {(q1[z] == 1).sum()}，看不见 {(v90[z] < 0.02).sum()}")
@@ -383,9 +401,14 @@ def bake(kind, key, size=2048, log=print, skin=None):
     miss = den <= 0; ao = np.where(miss, 1, num / np.maximum(den, 1e-6)).astype(np.float32)
     if miss.any():      # 小片一个种子都没有：每片算几点取平均
         k = np.where(miss)[0]; o = np.argsort(ct[k], kind="stable"); k = k[o]; cu, f0, cn = np.unique(ct[k], return_index=True, return_counts=True); rk = np.arange(len(k)) - np.repeat(f0, cn); stp = np.maximum(1, np.repeat(cn, cn) // 6); pick = rk % stp == 0; v_ = occl(Rall, k[pick], 24); ci = np.repeat(np.arange(len(cu)), cn); mv = np.bincount(ci[pick], v_, len(cu)) / np.maximum(np.bincount(ci[pick], minlength=len(cu)), 1); ao[k] = mv[ci]
+    if os.environ.get("FTAO"): np.savez(os.environ["FTAO"], p=p[::7], nn=nn[::7], ao=ao[::7], t=t[::7], P=P, n=n, CN=CN, allP=allP, T2=T2, ch=ch, v90=v90, vis=vis, wh=wh, eff=eff, pos=pos, box=box, own=own, bi=bi); raise SystemExit
     log(f"遮蔽，{time.time() - t0:.1f}s")
     # 颜色
-    col = np.zeros((len(t), 3), np.float32); rg = np.zeros(len(t), np.float32); mt = rg.copy(); hh = rg.copy(); mi = M[t]; wheel = np.array([bool(re.match(r"^W\d", x)) for x in gu])[gid[t]]; ink = kd[t] == "inside"; gunq = np.array([bool(re.match(r"^Gun", x)) for x in gu])[gid[t]]
+    col = np.zeros((len(t), 3), np.float32); rg = np.zeros(len(t), np.float32); mt = rg.copy(); hh = rg.copy(); mi = M[t]; wheel = np.array([bool(re.match(r"^W\d", x)) for x in gu])[gid[t]]; ink = kd[t] == "inside"; gunq = np.zeros(NT, np.float32)
+    for q_ in [i for i, x in enumerate(gu) if veh and re.match(r"^Gun", x)]:      # 细长的炮管落一层沙：微电影里那两辆厚，别的薄一点（看得见迷彩）；导弹筒、并排的高炮不算
+        z_ = gid == q_; f_ = z_ & (cen[:, 2] < np.percentile(cen[z_, 2], 1) * 0.5 + np.percentile(cen[z_, 2], 99) * 0.5); w_ = np.ptp(P[f_].reshape(-1, 3), 0) if f_.any() else np.ones(3) * 9
+        if max(w_[0], w_[1]) < 2.4 and w_[2] > 4.5: gunq[z_] = 0.62 if key in ("ztz99a2", "t90m") else 0.36
+    gunq = gunq[t]
     def jobs():
         for i in np.unique(mi):
             k = np.where(mi == i)[0]; m = mats[i]; tx = m["tex"]; a = rt = None
@@ -404,17 +427,20 @@ def bake(kind, key, size=2048, log=print, skin=None):
             pr = np.array([bool(re.match(r"^(Prop|Rotor|TRotor)", x)) for x in gu])[gid[t[k]]]; l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); dk = np.clip(l_ / 0.03, 0, 1) if tx is None else np.ones(len(k), np.float32); ge = np.array([x.startswith("Gear") for x in gu])[gid[t[k]]]; src = np.where(ge[:, None], src, np.where(pr[:, None], srgb2lin(np.array([58, 60, 62]) / 255.), srgb2lin(np.array(skin) / 255.) * (0.35 + 0.65 * dk)[:, None])).astype(np.float32)
         tk = trk[t[k]]; wk = wheel[k]
         if kc == "glass" and not tk.any():
-            col[k] = (0.012, 0.018, 0.024); rg[k] = 0.08; mt[k] = 0.0; continue
+            l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); c_ = src.mean(0)
+            if veh and tx is not None and c_[0] > c_[2] * 1.5 and l_.mean() > 0.15: q = l_ < 0.06; g_ = k[q]; col[g_] = (0.012, 0.018, 0.024); rg[g_] = 0.08; mt[g_] = 0.0; k, src, tk, wk = k[~q], src[~q], tk[~q], wk[~q]; kc = "paint"
+            elif re.search(r"head_?light", nm, re.I): col[k] = src * 0.85; rg[k] = 0.14; mt[k] = 0.0; continue
+            else: col[k] = (0.012, 0.018, 0.024); rg[k] = 0.08; mt[k] = 0.0; continue
         oa = {} if veh or skin is not None else own_mat(CAR, key, m["name"])
         if "rgb" in oa: src = np.tile(np.array(oa["rgb"], np.float32), (len(k), 1))
         if veh or heli:
-            def run(q, src, **kw): j = k[q]; col[j], rg[j], mt[j], hh[j] = paint(src[q], O[j], nn[j, 1].astype(np.float32), h[j], bev[j], ao[j], low=np.where(gunq[j], 0.62, 0.0) if veh else None, **kw)
+            def run(q, src, **kw): j = k[q]; col[j], rg[j], mt[j], hh[j] = paint(src[q], O[j], nn[j, 1].astype(np.float32), h[j], bev[j], ao[j], low=gunq[j] if veh else None, **kw)
             lum = m.setdefault("lum", float(src.mean())); air = dict(rough=0.55, dust=0.12, wear=0.25) if heli else dict(rough=0.74, dust=0.62, wear=0.7)
             if kc == "light": air.update(rough=0.3, dust=0.3, wear=0)
             ow = own_mat(WHEEL, key, m["name"]); oc = own_mat(CAR, key, m["name"]); flat_ = lambda o: np.tile(np.array(o.pop("rgb"), np.float32), (len(src), 1)) if "rgb" in o else src
-            if tk.any(): run(tk, np.full_like(src, 1) * np.array([0.075, 0.066, 0.058], np.float32), rough=0.62, dust=0.62, wear=0.9, flat=0.42, grime=0.6, metal=0.25)
+            if tk.any(): l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); run(tk, np.array([0.075, 0.066, 0.058], np.float32) * (np.clip(l_ / m.setdefault("tl", float(l_[tk].mean()) + 1e-4), 0.3, 2.4)[:, None] if tx is not None else np.ones((len(src), 1), np.float32)), rough=0.62, dust=0.62, wear=0.9, flat=0.42, grime=0.6, metal=0.25)
             q = wk & ~tk
-            if q.any(): dark = kc == "rubber" or lum < 0.035; run(q, flat_(ow), **{**dict(rough=0.8, dust=0.85, flat=0.42, wear=0 if dark else 0.7, grime=1.0), **ow})
+            if q.any(): dark = kc == "rubber" or lum < 0.035; run(q, flat_(ow), **{**(dict(rough=0.82, dust=0.6, flat=0.2, wear=0, grime=0.6) if key in TYRE else dict(rough=0.8, dust=0.85, flat=0.42, wear=0 if dark else 0.7, grime=1.0)), **ow})
             q = ~wk & ~tk
             if q.any(): air.update(oc); run(q, flat_(air), **{**air, **(dict(dust=air["dust"] * 0.35) if ink[k][q].all() else {})})
         else:
