@@ -335,8 +335,8 @@ function VehModels.build(d, team, mods, paint)
           mp.Color = Color3.fromRGB(p.col[1], p.col[2], p.col[3])
           mp.Material = p.a and Enum.Material.SmoothPlastic or matte(nil, mp.Color)   -- 12-27 哑光（见 matte）；透明的（玻璃）照旧
           if p.a then mp.Transparency = 1 - p.a end
-        elseif not hasSA and p.k ~= "glass" and p.k ~= "cav" and mp.Transparency < 0.1 and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
-          mp.Material = PAINT   -- 只有底色贴图的：导入器给的塑料换成哑光漆（颜色还是贴图的）
+        elseif p.k ~= "glass" and p.k ~= "cav" and mp.Transparency < 0.1 and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
+          mp.Material = PAINT   -- 有贴图的：导入器给的塑料换成哑光漆（颜色还是贴图的；自带粗糙度贴图的照它自己的）
         end
         local c = gunScaled or v3o(p.c)
         local grp, off, wi = "hull", CF(c), nil

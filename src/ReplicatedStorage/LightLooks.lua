@@ -169,8 +169,31 @@ MISTFALL.dusk = with(SNOW.dusk, { bot = RGB(40, 46, 40), exp = 0.05, off = 0.14,
 MISTFALL.night = with(SNOW.night, { bot = RGB(10, 16, 14), exp = 0.42 })
 MISTFALL.dawn = with(MISTFALL.dusk, { top = RGB(255, 204, 170), acol = RGB(226, 200, 190), adec = RGB(120, 120, 140), glare = 0.6, ccS = 0.07 })
 
-L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION, mistfall = MISTFALL }
-L.LEGACY_FOG = { hoggar = true }   -- 这些图不用 Atmosphere、用 Lighting 的距离雾
+---------------------------------------------------------------- 大厅的三处布景：机库厂房、停机坪、主菜单（12-27）
+-- 只在本机画、和这一局的钟点没关系：原来照战场那一套和战场的钟点——白天太阳从头顶直下、厂房里一片黑，战场到了夜里机库也跟着黑，
+--   主菜单那处夜里的废墟大白天也晒着太阳。现在各自钉一个钟点（L.CLOCK），一套光照（白天 / 夜里四份一样，怎么混都是它）：
+--   · 厂房：上午八点前的太阳从 +X 那排高窗斜着照进来（二十来度高、偏一点 −Z）：车的右前方受光，地上一格格窗影，环境光托住墙不发黑
+--   · 停机坪：同一个方向、高一点的太阳，影子长、远处的山在薄雾里一层层淡下去
+--   · 主菜单：夜里，月光很弱，靠火堆的光；雾从二十格起、把废墟背后吞掉
+--   三处都用距离雾（同阿哈加尔）：大气会把远处的东西往天空盒深蓝的下半截上融
+local function still(v) return { day = v, dusk = v, dawn = v, night = v } end
+local HANGAR = still({ bright = 2.55, amb = RGB(82, 84, 90), oamb = RGB(120, 128, 140), top = RGB(255, 234, 204), bot = RGB(70, 65, 58),
+  diff = 0.5, spec = 0.6, exp = 0.05, shadow = 0.2, dens = 0.1, off = 0.1, acol = RGB(206, 204, 196), adec = RGB(150, 140, 124),
+  glare = 0, haze = 0.5, bloomI = 0.26, bloomS = 24, bloomT = 1.4, rays = 0.05, raysSpread = 0.6,
+  ccB = 0, ccC = 0.11, ccS = -0.02, ccTint = RGB(255, 251, 244), fogc = RGB(206, 203, 194), fogs = 130, foge = 2600 })
+local APRON = still({ bright = 2.9, amb = RGB(50, 54, 62), oamb = RGB(108, 118, 134), top = RGB(255, 238, 210), bot = RGB(86, 80, 68),
+  diff = 0.55, spec = 0.6, exp = -0.04, shadow = 0.18, dens = 0.1, off = 0.1, acol = RGB(206, 208, 204), adec = RGB(150, 144, 130),
+  glare = 0, haze = 0.5, bloomI = 0.22, bloomS = 20, bloomT = 1.5, rays = 0.04, raysSpread = 0.5,
+  ccB = 0, ccC = 0.1, ccS = 0.02, ccTint = RGB(255, 252, 246), fogc = RGB(208, 211, 210), fogs = 260, foge = 3200 })
+local MENU = still({ bright = 1.1, amb = RGB(20, 20, 25), oamb = RGB(34, 38, 50), top = RGB(150, 168, 212), bot = RGB(20, 14, 10),
+  diff = 0.2, spec = 0.45, exp = 0.2, shadow = 0.35, dens = 0.08, off = 0.1, acol = RGB(44, 36, 34), adec = RGB(20, 16, 14),
+  glare = 0, haze = 0.4, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0, raysSpread = 0.5,
+  ccB = 0, ccC = 0.14, ccS = -0.04, ccTint = RGB(255, 246, 236), fogc = RGB(34, 26, 24), fogs = 16, foge = 150 })
+
+L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION, mistfall = MISTFALL, hangar = HANGAR, apron = APRON, menu = MENU }
+L.LEGACY_FOG = { hoggar = true, hangar = true, apron = true, menu = true }   -- 这些不用 Atmosphere、用 Lighting 的距离雾
+L.CLOCK = { hangar = 7.72, apron = 8.05, menu = 21.4 }   -- 钉住的钟点（只是这三处画面用的，战场的钟点照走）
+L.SUN_X = { hangar = 1, apron = 1 }   -- 太阳该在哪一边（+X）：Roblox 要是把太阳放到了另一边，DayNight 换成 24 − 钟点
 -- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
 for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL }) do
   for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
@@ -183,14 +206,28 @@ end
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 39, mistfall = 14.6 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照 codex 的工程（39°）
+L.LAT = { snow = 58, range = 40, hoggar = 27, vermilion = 39, mistfall = 14.6, hangar = 0.5, apron = 0.5, menu = 23 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点；赤桥雪谷照 codex 的工程（39°）
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
-L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7), mistfall = Vector3.new(4, 0, 3) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7), mistfall = Vector3.new(4, 0, 3),
+  hangar = Vector3.new(0.6, 0, -1.2), apron = Vector3.new(4, 0, 2), menu = Vector3.new(3, 0, 0) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
 
--- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
+-- 镜头在大厅的哪一处布景（Zones.lua：主菜单、厂房、停机坪沿 z 各隔三万格）；不在大厅返回 nil
+function L.stageOf(Map, p)
+  local Z = Map and Map.Zones
+  if not (p and Z and Z.of and Z.HANGAR) or Z.of(p.X, p.Z) ~= "lobby" then return nil end
+  local best, bd = nil, 1e9
+  for k, cf in pairs({ hangar = Z.HANGAR, apron = Z.HANGAR_AIR, menu = Z.MENU }) do
+    local d = math.abs(p.Z - cf.Position.Z)
+    if d < bd then best, bd = k, d end
+  end
+  return best
+end
+-- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，大厅里是那三处布景自己的，别处是这一局的战场
 function L.keyFor(Map, p)
   local Z = Map and Map.Zones
+  local st = L.stageOf(Map, p)
+  if st then return st end
   if p and Z and Z.inRange and Z.inRange(p.X, p.Z) then return "range" end
   local id = Map and (Map.NAME or Map.id)
   if id and L.LOOK[id] then return id end

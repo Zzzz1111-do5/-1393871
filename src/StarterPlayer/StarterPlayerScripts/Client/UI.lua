@@ -304,6 +304,7 @@ function UI.init(G)
   errBar.ZIndex = 50
   local errs = {}
   local errSeq = 0
+  local errOn = game:GetService("RunService"):IsStudio()   -- 12-27：红条只在 Studio 里有（给作者看）；正式服里玩家看到一条红底的报错原文很出戏，只写进输出
   local errWarned = {}   -- 同一句只往输出窗口 warn 一次（12-02 测试员复核：客户端接住的错只进这条红条，12 秒收起后就查不到了）
   function G.showError(msg)
     local m0 = tostring(msg)
@@ -311,6 +312,7 @@ function UI.init(G)
       errWarned[m0] = true
       warn("[全面大战场] " .. m0)
     end
+    if not errOn then return end
     table.insert(errs, 1, m0)
     while #errs > 3 do table.remove(errs) end
     errBar.Text = table.concat(errs, "\n")

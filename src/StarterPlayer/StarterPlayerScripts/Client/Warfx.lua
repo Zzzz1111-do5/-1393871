@@ -313,17 +313,18 @@ function Warfx.init(G)
   local function paintClouds()
     if not clouds then return end
     -- 云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
-    --   沙漠（12-27 照微电影的天）：灰蓝的天上一层薄云，比原来铺得开、薄一点（0.38 / 0.43 → 0.55 / 0.36）——默认天空盒那片艳蓝盖掉一半
-    local desert = G.lightKey == "hoggar"
-    local cover, density = desert and 0.55 or 0.64, desert and 0.36 or 0.56
+    --   沙漠（12-27 照微电影的天）：灰蓝的天上一层薄云，比原来铺得开、薄一点（0.38 / 0.43 → 0.55 / 0.36）——默认天空盒那片艳蓝盖掉一半；
+    --   机库、停机坪是晴天，留着疏云
+    local film, hall = G.lightKey == "hoggar", G.lightKey == "hangar" or G.lightKey == "apron"
+    local cover, density = film and 0.55 or hall and 0.38 or 0.64, film and 0.36 or hall and 0.43 or 0.56
     clouds.Cover = cover + (0.9 - cover) * cloudStorm
     clouds.Density = density + (0.82 - density) * cloudStorm
     clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm)
   end
   local tintK, tintLook = -1, nil
   local function stepCloudTint()
-    local dk = G.dayK and G.dayK() or 0
-    local c = G.clockNow and G.clockNow() or 2.3
+    local dk, c = 0, 2.3
+    if G.skyNow then dk, c = G.skyNow() end   -- 天上画的钟点（机库、主菜单钉着自己的）
     local alt = math.sin((c - 6) / 12 * math.pi)
     local tw = math.clamp(1 - math.abs(alt - 0.05) / 0.25, 0, 1) * 0.55
     local key = dk + tw * 3

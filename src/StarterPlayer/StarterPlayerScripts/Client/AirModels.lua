@@ -2153,9 +2153,8 @@ function AM.build(d, team, load)
           mp.Color = RGB(p.col[1], p.col[2], p.col[3])
           mp.Material = p.a and MAT.SmoothPlastic or SKINM
           if p.a then mp.Transparency = 1 - p.a end
-        elseif not mp:FindFirstChildOfClass("SurfaceAppearance") and not p.a and mp.Transparency < 0.1
-          and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
-          mp.Material = SKINM   -- 只有底色贴图的：导入器给的塑料换成半哑光的蒙皮漆
+        elseif not p.a and mp.Transparency < 0.1 and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
+          mp.Material = SKINM   -- 有贴图的：导入器给的塑料换成半哑光的蒙皮漆（自带粗糙度贴图的照它自己的）
         end
         local gl = I.glow and I.glow[name]
         if gl then   -- 自己发光的灯带（歼-20 机头两侧、两片垂尾上的绿色电致发光编队灯，tools/models/airpaint.py）：去掉贴图，Neon

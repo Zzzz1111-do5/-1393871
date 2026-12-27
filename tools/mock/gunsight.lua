@@ -380,14 +380,30 @@ settle(1.5)
 check(st.binoc == true and shown(find("Binoculars")), "C：打开车长望远镜")
 check(math.abs(cam.FieldOfView - 70 / SD.BINOC.mag) < 0.3, string.format("望远镜 %d 倍（视场 %.2f°）", SD.BINOC.mag, cam.FieldOfView))
 check(visibleKids(find("BinoRet"), "L") >= 20, "望远镜的密位刻度（" .. visibleKids(find("BinoRet"), "L") .. " 根线）")
--- 「望远镜没有渐变啊」：每只镜筒里一圈圈细环叠成的边缘渐暗、色散、镀膜反光；举起来的模糊放完只剩转动时那一点
-local nSoft = 0
-for _, side in ipairs({ "ClipL", "ClipR" }) do
-  local c = find(side)
-  for _, f in ipairs(c and c:GetChildren() or {}) do if f.Name == "Soft" then nSoft = nSoft + 1 end end
+-- 「望远镜没有渐变啊」：每只镜筒的边缘是十六块透明度渐变绕成的一圈（12-27：同炮长镜；原来 24 圈描边在真机上是一道道台阶）
+do
+  local ok, n = true, 0
+  for _, side in ipairs({ "ClipL", "ClipR" }) do
+    local c = find(side)
+    local rots, m = {}, 0
+    for _, f in ipairs(c and c:GetChildren() or {}) do
+      if f.Name == "VigP" and f.Visible then
+        m, n = m + 1, n + 1
+        local ks = f:FindFirstChildOfClass("UIGradient").Transparency.Keypoints
+        if #ks < 8 or ks[1].Value < 0.99 or ks[#ks].Value > 0.01 then ok = false end
+        for q = 2, #ks do if ks[q].Value > ks[q - 1].Value + 1e-6 then ok = false end end
+        rots[math.floor(f.Rotation + 0.5) % 360] = true
+      end
+      if f.Name == "Soft" or f.Name == "FringeW" or f.Name == "Glare" then ok = false end
+    end
+    local k = 0
+    for _ in pairs(rots) do k = k + 1 end
+    if m ~= 16 or k ~= 16 then ok = false end
+  end
+  check(ok, "两只镜筒的边缘各是一圈平滑的渐暗（" .. n .. " 块渐变），没有描边圈、彩边、白反光")
+  local sky = R.services.Lighting:FindFirstChildOfClass("Sky")
+  check(sky == nil or sky.SunAngularSize < 2.2, "望远镜里太阳按视场缩小（" .. tostring(sky and sky.SunAngularSize) .. "°）")
 end
-check(nSoft >= 40, "两只镜筒的边缘渐暗（" .. nSoft .. " 圈细环）")
-check(find("FringeW") ~= nil and find("Glare") ~= nil, "镜片边上的色散、镀膜反光")
 local bb = R.services.Lighting:FindFirstChild("BinoBlur")
 -- 对焦放完、没在转：模糊几乎是 0 就关掉（11-27 M3 丝滑：Size 0 也开着是白画一遍全屏后期）；转得快才再开
 check(bb ~= nil and bb.Size < 1 and not bb.Enabled, "举起来的对焦放完了：模糊关掉（大小 " .. tostring(bb and bb.Size) .. "）")

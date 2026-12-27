@@ -359,7 +359,8 @@ do
   check(zones == 4 and fords == 6, string.format("小地图上有四处出生区、两处浅滩的记号（%d、%d）", zones, fords))
   local ss = C.sceneryStats
   check(ss ~= nil and (ss.live or 0) == 0, "Scenery.lua 在这张图上一棵都不摆（归 VermilionView）")
-  check(C.lightKey == nil or C.lightKey == "vermilion", "光照用的是这张图的那一套（" .. tostring(C.lightKey) .. "）")
+  local key = R.require(R.services.ReplicatedStorage.LightLooks).keyFor(Map, R.Vector3.new(0, 40, 0))   -- 人还在机库里，画面上是机库自己的光
+  check(key == "vermilion", "光照用的是这张图的那一套（" .. tostring(key) .. "）")
 end
 
 print("⑤b 不用 codex 的工程：没有铺在体素上面的那层地表（铺着的时候见 vermilioncodex.lua）")

@@ -74,9 +74,13 @@ check(G.mfInfo and G.mfInfo.codex == true and G.terrainBaked == true, "服务器
 do
   local ss = C.sceneryStats
   check(ss ~= nil and (ss.live or 0) == 0, "Scenery.lua 在这张图上一层都不摆（树、石头是 codex 的零件）")
-  check(C.lightKey == nil or C.lightKey == "mistfall", "光照用的是这张图的那一套（" .. tostring(C.lightKey) .. "）")
-  local atm = Lighting:FindFirstChildOfClass("Atmosphere")
-  check(atm ~= nil and atm.Density <= 0.1 + 1e-6, "雾不比 0.1 浓（" .. tostring(atm and atm.Density) .. "）")
+  -- 人还在机库里（镜头每帧被放回去，画面上是机库自己的光）：按镜头到了地图上该用哪一套来查
+  local LL = R.require(R.services.ReplicatedStorage.LightLooks)
+  local key = LL.keyFor(Map, V3(CX, 40, CZ))
+  check(key == "mistfall", "光照用的是这张图的那一套（" .. tostring(key) .. "）")
+  local dmax = 0
+  for _, w in pairs(LL.LOOK.mistfall) do if type(w) == "table" and w.dens then dmax = math.max(dmax, w.dens) end end
+  check(dmax > 0 and dmax <= 0.1 + 1e-6, "雾不比 0.1 浓（" .. tostring(dmax) .. "）")
 end
 
 print("② 小植物")

@@ -1575,6 +1575,17 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零六包（12-27）**：细节和观感（用户「把整个游戏各种细节跟观感全部拉满」，分几包，这是第一包）。构建标记 `12-27 09:18 ec1f4d08`。
+  - **大厅的布景**：`Client/HangarSet.lua`（新）`Set.ground(m, at)` 机库、`Set.air(m, at)` 停机坪、`Set.sun(d)` 光束朝向；`HangarStage.lua` 只管镜头、转台、景深（`Stage.lens()`，`FarBlur` 读它）。
+    两块面不许贴在一起（频闪）：改完跑 `hangarzfight.lua`。
+  - **大厅的光**：`LightLooks` 加了 `hangar / apron / menu` 三套，`L.CLOCK` 钉住钟点，`L.stageOf(Map, 镜头位置)` 认是哪一处；`G.clockNow()` 照旧是战场的钟点，
+    `Lighting.ClockTime` 在大厅里不是——要知道白天黑夜读 `G.isNight()`、`G.clockNow()`。太阳要是在 −X 那边，`DayNight` 自己换成对称的钟点。
+  - **镜里的太阳**：`DayNight.lua` 的 `optic`（步兵开镜、炮长镜、望远镜、车内观瞄）→ `Sky.SunAngularSize` 按视场缩，光束关、泛光和 `Glare` 压到三成。平时 11°（`World.lua` 也写了）。
+  - **望远镜**：`GunSight.lua` 的 `vigParts / vigPlace`（十六块透明度渐变绕成一圈），炮长镜和两只镜筒共用；`Soft / FringeW / FringeC / Glare` 没有了。
+    渐变的块数有上限：Roblox 官方说一次别超过 1000 个 `UIGradient`（颜色、透明度一样的会合并）；超了镜子边缘会变成多边形硬边。加带渐变的界面零件时算着点。
+  - **碎石**（`Pebbles.lua` 重写）：两层 `layer(格子, 半径, 怎么摆)`——石头 7 格 / 160 格，细石 3.5 格 / 56 格（贴着地看才摆）；疏密 = 带子噪声 × `lay()`（28 格一块查坡度、比四周低多少）。
+    `G.pebbleStats()` 多了 `big / fine / blocks`。
+  - 车外四边的 `Vignette`（`VehHud.lua`）删了；`G.showError` 的红条只在 Studio 里有，正式服只 `warn`。
 - **B 第一百零五包（12-27）**：交互（三包里的第三包）。构建标记 `12-27 08:13 5ecb5cf0`。
   - **换弹**（`Drive.lua` cycleAmmo / tryFire）：`st.fcs.am`（主炮）/ `st.amAlt[wid]` = 膛里或正在装的那种，`st.amNx[wid]` = 排在下一发的；
     `chamber(wid, k)` 改膛里那种，`setNext(wid, t, dur)` 记装填时间和总时间（`st.relT`，`G.driveRelFull(wid)`，准星弧和进度条都按它算）。

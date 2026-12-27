@@ -60,17 +60,19 @@ calls = 0
 R.as("client", function() R.require(client.Pebbles).init(C) end)
 R.run(1)
 local stats = C.pebbleStats()
-local seen, bad, shadows = 0, 0, 0
+local seen, bad, shadows, flat = 0, 0, 0, 0
 for _, p in ipairs(ws.Pebbles:GetChildren()) do
   local pos = p.CFrame.Position
   if pos.Y >= -1000 then
     seen = seen + 1
-    if math.abs(pos.Y + p.Size.Y * 0.18 - plane(pos.X, pos.Z)) > 0.001 then bad = bad + 1 end
+    if math.abs(pos.Y + p.Size.Y * 0.12 - plane(pos.X, pos.Z)) > 0.001 then bad = bad + 1 end
+    if p.Size.Y < 0.5 * math.min(p.Size.X, p.Size.Z) then flat = flat + 1 end   -- 12-19 真机截图：平贴着地的薄片
     if p.CastShadow then shadows = shadows + 1 end
   end
 end
 check(stats.queue == 0 and seen > 50 and bad == 0 and seen == stats.shown, "斜坡上全部 " .. seen .. " 颗碎石在各自位置贴地")
 check(shadows > 0 and shadows < seen * 0.4, "只有少数较大的碎石启用投影")
-check(calls < stats.cells / 2, "空的纯沙格子跳过高度采样")
+check(flat < seen * 0.12, "石头不是薄片（扁的 " .. flat .. " / " .. seen .. "）")
+check(calls <= stats.shown * 1.1 + stats.blocks * 5 + 20, string.format("空的纯沙格子跳过高度采样（取了 %d 次高度；石子 %d、查坡度 %d 块）", calls, stats.shown, stats.blocks))
 check(#R.errors == 0, "没有运行错误")
 T.summary()

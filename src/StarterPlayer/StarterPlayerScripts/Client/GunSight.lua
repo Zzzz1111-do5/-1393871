@@ -143,20 +143,48 @@ function GunSight.new(G, sightFrame, gui)
   --   渐变曲线配过（每块 smoothstep 的 1.8 次方、从 0.88～0.9 r0 到 1.04～1.06 r1）：十六个方向叠出来的不透明度和目标的 S 形曲线
   --   差不到 0.025，看不出棱角。四条边那套、圆环那套都不用了
   local NVIG_P = 16
-  local VIGP = {}
-  for i = 1, NVIG_P do
-    local f = Instance.new("Frame")
-    f.Name = "VigP"
-    f.BackgroundColor3 = Color3.new(0, 0, 0)
-    f.BorderSizePixel = 0
-    f.AnchorPoint = V2(0.5, 0.5)
-    f.ZIndex = 5
-    f.Visible = false
-    f.Parent = vroot
-    local g = Instance.new("UIGradient")
-    g.Parent = f
-    VIGP[i] = { f = f, g = g }
+  local function vigParts(parent, z)
+    local t = {}
+    for i = 1, NVIG_P do
+      local f = Instance.new("Frame")
+      f.Name = "VigP"
+      f.BackgroundColor3 = Color3.new(0, 0, 0)
+      f.BorderSizePixel = 0
+      f.AnchorPoint = V2(0.5, 0.5)
+      f.ZIndex = z
+      f.Visible = false
+      f.Parent = parent
+      local g = Instance.new("UIGradient")
+      g.Parent = f
+      t[i] = { f = f, g = g }
+    end
+    return t
   end
+  -- 圆心在 (sx, cx)、(sy, cy)（比例 + 像素），r0 以内清楚、R 以外全黑，往外盖到 far
+  local function vigPlace(parts, sx, cx, sy, cy, r0, R, far)
+    local a, b = r0 * 0.89, R * 1.05   -- 每一块的渐变从 a 开始、到 b 全黑
+    local xEnd = math.max(far, b + 8)
+    local w, h = xEnd - a, far * 2.2
+    local tb = (b - a) / w
+    local kp = {}
+    for k = 0, 14 do
+      local u = k / 14
+      local sm = u * u * (3 - 2 * u)
+      kp[#kp + 1] = NumberSequenceKeypoint.new(tb * u, 1 - sm ^ 1.8)
+    end
+    kp[#kp + 1] = NumberSequenceKeypoint.new(1, 0)
+    local seq = NumberSequence.new(kp)
+    for i, v in ipairs(parts) do
+      local th = (i - 1) * 2 * math.pi / NVIG_P
+      local c = (a + xEnd) / 2
+      v.f.Size = UDim2.fromOffset(w, h)
+      v.f.Position = UDim2.new(sx, cx + math.cos(th) * c, sy, cy + math.sin(th) * c)
+      v.f.Rotation = math.deg(th)
+      v.g.Transparency = seq
+      v.f.Visible = true
+    end
+  end
+  local VIGP = vigParts(vroot, 5)
   -- 进镜那一下从黑里淡出来（0.22 秒）：原来一按就整屏硬切到镜里（用户 12-06 夜「开镜…太生硬了」）；同对焦的模糊一起放
   local vfade = Instance.new("Frame")
   vfade.Name = "VigFade"
@@ -190,27 +218,7 @@ function GunSight.new(G, sightFrame, gui)
       r0, R = hd * SD.WT.mask.mod[1], hd * SD.WT.mask.mod[2]
     end
     vigR = { r0, R }
-    local a, b = r0 * 0.89, R * 1.05   -- 每一块的渐变从 a 开始、到 b 全黑
-    local xEnd = math.max(hd * 1.3, b + 8)   -- 每一块往外盖到屏幕角外面
-    local w, h = xEnd - a, hd * 2.8
-    local tb = (b - a) / w
-    local kp = {}
-    for k = 0, 14 do
-      local u = k / 14
-      local sm = u * u * (3 - 2 * u)
-      kp[#kp + 1] = NumberSequenceKeypoint.new(tb * u, 1 - sm ^ 1.8)
-    end
-    kp[#kp + 1] = NumberSequenceKeypoint.new(1, 0)
-    local seq = NumberSequence.new(kp)
-    for i, v in ipairs(VIGP) do
-      local th = (i - 1) * 2 * math.pi / NVIG_P
-      local c = (a + xEnd) / 2
-      v.f.Size = UDim2.fromOffset(w, h)
-      v.f.Position = UDim2.new(0.5, math.cos(th) * c, 0.5, math.sin(th) * c)
-      v.f.Rotation = math.deg(th)
-      v.g.Transparency = seq
-      v.f.Visible = true
-    end
+    vigPlace(VIGP, 0.5, 0, 0.5, 0, r0, R, hd * 1.3)
   end
   o.vigState = function() return { sig = vigSig, parts = VIGP, r = vigR } end   -- 测试用
   G.gunSightVig = o.vigState
@@ -909,7 +917,8 @@ function GunSight.new(G, sightFrame, gui)
   ---------------------------------------------------------------- 车长望远镜
   -- 用户 11-27：「再做一个望远镜」，又「望远镜没有渐变啊」「这个做的没有3a游戏的感觉啊」——
   --   镜筒：两个圆（左右各在半边屏幕的裁剪框里：半边里两圆的并集正好是那一边的圆），圆外纯黑；
-  --   圆里：边缘 24 圈细环叠成平滑的渐暗（越靠边越暗）、边上一道很淡的色散（外暖内冷）、斜着一片镀膜反光（对着太阳亮）；
+  --   圆里：边缘平滑地渐暗。12-27 换成炮长镜那种画法（十六块透明度渐变绕成一圈）——原来 24 圈细环描边在真机上是一道道台阶
+  --     （用户 12-02、12-03 说过炮长镜那一版「一道道台阶」「没有渐变」）；边上的色散细圈、斜着的白反光也去掉（战雷没有）；
   --   举起来：先黑、镜筒从小放到正常、画面从糊到清楚（0.35 秒）；转得快画面微糊、停下来清楚；镀膜偏暖、对比高一点；
   --   手的呼吸晃动在 Drive 的镜头上（只晃画面，不带炮塔）
   -- 单独一层、压在界面下面（DisplayOrder 2）：两个圆外面的黑只盖画面，比分条、小地图、弹药栏、损伤图照样在上面（战雷的望远镜也是这样）
@@ -926,7 +935,6 @@ function GunSight.new(G, sightFrame, gui)
   bino.Visible = false
   bino.ZIndex = 8
   bino.Parent = bgui
-  local NRING = 24
   local function half(x)
     local clip = Instance.new("Frame")
     clip.Name = (x == 0) and "ClipL" or "ClipR"
@@ -960,20 +968,7 @@ function GunSight.new(G, sightFrame, gui)
     local L = { clip = clip }
     L.eye = ring("Eye")
     L.eye.s.Thickness = 1600
-    L.rings = {}
-    for i = 1, NRING do   -- 边缘渐暗：第 1 圈贴着镜筒最暗，往里一圈比一圈淡（指数 2.4，没有一道道的环）
-      L.rings[i] = ring("Soft", nil, 1 - 0.93 * ((NRING - i + 1) / NRING) ^ 2.4)
-    end
-    L.warm = ring("FringeW", RGB(255, 150, 70), 0.8)    -- 色散：最外一道偏暖
-    L.cool = ring("FringeC", RGB(110, 200, 205), 0.87)  -- 往里一点偏冷
-    L.glare = circle("Glare")   -- 镀膜反光：左上方斜着一片，往右下淡没
-    L.glare.BackgroundColor3 = Color3.new(1, 1, 1)
-    L.glare.BackgroundTransparency = 0.9
-    local g = Instance.new("UIGradient")
-    g.Rotation = 35
-    g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.28, 0.86),
-      NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 1) })
-    g.Parent = L.glare
+    L.parts = vigParts(clip, 8)
     return L
   end
   local LL = half(0)
@@ -982,16 +977,7 @@ function GunSight.new(G, sightFrame, gui)
     local pos = UDim2.fromOffset(cx, cy)
     L.eye.f.Size, L.eye.f.Position = UDim2.fromOffset(D, D), pos
     local R = D / 2
-    local step = math.max(1, R * 0.011)
-    for i, r in ipairs(L.rings) do
-      local outer = R - (i - 1) * step
-      local d = math.max(2, 2 * (outer - step))
-      r.f.Size, r.f.Position = UDim2.fromOffset(d, d), pos
-      r.s.Thickness = step
-    end
-    L.warm.f.Size, L.warm.f.Position, L.warm.s.Thickness = UDim2.fromOffset(D - 4, D - 4), pos, 1.5
-    L.cool.f.Size, L.cool.f.Position, L.cool.s.Thickness = UDim2.fromOffset(D - 9, D - 9), pos, 1.5
-    L.glare.Size, L.glare.Position = UDim2.fromOffset(D * 0.96, D * 0.96), pos
+    vigPlace(L.parts, 0, cx, 0, cy, R * 0.8, R * 0.985, R * 1.25)
   end
   o.binoLens = { LL, RR }   -- 测试看
   local BC = canvas(bino, "BinoRet", 9)
@@ -1094,7 +1080,7 @@ function GunSight.new(G, sightFrame, gui)
     local e = 1 - (1 - u) ^ 3
     local D = vp.Y * 0.9 * (0.9 + 0.1 * e)   -- 举起来：镜筒从小放到正常
     local off = D * 0.27
-    -- 两只镜筒一共五十几个圈：举起来那 0.35 秒以后大小不变，窗口、镜筒没变就不再每帧重写（原来每帧写 170 来个属性）
+    -- 举起来那 0.35 秒以后镜筒大小不变，窗口、镜筒没变就不再每帧重写（原来每帧写 170 来个属性）
     if not lensSig or lensSig[1] ~= vp.X or lensSig[2] ~= vp.Y or math.abs(lensSig[3] - D) > 0.01 then
       lensSig = { vp.X, vp.Y, D }
       layoutLens(LL, vp.X / 2 - off, vp.Y / 2, D)
@@ -1117,11 +1103,6 @@ function GunSight.new(G, sightFrame, gui)
     blurB.Size = bs
     local bOn = bino.Visible and bs > 0.05
     if blurB.Enabled ~= bOn then blurB.Enabled = bOn end
-    -- 镀膜反光：对着太阳亮（夜里不亮）
-    local okS, sun = pcall(function() return Lighting:GetSunDirection() end)
-    local k = okS and sun and math.clamp((lv:Dot(sun) - 0.55) / 0.45, 0, 1) or 0
-    local gt = (G.isNight and G.isNight()) and 0.97 or (0.9 - 0.42 * k)
-    LL.glare.BackgroundTransparency, RR.glare.BackgroundTransparency = gt, gt
     local B = SD.BINOC
     local unit = (cur.east == false) and 6400 or B.unit   -- 北约的车：6400 制望远镜（M22 一类）
     local P = geom(cam.FieldOfView, unit)

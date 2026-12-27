@@ -57,7 +57,7 @@ function WtTank.init(G)
     l.BackgroundTransparency = 1
     l.Text, l.TextSize, l.TextColor3, l.Font = text or "", ts or 13, color or WHITE, font or BOLD
     l.TextXAlignment = align or Enum.TextXAlignment.Center
-    l.TextStrokeTransparency, l.TextStrokeColor3 = 0.45, INK   -- 沙地、天空这种亮背景上也看得清
+    l.TextStrokeTransparency, l.TextStrokeColor3 = 0.3, INK   -- 沙地、天空这种亮背景上也看得清
     l.Parent = parent
     return l
   end
@@ -512,7 +512,7 @@ function WtTank.init(G)
     s.keyBox.Name = "KeyTab" .. i
     s.keyBox.ZIndex = 4
     s.keyS = stroke(s.keyBox, WHITE, 1, 0.85)
-    s.key = label(s.keyBox, "", UD2(1, 0, 1, 0), nil, SZ.tiny, MUTE, MONO_F)
+    s.key = label(s.keyBox, "", UD2(1, 0, 1, 0), nil, SZ.tiny, TH.C.TEXT, MONO_F)
     s.key.Name = "Key"
     s.key.ZIndex = 4
     s.rdy = round(frame(s.f, UD2(0, 4, 0, 4), UD2(0, 6, 0, 7), WHITE, 0, V2(0, 0.5)))   -- 装好了：格子左上角一个白点
@@ -1167,7 +1167,7 @@ function WtTank.init(G)
   diTip.TextYAlignment = Enum.TextYAlignment.Bottom
   local fixBg = frame(DIT, UD2(0, 122, 0, 3), UD2(0, 0, 0, 38), WHITE, 0.82)
   local fixFill = frame(fixBg, UD2(0, 0, 1, 0), nil, AMBER, 0)
-  local diCrew = label(DIT, "", UD2(0, 150, 0, 14), UD2(0, 0, 0, 44), 11, RGB(206, 210, 212), MED, nil, LEFT)
+  local diCrew = label(DIT, "", UD2(0, 150, 0, 14), UD2(0, 0, 0, 44), 12, RGB(206, 210, 212), MED, nil, LEFT)
 
   ---------------------------------------------------------------- 左上：档位 / 转速 / 速度 / 稳定器（战雷的坦克参数那一小块：白色小字，名字靠左、数靠右）
   --   截图（1920 × 1080）：左边 30、第一行在 82，行距 22，字高约 17；这里放在左上角菜单键下面（Roblox 自己的按钮占了最上面一条）
@@ -1178,24 +1178,24 @@ function WtTank.init(G)
   local PRR = {}
   for i, k in ipairs({ "gear", "rpm", "spd", "stab" }) do
     local y = (i - 1) * 16
-    local n = label(PR, "", UD2(0, 60, 0, 16), UD2(0, 0, 0, y), 13, WHITE, MED, nil, LEFT)
-    local v = label(PR, "", UD2(0, 56, 0, 16), UD2(0, 60, 0, y), 13, WHITE, MED, nil, Enum.TextXAlignment.Right)
+    local n = label(PR, "", UD2(0, 60, 0, 16), UD2(0, 0, 0, y), 14, WHITE, MED, nil, LEFT)
+    local v = label(PR, "", UD2(0, 56, 0, 16), UD2(0, 60, 0, y), 14, WHITE, MED, nil, Enum.TextXAlignment.Right)
     n.Name, v.Name = "N_" .. k, "V_" .. k
-    n.TextStrokeTransparency, v.TextStrokeTransparency = 0.55, 0.55
+    n.TextStrokeTransparency, v.TextStrokeTransparency = 0.25, 0.25
     PRR[k] = { n = n, v = v }
   end
   do   -- 定速（按 E）：开着才有这一行，接在最后一行下面
-    local n = label(PR, "", UD2(0, 60, 0, 16), UD2(0, 0, 0, 64), 13, WHITE, MED, nil, LEFT)
-    local v = label(PR, "", UD2(0, 56, 0, 16), UD2(0, 60, 0, 64), 13, WHITE, MED, nil, Enum.TextXAlignment.Right)
+    local n = label(PR, "", UD2(0, 60, 0, 16), UD2(0, 0, 0, 64), 14, WHITE, MED, nil, LEFT)
+    local v = label(PR, "", UD2(0, 56, 0, 16), UD2(0, 60, 0, 64), 14, WHITE, MED, nil, Enum.TextXAlignment.Right)
     n.Name, v.Name = "N_cru", "V_cru"
-    n.TextStrokeTransparency, v.TextStrokeTransparency = 0.55, 0.55
+    n.TextStrokeTransparency, v.TextStrokeTransparency = 0.25, 0.25
     n.Visible, v.Visible = false, false
     PRR.cru = { n = n, v = v }
   end
   do
-    local u = label(PR, "km/h", UD2(0, 40, 0, 16), UD2(0, 121, 0, 2 * 16 + 1), 10, WHITE, MED, nil, LEFT)
+    local u = label(PR, "km/h", UD2(0, 40, 0, 16), UD2(0, 121, 0, 2 * 16 + 1), 12, WHITE, MED, nil, LEFT)
     u.Name = "U_spd"
-    u.TextStrokeTransparency = 0.55
+    u.TextStrokeTransparency = 0.25
   end
 
   local SC = { d = nil }
