@@ -58,6 +58,26 @@ def _pick(lo, dl, fx, fy, x0, y0, d, R):
             if ii < 0 or jj < 0 or ii >= w or jj >= h: continue
             r += wt*lo[jj, ii, 0]; g += wt*lo[jj, ii, 1]; b += wt*lo[jj, ii, 2]; a += wt*lo[jj, ii, 3]
     return r/ws, g/ws, b/ws, a/ws, m
+@nb.njit(cache=True, fastmath=True, inline="always")
+def _pick1(lo, dl, fx, fy, d, R):
+    h, w = lo.shape; i = int(np.floor(fx)); j = int(np.floor(fy)); a = 0.0; ws = 1e-9; m = 99.0
+    for jj in range(j+1-R, j+1+R):
+        for ii in range(i+1-R, i+1+R):
+            wt = max(0.0, R-abs(ii-fx))*max(0.0, R-abs(jj-fy)); jy = min(max(jj, 0), h-1); ix = min(max(ii, 0), w-1); e = abs(np.log(max(dl[jy, ix], 0.05))-d); m = min(m, e if wt > 0 else 99.0); wt = wt/(0.01+e)+1e-7; ws += wt; a += wt*lo[jy, ix]
+    return a/ws, m
+@nb.njit(cache=True, fastmath=True, parallel=True)
+def _upsh(lo, dl, dh, s, cv, df):
+    """烟影（半分辨率）按前后关系放大：贴着车的那一圈地面也要压暗，不然车周围会有一道亮边"""
+    H, W = dh.shape; o = np.empty((H, W), np.float32)
+    for y in nb.prange(H):
+        fy = (y+0.5)/s-0.5
+        for x in range(W):
+            fx = (x+0.5)/s-0.5; d = np.log(max(dh[y, x], 0.05)); a, m = _pick1(lo, dl, fx, fy, d, 2)
+            if m > 0.08: a, m = _pick1(lo, dl, fx, fy, d, 4)
+            q = cv[y, x]
+            if q > 0.0: b, m = _pick1(lo, dl, fx, fy, np.log(max(df[y, x], 0.05)), 4); a += (b-a)*q
+            o[y, x] = a
+    return o
 @nb.njit(cache=True, fastmath=True, parallel=True)
 def _up(lo, dl, dh, x0, y0, H, W, s, C, cv, df):
     """半分辨率烟雾按深度相近度放大后叠到画面（预乘 over）；轮廓上的像素按覆盖比例把「前面」「后面」两份混起来"""
@@ -171,7 +191,7 @@ class Ctx:
             d = s.fwd+(s.X[::s.half, ::s.half]*s.tx)[..., None]*s.right+(s.Y[::s.half, ::s.half]*s.ty)[..., None]*s.up; d /= np.linalg.norm(d, axis=-1, keepdims=True); P = s.ro+d*dl[..., None]; sh = np.ones((h, w), np.float32)
             for q in s.q:
                 if q["shadow"] > 0: a = V.shadow(s.cam, dl, q["v"], q["pos"], q["R"], s.sun, q["sig"], P); sh *= 1-q["shadow"]*(1-a)
-            if s.half > 1: sh = cv2.resize(cv2.GaussianBlur(sh, (0, 0), 0.8), (s.W, s.H), interpolation=cv2.INTER_LINEAR)
+            if s.half > 1: sh = _upsh(sh.astype(np.float32), dl.astype(np.float32), s.dist, float(s.half), *s.edge)
             s.C *= sh[..., None]
         haze(s.C, s.dist); o = []
         for q in s.q:

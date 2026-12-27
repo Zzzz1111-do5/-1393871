@@ -213,7 +213,7 @@ def air():
     t = tt(2.45); put("fx", (np.sin(2*math.pi*np.cumsum(np.interp(t, [0, 2.1, 2.45], [2350, 2500, 1750]))/SR)*np.interp(t, [0, 1.6, 2.2, 2.45], [0, .3, 1, 0])**1.5).astype(np.float32)*.6+flt(noise(2.45, 104), 2100, 2900)[:len(t)]*np.interp(t, [0, 2.2, 2.45], [0, .5, 0]).astype(np.float32), 46.35, -31, 0, .5)
     put("fx", thump(70, 24, 1.8, .55, .12), 48.72, -3); put("fx", wet(nz(flt(noise(.9, 105), 40, 900)*np.exp(-tt(.9)/.25)), "desert", -9), 48.8); put("fx", fade(grains(2.0, 240, 106, 1800, 9000, [(0, 0), (.4, 1), (2, 0)]), .1, .6), 48.95, -20, 0, 1)
     # --- 弹舱：跟着飞机走，风声和发动机，四声脱钩
-    x = loop(rec("G10-05", 3, 41, .78, 40, 3600), 2.6); put("fx", fade(rn(x, -17), .03, .05), 50.40, 0, 0, .8); x = loop(rec("R02-20", 4, 18, .8, 40, 2200), 2.6); put("fx", fade(rn(x, -22), .03, .05), 50.40, 0, 0, .8, 3); put("fx", fade(flt(noise(2.6, 107), 700, 6000)*db(-30), .03, .05), 50.40, 0, 0, 1)
+    x = loop(rec("G10-05", 3, 41, .78, 40, 3600), 2.6); put("fx", fade(rn(x, -20), .03, .05), 50.40, 0, 0, .8); x = loop(rec("R02-20", 4, 18, .8, 40, 2200), 2.6); put("fx", fade(rn(x, -25), .03, .05), 50.40, 0, 0, .8, 3); put("fx", fade(flt(noise(2.6, 107), 700, 6000)*db(-30), .03, .05), 50.40, 0, 0, 1)
     for i, q in enumerate((51.32, 51.56, 51.80, 52.04)): p = (-.12, .12)[i % 2]; clank(q, -9, p, 2, .62, 7000); clank(q+.012, -13, p, 8, .7, 5000); put("fx", thump(120, 50, .3, .07, .03), q, -11, p); put("fx", fade(nz(rec("R17-01", 1+i, 1.5+i, 1, 900, 9000)), .004, .3), q+.02, -21, p, .4); whoosh(q+.10, .9, 420, 160, -23, p, p*3, 50+i, .25)
     # --- 武直-10
     x = loop(rec("G36-20", 30, 39, .86, 35, 7500), 2.7); y = loop(rec("G36-22", 7, 50, .80, 35, 6000), 2.7); e = np.interp(tt(2.7), [0, .1, 1.3, 2.7], [.0, .55, 1, 1]).astype(np.float32); t = tt(2.7); ph = 2*math.pi*np.cumsum(np.full(len(t), 13.6))/SR; ch = (np.maximum(0, np.sin(ph))**6).astype(np.float32); put("fx", rn(x, 0)*e, 52.88, -10, .25, .6, 5); put("fx", rn(y, 0)*e, 52.88, -13, -.45, .6, 6); put("fx", nz(flt(noise(2.7, 111), 45, 520)*ch)*e, 52.88, -6, .15, .5, 7)      # 桨叶一下一下拍空气
@@ -238,19 +238,31 @@ def voice():
     S = {}
     def go(k, t, **o): f = o.pop("f", VO[k]); S[k] = (round(t, 2), round(say(f, t, **o), 2))
     go("cz01", 1.25, kind="vo", g=1); go("cz03", 8.95, kind="tank", p=-.05, g=0); go("ly01", 12.15, kind="radio", p=.12, g=-1); go("pz01", 14.72, kind="tank", p=.22, g=.5); go("cz04", 17.12, kind="tank", p=-.12, g=3)
-    go("cz05", 19.30, kind="tank", p=-.08, g=2.5, gap=[(.66, .96, .16), (1.60, 1.87, .16)]); go("eh01", 21.42, kind="radio", p=.25, g=1); go("cz06", 23.78, kind="tank", p=-.08, g=2, gap=[(.82, 1.17, .14), (1.64, 1.81, .10)]); go("pz02", 25.86, kind="tank", p=.2, g=1.5, cut=(.09, .50)); go("cz07", 26.12, kind="tank", p=-.08, g=4, cut=(.07, .66))
+    go("cz05", 19.40, kind="tank", p=-.08, g=4.5, gap=[(.66, .96, .16), (1.60, 1.87, .16)]); go("eh01", 21.42, kind="radio", p=.25, g=1); go("cz06", 23.78, kind="tank", p=-.08, g=2, gap=[(.82, 1.17, .14), (1.64, 1.81, .10)]); go("pz02", 25.80, kind="tank", p=.2, g=2.5, cut=(.09, .50)); go("cz07", 26.12, kind="tank", p=-.08, g=4, cut=(.07, .66))
     go("pz03", 32.20, kind="tank", p=.2, g=.5); go("pz04", 33.95, kind="tank", p=.2, g=1); go("cz08", 36.30, kind="tank", p=-.08, g=2, gap=[(.54, 1.0, .34)]); go("cz09", 38.75, kind="tank", p=-.05, g=2.5, gap=[(1.40, 1.77, .22)]); go("pz05", 42.85, kind="tank", p=.2, g=-3); go("ly02", 44.95, kind="radio", p=.05, g=1)
     go("cz10", 58.42, kind="tank", p=-.05, g=3.5, gap=[(.92, 1.19, .12)]); go("cz11", 61.95, kind="vo", g=1); go("cz12", 65.35, kind="vo", g=1); return S
-MUS = dict(dawn=("dawn_s1", 0.0), fight=("fight_s1", 0.0), hero=("hero_s1", 0.0), dusk=("dusk_s1", 0.0))      # 用哪一版、从它的第几秒开始
+MUS = dict(dawn="dawn_s2", fight="fight_s1", hero="hero_s1", dusk="dusk_s2")
 def music():
-    J = A+"/mus/pick.json"; M = json.load(open(J)) if os.path.exists(J) else MUS
-    def cue(k, t, d, pts, w=0.0):
-        f = f"{A}/mus/{M[k][0]}.wav"
-        if not os.path.exists(f): return
-        x, r = sf.read(f, dtype="float32", start=int(M[k][1]*SR), frames=int(d*SR)); x = x.T; l = lufs(np.pad(x, ((0, 0), (0, SR))))[0]; put("mus", x*db(-20-l)*env(pts, x.shape[1]/SR, t)[:x.shape[1]], t)
-    cue("dawn", 0.0, 19, [(0, -50), (1.2, -3), (8.6, -2), (9.6, -1), (14.4, -2), (15.2, -8), (18.4, -9), (18.95, -40), (T, -90)]); cue("fight", 19.05, 23.2, [(19.05, -6), (20, 0), (26.4, 0), (26.6, -40), (27.2, -40), (28, -12), (29.9, -9), (30.05, -40), (30.5, -3), (31, 0), (36, 0), (38.7, 1), (41.2, -1), (42.2, -50), (T, -90)]); cue("hero", 46.4, 15.6, [(46.4, -30), (47.6, -9), (48.65, -3), (48.75, 2), (61.0, 2), (61.9, -40), (T, -90)]); cue("dusk", 61.0, 11.5, [(61, -40), (61.9, -3), (67.8, -2), (68.2, 1), (71, 0), (72.3, -40), (T, -90)])
+    """每一段：配乐里的第几秒对准画面的第几秒（重拍卡在中弹、殉爆、掠过、片名上）"""
+    J = A+"/mus/pick.json"; M = dict(MUS, **(json.load(open(J)) if os.path.exists(J) else {}))
+    def cue(k, m0, t0, a, b, pts, lv=-20.0, tail=None):
+        """m0 对准 t0，只用画面 a～b 秒这一段"""
+        f = f"{A}/mus/{M[k]}.wav"
+        if not os.path.exists(f): print("缺配乐", f); return
+        x, r = sf.read(f, dtype="float32", start=max(0, int((m0+a-t0)*SR)), frames=int((b-a)*SR)); x = x.T; l = lufs(np.pad(x, ((0, 0), (0, SR))))[0]; x = x*db(lv-l)*env(pts, x.shape[1]/SR+0.01, a)[:x.shape[1]]; put("mus", fade(x, 0.004, 0.02), a)
+        if tail is not None: put("mus", wet(x[:, -int(1.2*SR):], "hall", tail), b-1.2)
+    cue("dawn", 11.93, 9.50, 0.0, 16.4, [(0, -40), (1.6, -4), (4.9, -3), (9.4, -2), (9.6, 0), (14.3, 0), (14.6, -9), (16.4, -40)], -19)
+    cue("fight", 16.03, 19.05, 14.5, 19.04, [(14.5, -18), (15.3, -5), (17.4, -2), (19.0, 0)], -23)      # 低沉的铺垫
+    cue("fight", 16.03, 19.05, 19.045, 26.60, [(19.04, 1), (20.2, 0), (26.6, 0)], -17)      # 二号车中弹，整个炸开；开炮前一刀切掉
+    cue("fight", 24.03, 30.52, 30.515, 39.22, [(30.5, 1), (32.0, 0), (33.8, 0), (36.0, 1), (39.2, 1)], -17, -9)      # 殉爆那一下接着打
+    cue("fight", 36.78, 40.22, 40.215, 41.75, [(40.2, 4), (41.3, 0), (41.75, -30)], -17, -4)      # 最后一记，和落在车边的那发一起
+    h = json.load(open(A+"/mus/hero.json")) if os.path.exists(A+"/mus/hero.json") else dict(m0=16.0, end=28.5); cue("hero", h["m0"], 48.70, 45.6, 61.55, [(45.6, -40), (47.2, -10), (48.6, -4), (48.71, 1.5), (51.0, 0), (58.3, 0), (60.9, 0), (61.55, -40)], -14.5, -8)
+    cue("dusk", 18.57, 68.12, 61.2, 72.5, [(61.2, -40), (62.4, -3), (67.4, -2), (68.1, 1), (71.0, 0), (72.4, -30)], -19)
 def main(out, stems=False, nomus=False):
     amb(); veh(); action(); air(); S = voice(); (None if nomus else music()); json.dump(S, open(A+"/voice.json", "w"), ensure_ascii=False, indent=0); n = int(T*SR); B = {k: v[:, :n] for k, v in BUS.items()}
+    # 老录音 6 千赫以上基本是空的：从中高频里长一点谐波出来，补上空气感（越响补得越多，平时不添噪声）
+    for k, q in (("fx", 0.55), ("veh", 0.30)):
+        b = sosfilt(butter(3, [1700, 5200], "band", fs=SR, output="sos"), B[k]); e = np.sqrt(np.maximum(mav((b**2).mean(0), 4800), 1e-12)); h = sosfilt(butter(4, [5600, 15500], "band", fs=SR, output="sos"), np.tanh(b/(e*1.4+1e-6))*e*np.minimum(1, e/db(-34))); B[k] = (B[k]+h*q*2.2).astype(np.float32)
     # 有人说话时，别的声音让一让：中频让得多，低频、高频让得少
     v = np.abs(B["vox"]).max(0); e = np.sqrt(np.abs(mav(v*v, 1440))); on = np.clip(e/db(-30), 0, 1); a = math.exp(-1/(.03*SR)); b = math.exp(-1/(.22*SR)); import numba
     @numba.njit

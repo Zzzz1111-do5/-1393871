@@ -113,16 +113,22 @@ def ramp(n=64):
     t = np.linspace(0, 1, n)[:,None]; keys = np.array([[0,0.0,0.0,0.0],[0.08,0.05,0.004,0.0],[0.25,0.55,0.075,0.006],[0.5,2.4,0.62,0.07],[0.75,6.5,2.6,0.5],[1,13,7.2,2.2]])
     return np.concatenate([np.interp(t, keys[:,0], keys[:,c]) for c in (1,2,3)], 1).astype(np.float64)
 
+from collections import OrderedDict
+_LRU = OrderedDict(); _use = [0]; BUDGET = 1.1e9      # 所有模拟帧合起来最多占这么多内存（一帧一帧往后合成，用过的就放掉；以前每个模拟各存六帧，一个镜头能吃到 5 GB）
+def _keep(key, load):
+    if key in _LRU: _LRU.move_to_end(key); return _LRU[key]
+    v = load(); n = sum(a.nbytes for a in v); _LRU[key] = v; _use[0] += n
+    while _use[0] > BUDGET and len(_LRU) > 2: _, o = _LRU.popitem(last=False); _use[0] -= sum(a.nbytes for a in o)
+    return v
+
 class Explosion:
     """按需读取一帧体素；t 是素材时间（30 帧/秒，可以是小数：相邻两帧混合）"""
     LO = np.array([-112., -120., -160.])
     def __init__(s, root): s.root = root; s.cache = {}
     def _load(s, i):
         i = max(0, min(189, int(i)))
-        if i not in s.cache:
-            if len(s.cache) > 6: s.cache.pop(next(iter(s.cache)))
-            z = np.load(os.path.join(s.root, f"{i:04d}.npz")); s.cache[i] = (z["d"].astype(np.float32)/255*float(z["dm"]), z["f"].astype(np.float32)/255*float(z["fm"]))
-        return s.cache[i]
+        def go(): z = np.load(os.path.join(s.root, f"{i:04d}.npz")); return z["d"].astype(np.float32)/255*float(z["dm"]), z["f"].astype(np.float32)/255*float(z["fm"])
+        return _keep((s.root, i), go)
     def at(s, fr):
         a = int(np.floor(fr)); k = fr-a; d0, f0 = s._load(a)
         if k < 0.02: return d0, f0
@@ -133,10 +139,8 @@ class SimVol:
     def __init__(s, root, kd=1.0, ks=1.0, ky=1.0): z = np.load(root+"/info.npz"); s.lo = z["lo"]; s.h = float(z["h"]); s.root = root; s.n = len([f for f in os.listdir(root) if f[0].isdigit()]); s.cache = {}; s.k = (kd, ks, ky)
     def _load(s, i):
         i = max(0, min(s.n-1, int(i)))
-        if i not in s.cache:
-            if len(s.cache) > 5: s.cache.pop(next(iter(s.cache)))
-            z = np.load(f"{s.root}/{i:04d}.npz"); g = lambda c, k: (z[c].astype(np.float32)/255)**2*(float(z[c+"m"])*k); s.cache[i] = (g("d", s.k[0]), g("y", s.k[2]), g("s", s.k[1]))
-        return s.cache[i]
+        def go(): z = np.load(f"{s.root}/{i:04d}.npz"); g = lambda c, k: (z[c].astype(np.float32)/255)**2*(float(z[c+"m"])*k); return g("d", s.k[0]), g("y", s.k[2]), g("s", s.k[1])
+        return _keep((s.root, i, s.k), go)
     def at(s, fr, loop=0):
         """loop>0：最后 loop 帧和开头交叉淡化，循环播放"""
         if loop:
