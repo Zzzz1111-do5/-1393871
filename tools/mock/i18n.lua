@@ -47,8 +47,8 @@ for _, entry in ipairs(Lang.LIST) do
 end
 local s1 = C.T("ui.deploy")
 check(s1 == "配置", "键 ui.deploy → " .. s1)
-local s2 = C.L("开镜灵敏度", "Aim sensitivity")
-check(s2 == "照準時の感度", "对照「开镜灵敏度 / Aim sensitivity」→ " .. s2)
+local s2 = C.L("灵敏度", "Sensitivity")
+check(s2 == "感度", "对照「灵敏度 / Sensitivity」→ " .. s2)
 local s3 = C.T("aw.aim120")
 check(s3 == "AIM-120", "没翻的型号退回英文：" .. s3)
 local s4 = C.T("faction.round", 3)   -- （原来查 pve.level：PvE 12-01 删了）
@@ -90,8 +90,8 @@ end
 check(pickOk, "Roblox 的 LocaleId → 语言（zh-tw → 繁中、pt-br → 葡、不支持的 → 英）")
 local tw = Lang.t("zh-TW", "ui.chooseRole")
 check(tw == "選擇兵種", "繁中：ui.chooseRole → " .. tw)
-local tw2 = Lang.pair("zh-TW", "开镜灵敏度", "Aim sensitivity")
-check(tw2 ~= "开镜灵敏度" and tw2:find("開", 1, true) ~= nil, "繁中对照：开镜灵敏度 → " .. tw2)
+local tw2 = Lang.pair("zh-TW", "灵敏度", "Sensitivity")
+check(tw2 ~= "灵敏度" and tw2:find("靈", 1, true) ~= nil, "繁中对照：灵敏度 → " .. tw2)
 local ru = Lang.t("ru", "faction.round", 7)
 check(ru == "РАУНД 7", "俄语带参数：" .. ru)
 local ko = Lang.t("ko", "ui.youWon")
@@ -125,11 +125,11 @@ if drop then
 end
 check(nOpt == 11, "下拉框 " .. nOpt .. " 项（跟随系统 + 十种）")
 local de = opts[8]
-check(de ~= nil and de.Text:find("Deutsch", 1, true) ~= nil, "第 8 项是德语（" .. (de and de.Text or "?") .. "）")
+check(de ~= nil and T.say(de):find("Deutsch", 1, true) ~= nil, "第 8 项是德语（" .. T.say(de) .. "）")
 if de then T.press(de) R.run(0.2) end
 check(C.lang == "de", "选了德语：G.lang = " .. tostring(C.lang))
 check(C.T("ui.deploy") == "Einsatz", "德语：ui.deploy → " .. C.T("ui.deploy"))
-check(C.L("开镜灵敏度", "Aim sensitivity") == "Ziel-Empfindlichkeit", "德语对照：" .. C.L("开镜灵敏度", "Aim sensitivity"))
+check(C.L("灵敏度", "Sensitivity") == "Empfindlichkeit", "德语对照：" .. C.L("灵敏度", "Sensitivity"))
 -- 选回「跟随系统」
 if drop then
   T.press(drop)

@@ -55,13 +55,11 @@ function DeathFx.init(G)
     f.Parent = parent
     return f
   end
-  -- 下方的牌子：深色面板、上边一道红线（被打掉）、标题、凶手一行
+  -- 下方几行字：标题、凶手一行（框只管摆位置，不画）
   local TH = G.Theme or { C = {} }
   local plate = frame(gui, UDim2.fromOffset(440, 66), UDim2.new(0.5, 0, 0.8, 0), TH.C.PANEL or RGB(14, 17, 20), 1, Vector2.new(0.5, 0.5))
   plate.Name = "Plate"
-  local plateLine = frame(plate, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 0, 0), TH.C.BAD or RGB(220, 70, 60), 1)
-  plateLine.Name = "Line"
-  local title = Instance.new("TextLabel")
+    local title = Instance.new("TextLabel")
   title.Name = "Title"
   title.AnchorPoint = Vector2.new(0.5, 0)
   title.Position = UDim2.new(0.5, 0, 0, 9)
@@ -81,7 +79,7 @@ function DeathFx.init(G)
   sub.BackgroundTransparency = 1
   sub.Font = Enum.Font.Roboto
   sub.TextSize = 15
-  sub.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
+  sub.TextColor3 = TH.C.TEXT or RGB(160, 166, 164)
   sub.TextTransparency = 1
   sub.Text = ""
   sub.Parent = plate
@@ -98,20 +96,20 @@ function DeathFx.init(G)
   SUM.info.BackgroundTransparency = 1
   SUM.info.Font = Enum.Font.Roboto
   SUM.info.TextSize = 14
-  SUM.info.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
+  SUM.info.TextColor3 = TH.C.TEXT or RGB(160, 166, 164)
   SUM.info.TextTransparency = 1
   SUM.info.Text = ""
   SUM.info.Parent = plate
   SUM.tiles = {}
   for i, key in ipairs({ "vk", "ak", "s" }) do
-    local tf = frame(plate, UDim2.fromOffset(128, 50), UDim2.new(0.5, (i - 2) * 138, 0, 96), TH.C.RAISE or RGB(32, 36, 40), 1, Vector2.new(0.5, 0))
+    local tf = frame(plate, UDim2.fromOffset(96, 50), UDim2.new(0.5, (i - 2) * 104, 0, 94), TH.C.RAISE or RGB(32, 36, 40), 1, Vector2.new(0.5, 0))
     tf.Name = "SumTile"
     local num = Instance.new("TextLabel")
     num.Name = "Num"
     num.BackgroundTransparency = 1
     num.Size = UDim2.new(1, 0, 0, 28)
     num.Position = UDim2.fromOffset(0, 3)
-    num.Font = Enum.Font.Roboto
+    num.Font = Enum.Font.RobotoCondensed
     num.TextSize = 24
     num.TextColor3 = TH.C.TEXT or RGB(236, 238, 236)
     num.TextTransparency = 1
@@ -124,11 +122,16 @@ function DeathFx.init(G)
     cap.Position = UDim2.fromOffset(0, 31)
     cap.Font = Enum.Font.Roboto
     cap.TextSize = 12
-    cap.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
+    cap.TextColor3 = TH.C.TEXT or RGB(160, 166, 164)
     cap.TextTransparency = 1
     cap.Text = ({ vk = G.L("击毁", "Ground kills"), ak = G.L("击落", "Air kills"), s = G.L("得分", "Score") })[key]
     cap.Parent = tf
     SUM.tiles[i] = { f = tf, num = num, cap = cap, key = key }
+  end
+  -- 12-27 用户「不要抢戏」「还是有ai感」：底板、红线、三格方块都不画了，只剩描边的字（画面是主角，字压在下面）
+  --   描边跟着字一起淡：TextStrokeTransparency 自己不跟着 TextTransparency 走
+  local function fadeText(l, tr)
+    l.TextTransparency, l.TextStrokeTransparency = tr, 0.42 + 0.58 * tr
   end
   -- 坐上车那一刻记一笔（Drive / Fly 的 begin 调）：时间、这一局的击毁 / 击落数、分数——被打掉时算这一条命的差（服务器推的 G.S 每帧读，最后一下的击毁晚到也跟上）
   local life = nil
@@ -354,8 +357,9 @@ function DeathFx.init(G)
     end
     plate.Size = S.sum and UDim2.fromOffset(460, 156) or UDim2.fromOffset(440, 66)
     plate.Position = S.sum and UDim2.new(0.5, 0, 0.78, 0) or UDim2.new(0.5, 0, 0.8, 0)
-    SUM.line.BackgroundTransparency, SUM.info.TextTransparency = 1, 1
-    for _, tl in ipairs(SUM.tiles) do tl.f.BackgroundTransparency, tl.num.TextTransparency, tl.cap.TextTransparency = 1, 1, 1 end
+    SUM.line.BackgroundTransparency = 1
+    fadeText(SUM.info, 1)
+    for _, tl in ipairs(SUM.tiles) do fadeText(tl.num, 1) fadeText(tl.cap, 1) end
     S.from = cam.CFrame.Position
     local flat = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
     S.back = (flat.Magnitude > 0.05) and -flat.Unit or V(0, 0, 1)
@@ -387,10 +391,8 @@ function DeathFx.init(G)
     S.dt = dt
     if S.air and not S.test then S.dur = S.follow + (killerKnown() and KILL_SHOW or 0) end   -- 有凶手再看它 4 秒
     if u >= S.dur then finish(false) return end
-    -- 牌子：0.4 秒起淡进来（面板、红线、标题），凶手那一行随后
+    -- 标题 0.4 秒起淡进来，凶手那一行随后
     local a = smooth((u - 0.4) / 0.35)
-    plate.BackgroundTransparency = S.air and 1 or (1 - 0.85 * a)   -- 飞机：战雷那样只一行字，不衬底板
-    plateLine.BackgroundTransparency = S.air and 1 or (1 - a)
     if S.air and not S.test and u > S.follow and killerKnown() and S.titleK ~= true then   -- 转去看凶手：这一行换成谁打的、多远
       local st = subText()
       if st ~= "" then
@@ -398,9 +400,9 @@ function DeathFx.init(G)
         title.Text = st
       end
     end
-    title.TextTransparency = 1 - a
+    fadeText(title, 1 - a)
     if sub.Text == "" then sub.Text = subText() end
-    sub.TextTransparency = S.air and 1 or (1 - smooth((u - 0.7) / 0.35))   -- 飞机：只一行（凶手写在这一行里，见上）
+    fadeText(sub, S.air and 1 or (1 - smooth((u - 0.7) / 0.35)))   -- 飞机：只一行（凶手写在这一行里，见上）
     -- 这一辆的小结：0.9 秒起淡进来；数字每帧按服务器推的（最后一下的击毁、得分晚一点到也跟上）
     if S.sum then
       local a2 = smooth((u - 0.9) / 0.4)
@@ -408,13 +410,13 @@ function DeathFx.init(G)
       local S1 = G.S or {}
       local w, mm = S1.wt or {}, S1.me or {}
       local vals = { vk = math.max(0, (w.vk or 0) - L0.vk), ak = math.max(0, (w.ak or 0) - L0.ak), s = math.max(0, (mm.s or 0) - L0.s) }
-      SUM.line.BackgroundTransparency = 1 - 0.18 * a2
-      SUM.info.TextTransparency = 1 - a2
+      SUM.line.BackgroundTransparency = 1 - 0.3 * a2
+      fadeText(SUM.info, 1 - a2)
       for _, tl in ipairs(SUM.tiles) do
         local tx = tostring(math.floor(vals[tl.key] + 0.5))
         if tl.num.Text ~= tx then tl.num.Text = tx end
-        tl.f.BackgroundTransparency = 1 - 0.55 * a2
-        tl.num.TextTransparency, tl.cap.TextTransparency = 1 - a2, 1 - a2
+        fadeText(tl.num, 1 - a2)
+        fadeText(tl.cap, 1 - a2)
       end
     end
     -- 最后半秒淡黑
