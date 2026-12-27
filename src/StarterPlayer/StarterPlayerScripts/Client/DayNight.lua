@@ -83,6 +83,12 @@ function DayNight.init(G)
   end
   G.isNight = function() return G.dayK() < 0.35 end
   G.clockNow = function() return clock end
+  -- 天上画的是几点（云的颜色看这个）：机库、停机坪、主菜单钉着自己的钟点（LightLooks.CLOCK），和这一局的钟点没关系
+  local stageClock = nil
+  G.skyNow = function()
+    if stageClock then return DC.dayK(stageClock), stageClock end
+    return G.dayK(), clock
+  end
 
   -- 灯光属性只有真变了才写（用户 11-18：一卡一卡的——原来每 0.1 秒把钟点、大气、调色全写一遍，钟点一动太阳就动，阴影、天空跟着重算）；
   --   跟属性现在的值比（不另记一份）：别处（服务器开服时设的那套）改过的也照样改回来
@@ -139,8 +145,10 @@ function DayNight.init(G)
   -- 换一套（换图、在训练场和战场之间瞬移）：纬度、全局风跟着换。风只在这时写一次——暴风雨（Warfx.lua）在它的基础上往大了插：
   --   基数放在 G.windBase，暴风雨里换图、换区块时 Warfx 跟着重新取（原来只在暴风雨开始那一下记一次 GlobalWind：新的风被旧基数插出来的值盖掉）
   local lat = LL.LAT0
+  local sunFlip, stageN = {}, 0   -- 大厅的布景：太阳在哪一边看过没有（true 换到另一边的钟点）；换过来以后更新了几次
   local function applyLook(key)
     look = key
+    stageN = 0
     G.lightKey = key   -- 云量也按镜头所在的区域切换
     lat = pickLat(LL.LAT[key] or LL.LAT0)
     local w = LL.WIND[key]
@@ -221,6 +229,18 @@ function DayNight.init(G)
       eased = false
     end
     watchSun()
+    -- 大厅的三处布景钉着自己的钟点。光从右边那排窗（+X）照进来才对：隔几次更新读一眼太阳，要是在另一边就换成下午对称的钟点
+    local sc = LL.CLOCK and LL.CLOCK[key]
+    if sc then
+      stageN += 1
+      local side = LL.SUN_X and LL.SUN_X[key]
+      if side and sunFlip[key] == nil and stageN >= 5 then
+        local d = G.sunDirNow and G.sunDirNow()
+        if d then sunFlip[key] = d.X * side < 0.05 else sunFlip[key] = false end
+      end
+      if sunFlip[key] then sc = 24 - sc end
+    end
+    stageClock = sc
     if eased then
       local a = 1 - math.exp(-h / EASE)
       vk += (dayK - vk) * a
@@ -238,7 +258,7 @@ function DayNight.init(G)
     -- 夜视仪、热成像（G.nvLight），坦克瞄准镜、车里观瞄设备的夜视档（G.sightNv / G.opticNv：原来开着瞄准镜时夜视仪让出画面、增亮也跟着撤了，镜里的夜视档一片墨绿）
     local nv = G.nvLight == true or G.sightNv == true or G.opticNv == true
     local nk = 1 - vk
-    local wk = G.weather and G.weather.k or 0   -- 暴风雨（Warfx.lua）：雾变近、大气变浑
+    local wk = (not sc and G.weather) and G.weather.k or 0   -- 暴风雨（Warfx.lua）：雾变近、大气变浑（大厅里不管战场的天气）
     -- 飞机吊舱的热成像（白热 / 黑热，Fly.lua eoApply 写 G.podIr）：12-02 用户「处理敌载具 路面就用灰色吧 这样看得清」——
     --   太阳压到很弱、环境光换成中性灰、天光反照 / 反光 / 光束关掉：地面整片均匀的灰（沙丘向阳背阴的明暗压平），
     --   车辆的白热高亮（Fly 的 EoHeat，不吃光照）在灰底上跳出来；曝光往下压，地面落在中灰（黑热的地面亮一点）
@@ -247,7 +267,7 @@ function DayNight.init(G)
     pcall(function()
       -- 太阳 / 月亮的位置分步挪：每格 0.02 小时（游戏里 1.2 分钟，现实里一两秒一格，影子挪 0.3°，看不出跳）——
       --   太阳一动整张阴影图都要重算，原来每 0.1 秒挪一下（用户 11-18「一卡一卡的」；11-25「特别卡」）
-      put(Lighting, "ClockTime", math.floor(clock / 0.02 + 0.5) * 0.02)
+      put(Lighting, "ClockTime", math.floor((sc or clock) / 0.02 + 0.5) * 0.02)
       put(Lighting, "GeographicLatitude", lat)
       local amb, oamb, exp, bright, diff = v.amb, v.oamb, v.exp, v.bright, v.diff
       if nv then   -- 夜视：本地增亮（白天只亮一点点；沙漠、雪地少加，见 nvEv）；月光、天光反照补回改之前的（NV_BRIGHT）
@@ -368,6 +388,7 @@ function DayNight.init(G)
     local t = os.clock()
     if t - sunChkT < 2 then return end
     sunChkT = t
+    if stageClock then return end   -- 在机库、主菜单里：画面上的太阳钉着自己的钟点，不是战场的
     local d = G.sunDirNow()
     if not d or not (G.R and G.R.Act) then return end
     if sunSent and t - sunSentT < 30 and sunSent:Dot(d) > 0.99998 then return end
@@ -399,6 +420,18 @@ function DayNight.init(G)
       far.FocusDistance, far.InFocusRadius = xr.dist, xr.rad
       far.FarIntensity = base + (0.42 - base) * xr.k
       return
+    end
+    -- 机库、停机坪：对焦在车上，背后的墙、门外虚一点（HangarStage.lens）
+    local hs = G.hangarStage
+    if hs and hs.lens then
+      local d, r, k = hs.lens()
+      if d then
+        if far.Enabled ~= want then far.Enabled = want end
+        if math.abs(far.FocusDistance - d) > 0.2 then far.FocusDistance = d end
+        if far.InFocusRadius ~= r then far.InFocusRadius = r end
+        if math.abs(far.FarIntensity - k) > 0.001 then far.FarIntensity = k end
+        return
+      end
     end
     if far.FocusDistance ~= 200 then far.FocusDistance, far.InFocusRadius = 200, 50 end
     if far.Enabled ~= want then far.Enabled = want end

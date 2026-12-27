@@ -313,7 +313,7 @@ function Warfx.init(G)
   local function paintClouds()
     if not clouds then return end
     -- 沙漠晴天下留出蓝天，云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
-    local desert = G.lightKey == "hoggar"
+    local desert = G.lightKey == "hoggar" or G.lightKey == "hangar" or G.lightKey == "apron"   -- 机库、停机坪也是晴天
     local cover, density = desert and 0.38 or 0.64, desert and 0.43 or 0.56
     clouds.Cover = cover + (0.9 - cover) * cloudStorm
     clouds.Density = density + (0.82 - density) * cloudStorm
@@ -321,8 +321,8 @@ function Warfx.init(G)
   end
   local tintK, tintLook = -1, nil
   local function stepCloudTint()
-    local dk = G.dayK and G.dayK() or 0
-    local c = G.clockNow and G.clockNow() or 2.3
+    local dk, c = 0, 2.3
+    if G.skyNow then dk, c = G.skyNow() end   -- 天上画的钟点（机库、主菜单钉着自己的）
     local alt = math.sin((c - 6) / 12 * math.pi)
     local tw = math.clamp(1 - math.abs(alt - 0.05) / 0.25, 0, 1) * 0.55
     local key = dk + tw * 3

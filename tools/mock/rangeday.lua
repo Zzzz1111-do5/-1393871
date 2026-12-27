@@ -36,7 +36,8 @@ if PART == 1 then
   R.run(1.5)
   local C = T.C
   print("① 起始服务器：这一局夜里 23 点")
-  check(near(L.ClockTime, 23), "机库里照这一局的钟点（" .. tostring(L.ClockTime) .. "）")
+  -- 12-27：机库、停机坪、主菜单各钉一个钟点（LightLooks.CLOCK），只换画面；战场的钟点（clockNow / isNight）照旧
+  check(near(L.ClockTime, LL.CLOCK.hangar) and near(C.clockNow(), 23), "机库的画面钉在 " .. tostring(LL.CLOCK.hangar) .. " 点，这一局还是 23 点（" .. tostring(L.ClockTime) .. "，" .. tostring(C.clockNow()) .. "）")
   check(C.isNight and C.isNight() == true, "这一局是夜里")
   -- 点试驾：服务器先记 TestDriveAt（人先生出来、车后到），客户端这一下就按白天算（夜视不自动开）
   T.act("testDrive", KEY)
@@ -73,7 +74,7 @@ if PART == 1 then
   end, 10, 0.05)
   R.run(0.3)
   check(me:GetAttribute("TestDriveAt") == nil, "TestDriveAt 去掉了")
-  check(near(L.ClockTime, 23), "回到机库马上换回这一局的钟点（" .. tostring(L.ClockTime) .. "）")
+  check(near(L.ClockTime, LL.CLOCK.hangar) and near(C.clockNow(), 23), "回到机库马上换回机库的画面、这一局的钟点（" .. tostring(L.ClockTime) .. "，" .. tostring(C.clockNow()) .. "）")
   check(C.isNight() == true, "又是夜里")
 else
   print("② 训练场服务器：钟点钉在白天")
@@ -100,7 +101,7 @@ else
   T.leaveMenu()
   R.run(1.5)
   local C = T.C
-  check(near(L.ClockTime, RC), "客户端（机库里）也是 11 点（" .. tostring(L.ClockTime) .. "）")
+  check(near(C.clockNow(), RC) and L.ClockTime ~= 23, "客户端（机库里）也算 11 点（" .. tostring(C.clockNow()) .. "，画面上 " .. tostring(L.ClockTime) .. "）")
   check(C.isNight and C.isNight() == false, "算白天")
   local P = G.P[me]
   T.act("testDrive", KEY)
