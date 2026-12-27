@@ -16,6 +16,7 @@ local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈（ImportTurn.lua）：摆的时候转回来
 local TM = require(RS:WaitForChild("TankMods"))   -- 坦克改装：爆反块、主动防御、车顶加特林（用户 11-19）
 local VD = require(RS:WaitForChild("VehDefs"))   -- 支腿怎么折（VehDefs.legCF，12-11 第七十六包）
+local VehFx = require(script.Parent:WaitForChild("VehFx"))   -- 排气口在哪（VehFx.exhaustOf，12-27 第一百零四包）
 -- 按原模型拟合的车体外形（ArmorMeta：车体凸多面体）——车灯贴在真车头、车尾表面上用（12-12 用户「坦克灯光位置不对」）
 local ARMOR = nil
 local function armorMeta()
@@ -760,10 +761,12 @@ function VehModels.build(d, team, mods, paint)
   -- 排气（用户 11-20：载具照 UE5 的水平升级）：车尾两侧两个排气口——柴油机加油门、换挡那一下喷一股浓黑烟，怠速淡淡一缕；
   --   燃气轮机（M1 系列、T-80 系列：VehDefs 的 turbine）是淡灰的热气。浓淡在 View.lua 按油门 / 加速度调
   --   （原来写死 m1a1 / m1a2：拆出来的 M1、IPM1、M1A1 HC、M1A2 / SEP / SEPv3 照样是燃气轮机，同 Drive.lua 的发动机声）
+  --   12-27 第一百零四包：排气口按真车的位置（VehFx.lua 的 EX 表：T-72 左翼子板、T-80 / M1 车尾正中、BMP / 布雷德利车头右侧……），
+  --     原来每辆车都是车尾左右各一个
   local exhaust = {}
   local turbine = d.turbine == true
-  for _, s2 in ipairs({ -1, 1 }) do
-    local p = hull(V(0.2, 0.2, 0.2), CF(s2 * W * 0.3, hh * 0.92, L * 0.44), C.base)
+  for _, ex in ipairs(VehFx.exhaustOf(d)) do
+    local p = hull(V(0.2, 0.2, 0.2), ex.cf, C.base)
     p.Transparency = 1
     local pe = Instance.new("ParticleEmitter")
     pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -779,7 +782,8 @@ function VehModels.build(d, team, mods, paint)
     pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, turbine and 0.82 or 0.45), NumberSequenceKeypoint.new(0.5, turbine and 0.9 or 0.7),
       NumberSequenceKeypoint.new(1, 1) })
     pe.Color = ColorSequence.new(turbine and RGB(150, 150, 146) or RGB(34, 33, 31))
-    pe.EmissionDirection = Enum.NormalId.Top
+    pe.EmissionDirection = ex.dir
+    pcall(function() pe.WindAffectsDrag = true end)
     pe.LightInfluence = 1
     pe.Parent = p
     table.insert(exhaust, pe)

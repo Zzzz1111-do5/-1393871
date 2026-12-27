@@ -984,6 +984,7 @@ function View.init(G)
     local em, d, M = v.em, v.def, v.M
     -- 车灯：有人开、没被打爆才亮
     local lit = (em:GetAttribute("Driver") or 0) ~= 0 and not v.wrecked
+    v.crewed = lit   -- 有人开（VehFx.lua：打着火那一口烟）
     if v.lit ~= lit and M.lamps then
       v.lit = lit
       for _, p in ipairs(M.lamps) do
@@ -1401,11 +1402,10 @@ function View.init(G)
         local gh = Map.height(pos.X, pos.Z)
         mat = (Map.surface and Map.surface(pos.X, pos.Z, gh)) or Map.material(pos.X, pos.Z, gh, Map.slope(pos.X, pos.Z))   -- 桥面（赤桥雪谷）先问 Map.surface
       end
-      local k, col = 0.5, nil
-      if mat == Enum.Material.Ground then k, col = 1, Color3.fromRGB(168, 142, 104)
-      elseif mat == Enum.Material.Sand then k, col = 1, Color3.fromRGB(206, 190, 150)
-      elseif mat == Enum.Material.Rock or mat == Enum.Material.Slate then k, col = 0.3, Color3.fromRGB(150, 146, 138)
-      else k, col = 0.45, Color3.fromRGB(150, 140, 112) end
+      -- 每种地面多浓、什么颜色在 VehFx.lua（G.dustOf）：雪是白的、泥地少尘、水泥路只有一点灰，跟着这张图的地面颜色走
+      local D = G.dustOf and G.dustOf(mat) or nil
+      local k, col = D and D.k or 0.45, D and D.col or Color3.fromRGB(150, 140, 112)
+      v.dustD = D
       v.dustK = k
       if col and v.dustCol ~= col then
         v.dustCol = col
@@ -1420,11 +1420,13 @@ function View.init(G)
     rate *= (de > 2500 and 0.35) or (de > 1100 and 0.6) or 1
     -- 侧滑、刚落地：扬尘更浓（自己开的车 Drive 给 slipA）
     if own and own.slipA then rate *= 1 + math.clamp(math.abs(math.sin(own.slipA)) * 4, 0, 2) end
+    -- 急刹：履带搓着地往前顶，尘一下子浓起来
+    if rate > 0 and (v.speed or 0) > 8 and (v.accel or 0) < -9 then rate *= 1 + math.clamp((-9 - v.accel) * 0.05, 0, 0.7) end
     for _, pe in ipairs(M.dust) do if math.abs(pe.Rate - rate) > 0.5 then pe.Rate = rate end end
     -- 排气（VehModels）：怠速淡淡一缕；往前加速（踩油门、换挡后那一下）喷浓的；远了不放
     if M.exhaust and #M.exhaust > 0 then
       local acc = math.max(0, (v.accel or 0) * ((v.speed or 0) >= 0 and 1 or -1))
-      local erate = far and 0 or (2 + math.clamp(acc * 0.9, 0, 26) + math.clamp(math.abs(v.speed or 0) * 0.05, 0, 3))
+      local erate = far and 0 or (2 + math.clamp(acc * 0.9, 0, 26) + math.clamp(math.abs(v.speed or 0) * 0.05, 0, 3)) * (2 / #M.exhaust)   -- 只有一个排气口的（T-72、BMP……）：烟全从那里出
       for _, pe in ipairs(M.exhaust) do if math.abs(pe.Rate - erate) > 0.4 then pe.Rate = erate end end
     end
     -- 别人的车的发动机、履带声（用户 11-24：坦克的发动机声音做成战雷那样）：3D 的，挂在车的根部件上；380 格以内、有人开、没被毁才响；

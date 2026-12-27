@@ -121,6 +121,7 @@ function WtVfx.init(G)
     return s
   end
 
+  G.vehSpots = spotsOf   -- VehFx.lua（灭火剂从哪喷）
   local fx = setmetatable({}, { __mode = "k" })   -- [视图] = 这辆车的特效
   local function build(v)
     local d = v.def

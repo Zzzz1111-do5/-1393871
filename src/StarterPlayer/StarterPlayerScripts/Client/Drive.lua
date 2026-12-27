@@ -1250,18 +1250,29 @@ function Drive.init(G)
     if v and v.M and v.M.dust then
       for _, pe in ipairs(v.M.dust) do pcall(function() pe:Emit(math.floor(5 + 16 * k)) end) end
     end
+    if v and G.vehLandFx then G.vehLandFx(v, k) end   -- 两侧翻出来的尘、溅起来的土块（VehFx.lua）
     if st.sus then st.sus.vp -= 0.5 * k end
     st.landK = k   -- 测试用
     st.landT = os.clock()
   end
   -- 撞上东西（房子、工事、陡坎）：按撞的速度和正不正——震屏、一声撞击（擦着墙走只响第一下）
-  local function bump(strength)
+  --   res：射线结果（接触点、撞的是什么）；撞车没有射线：给 { Position =, Normal =, code = "a" }；都没有：按车头 / 车尾算
+  local function bump(strength, res)
     local t = os.clock()
     if t - (st.bumpT or -9) < 0.45 or strength < 5 then return end
     st.bumpT = t
     local k = math.clamp(strength / 45, 0, 1)
     if G.shake then G.shake(0.1 + 0.5 * k) end
     if G.sfx then G.sfx("vehHit", nil, { vol = 0.4 + 0.9 * k }) end
+    if G.vehBumpFx then   -- 接触的地方迸火星、掉灰（VehFx.lua）
+      local p, n = res and res.Position, res and res.Normal
+      if not p then
+        local sg = ((st.speed or 0) >= 0) and 1 or -1
+        local fw = V(-math.sin(st.travel or st.yaw), 0, -math.cos(st.travel or st.yaw)) * sg
+        p, n = st.pos + V(0, Map.ground(st.pos.X, st.pos.Z) - st.pos.Y + st.d.hullH * 0.5, 0) + fw * (st.d.L * 0.5), -fw
+      end
+      G.vehBumpFx(k, p, n, res and res.Instance, res and res.Material, res and res.code)
+    end
   end
 
   ---------------------------------------------------------------- 撞车、翻车、摔落（用户「把123做掉」③：坦克互相穿过去、穿过残骸，没有撞击伤害、不会翻车、不会摔坏）
@@ -1347,6 +1358,13 @@ function Drive.init(G)
     st.vehHitT = t
     local tr = st.travel or st.yaw
     local vx, vz = -math.sin(tr) * st.speed, -math.cos(tr) * st.speed
+    local function hitAt(h)   -- 接触点（画火星用）：从自己车中心往它那边走到自己的车边
+      local n = V(h.nx, 0, h.nz)
+      local f, r = V(-math.sin(st.yaw), 0, -math.cos(st.yaw)), V(math.cos(st.yaw), 0, -math.sin(st.yaw))
+      local cf, cr = math.abs(n:Dot(f)), math.abs(n:Dot(r))
+      local reach = math.min(d.L * 0.5 / math.max(cf, 1e-3), d.W * 0.5 / math.max(cr, 1e-3))
+      return { Position = st.pos + V(0, Map.ground(st.pos.X, st.pos.Z) - st.pos.Y + d.hullH * 0.55, 0) - n * reach, Normal = n, code = "a" }
+    end
     for _, h in ipairs(hits) do
       local into = -(vx * h.nx + vz * h.nz)                           -- 我往它里面开的速度
       local close = -((vx - h.o.vx) * h.nx + (vz - h.o.vz) * h.nz)    -- 两车接近的速度
@@ -1375,10 +1393,10 @@ function Drive.init(G)
         -- 一开始就叠着（别的车开进来了：它那边的客户端晚一点才挡住）：按它开进来的速度震一下（同一辆半秒内只算一次）
         st.preSeen = st.preSeen or {}
         local id = h.o.id or h.o
-        if close > 0 and t - (st.preSeen[id] or -9) > 0.5 then bump(close) end
+        if close > 0 and t - (st.preSeen[id] or -9) > 0.5 then bump(close, hitAt(h)) end
         st.preSeen[id] = t
       elseif h.fresh and close > 0 then
-        bump(close)
+        bump(close, hitAt(h))
         -- 撞得够快：报给服务器（它按两边最近的位置、速度验过才算）；同一辆本地也隔 1.5 秒才报一次
         if close >= VC.RAM_MIN and h.o.id and not h.o.air then
           st.ramCd = st.ramCd or {}
@@ -1425,6 +1443,7 @@ function Drive.init(G)
         local v = G.views and G.views[st.em]
         if v and v.M and v.M.dust then
           for _, pe in ipairs(v.M.dust) do pcall(function() pe:Emit(18) end) end
+          if G.vehLandFx then G.vehLandFx(v, 1) end
         end
       end
     end
@@ -1766,7 +1785,7 @@ function Drive.init(G)
         end
       end
       if hit or edge or (hb < -(Map.WADE or 2.5) and not d.amphib) then   -- 水深限：别的图 2.5 格，雾冠河谷的河能蹚（Map.WADE）
-        if hit then bump(math.abs(st.slL)) end
+        if hit then bump(math.abs(st.slL), hit) end
         st.slL = 0
       else
         st.pos = np
@@ -1822,7 +1841,8 @@ function Drive.init(G)
               if not back then slide = { dir = tan, head = head } end
             end
           end
-          bump(math.abs(st.speed) * head)
+          bump(math.abs(st.speed) * head, res)
+          st.wallP, st.wallN, st.wallI, st.wallM = res.Position, res.Normal, res.Instance, res.Material   -- 贴着墙蹭（VehFx.lua 迸火星）
           if not slide then blocked = true end
         end
       end
@@ -1856,14 +1876,14 @@ function Drive.init(G)
       local gy = Map.ground(st.pos.X, st.pos.Z)
       local pushT = V()
       for _, sd in ipairs({ -1, 1 }) do
-        local best, bestPen = nil, 0
+        local best, bestPen, bestR = nil, 0, nil
         for _, u in ipairs({ -0.36, 0, 0.36 }) do
           local o = V(st.pos.X, gy + d.hullH * 0.55, st.pos.Z) + fB * (u * d.L)
           local res = workspace:Raycast(o, rB * sd * (d.W / 2 + 0.6), mapParams)
           if res then
             local n = V(res.Normal.X, 0, res.Normal.Z)
             local pen = d.W / 2 + 0.3 - (res.Position - o).Magnitude
-            if pen > bestPen and n.Magnitude > 0.2 then best, bestPen = n.Unit, pen end
+            if pen > bestPen and n.Magnitude > 0.2 then best, bestPen, bestR = n.Unit, pen, res end
           end
         end
         if best then
@@ -1873,7 +1893,8 @@ function Drive.init(G)
           local fT = V(-math.sin(st.travel), 0, -math.cos(st.travel)) * sg
           local into = -fT:Dot(best)
           if into > 0 then
-            bump(math.abs(st.speed) * math.max(into, 0.3))
+            bump(math.abs(st.speed) * math.max(into, 0.3), bestR)
+            st.wallP, st.wallN, st.wallI, st.wallM = bestR.Position, bestR.Normal, bestR.Instance, bestR.Material
             st.speed -= st.speed * math.min(1, (0.25 + 1.6 * into) * dt)
             local nd = fT - best * fT:Dot(best)
             if nd.Magnitude > 0.05 then

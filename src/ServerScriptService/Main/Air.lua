@@ -309,7 +309,7 @@ function Air.init(G)
         if hrp then hrp.AssemblyLinearVelocity = (e.vel or V()) * 0.25 + V(0, (e.def.kind == "jet") and 20 or 0, 0) end
         P.chute = now()
         char:SetAttribute("Chute", true)
-        if e.def.kind == "jet" then G.fx({ k = "eject", p = (cf * CF(0, e.def.H * 0.4, e.def.canopy and e.def.canopy.z or 0)).Position, id = e.id }) end
+        if e.def.kind == "jet" then G.fx({ k = "eject", p = (cf * CF(0, e.def.H * 0.4, e.def.canopy and e.def.canopy.z or 0)).Position, id = e.id, v = e.vel }) end
       else
         local side = cf * CF(-(e.def.W * 0.5 + 5), 0, 0)
         local x, z = side.Position.X, side.Position.Z

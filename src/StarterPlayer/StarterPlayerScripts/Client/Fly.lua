@@ -596,9 +596,11 @@ function Fly.init(G)
               local rate = (k > 0.025) and (6 + 85 * k) * math.clamp(G.perfK or 1, 0.4, 1) * (tandem and 0.66 or 1) or 0
               if math.abs(W.pe.Rate - rate) > 1 or (rate == 0) ~= (W.pe.Rate == 0) then W.pe.Rate = rate end
               if W.pe.Enabled ~= (rate > 0) then W.pe.Enabled = rate > 0 end
+              if G.washFx then G.washFx(W, rotor.r, k, water, dist, center.X, center.Z) end   -- 贴着地滚出去的一圈（EnvFx.lua）
             end
-          elseif W and W.pe.Enabled then
+          elseif W and (W.pe.Enabled or (W.ring and W.ring.on)) then
             W.pe.Enabled, W.pe.Rate = false, 0
+            if G.washFx then G.washFx(W, 1, 0, false, dist, 0, 0) end
           end
           if wi == 1 then v.washK = k else v.washRearK = k end   -- 测试用
         end
@@ -1361,33 +1363,13 @@ function Fly.init(G)
   end)
 
   -- 接地（用户 11-20：载具照 UE5 的水平升级）：按下沉率——镜头一震、固定翼主轮一声吱（轮胎冒一小团烟）、直升机滑橇一声闷响
-  local Debris = game:GetService("Debris")
   local function touchdown(sink, wheels)
     if not st or sink < 3 then return end
     local k = math.clamp((sink - 3) / 25, 0, 1)
     if G.shake then G.shake(0.05 + 0.35 * k) end
     if G.sfx then G.sfx(wheels and "touchdown" or "skidLand", nil, { vol = 0.5 + 0.7 * k }) end
     st.tdK, st.tdN = k, (st.tdN or 0) + 1   -- 测试用
-    if wheels then
-      local p = st.cf.Position
-      local part = Instance.new("Part")
-      part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency = true, false, false, false, 1
-      part.Size = Vector3.new(1, 1, 1)
-      part.CFrame = CF(p.X, ground(p.X, p.Z) + 0.4, p.Z)
-      part.Parent = workspace
-      local pe = Instance.new("ParticleEmitter")
-      pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
-      pe.Rate = 0
-      pe.Lifetime = NumberRange.new(0.8, 1.6)
-      pe.Speed = NumberRange.new(2, 6)
-      pe.SpreadAngle = Vector2.new(60, 60)
-      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 7) })
-      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-      pe.Color = ColorSequence.new(Color3.fromRGB(214, 214, 210))
-      pe.Parent = part
-      pcall(function() pe:Emit(math.floor(6 + 14 * k)) end)
-      Debris:AddItem(part, 3)
-    end
+    if wheels and G.touchdownFx then G.touchdownFx(st.cf, st.d, k) end   -- 主轮各自一口轮胎烟 / 尘（EnvFx.lua）
   end
 
   local function begin(vs)

@@ -969,6 +969,7 @@ function Wt.init(G)
       if e.model then e.model:SetAttribute("ExtN", e.extLeft) end
     end
     msgTo(e, { op = "wtFireOut", ext = true })
+    if G.fx then G.fx({ k = "ext", id = e.id }) end   -- 谁都看得见：动力舱、舱口喷出来的灭火剂（客户端 VehFx.lua）
     G.wtPush(e)
   end
 

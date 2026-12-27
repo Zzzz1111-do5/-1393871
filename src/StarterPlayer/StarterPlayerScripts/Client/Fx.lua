@@ -61,7 +61,7 @@ function Fx.init(G)
       if ok and type(r) == "table" and r.new then MS = r.new(G, FXF, VL) end
     end
   end
-  G.mslSmoke = MS   -- 测试用
+  G.mslSmoke = MS   -- CmFx.lua（热诱弹、烟幕弹、弹射座椅拖的烟）、测试
   G.vfx = VL
   -- 夜战：一闪的光（枪口焰、炮口、爆炸）——VfxLib 的 8 盏灯轮着用（挂在 Attachment 上，亮度按 Quad Out 降到 0），不每次新建零件、灯、补间；
   --   一卡一卡（用户 11-18）：同时最多 8 盏、投影子的只 1 盏（要了 o.shadow 才给），离镜头太远（光照范围外再 400 格）的不点；Range 最大 120
@@ -1931,13 +1931,7 @@ function Fx.init(G)
     return { tex = TX.SMOKE, life = life, spd = { 3, 9 }, spread = 70, drag = 0.9, acc = V(0, 0.5, 0), wind = true, rot = 5, wup = true,
       size = VL.nsE(0, 5 * S, 1 * S, 0.35, 11 * S, 2.2 * S, 1, 15 * S, 3 * S), tr = nseq(0, 1, 0.08, 0.55, 0.5, 0.65, 0.8, 0.85, 1, 1), col = cseq(c0, c1), prio = 2 }
   end)
-  -- 12-11 B 第七十八包（用户「画面等一系列的」）：还剩的两处实心白塑料球冒烟换成柔边烟团（同别处的烟：自带烟贴图、受光照、顺风飘）——
-  --   canTrail 烟幕弹罐子飞的时候后面那一溜（原来 0.05 秒一颗 0.6 → 2.2 格的白球：一串珠子）；
-  --   vlsCloud 舰艇垂发舱口往上翻的那一大团（原来六颗 5 → 22 格的白球，S 防空导弹 0.7）
-  VL.def("canTrail", function()
-    return { tex = TX.SMOKE, life = { 0.9, 1.5 }, spd = { 0.4, 1.6 }, spread = 180, drag = 2, acc = V(0, 0.8, 0), wind = true, rot = 10,
-      size = nseq(0, 0.7, 1, 2.6), tr = nseq(0, 0.3, 1, 1), col = cseq(RGB(232, 232, 228)), prio = 2 }
-  end, true)
+  -- 12-11 B 第七十八包（用户「画面等一系列的」）：vlsCloud 垂发舱口往上翻的那一大团（原来六颗 5 → 22 格的白球，S 防空导弹 0.7）
   VL.def("vlsCloud", function(S)
     return { tex = TX.SMOKE, life = { 3, 4.5 }, spd = { 3 * S, 8 * S }, spread = 35, drag = 1.2, acc = V(0, 4 * S, 0), wind = true, rot = 6, wup = true,
       size = VL.nsE(0, 5 * S, 1 * S, 0.3, 12 * S, 2.4 * S, 1, 22 * S, 4 * S), tr = nseq(0, 0.25, 0.5, 0.5, 1, 1), col = cseq(RGB(232, 232, 228), RGB(206, 206, 204)),
@@ -3621,17 +3615,6 @@ function Fx.init(G)
           if g then g.Enabled = false end
           if s.trail then s.trail.Enabled = false end   -- 钢针的尾迹也不再拖
         end
-      elseif s.kind == "smoke" then   -- 烟幕弹：小罐子，后面拖一点白烟（12-11：柔边烟团，每飞一格多撒一团；原来一串实心白球）
-        s.body.CFrame = CFrame.new(s.p)
-        s.trailT += dt
-        local lp = s.trailP0 or s.p
-        local dist = (s.p - lp).Magnitude
-        if dist > 1.2 or s.trailT > 0.08 then
-          s.trailT = 0
-          s.trailP0 = s.p
-          VL.emit("canTrail", 1, CFrame.new(lp:Lerp(s.p, 0.5)), math.clamp(math.floor(dist / 1.2 + 0.5), 1, 6))
-        end
-        if s.t > (s.life or 1) then endShot(id) end
       else
         local cf = CFrame.lookAt(s.p, s.p + s.v) * CFrame.Angles(0, math.pi / 2, 0)
         s.body.CFrame = cf
@@ -3748,92 +3731,7 @@ function Fx.init(G)
     -- 服务器按物理飞（11-29）：带来这一刻的加速度（横向过载 + 重力压下来的那份），下一次校正之前照它接着弯——比两次校正之间估的角速度准
     s.aT = (typeof(e.a) == "Vector3") and e.a or nil
   end
-  -- 热诱弹（12-02 晚用户「热诱弹特效不明显」；原来一颗 1.4 格的亮球、1.8 秒就没了，拖三小团烟）：照战雷——
-  --   每发一颗白热的亮球：芯 + 一圈一闪一闪的柔光（GLOW 贴图自己发光，白天也亮）+ 远处几个像素的亮点（BillboardGui，几公里外也看得见）；
-  --   先冲出去 0.45 秒，再坠着烧三四秒；一路拖一道粗白烟（粒子留在原地，挂四五秒才散），一串热诱弹就是天上几道白烟弧
-  local function flares(e)   -- 一组几发（按住 X 连续放：服务器每 0.25 秒一组 2 发）
-    local v0 = (typeof(e.v) == "Vector3") and e.v or V()
-    local back = (v0.Magnitude > 1) and -v0.Unit or V(0, 0, 1)
-    local pk = math.clamp(G.perfK or 1, 0.5, 1)
-    for i = 1, (e.n or 4) do
-      local dir = (back * 0.4 + V((math.random() - 0.5) * 1.6, -0.4 - math.random() * 0.4, (math.random() - 0.5) * 1.6)).Unit
-      local burn = 3.0 + math.random() * 0.9
-      local f = part(BALL, V(1.8, 1.8, 1.8), CFrame.new(e.p), RGB(255, 246, 222), Enum.Material.Neon, 0)
-      f.Name = "Flare"
-      local at = Instance.new("Attachment")
-      at.Parent = f
-      local halo = Instance.new("ParticleEmitter")   -- 亮球外面一圈柔光，一闪一闪
-      halo.Texture = TX.GLOW
-      halo.Rate = 36
-      halo.Lifetime = NumberRange.new(0.08, 0.14)
-      halo.Speed = NumberRange.new(0)
-      halo.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 9, 2.5), NumberSequenceKeypoint.new(1, 6, 1.5) })
-      halo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.6) })
-      halo.Color = ColorSequence.new(RGB(255, 238, 200))
-      halo.LightEmission, halo.LightInfluence, halo.Brightness = 1, 0, 5
-      halo.LockedToPart = true
-      halo.Parent = at
-      local sm = Instance.new("ParticleEmitter")     -- 一路拖的白烟
-      sm.Texture = TX.SMOKE
-      sm.Rate = 22 * pk
-      sm.Lifetime = NumberRange.new(3.6, 5.2)
-      sm.Speed = NumberRange.new(0, 1.5)
-      sm.SpreadAngle = Vector2.new(180, 180)
-      sm.Drag = 1
-      sm.Acceleration = V(0, 1.2, 0)
-      sm.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(0.3, 5.5), NumberSequenceKeypoint.new(1, 10) })
-      sm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) })
-      sm.Color = ColorSequence.new(RGB(242, 242, 238))
-      sm.LightEmission, sm.LightInfluence = 0, 1
-      sm.Rotation, sm.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-15, 15)
-      sm.Parent = at
-      local bb = Instance.new("BillboardGui")        -- 远处：几个像素的亮点（零件小到一个像素以下也看得见）
-      bb.Size = UDim2.fromOffset(16, 16)
-      bb.LightInfluence = 0
-      bb.MaxDistance = 15000
-      pcall(function() bb.Brightness = 3 end)
-      local img = Instance.new("ImageLabel")
-      img.BackgroundTransparency = 1
-      img.Size = UDim2.fromScale(1, 1)
-      img.Image = TX.GLOW
-      img.ImageColor3 = RGB(255, 242, 214)
-      img.Parent = bb
-      bb.Adornee = f
-      bb.Parent = f
-      local p1 = e.p + v0 * 0.3 + dir * (34 + i * 7)
-      local p2 = p1 + v0 * 0.06 + dir * 12 - V(0, 60 + math.random() * 25, 0)
-      tween(f, 0.45, { CFrame = CFrame.new(p1) })
-      task.delay(0.45, function()
-        if f.Parent then tween(f, burn - 0.45, { CFrame = CFrame.new(p2), Size = V(1.1, 1.1, 1.1) }, Enum.EasingStyle.Linear) end
-      end)
-      if i <= 2 then tween(glowOn(f, RGB(255, 222, 160), 40, 6), burn, { Brightness = 0 }) end   -- 夜里热诱弹把飞机照亮
-      task.delay(burn, function()   -- 烧完：亮球、柔光、亮点、拖烟一起停；已经拖出去的烟留着慢慢散
-        if not f.Parent then return end
-        halo.Enabled, sm.Enabled, bb.Enabled = false, false, false
-        f.Transparency = 1
-      end)
-      Debris:AddItem(f, burn + 5.4)
-    end
-    -- 箔条（战雷：每组诱饵弹里都有，骗开了导引头的雷达弹；服务器 Air.lua 的 flare）：机尾后面一团闪着银光的碎屑云，慢慢散开飘落
-    for k = 1, 2 do
-      local q = e.p - v0 * 0.12 + V((math.random() - 0.5) * 8, -2 - math.random() * 4, (math.random() - 0.5) * 8)
-      local ch = part(BALL, V(3, 3, 3), CFrame.new(q), RGB(214, 218, 224), Enum.Material.Foil, 0.45)
-      ch.Name = "Chaff"
-      tween(ch, 2.4, { CFrame = CFrame.new(q + v0 * 0.25 - V(0, 14, 0)), Size = V(16, 12, 16), Transparency = 1 })
-      Debris:AddItem(ch, 2.45)
-    end
-    if not (G.mixPlay and G.mixPlay("flare", e.p)) then G.playSound("quiet", e.p, 1.6) end
-  end
-  -- 弹射座椅：座舱盖飞走、座椅带着一道火冲上去
-  local function eject(e)
-    local cap = part(nil, V(3, 1.2, 6), CFrame.new(e.p), RGB(40, 56, 66), Enum.Material.Glass, 0.3)
-    tween(cap, 1.2, { CFrame = CFrame.new(e.p + V(math.random() * 20 - 10, 25, 30)) * CFrame.Angles(2, 1, 0.5), Transparency = 1 })
-    Debris:AddItem(cap, 1.25)
-    local fl = part(BALL, V(2, 2, 2), CFrame.new(e.p), RGB(255, 190, 90), Enum.Material.Neon, 0)
-    tween(fl, 0.5, { CFrame = CFrame.new(e.p + V(0, 30, 0)), Transparency = 1, Size = V(4, 4, 4) })
-    Debris:AddItem(fl, 0.55)
-    if not (G.mixPlay and G.mixPlay("eject", e.p)) then G.playSound("rocket", e.p, 1.2) end
-  end
+  -- 热诱弹、箔条、弹射座椅、烟幕弹、垂直发射怎么画：CmFx.lua（12-27 第一百零四包；下面 onFx 转过去）
 
   -- 一组新建的粒子（别的模块用：ShipView 垂发的箱口火、箱尾燃气）：o 的 tex、life、speed、spread、drag、acc、size {起, 止}、tr、color、glow、n、dir；
   --   11-27：烟、尘（glow ≤ 0.5）受光照（LightInfluence 1，原来没设、Instance.new 默认 0：夜里自己发亮成灰白一团），火、闪光自己发光；
@@ -4062,6 +3960,7 @@ function Fx.init(G)
   local function mgMuzzle(kind, p, dir, key, sight)
     local tl = VL.lod(p)
     if tl >= 3 then return end
+    if G.onSmallMuzzle then G.onSmallMuzzle(kind, p, dir) end   -- 弹壳、打热了的枪管冒烟（VehFx.lua）
     if typeof(dir) ~= "Vector3" or dir.Magnitude < 1e-3 then dir = V(0, 0, -1) else dir = dir.Unit end
     local k = (kind == "h") and 1.6 or 1
     local n = (mzN[key or "?"] or 0) + 1
@@ -4085,6 +3984,7 @@ function Fx.init(G)
     local k = math.clamp((tonumber(cal) or 0.2) / 0.2, 0.8, 1.4) * 2.4   -- 20 毫米 2.4、30 毫米 2.9、35 毫米 3.4
     VL.emit("mzA", 1, CFrame.new(p), 1)
     if tl >= 3 then return end
+    if G.onSmallMuzzle then G.onSmallMuzzle("a", p, dir) end
     local n = (mzN[key or "?"] or 0) + 1
     mzN[key or "?"] = n
     VL.emit("mzCore", k, CFrame.new(p), 1)
@@ -4398,6 +4298,7 @@ function Fx.init(G)
     end
     -- L11 声音（tankGunSnd）：炸裂 + 本体 + 低频冲击 + 回声，远了换成一记闷响；自己在车里 / 炮长镜里是车内的；车体后坐、离得近震屏
     tankGunSnd(M, dd, k, mine and (sight or (G.interiorOn ~= nil and G.interiorOn() == true)))
+    if G.onBigGun then G.onBigGun(e, M, dir, tl) end   -- 炮管余烟、药筒底（VehFx.lua）
     if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g, e.w) end
     if dd < 200 then G.shake(0.38 * (1 - dd / 200)) end
   end
@@ -4445,22 +4346,6 @@ function Fx.init(G)
     if s and typeof(e.v) == "Vector3" then s.p, s.v = e.p, e.v end
   end
 
-  -- 烟幕弹：从每根发射筒飞出去（小抛物线），0.9 秒后落地起一大团烟（持续 life 秒）
-  local smokeLaunch
-  do
-  local smokeN = 0
-  smokeLaunch = function(e)
-    for _, it in ipairs(e.list or {}) do
-      local a, b = it.a, it.b
-      local T0 = 0.9
-      local v = (b - a) / T0 - GRAV * 0.5 * T0
-      smokeN += 1
-      local body = part(CYL, V(0.7, 0.32, 0.32), CFrame.new(a), RGB(70, 80, 64), Enum.Material.Metal, 0)
-      flying["sm" .. smokeN] = { body = body, p = a, v = v, g = true, gs = 1, t = 0, kind = "smoke", trailT = 0, life = T0 }
-    end
-    if not (G.mixPlay and G.mixPlay("smokeShot", e.list and e.list[1] and e.list[1].a)) then G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4) end
-  end
-  end
   -- 烟幕挡热像（12-02 晚，测试员对照战雷、用户转来：「热像：烟幕挡不住」——热像里车是一层高亮，粒子挡不住它）：
   --   记下每团烟（位置、半径、什么时候散），开着热像时（镜头下面有热像的高亮）在烟团中间放一个不透明的灰球——高亮按深度被它挡住，
   --   跟服务器 G.smokeBlocks 同一个大小（长到 2.5 秒才满、最后 6 秒慢慢变小）；关了热像就收掉，平时看不见
@@ -4525,28 +4410,10 @@ function Fx.init(G)
       local t0 = os.clock()
       table.insert(smokeList, { p = e.p, r = e.r or 20, t0 = t0, t1 = t0 + (e.life or 30) })
     end
-    local holder = part(nil, V(0.2, 0.2, 0.2), CFrame.new(e.p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
     local life = e.life or 30
-    for i = 1, 2 do
-      local pe = Instance.new("ParticleEmitter")
-      pe.Texture = SMOKE_TEX
-      pe.Rate = (i == 1) and 8 or 4
-      pe.Lifetime = NumberRange.new(6, 10)
-      pe.Speed = NumberRange.new(1, 4)
-      pe.SpreadAngle = Vector2.new(180, 180)
-      pe.Acceleration = V(0, 0.6, 0)
-      pe.Drag = 1.2
-      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 8), NumberSequenceKeypoint.new(0.3, (e.r or 20) * 1.1), NumberSequenceKeypoint.new(1, (e.r or 20) * 1.5) })
-      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.35), NumberSequenceKeypoint.new(1, 1) })
-      pe.Color = ColorSequence.new((i == 1) and RGB(226, 228, 226) or RGB(190, 194, 192))
-      pe.LightInfluence = 0.8
-      pe.Parent = holder
-      pe:Emit(18)
-      task.delay(math.max(1, life - 8), function() pe.Rate = 0 end)
-    end
+    if G.cmCloud then G.cmCloud(e) end   -- 炸开那一下、一堵烟墙（CmFx.lua）
     if not (G.mixPlay and G.mixPlay("smokePop", e.p)) then G.playSound("splash", e.p, 1.6) end
     if G.pipSmoke then G.pipSmoke(e.p, e.r or 20, life + 6) end   -- 瞄准镜画中画里补几团灰球（不然开镜能看穿烟）
-    Debris:AddItem(holder, life + 12)
   end
 
   -- 垂发：舱口一团火光、往上翻的一大团白烟（防空导弹的小一点）
@@ -4555,11 +4422,8 @@ function Fx.init(G)
     -- 船上掀开那一格垂发的舱盖 / 发射箱箱口崩盖子、箱尾喷气（ShipView.lua）
     local v = e.id and G.viewById and G.viewById(e.id)
     if v and v.ext and v.ext.launch then G.try_(v.ext.launch, v, e) end
-    local fl = part(BALL, V(3, 3, 3) * s, CFrame.new(e.p), RGB(255, 214, 140), Enum.Material.Neon, 0)
-    tween(fl, 0.3, { Size = V(9, 9, 9) * s, Transparency = 1 })
-    Debris:AddItem(fl, 0.35)
     flash(e.p + V(0, 3, 0), RGB(255, 196, 120), 50 * s, 8, 0.5)
-    VL.emit("vlsCloud", s, CFrame.new(e.p + V(0, 2 * s, 0)), 9)   -- 往上翻的一大团白烟（12-11：柔边烟团，原来六颗实心白球）
+    if G.cmVls then G.cmVls(e.p, s) end   -- 井口往上冲的火、翻起来的白烟（CmFx.lua）
     if not (G.mixPlay and G.mixPlay("vls", e.p)) then G.playSound("rocket", e.p, 0.9) end
     local d = (e.p - cam.CFrame.Position).Magnitude
     if d < 200 then G.shake(0.25 * (1 - d / 200)) end
@@ -4851,28 +4715,30 @@ function Fx.init(G)
           RT.lsrWait[e.id] = { m = e.m, p = e.p, t = os.clock() }
         end
       elseif k == "flares" then
-        flares(e)
+        if G.cmFlares then G.cmFlares(e) end
+        if not (G.mixPlay and G.mixPlay("flare", e.p)) then G.playSound("quiet", e.p, 1.6) end
         if G.flyOnFlares then G.flyOnFlares(e) end   -- 我的红外导引头正咬着它：看会不会被诱弹拉走（Fly.lua）
-      elseif k == "eject" then eject(e)
+      elseif k == "eject" then
+        if G.cmEject then G.cmEject(e) end
+        if not (G.mixPlay and G.mixPlay("eject", e.p)) then G.playSound("rocket", e.p, 1.2) end
       elseif k == "shell" then shell(e)
       elseif k == "splash" then splash(e.p)
       elseif k == "mortarFire" then G.playSound("mortar", e.p)
       elseif k == "heal" then
-        local r = part(CYL, V(0.3, 4, 4), CFrame.new(e.p - V(0, 2.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), RGB(90, 255, 120), Enum.Material.Neon, 0.3)
-        tween(r, 0.8, { Size = V(0.3, 28, 28), Transparency = 1 })
-        Debris:AddItem(r, 0.85)
+        VL.emit("cmHeal", 1, CFrame.new(e.p - V(0, 1.5, 0)), 14)   -- 往上飘的几点柔光（CmFx.lua）
         G.playSound("heal", e.p)
       elseif k == "repair" then
-        local sp = part(BALL, V(0.6, 0.6, 0.6), CFrame.new(e.p + V(math.random() - 0.5, 2, math.random() - 0.5) * 3), RGB(255, 220, 120), Enum.Material.Neon, 0)
-        tween(sp, 0.3, { Size = V(0.1, 0.1, 0.1), Transparency = 1 })
-        Debris:AddItem(sp, 0.35)
+        VL.emit("Imp_spark2", 1, CFrame.new(e.p + V(math.random() - 0.5, 2, math.random() - 0.5) * 3), 5)   -- 焊点迸几颗火星
       elseif k == "capture" then G.playSound("capture")
       elseif k == "spots" then spots(e.list, e.ids)
       elseif k == "ramp" then G.playSound("splash")
       elseif k == "vfire" then vfire(e)
       elseif k == "ricochet" then shellRicochet(e)
       elseif k == "vls" then vls(e)
-      elseif k == "smokeLaunch" then smokeLaunch(e)
+      elseif k == "smokeLaunch" then
+        if G.cmSmokeLaunch then G.cmSmokeLaunch(e) end
+        local a1 = e.list and e.list[1] and e.list[1].a
+        if not (G.mixPlay and G.mixPlay("smokeShot", a1)) then G.playSound("rocket", a1, 2.4) end
       elseif k == "smokeCloud" then smokeCloud(e)
       elseif k == "tankDrop" then tankDrop(e)
       elseif G.fxExtra and G.fxExtra[k] then G.fxExtra[k](e)   -- 别的模块登记的（战术平板的空投、空袭：TacPad.lua）
