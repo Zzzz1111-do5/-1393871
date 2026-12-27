@@ -113,7 +113,7 @@ do
   check(#ui.InputChanged.conns == n and T.findNamed("Drop_gfx") == gfx, "重复搜索复用设置项，输入监听数量不变")
   T.press(gfx)
   T.press(find(sg, "Opt_2"))
-  check(gfx.Text == "低" and C.gfxK == 0.55, "在搜索结果里切画质，选项文字立即跟着更新")
+  check(T.say(gfx):find("低", 1, true) ~= nil and C.gfxK == 0.55, "在搜索结果里切画质，选项文字立即跟着更新")
   C.setPref("sand", -32)
   T.press(find(sg, "Done"))
   R.as("client", function() C.openSettings("gfx") end)

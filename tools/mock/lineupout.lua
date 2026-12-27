@@ -154,13 +154,13 @@ R.run(0.3)
 card = anyNamed("Card_" .. gk[4], panel)
 if card then T.press(card) R.run(0.3) end
 local sw = anyNamed("LineupSwap", panel)
-check(sw ~= nil and T.visible(sw) and sw.Text:find("2", 1, true) ~= nil, "详情：「" .. tostring(sw and sw.Text) .. "」")
+check(sw ~= nil and T.visible(sw) and T.say(sw):find("2", 1, true) ~= nil, "详情：「" .. T.say(sw) .. "」")
 check(anyNamed("LineupIn", panel) == nil, "满了不给「放进」")
 -- 阵容卡上选别的一位：详情里跟着换
 local c3 = anyNamed("Line_" .. gk[3])
 if c3 then T.press(c3) R.run(0.3) end
 sw = anyNamed("LineupSwap", panel)
-check(sw ~= nil and sw.Text:find("3", 1, true) ~= nil, "阵容卡选了第 3 位：「" .. tostring(sw and sw.Text) .. "」")
+check(sw ~= nil and T.say(sw):find("3", 1, true) ~= nil, "阵容卡选了第 3 位：「" .. T.say(sw) .. "」")
 if sw then T.press(sw) end
 R.run(1)
 check(same(lineup(), { gk[1], gk[2], gk[4], ak, hk }), "第 3 位换成了新车：" .. str(lineup()))
@@ -176,7 +176,7 @@ if ak2 then
   card = anyNamed("Card_" .. ak2, panel)
   if card then T.press(card) R.run(0.3) end
   sw = anyNamed("LineupSwap", panel)
-  check(sw ~= nil and sw.Text:find("4", 1, true) ~= nil, "飞行单位满两个：换下选中的那架（" .. tostring(sw and sw.Text) .. "）")
+  check(sw ~= nil and T.say(sw):find("4", 1, true) ~= nil, "飞行单位满两个：换下选中的那架（" .. T.say(sw) .. "）")
   if sw then T.press(sw) end
   R.run(1)
   check(same(lineup(), { gk[1], gk[2], gk[4], ak2, hk }), "飞机换上了：" .. str(lineup()))

@@ -283,7 +283,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       put(slS, L.h(x - len, x + len + L.lw, y), y)
       if big then
         local sd = (k % 2 == 0) and -1 or 1
-        put(slS, L.text(x + sd * (len + H * 0.009), y, tostring(floor(r / 100 + 0.5)), fs, sd < 0 and 1 or 0), y)
+        put(slS, L.text(x + sd * (len + H * 0.009), y, tostring(floor(r / 100 + 0.5)), fs, sd < 0 and 1 or 0), y + fs * 0.36)   -- 字的下沿碰到横线就收起来
         k += 1
       end
       r += sub
@@ -883,9 +883,9 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
           strip.Position, strip.Size = off(-40, y), off(vp.X + 80, H - y + 40)
           lip.Position, lip.Size = off(-40, y - e), off(vp.X + 80, e)
         end
-        for i, q in ipairs({ { -0.31, 0.12, 0.05, 0.9 }, { 0.24, -0.21, 0.034, 0.91 }, { 0.4, 0.05, 0.07, 0.93 }, { -0.14, -0.29, 0.026, 0.9 }, { 0.12, 0.23, 0.04, 0.93 } }) do
+        for i, q in ipairs({ { -0.33, 0.13, 0.07, 0.962, 0.6, 24 }, { 0.27, -0.19, 0.03, 0.95, 1.35, -15 }, { 0.42, 0.07, 0.1, 0.972, 0.55, 70 }, { -0.12, -0.3, 0.022, 0.945, 0.8, 0 }, { 0.09, 0.27, 0.055, 0.968, 1.6, 38 } }) do
           local z = spots[i]
-          z.Position, z.Size, z.ImageTransparency = off(c.cx + round(H * q[1]), c.cy + round(H * q[2])), off(round(H * q[3] * 2), round(H * q[3] * 2)), q[4] + 0.025
+          z.Position, z.Size, z.ImageTransparency, z.Rotation = off(c.cx + round(H * q[1]), c.cy + round(H * q[2])), off(round(H * q[3] * 2), round(H * q[3] * 2 * q[5])), q[4], q[6]
         end
       else
         ro.c = c

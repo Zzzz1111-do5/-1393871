@@ -43,7 +43,8 @@ R.mouseAt = V2(ap.X + as.X / 2, ap.Y + as.Y * 0.52)
 R.run(0.2)
 local info, tip
 R.as("client", function() info, tip = C.armorHover() end)
-local t1, t2, t3 = tip and tip:FindFirstChild("Plate"), tip and tip:FindFirstChild("Mm"), tip and tip:FindFirstChild("Eff")
+local function lab(name) for _, x in ipairs(tip and tip:GetDescendants() or {}) do if x.Name == name and x:IsA("TextLabel") then return x end end end
+local t1, t2, t3 = lab("Plate"), lab("Mm"), lab("Eff")
 print(string.format("   提示：%s / %s / %s", t1 and t1.Text or "?", t2 and t2.Text or "?", t3 and t3.Text or "?"))
 check(tip and tip.Visible and info ~= nil, "提示框出来了")
 -- 12-01 真外形：这一块板自己的厚度 = 表里那一类的数 × 弱点 × cos θ^0.82（θ：板的法线和那一类基准方向的夹角，WtDamage.hitPlate）；
@@ -89,9 +90,9 @@ R.run(0.5)
 local head, rowsPen = nil, 0
 for _, x in ipairs(pg:GetDescendants()) do
   if x.Name == "PenHead" then head = x end
-  if x:IsA("TextLabel") and x.Text:match("^%d+ / %d+ / %d+ / %d+ mm$") then rowsPen = rowsPen + 1 end
+  if x.Name == "Pen4" and x:IsA("TextLabel") and tonumber(x.Text) and x.Parent:FindFirstChild("Pen1") then rowsPen = rowsPen + 1 end
 end
-check(head ~= nil and head.Text:find("2000", 1, true) ~= nil, "表头：穿深（0 / 500 / 1000 / 2000 米）")
+check(head ~= nil and T.say(head.Parent):find("500 m", 1, true) ~= nil and T.say(head.Parent):find("2000 m", 1, true) ~= nil, "表头：穿深（0 / 500 / 1000 / 2000 米）")
 check(rowsPen >= 2, "每种弹一行四个距离的穿深（" .. rowsPen .. " 行）")
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()
