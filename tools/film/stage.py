@@ -245,14 +245,15 @@ def rects(S, C, W, H, T, rigs, pad=10):
     """这一帧里每辆在动的车（连影子）占画面哪一块；挨着的并起来"""
     M, ln = C; Mi = np.linalg.inv(np.array(M)); tx = 18.0/ln; out = []
     for g in rigs:
-        if g.u is not None: hx, hy, hz = g.u.K["half"]; Q = [g.u.hull(T)]; pts = np.array([[x, y, z] for x in (-hx, hx) for y in (-hy, hy+2.2) for z in (0, hz+0.6)]); g_ = g.u.muzzle(T)[0]
+        if getattr(g, "only", None) == "cits": Q = [g.u.pose(T)["turret"]]; pts = np.array([[x, y, z] for x in (-0.86, -0.02) for y in (-1.25, -0.42) for z in (0.86, 1.46)]); g_ = None
+        elif g.u is not None: hx, hy, hz = g.u.K["half"]; Q = [g.u.hull(T)]; pts = np.array([[x, y, z] for x in (-hx, hx) for y in (-hy, hy+2.2) for z in (0, hz+0.6)]); g_ = g.u.muzzle(T)[0]
         else: j = g.j; lo, hi = np.array(j["lo"]), np.array(j["hi"]); Q = [g.fn(T)]; pts = np.array([[x, y, z] for x in (lo[0]*1.15, hi[0]*1.15) for y in (lo[1]*1.1, hi[1]*1.1) for z in (lo[2], hi[2]*1.1)]); g_ = None
         p = pts@Q[0][:3, :3].T+Q[0][:3, 3]; p = np.vstack([p]+([g_[None]] if g_ is not None else []))
-        if g.u is not None: gz = Q[0][2, 3]; s_ = p-SUN*((p[:, 2]-gz)/SUN[2])[:, None]; p = np.vstack([p, s_])
+        if g.u is not None and getattr(g, "only", None) is None: gz = Q[0][2, 3]; s_ = p-SUN*((p[:, 2]-gz)/SUN[2])[:, None]; p = np.vstack([p, s_])
         if g.u is not None and g.u.dead and g.u.dead[1] == "cook" and T > g.u.dead[0]: c = toss(g.u, T)[:3, 3]; p = np.vstack([p, c+np.array([[a, b, d] for a in (-6, 6) for b in (-6, 6) for d in (-3, 3)])])
         c = p@Mi[:3, :3].T+Mi[:3, 3]; ok = c[:, 2] < -0.5
         if not ok.any(): continue
-        if not ok.all() and np.linalg.norm(Q[0][:3, 3]-np.array(M)[:3, 3]) < 16: out.append([0, 0, W, H]); continue      # 贴着镜头过去的：整张渲
+        if not ok.all() and getattr(g, "only", None) is None and np.linalg.norm(Q[0][:3, 3]-np.array(M)[:3, 3]) < 16: out.append([0, 0, W, H]); continue      # 贴着镜头过去的：整张渲
         c = c[ok]; x = (c[:, 0]/-c[:, 2]/tx*0.5+0.5)*W; y = (0.5-c[:, 1]/-c[:, 2]/(tx*H/W)*0.5)*H; r = [math.floor(x.min())-pad, math.floor(y.min())-pad, math.ceil(x.max())+pad, math.ceil(y.max())+pad]; r = [max(0, r[0]), max(0, r[1]), min(W, r[2]), min(H, r[3])]
         if r[2]-r[0] > 6 and r[3]-r[1] > 6: out.append(r)
     ch = True
@@ -266,7 +267,9 @@ def rects(S, C, W, H, T, rigs, pad=10):
     return out
 def moving(g, S):
     if g.u is None: return True
-    a = [g.pose(S.T(t)) for t in np.linspace(0, S.dur, 13)]; return any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun")) or (g.u.kind in ("pantsir", "hq17") and B.radar(g.u, S.T(0)) != B.radar(g.u, S.T(S.dur))) or g.cits or (g.u.dead and S.T(0)-9 < g.u.dead[0] < S.T(S.dur))
+    a = [g.pose(S.T(t)) for t in np.linspace(0, S.dur, 13)]; g.only = None; still = not any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun"))
+    if still and g.cits: g.only = "cits"; return True
+    return any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun")) or (g.u.kind in ("pantsir", "hq17") and B.radar(g.u, S.T(0)) != B.radar(g.u, S.T(S.dur))) or g.cits or (g.u.dead and S.T(0)-9 < g.u.dead[0] < S.T(S.dur))
 def main():
     import argparse, shots2; ap = argparse.ArgumentParser(); ap.add_argument("shot"); ap.add_argument("--w", type=int, default=1920); ap.add_argument("--spp", type=int, default=0); ap.add_argument("--step", type=int, default=1); ap.add_argument("--frames"); ap.add_argument("--out"); ap.add_argument("--full", action="store_true"); a = ap.parse_args(sys.argv[1:]); t0 = time.time(); S = shots2.SH[a.shot]
     if S.map: print("SHOTDONE", a.shot); return
@@ -275,7 +278,7 @@ def main():
         mv = [g for g in sc.rigs if moving(g, S)]
         for k, (M, ln, W, H_, t_) in enumerate(S.plates(w, h)):
             p = f"{out}/plate{k}.exr"
-            if not os.path.exists(p): tic = time.time(); sc.frame(t_, p, M, ln, W, H_, spp=max(4, int(S.pspp*(a.spp/S.spp if a.spp else 1))), shutter=0.0, hide=mv); print("PLATE", a.shot, k, W, H_, round(time.time()-tic, 1), "s", flush=True)
+            if not os.path.exists(p): tic = time.time(); sc.frame(t_, p, M, ln, W, H_, spp=max(4, int(S.pspp*(a.spp/S.spp if a.spp else 1))), shutter=0.0, hide=[g for g in mv if getattr(g, "only", None) is None]); print("PLATE", a.shot, k, W, H_, round(time.time()-tic, 1), "s", flush=True)
         for i in fl:
             t = i/FPS; k = S.which(t); M, ln, W, H_, _ = S.plates(w, h)[k]; jp = f"{out}/{i:04d}.json"
             if os.path.exists(jp): continue

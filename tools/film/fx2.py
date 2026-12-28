@@ -168,7 +168,7 @@ def ragged(q, amp, f=0.45, seed=0, drift=0.0):
 def streamers(c, p0, t, seed, n=15, life=1.5):
     """空爆甩出来的碎片，每一粒拖一条细白烟，划着弧线落下来"""
     if not 0 <= t < life+1.0: return
-    r = np.random.RandomState(seed); v = r.randn(n, 3); v /= np.linalg.norm(v, axis=1, keepdims=True); v[:, 2] = np.abs(v[:, 2])*0.75+0.05; v *= r.uniform(6, 17, n)[:, None]; k = r.uniform(1.0, 1.8, n); L = life*r.uniform(0.6, 1.1, n); rgb = tuple(np.array(WHITE)*(c.sun_rgb*0.60+c.sky_rgb*0.8))
+    r = np.random.RandomState(seed); v = r.randn(n, 3); v /= np.linalg.norm(v, axis=1, keepdims=True); v[:, 2] = np.abs(v[:, 2])*0.75+0.05; v *= r.uniform(6, 17, n)[:, None]; k = r.uniform(1.0, 1.8, n); L = life*r.uniform(0.6, 1.1, n); rgb = tuple(np.array(WHITE)*(c.sun_rgb*0.50+c.sky_rgb*0.72))
     P = lambda x: p0+v*((1-np.exp(-k*x))/k)[:, None]+np.stack([WN[0]*x*0.25, WN[1]*x*0.25, -4.9*x*x*0.62], 1); m = 12
     for i in range(m):
         a = np.minimum(t, L)*(i/m); b = np.minimum(t, L)*((i+1)/m); ag = t-b; al = 0.62*np.exp(-ag/0.40)*np.clip((L+0.9-t)/0.5, 0, 1); A_, B_ = P(a), P(b); ok = al > 0.03; c.lines(A_[ok], B_[ok], rgb, (0.03+0.16*np.sqrt(np.maximum(ag, 0)))[ok], al[ok], mode=1)
@@ -191,7 +191,7 @@ def grenades(c, u, T, ts, mpx, wall_only=False):
             d = R2(rad(-g))@f; tt = t-0.05*(i*2 % 5); q = np.array([M[0, 3], M[1, 3], 0])+d*(26.5+1.2*math.sin(i*2.1)); q[2] = float(land()(q[0], q[1]))-0.15
             if tt > 0:
                 for j, (bx, by, bz) in enumerate(((0.3, 0.2, 3.9), (3.6, 1.9, 3.1), (-3.4, -1.6, 3.3))): e = R2(i*1.9)@np.array([bx, by*(1.0 if i % 2 else -1.0), bz]); streamers(c, q+e, tt-0.05*j, 900+i*10+j)
-                c.vol(ragged(sim("smoke1").at(min(tt*24, 226), soft=0.10), 1.9*math.exp(-tt/3.0)*min(1.0, tt/0.10+0.3)+0.25, seed=i+1, drift=tt*0.25), q+WN*0.35*max(0, tt-1.0)*np.array([1, 1, 0]), R2(i*1.9)@np.diag([1.0, 1.0 if i % 2 else -1.0, 1.0]), 0.60, WHITE, shadow=0.55, g=0.5)
+                c.vol(ragged(sim("smoke1").at(min(tt*24, 226), soft=0.10), 1.9*math.exp(-tt/3.0)*min(1.0, tt/0.10+0.3)+0.25, seed=i+1, drift=tt*0.25), q+WN*0.35*max(0, tt-1.0)*np.array([1, 1, 0]), R2(i*1.9)@np.diag([1.0, 1.0 if i % 2 else -1.0, 1.0]), 0.60, (0.66, 0.655, 0.645), shadow=0.55, g=0.5)
     elif t < 5.4: c.vol(sim("screen").at(t*24, soft=0.10), np.array([M[0, 3], M[1, 3], float(land()(*M[:2, 3]))-0.2]), ldir(f), 0.62, WHITE, shadow=0.55, g=0.5)
 def smokewall(c, T):
     """烟墙：第一批各车自己放的，三段高低不齐，半分钟后开始散；第二批炮兵打的，挡着河谷"""

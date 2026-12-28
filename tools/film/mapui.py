@@ -118,3 +118,24 @@ def main(a):
         o = f"{out}/{i:04d}."+("jpg" if a.jpg else "png"); t0 = time.time()
         if not a.jpg and os.path.exists(o): continue
         y = frame(S.map, i, S.n, w, h, S.T0); cv2.imwrite(o+".tmp."+o[-3:], (y[..., ::-1]*255+0.5).astype(np.uint8)); os.replace(o+".tmp."+o[-3:], o); print("COMP", a.shot, i, round(time.time()-t0, 1), "s", flush=True)
+def sheet(out):
+    """film2/态势图.jpg：正北朝上的一张总图，双方位置、路线、编号的几件事"""
+    global RT; keep = RT; RT = lambda Q: np.asarray(Q, float); from PIL import Image, ImageDraw, ImageFont; im = base().copy(); L = Lay(im); road(L); C = lambda p: px(p)
+    def path(pts, col, w=6.0, dash=False): (L.dash if dash else lambda P, c, w: L.poly(P, c, w, closed=False))(np.array([C(p) for p in pts]), col, w)
+    seg = lambda u, a, b, st=2.0: [UN[u].pos(T)[:2] for T in np.arange(a, b+0.01, st)]
+    path(seg("F9", 40, 324), RED, 7, True); path(seg("104", 148, 216), BLUE, 6, True); path(seg("C4", 300, 460), BLUE, 6, True); path(seg("K2", -340, -262), RED, 5, True); path([UN["KA1"].p(T)[:2] for T in range(60, 95)], RED, 5, True); path([UN["DRONE"].p(T)[:2] for T in range(66, 180, 2)], (0.35, 0.62, 0.95), 5, True)
+    for a, b, c in (("101", "R1", BLUE), ("112", "R7", BLUE), ("103", "P2", BLUE), ("O7", "102", RED), ("KA1", "114", RED)): p = UN[a].pos(0)[:2] if a != "KA1" else UN[a].p(97)[:2]; q = UN[b].pos(12 if b != "102" else 54)[:2]; L.dash([C(p), C(q)], c, 2.5, 20, 16)
+    for u in shots2.COL+shots2.OV+["P1"]: symbol(L, UN[u].pos(0 if u != "P1" else 100), "red", UN[u].kind)
+    for i, u in enumerate(shots2.FL): symbol(L, UN[u].pos(150), "red", UN[u].kind)
+    symbol(L, UN["K2"].pos(-300), "red", "brdm2"); [symbol(L, UN[k].p(97), "red", "heli") for k in ("KA1", "KA2")]
+    for u in OURS: symbol(L, UN[u].pos(0), "blue", "99a")
+    for u in ("H1", "H2"): symbol(L, UN[u].pos(0), "blue", "hq17")
+    for g in GUNS: symbol(L, g, "blue", "arty")
+    for u in shots2.CO+shots2.IF: symbol(L, UN[u].pos(330), "blue", UN[u].kind)
+    for i in range(1, 5): symbol(L, UN[f"Z{i}"].p(350), "blue", "heli")
+    drone(L, 145); RT = keep; I = Image.fromarray(im[int((Y1-3500)*S_):int((Y1+1250)*S_)]); d = ImageDraw.Draw(I); f = ImageFont.truetype("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", 66); oy = (Y1-3500)*S_
+    for x, y, t, c in ((-560, 3170, "山口", INK), (420, 2130, "第一梯队 17 辆", RED), (-60, 2840, "台地掩护 3 辆", RED), (-1960, 1500, "第二梯队 6 辆走河谷", RED), (-2190, 1990, "卡-52", RED), (-560, 2790, "", RED), (560, 660, "侦察车 3 辆", RED), (560, 90, "两个排 8 辆 99A", BLUE), (250, -430, "红旗-17", BLUE), (-640, -930, "炮兵", BLUE), (640, -800, "坦克连 12 辆", BLUE), (-1010, -150, "103、104 去堵出口", BLUE), (700, -150, "直-10", BLUE), (-900, 860, "侦察机", BLUE)):
+        X, Y = C((x, y)); d.text((X, Y-oy), t, font=f, fill=tuple(int(v*215) for v in c), anchor="lm", stroke_width=5, stroke_fill=(236, 232, 222))
+    I = I.resize((I.width*1500//I.width, I.height*1500//I.width), Image.LANCZOS); I.save(out, quality=88); print(out, I.size)
+if __name__ == "__main__":
+    import sys; sheet(sys.argv[1])
