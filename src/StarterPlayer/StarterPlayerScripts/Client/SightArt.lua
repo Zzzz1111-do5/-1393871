@@ -648,7 +648,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       n += 1
     end
     c.ladLo = (W.vbar[2] + 6) * k / c.H
-    dropScale(c, { line = { W.drop[1] * k, W.drop[2] * k }, fs = W.num / 1080 })
+    dropScale(c, { line = { W.drop[1] / 1080, W.drop[2] / 1080 }, hole = 0, fs = W.num / 1080 })   -- 12-28：半长是屏高的几倍，原来给成了像素，高倍下短横变成横贯全屏的长线
   end
 
   ---------------------------------------------------------------- 读数

@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import volren as
 F = os.environ["FILM"]; FPS = 24.0; SKY = json.load(open(F+"/assets/sky.json")); FONT = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 rad = math.radians
 def ss(x, a, b): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
+MF = 12000.0      # 距离那一层记到多远（米），和 lib.MIST 一致；再远的算天空
 
 # ---------------- 读写 / 色彩 ----------------
 def leaves(M):
@@ -23,25 +24,27 @@ def leaves(M):
         if not len(g): continue
         o = np.stack([np.interp(np.arange(h), g, o[g, z]) for z in (0, 1)], 1); t = np.linspace(0, 1, w)[None]; B[y:y+h, x:x+w][L] = (o[:, :1]*(1-t)+o[:, 1:]*t)[L]
     F = F.astype(np.float32); B = np.maximum(B, F).astype(np.float32); m = cv2.blur(M, (7, 7)); S = np.clip((m-F)/np.maximum(1-F, 0.02), 0, 1); Q = np.clip(np.minimum(m, B)/np.maximum(B, 1e-6), 0, 1); Q = cv2.GaussianBlur(np.where(k, Q, 1).astype(np.float32), (0, 0), 3.0); return F, k, np.where(S < 0.12, 0, S).astype(np.float32), Q, B
-def load(p, far=900.0):
+def load(p, far=900.0, CM=None):
     """底图、距离（米）、天空占比 S（抗锯齿边缘、履带缝、旋翼残影里透出多少天）。far：地形最远到哪（再远的“中间距离”只能是物体和天空混出来的）"""
-    import OpenEXR; f = OpenEXR.File(p); C = M = None
-    for part in f.parts:
-        for k, c in part.channels.items():
-            if "ombined" in k: C = c.pixels[..., :3]
-            elif "Mist" in k: M = c.pixels
+    if CM is not None: C, M = CM
+    else:
+        import OpenEXR; f = OpenEXR.File(p); C = M = None
+        for part in f.parts:
+            for k, c in part.channels.items():
+                if "ombined" in k: C = c.pixels[..., :3]
+                elif "Mist" in k: M = c.pixels
     M = M.astype(np.float32); FL, leaf, SL, QL, BL = leaves(M); M = M if leaf is None else np.where(leaf, BL, M).astype(np.float32); K = np.ones((3, 3), np.uint8)
     c = cv2.morphologyEx(M, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); nn, lab, st, _ = cv2.connectedComponentsWithStats((M < c*0.6).astype(np.uint8), connectivity=8); q = np.flatnonzero(st[1:, 4] < 30)+1      # 零星几个像素的距离坏点（远处的车被运动模糊抹开留下的）：不管的话雾里会冒出小黑点
     if len(q): M = np.where(np.isin(lab, q), c, M).astype(np.float32)
     n = cv2.erode(M, K); S = np.clip((M-n)/np.maximum(1-n, 0.02), 0, 1)*(cv2.dilate(M, K) > 0.97)
-    if far: w = cv2.erode(M, np.ones((61, 61), np.uint8)); S = np.where(M*4000 > far, np.clip((M-w)/np.maximum(1-w, 0.02), 0, 1), S)
-    global EDGE, RAW; RAW = M; f_ = cv2.dilate(M, K); cv = np.where(f_ > n*1.25+0.0005, (M-n)/np.maximum(f_-n, 1e-6), 0).astype(np.float32); cv = np.clip(cv2.GaussianBlur(cv, (0, 0), 0.6), 0, 1); cv = np.where(cv > 0.03, cv, 0); EDGE = (np.where(leaf, QL, cv).astype(np.float32) if leaf is not None else cv.astype(np.float32), cv2.GaussianBlur((np.where(leaf, BL, f_) if leaf is not None else f_)*4000.0, (0, 0), 0.5).astype(np.float32))      # 轮廓上的像素：有几成是后面的东西、后面有多远（烟火按这个比例混，不出锯齿）
+    if far: w = cv2.erode(M, np.ones((61, 61), np.uint8)); S = np.where(M*MF > far, np.clip((M-w)/np.maximum(1-w, 0.02), 0, 1), S)
+    global EDGE, RAW; RAW = M; f_ = cv2.dilate(M, K); cv = np.where(f_ > n*1.25+0.0005, (M-n)/np.maximum(f_-n, 1e-6), 0).astype(np.float32); cv = np.clip(cv2.GaussianBlur(cv, (0, 0), 0.6), 0, 1); cv = np.where(cv > 0.03, cv, 0); EDGE = (np.where(leaf, QL, cv).astype(np.float32) if leaf is not None else cv.astype(np.float32), cv2.GaussianBlur((np.where(leaf, BL, f_) if leaf is not None else f_)*MF, (0, 0), 0.5).astype(np.float32))      # 轮廓上的像素：有几成是后面的东西、后面有多远（烟火按这个比例混，不出锯齿）
     if leaf is not None: S = np.where(leaf, SL, S)
     S = np.where(M > 0.985, 1.0, S).astype(np.float32); M = np.where((EDGE[0] > 0.03) & (EDGE[0] < 0.97) & (~leaf if leaf is not None else True), n, M).astype(np.float32)      # 轮廓上混出来的「中间距离」：算前面那样东西的，后面那份按比例另外混
     if leaf is not None: M = np.where(leaf & (QL <= 0.45), FL, M).astype(np.float32)      # 叶子稀的地方（还有被运动模糊抹开的）：雾和扬沙按后面的地面算，只有密实的那一团才算灌木
     e = cv2.morphologyEx(M, cv2.MORPH_OPEN, np.ones((17, 17), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats((M > e+np.maximum(0.00012, 0.012*e)).astype(np.uint8), connectivity=8); q = np.flatnonzero(st[1:, 4] < 420)+1      # 履带缝、车缝里露出来的一小块远处：按旁边的车身算距离，不然爆炸的火光会从那儿漏成白方块
     if len(q): M = np.where(np.isin(lab, q), e, M).astype(np.float32)
-    return np.maximum(np.nan_to_num(C.astype(np.float32)), 0), M*4000.0, S
+    return np.maximum(np.nan_to_num(C.astype(np.float32)), 0), M*MF, S
 _M = np.array([[0.842479062253094, 0.0784335999999992, 0.0792237451477643], [0.0423282422610123, 0.878468636469772, 0.0791661274605434], [0.0423756549057051, 0.0784336, 0.879142973793104]]); _I = np.linalg.inv(_M)
 def agx(x, sat=1.25, power=1.18, off=0.0):
     x = np.maximum(x@_M.T.astype(np.float32), 1e-10); x = np.clip((np.log2(x)+12.47393)/(4.026069+12.47393), 0, 1); x2 = x*x; x4 = x2*x2; x = 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+0.4298*x2+0.1191*x-0.00232
@@ -102,7 +105,7 @@ def _haze(C, dist, ro, right, up, fwd, tanx, tany, beta, hs, z0, hz, th0, sun, s
         v = (1-(y+0.5)/H*2)*tany
         for x in range(W):
             u = ((x+0.5)/W*2-1)*tanx; dx = fwd[0]+right[0]*u+up[0]*v; dy = fwd[1]+right[1]*u+up[1]*v; dz = fwd[2]+right[2]*u+up[2]*v; l = 1/np.sqrt(dx*dx+dy*dy+dz*dz); dx *= l; dy *= l; dz *= l
-            d = dist[y, x]; d = 9000.0 if d > 3900 else d; k = dz/hs; t = d if abs(k*d) < 1e-3 else (1-np.exp(-min(max(k*d, -30.0), 30.0)))/k; tau = beta*np.exp(-min(max((ro[2]-z0)/hs, -3.0), 30.0))*t; T = np.exp(-min(max(tau, 0.0), 30.0))
+            d = dist[y, x]; d = 30000.0 if d > 11700 else d; k = dz/hs; t = d if abs(k*d) < 1e-3 else (1-np.exp(-min(max(k*d, -30.0), 30.0)))/k; tau = beta*np.exp(-min(max((ro[2]-z0)/hs, -3.0), 30.0))*t; T = np.exp(-min(max(tau, 0.0), 30.0))
             a = (0.5-(np.arctan2(dy, dx)+th0)/6.2831853)%1.0*n; i = int(a) % n; f = a-int(a); j = (i+1) % n; c = dx*sun[0]+dy*sun[1]+dz*sun[2]; ph = (1-g*g)/(1+g*g-2*g*c)**1.5*0.25
             for q in range(3): s = (hz[i, q]*(1-f)+hz[j, q]*f)*amb+warm[q]+scol[q]*ph; C[y, x, q] = C[y, x, q]*T+s*(1-T)
 
@@ -170,14 +173,14 @@ class Ctx:
         M = np.array(m["cam"]); s.C = C; s.dist = dist; s.m = m; s.t = t; s.W, s.H = W, H; s.ro = M[:3, 3].copy(); s.right = M[:3, 0].copy(); s.up = M[:3, 1].copy(); s.fwd = -M[:3, 2].copy(); s.tx = m["tanx"]; s.ty = m["tany"]; s.sun = np.array(m["sun"], float); K = SKY[sky]; s.K = K
         s.cam = dict(ro=s.ro, right=s.right, up=s.up, fwd=s.fwd, tanx=s.tx, tany=s.ty); s.sun_rgb = np.array(sun_c)*sun_e*0.30; s.sky_rgb = np.array(K["avg"])*np.array([0.82, 0.78, 0.70])+np.array([0.05, 0.034, 0.018])*sun_e*0.42; s.th0 = K["th"]-math.atan2(s.sun[1], s.sun[0]); s.q = []; s.post = []; s.k = W/1920.0
         el = rad(K["el"]); az = math.atan2(s.sun[1], s.sun[0]); s.sunv = np.array([math.cos(el)*math.cos(az), math.cos(el)*math.sin(az), math.sin(el)])     # 画面里看得见的太阳（天空图里的高度）
-        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 else 1; s.S = (dist > 3900).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None; s.raw = RAW if RAW is not None and RAW.shape == dist.shape else dist/4000; s.edge = EDGE if EDGE is not None and EDGE[0].shape == dist.shape else (np.zeros((H, W), np.float32), dist.astype(np.float32))
+        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 else 1; s.S = (dist > 0.975*MF).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None; s.raw = RAW if RAW is not None and RAW.shape == dist.shape else dist/MF; s.edge = EDGE if EDGE is not None and EDGE[0].shape == dist.shape else (np.zeros((H, W), np.float32), dist.astype(np.float32))
     def flying(s, pos, R):
         """天上被运动模糊抹开的飞机：这一圈里每个像素都是「几成飞机、几成天」（距离那一层是八次采样的平均，正好能反推出来）。pos 世界坐标，R 米"""
         p, d = s.px([pos])
         if not np.isfinite(p[0, 0]): return
         q = R/d[0]/s.tx*0.5*s.W; r = np.sqrt(((s.X*0.5+0.5)*s.W-p[0, 0])**2+((0.5-s.Y*0.5)*s.H-p[0, 1])**2); k = r < q
         if k.sum() < 20 or (s.raw[k] > 0.97).mean() < 0.35: return      # 还在沙脊后面、贴着地的不算
-        n = d[0]/4000; k &= (s.raw > n*0.75) & (s.raw < 0.985); c = np.clip((cv2.GaussianBlur(s.raw, (0, 0), 0.8)-n)/(1-n), 0, 1); s.edge = (np.where(k, c, s.edge[0]).astype(np.float32), np.where(k, 4000.0, s.edge[1]).astype(np.float32)); s.dist = np.where(k, d[0], s.dist).astype(np.float32); s.S = np.where(k, c, s.S).astype(np.float32); s.dl = cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else s.dist
+        n = d[0]/MF; k &= (s.raw > n*0.75) & (s.raw < 0.985); c = np.clip((cv2.GaussianBlur(s.raw, (0, 0), 0.8)-n)/(1-n), 0, 1); s.edge = (np.where(k, c, s.edge[0]).astype(np.float32), np.where(k, MF, s.edge[1]).astype(np.float32)); s.dist = np.where(k, d[0], s.dist).astype(np.float32); s.S = np.where(k, c, s.S).astype(np.float32); s.dl = cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else s.dist
     def see(s, f, z=Ellipsis):
         """按距离判断看不看得见（f 给一张距离图、返回 0～1）；轮廓上、被运动模糊抹开的地方，「前面」「后面」按比例混"""
         q = s.edge[0][z]; a = f(s.dist[z]); return a if not q.any() else (1-q)*a+q*f(s.edge[1][z])
@@ -281,7 +284,7 @@ def rays(c, C, k=0.10, n=48, ln=0.75):
     """体积光：从太阳方向做径向模糊"""
     p, _ = c.px([c.ro+c.sunv*1000])
     if not np.isfinite(p[0, 0]): return C
-    s = 4; im = cv2.resize(np.minimum(C, 9)*(c.dist > 3000)[..., None].astype(np.float32), (c.W//s, c.H//s), interpolation=cv2.INTER_AREA); cx, cy = p[0]/s; cx = np.clip(cx, -c.W, 2*c.W/s); a = np.zeros_like(im); w = 0
+    s = 4; im = cv2.resize(np.minimum(C, 9)*(c.dist > 0.75*MF)[..., None].astype(np.float32), (c.W//s, c.H//s), interpolation=cv2.INTER_AREA); cx, cy = p[0]/s; cx = np.clip(cx, -c.W, 2*c.W/s); a = np.zeros_like(im); w = 0
     for i in range(n): z = 1-ln*i/n; M = np.float32([[z, 0, cx*(1-z)], [0, z, cy*(1-z)]]); g = 0.965**i; a += cv2.warpAffine(im, np.linalg.inv(np.vstack([M, [0, 0, 1]]))[:2].astype(np.float32), (im.shape[1], im.shape[0]), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)*0 if False else cv2.warpAffine(im, M, (im.shape[1], im.shape[0]), flags=cv2.INTER_LINEAR)*g; w += g
     return C+cv2.resize(cv2.GaussianBlur(a/w, (0, 0), 2), (c.W, c.H))*k
 def bloom(C, k=1.0, w=0.075, streak=0.02):

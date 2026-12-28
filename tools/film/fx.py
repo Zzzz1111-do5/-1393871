@@ -89,7 +89,7 @@ def blow(c, wind=WIND, a0=0.5, H=0.30, near=1.5, far=260.0, sc=1.0, seed=0, thr=
     """贴地流沙：顺风的细沙带，近处能看出一缕一缕，远处化成一层薄纱"""
     P, d = world(c); dz = -d[..., 2]; ok = (c.dist < far); th = np.maximum(dz, 0.055); a = math.atan2(wind[1], wind[0]); sp = math.hypot(*wind[:2]); u = P[..., 0]*math.cos(a)+P[..., 1]*math.sin(a); v = -P[..., 0]*math.sin(a)+P[..., 1]*math.cos(a); v = v+0.5*np.sin(u*0.17+c.t*1.3)+0.22*np.sin(u*0.47-c.t*2.1); t = c.t
     n = 0.50*noise2((u-sp*1.6*t)*0.42*sc+seed, v*2.2*sc)+0.32*noise2((u-sp*2.1*t)*1.1*sc+40+seed, v*5.5*sc+9)+0.18*noise2((u-sp*2.4*t)*3*sc+90, v*13*sc); g = noise2((u-sp*1.0*t)*0.07*sc+13+seed, v*0.16*sc+7); fd = ss(c.dist, 22, 90); q = ss(n+(g-0.5)*1.1, *thr)*(1-fd)+fd*0.16*ss(g, 0.4, 0.8); al = ok*(1-np.exp(-0.42*a0*q*H/th))*ss(c.dist, near, near*4)*(1-ss(c.dist, far*0.4, far))*ss(dz, 0.002, 0.045)*ground(c); al = np.minimum(al, 0.42)[..., None].astype(np.float32); c.C *= 1-al; c.C += dustlit(c, d)*al
-def crestline(c, thr=3000.0, win=0.30, soft=5):
+def crestline(c, thr=0.75*12000.0, win=0.30, soft=5):
     """沙脊线：每一列从画面底往上找第一处天空（飞在天上的东西不算），车挡住的地方用两边补上"""
     sky = (c.dist >= thr) | (c.S > 0.5); top = np.where(sky[::-1].any(0), c.H-sky[::-1].argmax(0), 0).astype(np.float32); n = int(win*c.W); X_ = np.arange(c.W); Dt = c.dist[np.clip(top.astype(int)+3, 0, c.H-1), X_]; car = np.zeros(c.W, bool)
     for k in [k for k in c.m if k.startswith("rig") and isinstance(c.m[k], dict) and "hull" in c.m[k]]:      # 车的轮廓不是沙脊：这几列用两边的沙脊接上
@@ -119,7 +119,7 @@ def flare(c, C, k=1.0, col=(1, 0.78, 0.5)):
     """太阳在画面里时的镜头光斑（很淡）"""
     p, _ = c.px([c.ro+c.sunv*1000])
     if not np.isfinite(p[0, 0]): return C
-    x, y = p[0]; X = (c.X*0.5+0.5)*c.W; Y = (0.5-c.Y*0.5)*c.H; r = 9*c.k; vis = float(((c.dist > 3500)*np.exp(-((X-x)**2+(Y-y)**2)/(2*(r*2)**2))).sum()/(2*math.pi*(r*2)**2)); vis = min(1.0, vis) if 0 <= x < c.W and 0 <= y < c.H else 0.25*math.exp(-max(0, abs(x-c.W/2)-c.W/2, abs(y-c.H/2)-c.H/2)/(200*c.k))
+    x, y = p[0]; X = (c.X*0.5+0.5)*c.W; Y = (0.5-c.Y*0.5)*c.H; r = 9*c.k; vis = float(((c.dist > 0.875*MF)*np.exp(-((X-x)**2+(Y-y)**2)/(2*(r*2)**2))).sum()/(2*math.pi*(r*2)**2)); vis = min(1.0, vis) if 0 <= x < c.W and 0 <= y < c.H else 0.25*math.exp(-max(0, abs(x-c.W/2)-c.W/2, abs(y-c.H/2)-c.H/2)/(200*c.k))
     o = np.zeros_like(C); cx, cy = c.W/2, c.H/2
     for f, R, a, tint in ((-0.35, 30, 0.020, (1, 0.72, 0.45)), (-0.62, 18, 0.030, (1, 0.6, 0.4)), (-1.15, 70, 0.010, (0.95, 0.85, 0.8))):
         q = np.sqrt((X-(cx+(x-cx)*f))**2+(Y-(cy+(y-cy)*f))**2)/(R*c.k); o += (ss(q, 1.05, 0.85)*(0.55+0.45*np.minimum(q, 1)**2)*a)[..., None].astype(np.float32)*np.array(tint, np.float32)
@@ -203,7 +203,7 @@ def starglint(c, P, q, col=(1.0, 0.93, 0.78)):
     if not np.isfinite(p[0, 0]): return
     X = (c.X*0.5+0.5)*c.W-p[0, 0]; Y = (0.5-c.Y*0.5)*c.H-p[0, 1]; k = c.k; r = np.sqrt(X*X+Y*Y)/k; ax = np.abs(X)/k; ay = np.abs(Y)/k; o = 26*np.exp(-(r/2.6)**2)+1.6*np.exp(-r/9)+4.5*np.exp(-ay/0.9)*np.exp(-ax/26)+3.0*np.exp(-ax/0.9)*np.exp(-ay/15); c.C += (o*q)[..., None].astype(np.float32)*np.array(col, np.float32)
 def post_s04(c, C):
-    z = zoom04(c); C = shimmer(c, C, ss(c.dist, 90, 330).astype(np.float32)*(0.45+0.55*(c.dist < 3500)), 1.0+0.85*z, 0.75, 0.8); f = 7.0*math.exp(-((c.t-2.41)/0.055)**2)+3.0*float(ss(c.t, 2.44, 2.50))*(1-float(ss(c.t, 2.50, 2.72)))+2.2*(1-float(ss(c.t, 0.0, 0.30)))      # 换倍率时短暂虚焦
+    z = zoom04(c); C = shimmer(c, C, ss(c.dist, 90, 330).astype(np.float32)*(0.45+0.55*(c.dist < 0.875*MF)), 1.0+0.85*z, 0.75, 0.8); f = 7.0*math.exp(-((c.t-2.41)/0.055)**2)+3.0*float(ss(c.t, 2.44, 2.50))*(1-float(ss(c.t, 2.50, 2.72)))+2.2*(1-float(ss(c.t, 0.0, 0.30)))      # 换倍率时短暂虚焦
     return cv2.GaussianBlur(C, (0, 0), f*c.k) if f*c.k > 0.35 else C
 _font = {}
 def font(n, sz):
@@ -297,7 +297,7 @@ def fx_s06d(c, geo):
         q = max(c.t-A, 0); f = hull[:3, 1]; c.vol(sim("cookoff").at(q*24), base, ldir(f), 0.55, (0.13, 0.115, 0.10), None, fire=3.2, shadow=0.7, glow=1.4); glowball(c, rg+np.array([0, 0, 0.8]), 2.2, (1, 0.62, 0.28), 55*math.exp(-(q/0.09)**2)); sparks(c, A, rg, 520, 10, 48, 1.3, (0.05, 0, 1), 0.42, 9, w=0.011, drag=0.7, inten=1.6); sparks(c, A+0.10, rg, 420, 6, 30, 1.5, (0.1, 0, 1), 0.8, 10, w=0.008, drag=0.6, inten=1.5); chunks(c, A, rg, 40, 6, 24, 1.6, 11, col=(0.03, 0.028, 0.026), w=0.09, up=1.3)
         T = np.array(c.m["tur"]); P = T[:3, 3]; n = 14; qs = np.linspace(0, q, n); puffs(c, np.array([rg+np.array([1.6, 1.0, 11.5])*s-np.array([0, 0, 4.9*s*s]) for s in qs]), q-qs+0.02, 0.9, 1.1, (0.11, 0.10, 0.095), 0.55, 1.6, seed=30)
     c.after.append(lambda: (blow(c, a0=0.4, near=6), spindrift(c, 0.45, 0.9, 6, seed=2, line=crestline(c, win=0.20))))
-def post_heat(c, C, near=60, far=240, amp=1.1): return shimmer(c, C, ss(c.dist, near, far).astype(np.float32)*(0.35+0.65*(c.dist < 3500)), amp, 1.0, 1.0)
+def post_heat(c, C, near=60, far=240, amp=1.1): return shimmer(c, C, ss(c.dist, near, far).astype(np.float32)*(0.35+0.65*(c.dist < 0.875*MF)), amp, 1.0, 1.0)
 def fx_s07(c, geo):
     P = [np.array(q) for q in c.m["muz"]]; F = {2: 2.55, 4: 2.95, 0: 3.20, 6: 3.42, 1: 3.62, 5: 3.80}
     for k in range(8): trail(c, geo, k, 0.42, k*17, wid=9, back=30, h=0.30, shadow=0.45, step=1.1)
@@ -428,7 +428,7 @@ def compose(shot, C, D, S, m, geo, fnum=0):
     finally: G["glowball"], G["puffs"] = old_g, old_p; c.lines = orig[0]
     T_ = [time.time()]
     def haze2(C_, D_):       # 物体和天空各过各的雾，再按天空占比混合，边缘不会出亮边
-        B = C_.copy(); a = (c.ro, c.right, c.up, c.fwd, c.tx, c.ty, *c.hz_args); _haze(C_, D_, *a); _haze(B, np.full_like(D_, 4000.0), *a); C_ += (B-C_)*c.S[..., None]
+        B = C_.copy(); a = (c.ro, c.right, c.up, c.fwd, c.tx, c.ty, *c.hz_args); _haze(C_, D_, *a); _haze(B, np.full_like(D_, MF), *a); C_ += (B-C_)*c.S[..., None]
     c.run_vols(haze2); T_.append(time.time()); [old_p(c, *a, **k) for a, k in pf]; T_.append(time.time()); [g() for g in c.after]; T_.append(time.time()); [old_g(c, *a, **k) for a, k in gl]; [c.lines(*a, **k) for a, k in late]; T_.append(time.time()); PROF.update({k: round(b-a, 1) for k, a, b in zip(("vol", "puff", "after", "line"), T_, T_[1:])})
     C = c.C; P = globals().get("post_"+shot); C = P(c, C) if P else C
     if shot in RAYS: C = rays(c, C, RAYS[shot])

@@ -249,7 +249,7 @@ def setup(w, h, spp, bounces=3, shutter=0.5, clamp=8.0, vol=False):
     try: im.media_type = "MULTI_LAYER_IMAGE"
     except Exception: pass
     im.file_format = "OPEN_EXR_MULTILAYER"; im.color_depth = "16"; im.exr_codec = "DWAA"
-MIST = 4000.0
+MIST = 12000.0      # 和 comp.MF 一致
 def render(shot, out, w=1920, h=804, spp=12, frames=None, shutter=0.5, bounces=3, meta_only=False):
     sc = bpy.context.scene; setup(w, h, spp, bounces, shutter); os.makedirs(out, exist_ok=True); W = bpy.context.scene.world; W.mist_settings.start = 0; W.mist_settings.depth = MIST; W.mist_settings.falloff = "LINEAR"
     cd = bpy.data.cameras.new("Cam"); cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camera = cam; cd.sensor_width = shot.sensor; cd.clip_start = 0.02; cd.clip_end = 20000; N = int(round(shot.dur*FPS)); fr = 10; sc.frame_start = 1; sc.frame_end = 20

@@ -204,7 +204,7 @@ def shadow(cam, depth, v, pos, yaw, sun_dir, sig, world):
     """返回 H×W 的太阳透过率（乘到画面的阳光部分）"""
     p = place(v, pos, yaw); out = np.ones(depth.shape, np.float32)
     if p is None: return out
-    _shadow(p["d"], p["org"], p["R"], p["scale"], sig*p["scale"], world, depth < 3500, p["R"].T@np.asarray(sun_dir, float), out); return out
+    _shadow(p["d"], p["org"], p["R"], p["scale"], sig*p["scale"], world, depth < 10500, p["R"].T@np.asarray(sun_dir, float), out); return out
 
 def render(cam, depth, v, pos, yaw, sun_dir, sun_rgb, sky_rgb, alb=(0.62, 0.50, 0.38), alb2=None, sig=0.55, fire=1.0, g=0.45, step=0.9, glow=0.0, seed=0, colors=None):
     """cam: dict(ro,right,up,fwd,tanx,tany)；depth: H×W 沿光线距离（米）；v: SimVol.at() 或 _expl()；sig 是每米的消光系数"""
