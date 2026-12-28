@@ -297,6 +297,12 @@ function Perf.init(G)
         else
           bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
         end
+        -- 现场烘焙（真天空、沙纹、扫描的石头）成没成：截图里看这一行
+        local ba = G.bakeArt
+        if ba then
+          bits[#bits + 1] = string.format(L("现场烘焙：天空 %s · 沙纹 %s · 石头 %s", "baked art: sky %s · sand %s · rocks %s"), tostring(ba.sky), tostring(ba.sand), tostring(ba.rocks or "没开"))
+            .. (ba.off and string.format(" · 太阳差 %.0f°", ba.off) or "")
+        end
         local br, faces = G.bigRocks, G.rockFaces
         if br and br.on then
           local lods = br.lods

@@ -35,6 +35,7 @@ function HoggarBuild.build(World, root, G)
   local rf = folder("Rocks", sf)
   local imp = RS:FindFirstChild("Imported")
   local impRocks = imp and imp:FindFirstChild("Rocks")
+  local bakedT = Map.rockBaked and require(RS:WaitForChild("RockBake")).tmpl or nil   -- 没导入、现场烤的（World.probeArt）
   -- 这一种导入了没有：碰撞用中档（M），没有中档用近档
   local tmpl = {}
   local function template(k)
@@ -52,7 +53,8 @@ function HoggarBuild.build(World, root, G)
           end
         end
       end
-      tmpl[k] = t
+      tmpl[k] = t or (bakedT and bakedT[k]) or false
+      t = tmpl[k]
     end
     return t
   end

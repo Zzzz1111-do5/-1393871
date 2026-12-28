@@ -346,6 +346,6 @@ end
 DB._ = { axis = axis, fill = fill, newGrid = newGrid, tints = tints, setup = function(B, D)
   Bake, DT = B, D
   H, N, PS, PN, CELL = D.H, D.N, D.PS, D.PN, D.L / D.N
-end, PAL = PAL }
+end, PAL = PAL, tint = function() return TV, TW end }
 
 return DB

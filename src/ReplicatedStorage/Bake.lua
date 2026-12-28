@@ -42,9 +42,9 @@ function Bake.flat(v)
 end
 
 -- 可改的网格 → 静态的 MeshPart（可改的那份还能接着改、接着烤下一块）；不成返回 nil
-function Bake.part(em)
+function Bake.part(em, fid)   -- fid：碰撞精度（默认方盒：只看不撞的）
   local ok, p = pcall(function()
-    local mp = AS:CreateMeshPartAsync(baked(em), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise })
+    local mp = AS:CreateMeshPartAsync(baked(em), { CollisionFidelity = fid or Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise })
     if mp.MeshSize.Magnitude < 1e-3 then error("烤出来的网格是空的", 0) end
     return mp
   end)

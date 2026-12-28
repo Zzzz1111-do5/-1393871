@@ -189,7 +189,9 @@ function Scars.init(G)
     local r = n:Cross(V(sin(yaw), 0, cos(yaw))).Unit
     return CFrame.fromMatrix(V(x, Map.height(x, z), z) + n * lift, r, n)
   end
+  local CM = require(script.Parent:WaitForChild("CraterMesh"))
   local function crater(f, x, z, rc, seed)
+    if CM.put(flatCF(x, z, 0, rnd(seed, 1) * 6.28), rc, seed, f) then return end   -- 现场烤的弹坑网格（没有就照下面用零件拼）
     local sand = sandCol()
     local lip, dirt = sand:Lerp(RGB(96, 78, 58), 0.22), RGB(88, 72, 56)
     -- 坑底：两层烟的贴图染黑，软边
@@ -508,6 +510,55 @@ function Scars.init(G)
     built = true
   end
   local acc, slow = 0, 0
+  ---------------------------------------------------------------- 打出来的弹坑（平滑沙丘盖着体素的时候：服务器不挖，只记在 workspace 属性 VpScorch 上，见 Battle.lua）
+  --   「第几局:一共几个:x,z,r;x,z,r;…」，只留最近六十个；新一局全收掉
+  local DYN = { gen = nil, seen = 0, parts = {} }
+  local function dynClear()
+    for _, p in ipairs(DYN.parts) do p:Destroy() end
+    table.clear(DYN.parts)
+    DYN.seen = 0
+  end
+  local function syncDyn()
+    if not (Map.BAKE_ART and workspace:GetAttribute("BakeArt") == true) then return end
+    local sv = workspace:GetAttribute("VpScorch")
+    if type(sv) ~= "string" or sv == "" then
+      if DYN.gen ~= nil then dynClear() DYN.gen = nil end
+      return
+    end
+    local gen, total, body = string.match(sv, "^(%d+):(%d+):(.*)$")
+    gen, total = tonumber(gen), tonumber(total)
+    if not gen then return end
+    if gen ~= DYN.gen then
+      dynClear()
+      DYN.gen = gen
+    end
+    local items = {}
+    for item in string.gmatch(body, "[^;]+") do items[#items + 1] = item end
+    for i, item in ipairs(items) do
+      local idx = total - #items + i
+      if idx > DYN.seen then
+        local x, z, r = string.match(item, "^(%-?[%d%.]+),(%-?[%d%.]+),([%d%.]+)$")
+        x, z, r = tonumber(x), tonumber(z), tonumber(r)
+        if x and z and r then
+          local f = Instance.new("Folder")
+          f.Name = "Crater"
+          crater(f, x, z, r * 0.8, floor(x * 3 + z * 7) % 997)
+          f.Parent = root
+          DYN.parts[#DYN.parts + 1] = f
+          while #DYN.parts > 60 do table.remove(DYN.parts, 1):Destroy() end
+        end
+      end
+    end
+    DYN.seen = max(DYN.seen, total)
+    stat.dug = #DYN.parts
+  end
+  workspace:GetAttributeChangedSignal("VpScorch"):Connect(function() pcall(syncDyn) end)
+  local function artOn()
+    if Map.BAKE_ART and workspace:GetAttribute("BakeArt") == true then CM.start() end
+  end
+  artOn()
+  workspace:GetAttributeChangedSignal("BakeArt"):Connect(artOn)
+
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("scars", function(dt)
     acc += dt
     if running and acc >= 0.03 then stepFx(os.clock()) end
@@ -531,11 +582,13 @@ function Scars.init(G)
     local k = G.perfK or 1
     stepHulks(C, zoomOf(cam), k)
     stepSites(C)
+    for _, f in ipairs(DYN.parts) do if f.Parent == nil then f.Parent = root end end   -- 刚进图、场景还没搭好时打出来的坑
     stepColumns(C, k)
     stepFire(os.clock())
   end))
   if G.onMap then
     G.onMap(function()
+      dynClear()
       clear()
       running = false
     end)

@@ -2185,6 +2185,7 @@ R.buffer = {
 }
 R.buffer.writeu32 = function(b, o, v) if o < 0 or o + 3 >= b.n then error("buffer.writeu32 越界：" .. tostring(o), 2) end v = math.floor(v) % 4294967296 for i = 0, 3 do b.d[o + i] = v % 256 v = v // 256 end end
 R.buffer.readu32 = function(b, o) if o < 0 or o + 3 >= b.n then error("buffer.readu32 越界：" .. tostring(o), 2) end return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256 + (b.d[o + 2] or 0) * 65536 + (b.d[o + 3] or 0) * 16777216 end
+R.buffer.readf32 = function(b, o) if o < 0 or o + 3 >= b.n then error("buffer.readf32 越界：" .. tostring(o), 2) end return (string.unpack("<f", string.char(b.d[o] or 0, b.d[o + 1] or 0, b.d[o + 2] or 0, b.d[o + 3] or 0))) end
 R.buffer.readi8 = function(b, o) if o < 0 or o >= b.n then error("buffer.readi8 越界：" .. tostring(o), 2) end local v = b.d[o] or 0 return v >= 128 and v - 256 or v end
 R.buffer.readi16 = function(b, o) local v = R.buffer.readu16(b, o) return v >= 32768 and v - 65536 or v end
 R.buffer.writei16 = function(b, o, v) R.buffer.writeu16(b, o, math.floor(v) % 65536) end
@@ -2353,7 +2354,18 @@ R.services.EncodingService = service("EncodingService", {}, { methods = {
   end,
   DecompressBuffer = function(_, buf, algo)
     if type(buf) ~= "table" or not buf.__buf or typeof(algo) ~= "EnumItem" then error("EncodingService:DecompressBuffer(buffer, Enum.CompressionAlgorithm)", 2) end
-    if buf.d[0] == 0x28 and buf.d[1] == 0xB5 and buf.d[2] == 0x2F and buf.d[3] == 0xFD then error("模拟器解不了 Zstd（测试里放没压过的内容）", 2) end
+    if buf.d[0] == 0x28 and buf.d[1] == 0xB5 and buf.d[2] == 0x2F and buf.d[3] == 0xFD then
+      if not R.zstd then error("模拟器解不了 Zstd（测试里放没压过的内容，或者设 R.zstd = 装了 zstandard 的 python）", 2) end
+      local fn = os.tmpname()
+      local f = io.open(fn, "wb")
+      f:write(R.buffer.tostring(buf))
+      f:close()
+      local h = io.popen(R.zstd .. " -c 'import sys,zstandard; sys.stdout.buffer.write(zstandard.ZstdDecompressor().decompress(open(sys.argv[1],\"rb\").read(),max_output_size=1<<27))' " .. fn, "r")
+      local out = h:read("a")
+      h:close()
+      os.remove(fn)
+      return R.buffer.fromstring(out)
+    end
     return buf
   end,
 } })

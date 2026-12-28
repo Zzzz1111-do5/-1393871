@@ -4591,6 +4591,10 @@ function Fx.init(G)
       return r
     end)
     e.b = res and res.Position or endP
+    if G.groundSkin and MapM.skinTop and typeof(e.b) == "Vector3" then   -- 看得见的地面是体素上面那层网格：落点抬上来
+      local st = MapM.skinTop(e.b.X, e.b.Z)
+      if st and e.b.Y < st and e.b.Y > st - 3.5 then e.b = Vector3.new(e.b.X, st, e.b.Z) end
+    end
     e.tf = tf
     e.h = (res and res.Instance) and HitSurf.of(res.Instance, res.Material) or nil
     return true

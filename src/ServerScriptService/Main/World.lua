@@ -1243,10 +1243,15 @@ function World.bakeCheck(ray)
   end
   return hit, #pts
 end
+-- 导入过石头模型没有：Imports.lua 开服时把 Imported.Rocks 这些文件夹先都建好（空的），要看里头有没有东西
+function World.rocksImported()
+  local imp = RS:FindFirstChild("Imported")
+  local r = imp and imp:FindFirstChild("Rocks")
+  return r ~= nil and #r:GetChildren() > 0
+end
 function World.terrain(onProgress, G, bake)
   if Map.rockCols then   -- 没导入石头模型：石头写进地形（MapHoggar.lua、HoggarBuild.lua）
-    local imp = RS:FindFirstChild("Imported")
-    Map.rockVoxOn = not (imp and imp:FindFirstChild("Rocks"))
+    Map.rockVoxOn = not World.rocksImported() and not Map.rockBaked   -- rockBaked：现场烤了扫描模型的（World.probeArt）
   end
   local T = workspace.Terrain
   local baked = nil
@@ -1877,7 +1882,14 @@ function World.probeArt()
     local LL = nil
     pcall(function() LL = require(RS:WaitForChild("LightLooks")) end)
     if LL and LL.useLow then LL.useLow() end
-    print("[全面大战场] 现场烘焙能用：平滑沙丘、真天空、低太阳")
+    -- 石头：没导入的话现场烤实物扫描的那七种（RockBake.lua），碰撞也按真外形
+    if not World.rocksImported() then
+      local okR, t = pcall(function() return require(RS:WaitForChild("RockBake")).server() end)
+      Map.rockBaked = okR and t ~= nil
+      if not Map.rockBaked then warn("[全面大战场] 石头没烤成（" .. tostring(okR and require(RS.RockBake).why or t) .. "）：照旧写进地形") end
+    end
+    workspace:SetAttribute("RockArt", Map.rockBaked == true)
+    print("[全面大战场] 现场烘焙能用：平滑沙丘、真天空、低太阳" .. (Map.rockBaked and "、扫描的石头" or ""))
   else
     print("[全面大战场] 现场烘焙用不了（" .. tostring(why or yes) .. "）：地面、天空照原来的")
   end

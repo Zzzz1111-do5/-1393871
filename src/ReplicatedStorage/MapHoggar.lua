@@ -110,6 +110,13 @@ function Map.skinTop(x, z)
   return heightAt(x, z) + S.lift, S.lift + S.drop
 end
 Map.terrain = Map.terrain or heightAt
+-- 落在看得见的地面底下一点点的位置（射线打到的是沉下去的体素）抬上来；没沉的时候原样
+function Map.fxTop(p)
+  if drop <= 0 then return p end
+  local y = heightAt(p.X, p.Z)
+  if p.Y < y and p.Y > y - 3.5 then return Vector3.new(p.X, y + 0.02, p.Z) end
+  return p
+end
 function Map.peakLive() return true end
 function Map.isLand() return true end
 local function slopeAt(x, z)

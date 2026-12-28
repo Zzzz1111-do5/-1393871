@@ -86,7 +86,10 @@ if ROCKS then
   end
   check(bad == 0, "碰撞体的位置、大小照 RockMeta（不对的 " .. bad .. " 块）")
 else
-  check(st.ball == nCol and st.mesh == 0 and vis >= nCol, string.format("没导入模型：圆球代替、看得见（圆球 %s、看得见的 %d）", tostring(st.ball), vis))
+  -- 12-28：体素那一块里的石头长在地形里（照扫描的高度图写体素），圆球只当碰撞体、看不见；外面的还是看得见的圆球
+  local inVox = 0
+  for _, q in ipairs(Map.ROCKS) do if q.col ~= false and Map.rockInVox(q) then inVox = inVox + 1 end end
+  check(st.ball == nCol and st.mesh == 0 and Map.rockVoxOn == true and vis >= nCol - inVox and vis < nCol, string.format("没导入模型：圆球当碰撞体 %s 个（长在地形里的 %d 个看不见、外面的看得见 %d 个）", tostring(st.ball), inVox, vis))
   check(R.workspace:GetAttribute("HoggarRocks") == "ball", "告诉客户端：不用它画（HoggarRocks = ball）")
 end
 do

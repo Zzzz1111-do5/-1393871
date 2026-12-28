@@ -115,13 +115,35 @@ function BakeArt.init(G)
     require(script.Parent:WaitForChild("DuneBake")).dress(sa)
   end
 
+  ---------------------------------------------------------------- 石头（RockBake.lua）：服务器已经按真外形摆了看不见的碰撞体，这里出画面
+  local function rocks()
+    if workspace:GetAttribute("RockArt") ~= true then return end
+    local RB = require(RS:WaitForChild("RockBake"))
+    if RB.client(ticker()) then
+      st.rocks = "好了"
+      return
+    end
+    -- 本机没烤成：把服务器那份碰撞体（中档的真外形）亮出来顶着
+    st.rocks = "烤不成：" .. tostring(RB.why)
+    local Surf = require(script.Parent:WaitForChild("Surf"))
+    local function show(p)
+      if p:IsA("MeshPart") and string.sub(p.Name, 1, 5) == "Rock_" then
+        p.Transparency = 0
+        p.Material = Enum.Material.Sandstone
+        Surf.dress(p, "sandstone", Color3.fromRGB(180, 142, 106))
+      end
+    end
+    for _, p in ipairs(workspace:GetDescendants()) do show(p) end
+    workspace.DescendantAdded:Connect(show)
+  end
+
   local begun = false
   local function go()
     if begun or workspace:GetAttribute("BakeArt") ~= true or not Map.BAKE_ART then return end
     begun = true
     if LL.useLow then LL.useLow() end   -- 太阳压到十七度：光照换成配它的那一套
     task.spawn(function()
-      for _, f in ipairs({ sand, sky }) do
+      for _, f in ipairs({ sand, rocks, sky }) do
         local ok, err = pcall(f)
         if not ok then warn("[全面大战场] 现场烘焙出错：" .. tostring(err)) end
       end
