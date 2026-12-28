@@ -86,7 +86,7 @@ class Rig:
     """一辆车在 Blender 里的样子；near：离镜头近，履带一节一节走、天线会晃"""
     TRK = {}
     def __init__(s, u, near=True, char=False, cits=None):
-        s.u = u; s.near = near; s.tos = None; k = u.kind; p = append({"99a": "99a", "t90m": "t90m2", "bmpt": "bmpt2", "pantsir": "pantsir2"}[k]); s.o = {}; s.tr = {}
+        s.u = u; s.near = near; s.tos = None; k = u.kind; p = append("99a" if k == "99a" else k+"2"); s.o = {}; s.tr = {}
         for n, o in p.items():
             if n.startswith("turret") and k == "99a":
                 if n != ("turret"+u.num if u.num != "104" else "turret101"): bpy.data.objects.remove(o); continue
@@ -148,12 +148,14 @@ def z10(fn): return Air("z10", fn, {"rotor": ("z", 2*math.pi*5.4), "trotor": ("x
 
 # ================================================================ 地面零碎
 _pr = {}
-def mute(obs, sat=0.55, val=0.82):
-    """扫描来的石头偏红：压一压，和这里的地面一个调子"""
+def mute(obs, keep=0.16, k=1.25, tone=(1.0, 0.85, 0.68)):
+    """扫描来的石头发粉发红：只留明暗，颜色换成这里的沙石色"""
     for m in {m for o in obs for m in o.data.materials if m and m.node_tree}:
         b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if b is None or not b.inputs["Base Color"].links: continue
-        l = b.inputs["Base Color"].links[0]; h = m.node_tree.nodes.new("ShaderNodeHueSaturation"); h.inputs["Saturation"].default_value = sat; h.inputs["Value"].default_value = val; m.node_tree.links.new(l.from_socket, h.inputs["Color"]); m.node_tree.links.new(h.outputs[0], b.inputs["Base Color"])
+        nt = m.node_tree; src = b.inputs["Base Color"].links[0].from_socket; bw = nt.nodes.new("ShaderNodeRGBToBW"); nt.links.new(src, bw.inputs[0]); cb = nt.nodes.new("ShaderNodeCombineColor"); mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[0].default_value = keep
+        for i, t in enumerate(tone): q = nt.nodes.new("ShaderNodeMath"); q.operation = "MULTIPLY"; q.inputs[1].default_value = t*k; nt.links.new(bw.outputs[0], q.inputs[0]); nt.links.new(q.outputs[0], cb.inputs[i])
+        nt.links.new(cb.outputs[0], mx.inputs[6]); nt.links.new(src, mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs["Base Color"])
 def prop(n, lod):
     if n not in _pr:
         _pr[n] = props(n)

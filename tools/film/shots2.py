@@ -66,7 +66,7 @@ add("s04", -84, 5.6, s04, COL+OV, plate=True, _mesh=dict(near=30, nr=1600), dens
 def s05(t):
     """贴地：头车从镜头边上轧过去"""
     R = B.ROAD; T = -46.6; (x, y), a = UN["R1"].leg(T)[1].at(UN["R1"].u(T)); r = np.array([math.sin(a), -math.cos(a)]); f = np.array([math.cos(a), math.sin(a)]); c = np.array([x, y])+r*5.6+f*1.5; z = gz(*c)+0.55; tg = UN["R1"].pos(-50+t, 1.15); k = sm(t, 1.4, 3.6); q = L3(np.array([*(c-f*30-r*6.0), z+0.9]), tg, 0.55*k); return look(np.array([*c, z])+shake(t, 0.006, 8, 1.6)+burst(t, 2.6, 0.012, 1.2, 9), q), 27.0
-add("s05", -50.0, 5.0, s05, COL, ripgeo=0.0, fstop=8.0, foc=lambda t: 9.0, _mesh=dict(near=0.3, nr=1000, fov=rad(150)), lit=dict(n=2600, r0=1.2, r1=70.0, bush=0.035, big=0.0))
+add("s05", -50.0, 5.0, s05, COL, ripgeo=0.0, fstop=8.0, foc=lambda t: 9.0, _mesh=dict(near=0.3, nr=1000, fov=rad(150)), lit=dict(n=1500, r0=1.2, r1=80.0, bush=0.03, big=0.0, smin=0.16, smax=0.62))
 def onboard(uid, T, off, tgt, lag=0.05):
     H = UN[uid].pose(T)["turret"]; return look(ap(H, off), ap(H, tgt), 0) if False else mt(H)@Matrix.Translation(Vector(off))@(Vector(np.asarray(tgt, float)-np.asarray(off, float)).to_track_quat("-Z", "Y").to_matrix().to_4x4())
 def s06(t):

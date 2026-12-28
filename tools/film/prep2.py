@@ -50,7 +50,7 @@ def belt(V, key, P, UV, mat, loopkey=None):
     np.savez(f"{OUT}/{key}_track.npz", **data)
 
 def tracked(key, gunre=r"^(Gun\d*)$"):
-    bpy.ops.wm.read_factory_settings(use_empty=True); V, info, G, P, UV, g = gather("veh", key); d = f"{TX}/veh_{key}"; M = baked(key, d); W = info.get("art_wheels") or {k: dict(c=[v["c"][str(i)] if str(i) in v["c"] else v["c"][i] for i in (1, 2, 3)], r=v["r"]) for k, v in info["wheels"].items()}; J = lambda k: (lambda a: np.array([a[i] if i in a else a[str(i)] for i in (1, 2, 3)], float))(info[k]); tur = B3(J("tur"))*S; gun = B3(J("gun"))*S
+    bpy.ops.wm.read_factory_settings(use_empty=True); V, info, G, P, UV, g = gather("veh", key); d = f"{TX}/veh_{key}"; M = baked(key, d); W = info.get("art_wheels") or {k: dict(c=[v["c"][str(i)] if str(i) in v["c"] else v["c"][i] for i in (1, 2, 3)], r=v["r"]) for k, v in info["wheels"].items()}; J = lambda k: (lambda a: np.array([a[i] if i in a else a[str(i)] for i in (1, 2, 3)], float))(info[k]); tur = B3(J("tur"))*S; gun = B3(J("gun"))*S if info.get("gun") else tur
     grp = {}
     for q in G:
         n = q["g"]; nm = "track" if q["trk"] else n.lower() if re.match(r"^W\d+$", n) else "gun" if re.match(gunre, n) else "turret" if re.match(r"^(Turret|Rws)", n) else "hull"
@@ -62,8 +62,18 @@ def tracked(key, gunre=r"^(Gun\d*)$"):
         if nm == "track": belt(V, key, P[m], UV[m], M); continue
         c = tur if nm == "turret" else gun if nm == "gun" else B3(np.array(W[nm.upper()]["c"], float))*S if nm in {k.lower() for k in W} else np.zeros(3); mesh(nm, P[m], UV[m], [M, Gm], np.isin(g[m], list(glass_)).astype(int), c)
         if nm in {k.lower() for k in W}: out["wheels"][nm] = dict(c=c.tolist(), r=W[nm.upper()]["r"]*S)
+    if "gun" not in grp: json.dump(out, open(f"{OUT}/{key}.json", "w")); save(key+"2"); return
     gm = P[np.isin(g, grp["gun"])].reshape(-1, 3); out["muz"] = [float(np.median(gm[gm[:, 1] > gm[:, 1].max()-0.05][:, 0])), float(gm[:, 1].max()), float(np.median(gm[gm[:, 1] > gm[:, 1].max()-0.05][:, 2]))]; json.dump(out, open(f"{OUT}/{key}.json", "w")); print(key, {k: v for k, v in out.items() if k != "wheels"}); save(key+"2")
 
+def hq17():
+    """红旗-17：车体、炮塔（垂直发射井 + 跟踪雷达）、顶上单独转的搜索雷达"""
+    bpy.ops.wm.read_factory_settings(use_empty=True); V, info, G, P, UV, g = gather("veh", "hq17"); M = baked("hq17", f"{TX}/veh_hq17"); J = lambda k: (lambda a: np.array([a[i] if i in a else a[str(i)] for i in (1, 2, 3)], float))(info[k]); tur = B3(J("tur"))*S; W = info.get("art_wheels") or {k: dict(c=[v["c"][str(i)] if str(i) in v["c"] else v["c"][i] for i in (1, 2, 3)], r=v["r"]) for k, v in (info.get("wheels") or {}).items()}; out = dict(tur=tur.tolist(), gun=tur.tolist(), wheels={}); grp = {}; Gm = bpy.data.materials.new("glass"); glass(Gm)
+    for q in G: n = q["g"]; grp.setdefault(n.lower() if re.match(r"^W\d+$", n) else "turret" if n.startswith("Turret") else "hull", []).append(q["id"])
+    cl = [q["id"] for q in G if q["a"] is not None]; t = np.isin(g, grp["turret"]); zc = P[:, :, 2].mean(1); zz = P[t][:, :, 2]; hi = t & (P[:, :, 2].min(1) > float(os.environ.get("RZ", "4.35"))); rc = P[hi].reshape(-1, 3); rc = np.array([(rc[:, 0].min()+rc[:, 0].max())/2, (rc[:, 1].min()+rc[:, 1].max())/2, rc[:, 2].min()]); out["radar"] = rc.tolist(); print("雷达", hi.sum(), rc, "炮塔顶", zz.max())
+    for nm, ids in grp.items():
+        m = np.isin(g, ids) & (~hi if nm == "turret" else True); c = tur if nm == "turret" else np.zeros(3) if nm == "hull" else B3(np.array(W[nm.upper()]["c"], float))*S; mesh(nm, P[m], UV[m], [M, Gm], np.isin(g[m], cl).astype(int), c)
+        if nm[0] == "w": out["wheels"][nm] = dict(c=c.tolist(), r=W[nm.upper()]["r"]*S)
+    mesh("radar", P[hi], UV[hi], [M, Gm], None, rc); json.dump(out, open(f"{OUT}/hq17.json", "w")); save("hq172")
 def pantsir():
     bpy.ops.wm.read_factory_settings(use_empty=True); V, info, G, P, UV, g = gather("veh", "pantsir"); M = baked("pantsir", f"{TX}/veh_pantsir", dust=0.35); J = lambda k: (lambda a: np.array([a[i] if i in a else a[str(i)] for i in (1, 2, 3)], float))(info[k]); tur = B3(J("tur"))*S; gun = B3(J("gun"))*S; rad_ = B3(np.array([0, 10.9, 9.31]))*S; Gm = bpy.data.materials.new("glass"); glass(Gm); out = dict(tur=tur.tolist(), gun=gun.tolist(), radar=rad_.tolist(), wheels={})
     for q in G:
@@ -77,11 +87,11 @@ def pantsir():
 def air(key, src, parts, dust=0.0):
     bpy.ops.wm.read_factory_settings(use_empty=True); V, info, G, P, UV, g = gather("air", src); M = baked(key, f"{TX}/air_{src}", dust=dust, micro=0.35, rough=0.95); Gm = bpy.data.materials.new("glass"); glass(Gm, (0.01, 0.014, 0.016)); grp = {}; clear = [q["id"] for q in G if q["a"] is not None]
     for q in G:
-        if q["g"].startswith("Gear") and key == "gj2" and q["g"] != "GearD": continue       # 起落架收起来
+        if (q["g"].startswith("Gear") and key in ("gj2", "su25", "j16") and q["g"] != "GearD") or (key in ("su25", "j16") and re.match(r"^Brk|^GDoor", q["g"])): continue       # 起落架收起来
         nm = parts.get(q["g"], "body"); grp.setdefault(nm, []).append(q["id"])
     out = {}
     for nm, ids in grp.items():
-        m = np.isin(g, ids); r = info.get({"prop": "prop", "rotor": "rotor", "trotor": "trotor"}.get(nm, "-")); c = B3(np.array([r["p"][i] if i in r["p"] else r["p"][str(i)] for i in (1, 2, 3)], float))*S if r else np.zeros(3); out[nm] = c.tolist(); mesh(nm, P[m], UV[m], [M, Gm], np.isin(g[m], clear).astype(int), c)
+        m = np.isin(g, ids); r = info.get({"prop": "prop", "rotor": "rotor", "rotor2": "rotor", "trotor": "trotor"}.get(nm, "-")); c = B3(np.array([r["p"][i] if i in r["p"] else r["p"][str(i)] for i in (1, 2, 3)], float))*S if r else np.zeros(3); out[nm] = c.tolist(); mesh(nm, P[m], UV[m], [M, Gm], np.isin(g[m], clear).astype(int), c)
     b = P.reshape(-1, 3); out["lo"] = b.min(0).tolist(); out["hi"] = b.max(0).tolist(); json.dump(out, open(f"{OUT}/{key}.json", "w")); print(key, out); save(key+"_2")
 
 def tank99():
@@ -89,7 +99,10 @@ def tank99():
     import prep
 if __name__ == "__main__":
     for a in sys.argv[1:]:
-        if a in ("t90m", "bmpt"): tracked(a)
+        if a in ("t90m", "bmpt", "zbd04g", "t72b3", "bmp2", "brdm2"): tracked(a)
+        elif a == "hq17": hq17()
+        elif a == "ka52": air("ka52", "ka52", {"Rotor": "rotor", "Rotor2": "rotor2"}, 0.05)
+        elif a == "su25": air("su25", "su25", {})
         elif a == "pantsir": pantsir()
         elif a == "gj2": air("gj2", "gj2", {"Prop": "prop", "PropHub": "prop"})
         elif a == "z10": air("z10", "z10", {"Rotor": "rotor", "TRotor": "trotor"}, 0.1)
