@@ -123,13 +123,13 @@ def hot(c, t, key, make, inten=1.0, wk=1.0):
         x = np.clip(a[ok]/L[ok], 0, 1)**0.85*(len(HOT)-1.001); j = x.astype(int); f = (x-j)[:, None]; H_ = HOT[j]*(1-f)+HOT[j+1]*f; c.lines(P[i-1][ok], P[i][ok], H_[:, :3], s[ok]*wk*(0.55+0.45*(1-a[ok]/L[ok])), H_[:, 3]*G[i][ok]*inten, fade=(1.0, 1.0), bias=0.12)
 def cone(r, n, ax, spread, lo, hi, pw):
     ax = np.asarray(ax, float); ax = ax/np.linalg.norm(ax); a = np.cross(ax, [0, 0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0, 0]); a /= np.linalg.norm(a); b = np.cross(ax, a); th = np.abs(r.normal(0, spread, n)); ph = r.uniform(0, 2*math.pi, n); d = np.cos(th)[:, None]*ax+(np.sin(th)*np.cos(ph))[:, None]*a+(np.sin(th)*np.sin(ph))[:, None]*b; return d*(lo+(hi-lo)*r.rand(n)**pw)[:, None]
-def spall(c, T, t0, p, nrm, inc, seed, k=1.0, wk=1.0):
+def spall(c, T, t0, p, nrm, inc, seed, k=1.0, wk=1.0, vel=(0, 0, 0), inten=1.0):
     """穿甲弹打进装甲：碎屑朝外炸成一朵，一圈贴着装甲面甩出去，接着弹孔里还往外喷一阵。大的飞得远、落地还会弹"""
     def make():
         r = np.random.RandomState(seed+1); u = np.asarray(nrm, float)*0.9-np.asarray(inc, float)*0.35+np.array([0, 0, 0.18]); n = [int(q*k) for q in (380, 1250, 900, 760)]; V = [cone(r, n[0], u, 0.75, 120, 420, 1.0), cone(r, n[1], u, 0.62, 16, 150, 2.0), cone(r, n[2], nrm, 0.16, 0.1, 0.2, 1.0), cone(r, n[3], u+np.array([0, 0, 0.5]), 0.42, 5, 24, 1.3)]
         ax = np.asarray(nrm, float)/np.linalg.norm(nrm); a = np.cross(ax, [0, 0, 1.0]); a /= np.linalg.norm(a); b = np.cross(ax, a); ph = r.uniform(0, 2*math.pi, n[2]); th = r.normal(1.22, 0.16, n[2]); V[2] = (np.cos(th)[:, None]*ax+(np.sin(th)*np.cos(ph))[:, None]*a+(np.sin(th)*np.sin(ph))[:, None]*b)*(14+120*r.rand(n[2])**2.0)[:, None]
-        s = np.concatenate([r.uniform(0.004, 0.007, n[0]), np.clip(r.lognormal(math.log(0.0056), 0.55, n[1]), 0.0025, 0.024), np.clip(r.lognormal(math.log(0.0052), 0.52, n[2]), 0.0025, 0.020), np.clip(r.lognormal(math.log(0.0046), 0.40, n[3]), 0.0025, 0.012)]); L = np.concatenate([r.uniform(0.04, 0.11, n[0]), 0.22+1.15*r.rand(n[1])**1.7, 0.20+0.95*r.rand(n[2])**1.8, r.uniform(0.25, 0.85, n[3])]); b_ = np.concatenate([np.zeros(n[0]), r.exponential(0.012, n[1]), r.exponential(0.010, n[2]), np.minimum(r.exponential(0.30, n[3])+0.03, 1.5)]); return np.repeat(np.asarray(p, float)[None], sum(n), 0)+r.randn(sum(n), 3)*0.03, np.concatenate(V), s, L, b_, 2.4
-    hot(c, T-t0, ("spall", round(t0, 3), seed), make, 1.0, wk)
+        s = np.concatenate([r.uniform(0.004, 0.007, n[0]), np.clip(r.lognormal(math.log(0.0056), 0.55, n[1]), 0.0025, 0.024), np.clip(r.lognormal(math.log(0.0052), 0.52, n[2]), 0.0025, 0.020), np.clip(r.lognormal(math.log(0.0046), 0.40, n[3]), 0.0025, 0.012)]); L = np.concatenate([r.uniform(0.04, 0.11, n[0]), 0.22+1.15*r.rand(n[1])**1.7, 0.20+0.95*r.rand(n[2])**1.8, r.uniform(0.25, 0.85, n[3])]); b_ = np.concatenate([np.zeros(n[0]), r.exponential(0.012, n[1]), r.exponential(0.010, n[2]), np.minimum(r.exponential(0.30, n[3])+0.03, 1.5)]); w = np.asarray(vel, float); return np.repeat(np.asarray(p, float)[None], sum(n), 0)+r.randn(sum(n), 3)*0.03+w*b_[:, None], np.concatenate(V)+w, s, L, b_, 2.4      # 车还在走：后喷出来的跟着弹孔走
+    hot(c, T-t0, ("spall", round(t0, 3), seed), make, inten, wk)
 def embers(c, T, t0, p, vel, seed, n=1500, up=(9, 42), dur=4.2, spread=0.55, last=0.0, k=1.0):
     """炸出来的火星子：成千上万往上喷，拖着弧线落一地。last：喷多久"""
     def make(): r = np.random.RandomState(seed+5); s = np.clip(r.lognormal(math.log(0.010*k), 0.5, n), 0.005*k, 0.040*k); return np.repeat(np.asarray(p, float)[None], n, 0)+r.randn(n, 3)*0.28, cone(r, n, (0, 0, 1.0), spread, up[0], up[1], 1.5)+np.asarray(vel, float), s, (0.45+2.4*r.rand(n)**1.5)*min(1.0, dur/3.5), r.uniform(0, 1, n)*last if last else r.exponential(0.03, n), dur
@@ -183,7 +183,7 @@ def plume(c, u, T, mpx):
         q["m"] = None; q = drag(q, u, T, ldir(M[:3, 1]), 12.5, a)
         c.vol(q, p, ldir(M[:3, 1]), 0.55, SOOT, fire=4.6*(1-0.45*sm(a, 2.6, 4.5)), shadow=0.6, glow=1.2*math.exp(-a/0.42), colors=FIREBALL)      # 离开火以后就是黑烟，不能还透着橙
     if u.dead[1] == "cook" and a < 9 and mpx > 2.0:
-        p0 = u.hull(t0); g0 = p0[:3, 3]; k_ = 1.0 if mpx > 25 else min(2.6, 25/mpx)**0.5; ring(c, T, t0, np.array([g0[0], g0[1], float(land()(g0[0], g0[1]))]), u.seed); embers(c, T, t0, ap(p0, (0, 0, 2.2)), p0[:3, 1]*u.v(t0), u.seed*17, 1700, (10, 46), 4.4, 0.60, 0, k_)
+        p0 = u.hull(t0); g0 = p0[:3, 3]; k_ = 1.0 if mpx > 25 else min(2.6, 25/mpx)**0.5; ring(c, T, t0, np.array([g0[0], g0[1], float(land()(g0[0], g0[1]))]), u.seed); embers(c, T, t0, ap(p0, (0, 0, 2.2)), p0[:3, 1]*u.v(t0), u.seed*17, int(620+1080*float(ss(mpx, 9, 40))), (10, 46), 4.4, 0.60, 0, 1.0+0.25*(k_-1))
         d_ = B.tossdata(u); e_ = a-d_["tl"]      # 炮塔砸在地上
         if e_ > 0:
             v, k2, dr = drift("graze", e_*24*1.15, 110, (1.0, 1.0, 1.0), 2.0)
@@ -240,7 +240,7 @@ def hitfx(c, e, T, mpx):
     big = e["res"] in ("cook", "burn")
     if d < 0.30: glowball(c, p-g*0.2, 0.75 if big else 1.2, (1, 0.80, 0.52), (150 if big else 240)*math.exp(-(d/0.045)**2)); glowball(c, p-g*0.4, 2.6, (1, 0.62, 0.30), 9*math.exp(-(d/0.07)**2)); c.fl.append((p-g*1.0+np.array([0, 0, 0.6]), 4200*math.exp(-(d/0.06)**2), (1.0, 0.70, 0.42)))
     if isinstance(e["at"], str) and mpx > 6:
-        nr = -g*0.55+np.array([0, 0, 0.20])+(p-UN[e["at"]].hull(e["Th"])[:3, 3])*np.array([1, 1, 0])*0.35; nr /= np.linalg.norm(nr); spall(c, T, e["Th"], p, nr, g, e["n"], 1.0 if big else 0.8, min(3.0, max(1.0, 30/mpx)))      # 火花四射
+        nr = -g*0.55+np.array([0, 0, 0.20])+(p-UN[e["at"]].hull(e["Th"])[:3, 3])*np.array([1, 1, 0])*0.35; nr /= np.linalg.norm(nr); far = float(ss(mpx, 9, 40)); ub = UN[e["at"]]; spall(c, T, e["Th"], p, nr, g, e["n"], (1.0 if big else 0.8)*(0.34+0.66*far), 1.0, ub.hull(e["Th"])[:3, 1]*ub.v(e["Th"]), 0.55+0.45*far)      # 火花四射
         if D < 220:
             chunks(c, e["Th"], p, 46, 7, 30, 1.9, e["n"]+77, col=(0.055, 0.052, 0.045), w=0.075, up=0.5)      # 打碎的爆反块、裙板、工具箱
             if d < 3.0: c.lines([p-g*0.02+np.array([0, 0, 0.045])], [p-g*0.02-np.array([0, 0, 0.045])], (1.0, 0.50*math.exp(-d/1.1)+0.08, 0.16*math.exp(-d/0.6)), 0.10, 34*math.exp(-d/0.75), bias=0.45)      # 烧红的弹孔
