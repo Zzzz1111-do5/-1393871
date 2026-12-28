@@ -4653,9 +4653,9 @@ function Bake.flat(v)
 end
 
 -- 可改的网格 → 静态的 MeshPart（可改的那份还能接着改、接着烤下一块）；不成返回 nil
-function Bake.part(em, fid)   -- fid：碰撞精度（默认方盒：只看不撞的）
+function Bake.part(em, fid, look)   -- fid：碰撞精度（默认方盒：只看不撞的）；look：远近档（默认一直用原网格）
   local ok, p = pcall(function()
-    local mp = AS:CreateMeshPartAsync(baked(em), { CollisionFidelity = fid or Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise })
+    local mp = AS:CreateMeshPartAsync(baked(em), { CollisionFidelity = fid or Enum.CollisionFidelity.Box, RenderFidelity = look or Enum.RenderFidelity.Precise })
     if mp.MeshSize.Magnitude < 1e-3 then error("烤出来的网格是空的", 0) end
     return mp
   end)
@@ -4675,6 +4675,36 @@ function Bake.surface(maps)
   local ok, sa = pcall(function() return AS:CreateSurfaceAppearanceAsync(maps) end)
   if ok and typeof(sa) == "Instance" then return sa end
   return note(sa)
+end
+
+-- 解压、拼网格都是纯计算：摊在很多帧里做。Bake.ticker(G, 急不急) → tick()：干一小段叫一次，这一帧的份额用完就让到下一帧。
+--   几样活一起干时合着算一份（不会各占各的把一帧撑爆）；有更急的在干，不急的只拿两成
+local frame, spent, lines = 0, 0, {}
+if RunService:IsClient() then
+  RunService.Heartbeat:Connect(function()
+    frame += 1
+    spent = 0
+  end)
+end
+function Bake.ticker(G, pri)
+  local at = os.clock()
+  local me = { pri = pri or 1, t = at }
+  lines[me] = true
+  return function()
+    local now = os.clock()
+    spent += now - at
+    at, me.t = now, now
+    local cap = (G.preload and 0.014) or ((G.lightKey == "hoggar") and 0.0035) or 0.010   -- 加载画面、机库里多占一点，战场上少占
+    for o in pairs(lines) do
+      if now - o.t > 1 then lines[o] = nil   -- 干完了的（一秒没动静）
+      elseif o.pri > me.pri then cap = math.min(cap, 0.002) end
+    end
+    if spent > cap then
+      task.wait()
+      at = os.clock()
+      me.t = at
+    end
+  end
 end
 
 -- 这台机器上能不能用：真的烤一片三角形、一张小图试试（开服时服务器试一次，写在 workspace 属性 BakeArt 上）
@@ -5901,7 +5931,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-28 06:27 0b2052e7"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-28 07:23 17407fe8"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -10944,6 +10974,12 @@ function C.open(s)
   return ok and b or nil
 end
 
+-- 只解 Zstd（数据本来就是一段字节的）
+function C.unzip(b)
+  if buffer.len(b) > 4 and buffer.readu32(b, 0) == 0xFD2FB528 then return game:GetService("EncodingService"):DecompressBuffer(b, Enum.CompressionAlgorithm.Zstd) end
+  return b
+end
+
 local function plane(b, p, tick)
   local ru8, ri8, wi16 = buffer.readu8, buffer.readi8, buffer.writei16
   local w, h = buffer.readu16(b, p), buffer.readu16(b, p + 2)
@@ -11083,6 +11119,79 @@ function C.rgba(P, tick, alpha)
       o += 4
     end
     if tick and y % 8 == 7 then tick() end
+  end
+  return out, w, h
+end
+
+-- 不带抖动的快版本（载具贴图）：两行两行、两点两点地来，色度四个点共用一次
+function C.color(P, tick)
+  local Y, B, R = P[1], P[2], P[3]
+  local w, h, cw = Y.w, Y.h, B.w
+  local ri16, wu32 = buffer.readi16, buffer.writeu32
+  local yd, bd, rd = Y.d, B.d, R.d
+  local out = buffer.create(w * h * 4)
+  local w2, w4 = w * 2, w * 4
+  local K = 0.03125      -- 平面里存的是值 × 32
+  for y = 0, h - 2, 2 do
+    local yo, oo, co = y * w2, y * w4, (y // 2) * cw * 2
+    for x = 0, w - 2, 2 do
+      local cb, cr = ri16(bd, co) * K - 128, ri16(rd, co) * K - 128
+      co += 2
+      local ar, ag, ab = 1.402 * cr + 0.5, 0.5 - 0.344136 * cb - 0.714136 * cr, 1.772 * cb + 0.5
+      for q = 0, 3 do
+        local dx, dy = q % 2, q // 2
+        local l = ri16(yd, yo + dy * w2 + (x + dx) * 2) * K
+        local r, g, b = l + ar, l + ag, l + ab
+        r = (r < 0) and 0 or ((r >= 256) and 255 or r // 1)
+        g = (g < 0) and 0 or ((g >= 256) and 255 or g // 1)
+        b = (b < 0) and 0 or ((b >= 256) and 255 or b // 1)
+        wu32(out, oo + dy * w4 + (x + dx) * 4, r + g * 256 + b * 65536 + 4278190080)
+      end
+    end
+    if tick and y % 8 == 6 then tick() end
+  end
+  return out, w, h
+end
+
+-- 法线图：存了 x、y 两张（128 = 0），z 算出来
+local NZ = nil
+function C.normal(P, tick)
+  local A, B = P[1], P[2]
+  local w, h, ad, bd = A.w, A.h, A.d, B.d
+  local ri16, wu32 = buffer.readi16, buffer.writeu32
+  if not NZ then      -- x² + y² 到 z（0～255）的表，省得一点一点开方
+    NZ = table.create(1025)
+    for i = 0, 1024 do NZ[i + 1] = (math.sqrt(1 - i / 1024) * 127.5 + 128) // 1 * 65536 + 4278190080 end
+  end
+  local out = buffer.create(w * h * 4)
+  local T = NZ
+  local o, k = 0, 0
+  for y = 0, h - 1 do
+    for _ = 1, w do
+      local a, b = ri16(ad, k), ri16(bd, k)      -- 值 × 32，128 在正中 = 4096
+      k += 2
+      a = (a < 0) and 0 or ((a > 8160) and 8160 or a)
+      b = (b < 0) and 0 or ((b > 8160) and 8160 or b)
+      local u, v = a - 4080, b - 4080
+      local d = (u * u + v * v) * 6.151480199923106e-05 // 1      -- ÷ 4080² × 1024
+      wu32(out, o, (a + 16) // 32 + (b + 16) // 32 * 256 + T[(d > 1024) and 1025 or d + 1])
+      o += 4
+    end
+    if tick and y % 8 == 7 then tick() end
+  end
+  return out, w, h
+end
+
+-- 单通道（粗糙度、金属度：引擎只看红色那一路）
+function C.gray(P, tick)
+  local w, h, d = P.w, P.h, P.d
+  local ri16, wu32 = buffer.readi16, buffer.writeu32
+  local out = buffer.create(w * h * 4)
+  for i = 0, w * h - 1 do
+    local v = (ri16(d, i * 2) + 16) // 32
+    v = (v < 0) and 0 or ((v > 255) and 255 or v)
+    wu32(out, i * 4, v * 65793 + 4278190080)
+    if tick and i % 8192 == 8191 then tick() end
   end
   return out, w, h
 end
@@ -43812,6 +43921,274 @@ function MC.build(em, m, tick)
   return true
 end
 
+-- ── MC2：整辆车的网格（tools/models/meshpack.py 压的，格式、推法见那里；两边一步一步算法一样，差一点点就全错位）──
+--   MC.open2(buffer, tick) → m = { nu, nw, nf, X, Y, Z（位置，格）, NX, NY, NZ（法线）, TU, TV（贴图坐标）, W（角 → 位置号）, F（面的三个角号，连着排） }，都从 1 数起
+local function sgn(v) return (v >= 0) and 1 or -1 end
+function MC.open2(b, tick)
+  if not b or buffer.len(b) < 36 or buffer.readstring(b, 0, 3) ~= "MC2" then return nil end
+  tick = tick or function() end
+  local ru8, rf, floor, abs, sqrt = buffer.readu8, buffer.readf32, math.floor, math.abs, math.sqrt
+  local fl = ru8(b, 3)
+  local side = (fl % 2 == 1) and 1 or -1
+  local wI, wR = fl // 2 % 2 == 1, fl // 4 % 2 == 1   -- 面号、位置号太大：多一层字节
+  local nu, nw, nf = buffer.readu32(b, 4), buffer.readu32(b, 8), buffer.readu32(b, 12)
+  local x0, y0, z0, step, uvq = rf(b, 16), rf(b, 20), rf(b, 24), rf(b, 28), rf(b, 32)
+  local n3 = nf * 3
+  local pI = 36
+  local pR = pI + (wI and 3 or 2) * n3
+  local pX = pR + (wR and 3 or 2) * nw
+  local pY, pZ = pX + 2 * nu, pX + 4 * nu
+  local pN1 = pX + 6 * nu
+  local pN2, pT1, pT2 = pN1 + 2 * nw, pN1 + 4 * nw, pN1 + 6 * nw
+  local function un(p, n, i)   -- 第 i 个带正负的差（低字节层、高字节层）
+    local v = ru8(b, p + i) + ru8(b, p + n + i) * 256
+    return (v % 2 == 0) and v * 0.5 or -(v + 1) * 0.5
+  end
+  local X, Y, Z = table.create(nu), table.create(nu), table.create(nu)
+  local TU, TV, NA, NB, W = table.create(nw), table.create(nw), table.create(nw), table.create(nw), table.create(nw)
+  local F = table.create(n3)
+  local EW, EP = {}, {}      -- 边（两个小号大号拼一个数）→ 对面那个角 / 位置
+  local M = 1048576
+  local hw, hp = 0, 0        -- 用到过几个角、几个位置
+  local c = { 0, 0, 0 }
+  for f = 0, nf - 1 do
+    local o = f * 3
+    local h = hw
+    for k = 0, 2 do
+      local v = h - ru8(b, pI + o + k) - ru8(b, pI + n3 + o + k) * 256
+      if wI then v -= ru8(b, pI + 2 * n3 + o + k) * 65536 end
+      c[k + 1] = v
+      F[o + k + 1] = v + 1
+      if v >= h then h = v + 1 end
+    end
+    local fresh = hw
+    for k = 1, 3 do
+      local d = c[k]
+      if d >= hw then
+        local a, e = c[k % 3 + 1], c[(k + 1) % 3 + 1]
+        local ka, ke = a < hw, e < hw
+        local ref = ru8(b, pR + d) + ru8(b, pR + nw + d) * 256
+        if wR then ref += ru8(b, pR + 2 * nw + d) * 65536 end
+        local pa, pe = ka and W[a + 1] or 0, ke and W[e + 1] or 0      -- 位置号（从 1 数起）
+        local p
+        if ref == 0 then
+          local g0, g1, g2 = 0, 0, 0
+          local q = (ka and ke) and EP[(pa < pe) and pa * M + pe or pe * M + pa] or nil
+          if q then g0, g1, g2 = X[pa] + X[pe] - X[q], Y[pa] + Y[pe] - Y[q], Z[pa] + Z[pe] - Z[q]
+          elseif ka then g0, g1, g2 = X[pa], Y[pa], Z[pa]
+          elseif ke then g0, g1, g2 = X[pe], Y[pe], Z[pe]
+          elseif hp > 0 then g0, g1, g2 = X[hp], Y[hp], Z[hp] end
+          p = hp + 1
+          X[p], Y[p], Z[p] = g0 + un(pX, nu, hp), g1 + un(pY, nu, hp), g2 + un(pZ, nu, hp)
+          hp = p
+        else
+          p = hp - ref + 1
+        end
+        W[d + 1] = p
+        hw += 1
+        -- 贴图坐标：先推，再加差
+        local h0, h1, done = 0, 0, false
+        local q = (ka and ke) and EW[(a < e) and a * M + e or e * M + a] or nil
+        if q then
+          local q0 = W[q + 1]
+          local xq, yq, zq = X[q0], Y[q0], Z[q0]
+          local e0, e1, e2 = X[pa] - xq, Y[pa] - yq, Z[pa] - zq
+          local f0, f1, f2 = X[pe] - xq, Y[pe] - yq, Z[pe] - zq
+          local g0, g1, g2 = X[p] - xq, Y[p] - yq, Z[p] - zq
+          local ee, ff, ef = e0 * e0 + e1 * e1 + e2 * e2, f0 * f0 + f1 * f1 + f2 * f2, e0 * f0 + e1 * f1 + e2 * f2
+          local ge, gf = g0 * e0 + g1 * e1 + g2 * e2, g0 * f0 + g1 * f1 + g2 * f2
+          local dt = ee * ff - ef * ef
+          if dt > ee * ff * 1e-4 and dt > 0 then
+            local al, be = (ge * ff - gf * ef) / dt, (gf * ee - ge * ef) / dt
+            if abs(al) < 64 and abs(be) < 64 then
+              local tu, tv = TU[q + 1], TV[q + 1]
+              h0 = tu + al * (TU[a + 1] - tu) + be * (TU[e + 1] - tu)
+              h1 = tv + al * (TV[a + 1] - tv) + be * (TV[e + 1] - tv)
+              done = true
+            end
+          end
+        end
+        if not done and ka and ke then
+          local xa, ya, za = X[pa], Y[pa], Z[pa]
+          local e0, e1, e2 = X[pe] - xa, Y[pe] - ya, Z[pe] - za
+          local g0, g1, g2 = X[p] - xa, Y[p] - ya, Z[p] - za
+          local ee = e0 * e0 + e1 * e1 + e2 * e2
+          if ee > 0 then
+            local al = (g0 * e0 + g1 * e1 + g2 * e2) / ee
+            local r0, r1, r2 = e1 * g2 - e2 * g1, e2 * g0 - e0 * g2, e0 * g1 - e1 * g0
+            local be = sqrt(r0 * r0 + r1 * r1 + r2 * r2) / ee * side
+            local ta, tb = TU[a + 1], TV[a + 1]
+            local u0, u1 = TU[e + 1] - ta, TV[e + 1] - tb
+            if abs(al) < 64 and abs(be) < 64 then
+              h0 = ta + al * u0 - be * u1
+              h1 = tb + al * u1 + be * u0
+              done = true
+            end
+          end
+        end
+        if not done then
+          if ka then h0, h1 = TU[a + 1], TV[a + 1]
+          elseif ke then h0, h1 = TU[e + 1], TV[e + 1]
+          elseif d > 0 then h0, h1 = TU[d], TV[d] end
+        end
+        TU[d + 1] = floor(h0 + 0.5) + un(pT1, nw, d)
+        TV[d + 1] = floor(h1 + 0.5) + un(pT2, nw, d)
+      end
+    end
+    local c0, c1, c2 = c[1], c[2], c[3]
+    local p0, p1, p2 = W[c0 + 1], W[c1 + 1], W[c2 + 1]
+    if hw > fresh then      -- 新角的法线：这个面自己的法线（八面体展开）+ 差
+      local xa, ya, za = X[p0], Y[p0], Z[p0]
+      local e0, e1, e2 = X[p1] - xa, Y[p1] - ya, Z[p1] - za
+      local g0, g1, g2 = X[p2] - xa, Y[p2] - ya, Z[p2] - za
+      local x, y, z = e1 * g2 - e2 * g1, e2 * g0 - e0 * g2, e0 * g1 - e1 * g0
+      local s = abs(x) + abs(y) + abs(z)
+      local u, w = 0, 0
+      if s >= 1e-12 then
+        u, w = x / s, z / s
+        if y < 0 then u, w = (1 - abs(w)) * sgn(u), (1 - abs(u)) * sgn(w) end
+      end
+      u, w = floor(u * 511 + 0.5), floor(w * 511 + 0.5)
+      for d = fresh, hw - 1 do
+        NA[d + 1] = u + un(pN1, nw, d)
+        NB[d + 1] = w + un(pN2, nw, d)
+      end
+    end
+    EW[(c0 < c1) and c0 * M + c1 or c1 * M + c0] = c2
+    EW[(c1 < c2) and c1 * M + c2 or c2 * M + c1] = c0
+    EW[(c2 < c0) and c2 * M + c0 or c0 * M + c2] = c1
+    EP[(p0 < p1) and p0 * M + p1 or p1 * M + p0] = p2
+    EP[(p1 < p2) and p1 * M + p2 or p2 * M + p1] = p0
+    EP[(p2 < p0) and p2 * M + p0 or p0 * M + p2] = p1
+    if f % 256 == 255 then tick() end
+  end
+  EW, EP = nil, nil
+  for i = 1, nu do X[i], Y[i], Z[i] = X[i] * step + x0, Y[i] * step + y0, Z[i] * step + z0 end
+  tick()
+  local NX, NY, NZ = NA, NB, table.create(nw)
+  for i = 1, nw do
+    local u, w = NA[i] / 511, NB[i] / 511
+    local y = 1 - abs(u) - abs(w)
+    if y < 0 then u, w = (1 - abs(w)) * sgn(u), (1 - abs(u)) * sgn(w) end
+    local k = 1 / sqrt(u * u + y * y + w * w)
+    NX[i], NY[i], NZ[i] = u * k, y * k, w * k
+    TU[i], TV[i] = TU[i] * uvq, TV[i] * uvq
+    if i % 4096 == 0 then tick() end
+  end
+  return { nu = nu, nw = nw, nf = nf, X = X, Y = Y, Z = Z, NX = NX, NY = NY, NZ = NZ, TU = TU, TV = TV, W = W, F = F }
+end
+
+-- 从整辆车里取一块（几段面 + 几个重复件的摆法）→ { pos 位置, vi 面 → 位置号, nrm, uv, wi 面 → 角号, nf }，相对 c、绕 Y 转了半圈（同导入的网格：摆的时候 ImportTurn 转回来）
+--   runs = { { 起面（从 0 数）, 几面 } … }；inst = { { 起面, 几面, 旋转平移（CFrame） } … }
+function MC.piece(m, runs, inst, c, tick)
+  tick = tick or function() end
+  local V3, V2 = Vector3.new, Vector2.new
+  local pos, nrm, uv, vi, wi = {}, {}, {}, {}, {}
+  local X, Y, Z, NX, NY, NZ, TU, TV, W, F = m.X, m.Y, m.Z, m.NX, m.NY, m.NZ, m.TU, m.TV, m.W, m.F
+  local cx, cy, cz = c.X, c.Y, c.Z
+  local np, nc, n = 0, 0, 0
+  -- 位置缩到一起的面（成了一条线）不要；同一处正反两张面（单层薄板补的背面）各用各的顶点；第三张一样的不要——可改网格收不收这种面，官方没写
+  local seen = {}
+  local function take(f0, nf, cf, mp, mb, mc)
+    for f = f0, f0 + nf - 1 do
+      local o = f * 3
+      local w1, w2, w3 = F[o + 1], F[o + 2], F[o + 3]
+      local a, b, e = W[w1], W[w2], W[w3]
+      if a ~= b and b ~= e and e ~= a then
+        local lo, hi = math.min(a, b, e), math.max(a, b, e)
+        local key = (lo * 131072 + (a + b + e - lo - hi)) * 131072 + hi
+        local k = cf and 0 or (seen[key] or 0)
+        if not cf then seen[key] = k + 1 end
+        if k < 2 then
+          local M = (k == 0) and mp or mb
+          for i = o + 1, o + 3 do
+            local w = F[i]
+            local q = mc[w]
+            if not q then
+              nc += 1
+              q = nc
+              mc[w] = q
+              local x = NX[w]
+              if cf then
+                local r = cf:VectorToWorldSpace(V3(x, NY[w], NZ[w]))
+                nrm[q] = V3(-r.X, r.Y, -r.Z)
+              else
+                nrm[q] = V3(-x, NY[w], -NZ[w])
+              end
+              uv[q] = V2(TU[w], TV[w])
+            end
+            local p = W[w]
+            local v = M[p]
+            if not v then
+              np += 1
+              v = np
+              M[p] = v
+              if cf then
+                local r = cf * V3(X[p], Y[p], Z[p])
+                pos[v] = V3(cx - r.X, r.Y - cy, cz - r.Z)
+              else
+                pos[v] = V3(cx - X[p], Y[p] - cy, cz - Z[p])
+              end
+            end
+            n += 1
+            vi[n], wi[n] = v, q
+          end
+        end
+      end
+      if f % 1024 == 1023 then tick() end
+    end
+  end
+  local mp, mb, mc = {}, {}, {}
+  for _, r in ipairs(runs) do take(r[1], r[2], nil, mp, mb, mc) end
+  for _, r in ipairs(inst or {}) do take(r[1], r[2], r[3], {}, {}, {}) end
+  return { pos = pos, nrm = nrm, uv = uv, vi = vi, wi = wi, nf = n // 3 }
+end
+
+-- MC.piece 的结果 → 填进一张空的可改网格（位置不重复，法线、贴图坐标按角给）
+local batch2 = nil
+function MC.build2(em, q, tick, noUv)
+  tick = tick or function() end
+  local pos, nrm, uv, vi, wi, nf = q.pos, q.nrm, (not noUv) and q.uv or nil, q.vi, q.wi, q.nf
+  local function tri(id, ix)
+    local t = table.create(nf)
+    for f = 1, nf do
+      local o = f * 3
+      t[f] = { id[ix[o - 2]], id[ix[o - 1]], id[ix[o]] }
+    end
+    tick()
+    return t
+  end
+  if batch2 ~= false then
+    local ok, err = pcall(function()
+      local A = Enum.MeshAttribute
+      local vid = em:BatchAdd(A.Vertex, pos)
+      local fid = em:BatchAdd(A.Face, tri(vid, vi))
+      tick()
+      em:BatchSetFaceAttributes(fid, tri(em:BatchAdd(A.Normal, nrm), wi))
+      tick()
+      if uv then em:BatchSetFaceAttributes(fid, tri(em:BatchAdd(A.UV, uv), wi)) end
+      tick()
+    end)
+    if ok then batch2 = true return true end
+    batch2 = false
+    warn("[全面大战场] 成批拼网格不行，改一个个加：" .. tostring(err))
+    pcall(function() em:Clear() end)
+  end
+  local vid, nid, uid = table.create(#pos), table.create(#nrm), uv and table.create(#uv)
+  for i, p in ipairs(pos) do vid[i] = em:AddVertex(p) if i % 1024 == 0 then tick() end end
+  for i, p in ipairs(nrm) do nid[i] = em:AddNormal(p) if uid then uid[i] = em:AddUV(uv[i]) end if i % 1024 == 0 then tick() end end
+  for f = 1, nf do
+    local o = f * 3
+    pcall(function()   -- 哪张面加不上就跳过哪张
+      local id = em:AddTriangle(vid[vi[o - 2]], vid[vi[o - 1]], vid[vi[o]])
+      em:SetFaceNormals(id, { nid[wi[o - 2]], nid[wi[o - 1]], nid[wi[o]] })
+      if uid then em:SetFaceUVs(id, { uid[wi[o - 2]], uid[wi[o - 1]], uid[wi[o]] }) end
+    end)
+    if f % 512 == 0 then tick() end
+  end
+  return true
+end
+
 return MC
 ]]></ProtectedString>
         </Properties>
@@ -76071,7 +76448,7 @@ G.ACT = ACT   -- 各模块往里登记客户端能发来的操作：ACT.deploy =
 G.World = require(script:WaitForChild("World"))
 -- 12-01 用户「删」：步兵那一套（Gunsmith 改枪、Revive 倒地救援、Squads 小队、Bots 电脑步兵）纯载具对战里用不到，删了；
 --   Tactical（平板的空中打击、空投）留着：武器测试场（Armory）照它那套落弹
-for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "AIAir", "Tactical", "Battle", "Trees", "Armory" }) do
+for _, name in ipairs({ "Places", "Imports", "ArtServe", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "AIAir", "Tactical", "Battle", "Trees", "Armory" }) do
   local mod = script:FindFirstChild(name)
   if mod then
     local ok, err = pcall(function() require(mod).init(G) end)
@@ -83158,6 +83535,82 @@ return Armory
         </Item>
         <Item class="ModuleScript" referent="198">
           <Properties>
+            <string name="Name">ArtServe</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（服务器）——真模型的数据（12-28 第一百一十一包，用户「你做的载具和飞机的质感」「我需要一款各方面细节顶级的游戏」）
+--   地点文件的 ServerStorage.Art 里放着一辆辆压好的包（tools/models/vehart.py：微电影那套贴图 + 原模型，一辆几百 KB）；客户端 VehArt.lua 要哪辆发哪辆——
+--   包只在服务器这边存一份，不往每个人电脑上全复制。
+--   只在能现场烘焙时用（ReplicatedStorage/Bake.lua：只在 Studio 里开，上线要传成正式素材）；用户自己导入过的型号照旧用导入的。
+--   每个型号先在 ReplicatedStorage.Imported.Veh / Air 里放一个空文件夹（属性 Art，N 写得很大 = 「块还没到齐」）：客户端头一次要用时就去要数据，
+--   到齐了把 N 改成真的块数，View.lua / Fly.lua 原来那套「原模型后来才到就重搭」自己会换上。服务器这边有这个文件夹，挂点就按原模型的位置发弹（Air.lua impStations）
+local Art = {}
+
+function Art.init(G)
+  local RS, SS = game:GetService("ReplicatedStorage"), game:GetService("ServerStorage")
+  local dir = SS:FindFirstChild("Art")
+  if not dir or #dir:GetChildren() == 0 then return end
+  local function read(name)
+    local f = dir:FindFirstChild(name)
+    if not f then return nil end
+    local t = {}
+    for i = 1, #f:GetChildren() do
+      local v = f:FindFirstChild(tostring(i))
+      if not v then return nil end
+      t[i] = v.Value
+    end
+    return game:GetService("EncodingService"):Base64Decode(buffer.fromstring(table.concat(t)))
+  end
+  Art.read = read   -- 测试用
+
+  local function publish()
+    local imp = RS:FindFirstChild("Imported")
+    if not imp then return end
+    local n = 0
+    for _, f in ipairs(dir:GetChildren()) do
+      local kind, key = string.match(f.Name, "^(%a+)_(.+)$")
+      local d = imp:FindFirstChild((kind == "veh") and "Veh" or "Air")
+      if d and key then
+        local old = d:FindFirstChild(key)
+        if not old or #old:GetChildren() == 0 then
+          local b = old or Instance.new("Folder")
+          b.Name = key
+          b:SetAttribute("Art", true)
+          b:SetAttribute("N", 1000000)
+          b.Parent = d
+          n += 1
+        end
+      end
+    end
+    local rf = Instance.new("RemoteFunction")
+    rf.Name = "ArtGet"
+    rf.OnServerInvoke = function(_, name)
+      if type(name) ~= "string" or #name > 40 then return nil end
+      local ok, b = pcall(read, name)
+      if not ok then warn("[全面大战场] 真模型 " .. name .. " 读不出来：" .. tostring(b)) end
+      return ok and b or nil
+    end
+    rf.Parent = RS
+    print("[全面大战场] 地点文件里带着 " .. n .. " 种真模型（要用的时候现场装配）")
+  end
+
+  task.spawn(function()
+    local t0 = os.clock()
+    while workspace:GetAttribute("BakeArt") == nil and not G.worldReady and os.clock() - t0 < 60 do task.wait(0.1) end
+    local yes = workspace:GetAttribute("BakeArt")
+    if yes == nil then   -- 这张图没有沙丘那一套（没试过）：自己试一次
+      local ok, r = pcall(function() return require(RS:WaitForChild("Bake")).test() end)
+      yes = ok and r == true
+    end
+    if yes then publish() end
+  end)
+end
+
+return Art
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="199">
+          <Properties>
             <string name="Name">Battle</string>
             <ProtectedString name="Source"><![CDATA[--!native
 --!optimize 2
@@ -83700,7 +84153,7 @@ return Battle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="199">
+        <Item class="ModuleScript" referent="200">
           <Properties>
             <string name="Name">Depots</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -84325,7 +84778,7 @@ return Depots
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="200">
+        <Item class="ModuleScript" referent="201">
           <Properties>
             <string name="Name">Economy</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -84485,7 +84938,7 @@ return Economy
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="201">
+        <Item class="ModuleScript" referent="202">
           <Properties>
             <string name="Name">Ents</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -85363,7 +85816,7 @@ return Ents
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="202">
+        <Item class="ModuleScript" referent="203">
           <Properties>
             <string name="Name">Era</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -85599,7 +86052,7 @@ return Era
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="203">
+        <Item class="ModuleScript" referent="204">
           <Properties>
             <string name="Name">FOB</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -86826,7 +87279,7 @@ return FOB
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="204">
+        <Item class="ModuleScript" referent="205">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -86970,7 +87423,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="205">
+        <Item class="ModuleScript" referent="206">
           <Properties>
             <string name="Name">Forts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -88200,7 +88653,7 @@ return Forts
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="206">
+        <Item class="ModuleScript" referent="207">
           <Properties>
             <string name="Name">GroundRadar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -88283,7 +88736,7 @@ return GroundRadar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="207">
+        <Item class="ModuleScript" referent="208">
           <Properties>
             <string name="Name">HoggarBuild</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -88430,7 +88883,7 @@ return HoggarBuild
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="208">
+        <Item class="ModuleScript" referent="209">
           <Properties>
             <string name="Name">Imports</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -88681,7 +89134,7 @@ return Imports
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="209">
+        <Item class="ModuleScript" referent="210">
           <Properties>
             <string name="Name">Kit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -89047,7 +89500,7 @@ return Kit
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="210">
+        <Item class="ModuleScript" referent="211">
           <Properties>
             <string name="Name">Med</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -89403,7 +89856,7 @@ end
 return Med
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="211">
+          <Item class="ModuleScript" referent="212">
             <Properties>
               <string name="Name">AI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -89688,7 +90141,7 @@ return AI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="212">
+          <Item class="ModuleScript" referent="213">
             <Properties>
               <string name="Name">Sim</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -90747,7 +91200,7 @@ return Sim
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="213">
+        <Item class="ModuleScript" referent="214">
           <Properties>
             <string name="Name">MistfallBuild</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -90824,7 +91277,7 @@ return MistfallBuild
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="214">
+        <Item class="ModuleScript" referent="215">
           <Properties>
             <string name="Name">Nav</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -91137,7 +91590,7 @@ return Nav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="215">
+        <Item class="ModuleScript" referent="216">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -91443,7 +91896,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="216">
+        <Item class="ModuleScript" referent="217">
           <Properties>
             <string name="Name">Passes</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -91528,7 +91981,7 @@ return Passes
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="217">
+        <Item class="ModuleScript" referent="218">
           <Properties>
             <string name="Name">Places</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -91773,7 +92226,7 @@ return Places
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="218">
+        <Item class="ModuleScript" referent="219">
           <Properties>
             <string name="Name">Range</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -92046,7 +92499,7 @@ return Range
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="219">
+        <Item class="ModuleScript" referent="220">
           <Properties>
             <string name="Name">Rewind</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -92293,7 +92746,7 @@ return Rewind
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="220">
+        <Item class="ModuleScript" referent="221">
           <Properties>
             <string name="Name">Round</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -93839,7 +94292,7 @@ return Round
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="221">
+        <Item class="ModuleScript" referent="222">
           <Properties>
             <string name="Name">Rts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -94168,7 +94621,7 @@ end
 return Rts
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="222">
+          <Item class="ModuleScript" referent="223">
             <Properties>
               <string name="Name">AI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -95046,7 +95499,7 @@ return AI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="223">
+          <Item class="ModuleScript" referent="224">
             <Properties>
               <string name="Name">Capital</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -95564,7 +96017,7 @@ return Capital
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="224">
+          <Item class="ModuleScript" referent="225">
             <Properties>
               <string name="Name">Combat</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -96234,7 +96687,7 @@ return Combat
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="225">
+          <Item class="ModuleScript" referent="226">
             <Properties>
               <string name="Name">Econ</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -96888,7 +97341,7 @@ return Econ
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="226">
+          <Item class="ModuleScript" referent="227">
             <Properties>
               <string name="Name">Net</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -97417,7 +97870,7 @@ return Net
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="227">
+          <Item class="ModuleScript" referent="228">
             <Properties>
               <string name="Name">Path</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -97712,7 +98165,7 @@ return Path
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="228">
+          <Item class="ModuleScript" referent="229">
             <Properties>
               <string name="Name">Sim</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -98347,7 +98800,7 @@ return Sim
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="229">
+          <Item class="ModuleScript" referent="230">
             <Properties>
               <string name="Name">Unit</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -99547,7 +100000,7 @@ return Unit
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="230">
+        <Item class="ModuleScript" referent="231">
           <Properties>
             <string name="Name">Shop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -99646,7 +100099,7 @@ return Shop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="231">
+        <Item class="ModuleScript" referent="232">
           <Properties>
             <string name="Name">SnowRange</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -99936,7 +100389,7 @@ return SR
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="232">
+        <Item class="ModuleScript" referent="233">
           <Properties>
             <string name="Name">Store</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -100323,7 +100776,7 @@ return Store
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="233">
+        <Item class="ModuleScript" referent="234">
           <Properties>
             <string name="Name">Tactical</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -100551,7 +101004,7 @@ return Tactical
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="234">
+        <Item class="ModuleScript" referent="235">
           <Properties>
             <string name="Name">Tech</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -102283,7 +102736,7 @@ return Tech
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="235">
+        <Item class="ModuleScript" referent="236">
           <Properties>
             <string name="Name">TerrainBake</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -102330,7 +102783,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="236">
+        <Item class="ModuleScript" referent="237">
           <Properties>
             <string name="Name">Trees</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -102561,7 +103014,7 @@ return Trees
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="237">
+        <Item class="ModuleScript" referent="238">
           <Properties>
             <string name="Name">VermilionBuild</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -103145,7 +103598,7 @@ return VermilionBuild
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="238">
+        <Item class="ModuleScript" referent="239">
           <Properties>
             <string name="Name">Weapons</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -104041,7 +104494,7 @@ return Weapons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="239">
+        <Item class="ModuleScript" referent="240">
           <Properties>
             <string name="Name">World</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -105969,7 +106422,7 @@ return World
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="240">
+        <Item class="ModuleScript" referent="241">
           <Properties>
             <string name="Name">Wt</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -107293,7 +107746,7 @@ return Wt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="241">
+        <Item class="ModuleScript" referent="242">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -107602,7 +108055,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="242">
+        <Item class="ModuleScript" referent="243">
           <Properties>
             <string name="Name">WtMatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -108305,11 +108758,11 @@ return WtMatch
         </Item>
       </Item>
     </Item>
-    <Item class="Folder" referent="243">
+    <Item class="Folder" referent="244">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="244">
+      <Item class="LocalScript" referent="245">
         <Properties>
           <string name="Name">Client</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -108490,7 +108943,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "BakeArt", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "HazeBand", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "VehSpec", "VehProfile", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "Scars", "Opening", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "VehArt", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "BakeArt", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "HazeBand", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "VehSpec", "VehProfile", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "Scars", "Opening", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -108575,7 +109028,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="245">
+        <Item class="ModuleScript" referent="246">
           <Properties>
             <string name="Name">AaFcs</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -109811,7 +110264,7 @@ return AaFcs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="246">
+        <Item class="ModuleScript" referent="247">
           <Properties>
             <string name="Name">AirAudio</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -110047,7 +110500,7 @@ return M
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="247">
+        <Item class="ModuleScript" referent="248">
           <Properties>
             <string name="Name">AirFire</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -110258,7 +110711,7 @@ return AirFire
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="249">
           <Properties>
             <string name="Name">AirFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -110656,7 +111109,7 @@ return AirFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="250">
           <Properties>
             <string name="Name">AirHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -111454,7 +111907,7 @@ return AirHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="251">
           <Properties>
             <string name="Name">AirMarks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -111734,7 +112187,7 @@ return AirMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">AirModels</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -112189,7 +112642,10 @@ local function usable(info, f, key)
   if not (info and f) then return false end
   if complete[f] then return true end
   local n = f:GetAttribute("N")   -- 服务器记的块数（Imports.lua）
-  if n and #f:GetChildren() < n then return false end
+  if n and #f:GetChildren() < n then
+    if f:GetAttribute("Art") and AM.wantArt then AM.wantArt(key, AM.artPri) end   -- 地点文件里带着的真模型（VehArt.lua）：去装，好了再重搭
+    return false
+  end
   local miss, missV, totV, total = {}, 0, 0, 0
   for name, p in pairs(info.parts) do
     local v = (p.s and p.s[1] * p.s[2] * p.s[3]) or 1
@@ -112275,7 +112731,8 @@ local PIT_FIX = {
 }
 AM.PIT_FIX = PIT_FIX
 
-function AM.importedFor(d)
+function AM.importedFor(d, pri)
+  AM.artPri = pri
   local imp = RS:FindFirstChild("Imported")
   local air = imp and imp:FindFirstChild("Air")
   if not (IA and air) then return nil end
@@ -112294,7 +112751,14 @@ function AM.importedFor(d)
     local key = plain and string.sub(k, 1, -2) or k
     local info = IA.m and IA.m[key]
     if info and not info.pit and PIT_FIX[key] then info.pit = PIT_FIX[key] end   -- 没量眼位的补上（座舱内饰、外模型里的飞行员都按它摆）
+    -- 换涂装借外形的（攻击-11、攻击-2、直-20）：地点文件里带着它自己的一份（外形 + 自己的贴图）就用自己的
+    local own = plain and air:FindFirstChild(it[2])
+    if own and own:GetAttribute("Art") then
+      if usable(IA.m[it[2]] or info, own, it[2]) then return { key = key, pre = "A_" .. it[2] .. "__", info = IA.m[it[2]], folder = own, plain = false, O = V(0, -d.gearH, 0), noGear = false } end
+      return nil
+    end
     local f = air:FindFirstChild(key)
+    if f and f:GetAttribute("Art") and info and not usable(info, f, key) then return nil end   -- 在装了：不退回老版
     if usable(info, f, key) then
       local lift = NOGEAR[key]
       local wear = plain and skins and skins:FindFirstChild(it[2]) or nil   -- 有自己那套贴图就换贴图，不刷成一个颜色
@@ -113880,7 +114344,7 @@ function AM.build(d, team, load)
     local I, O = imp.info, imp.O
     wingOf = {}
     for name, p in pairs(I.parts) do
-      local src = imp.folder:FindFirstChild("A_" .. imp.key .. "__" .. name)
+      local src = imp.folder:FindFirstChild((imp.pre or ("A_" .. imp.key .. "__")) .. name)
       if src and src:IsA("BasePart") then
         local mp = Tint.fix(src:Clone(), src)
         mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
@@ -114548,7 +115012,7 @@ return AM
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">AirMotion</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -114705,7 +115169,7 @@ return Motion
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">AirSound</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -115042,7 +115506,7 @@ return AirSound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">ArmorFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -115582,7 +116046,7 @@ return ArmorFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">Armory</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -116646,7 +117110,7 @@ return Armory
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">ArtyView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -116923,7 +117387,7 @@ return ArtyView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">BakeArt</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117092,7 +117556,7 @@ return BakeArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">BigRocks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117328,7 +117792,7 @@ return BigRocks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Bombsight</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -117635,7 +118099,7 @@ return Bombsight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Chute</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -117793,7 +118257,7 @@ return Chute
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">CmFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -118163,7 +118627,7 @@ return CmFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Coach</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -118824,7 +119288,7 @@ return Coach
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">CoinShop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119077,7 +119541,7 @@ return CoinShop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">Coins</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119192,7 +119656,7 @@ return Coins
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">CraterMesh</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119345,7 +119809,7 @@ return CM
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">CrewUi</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119871,7 +120335,7 @@ return CrewUi
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">DayNight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -120416,7 +120880,7 @@ return DayNight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">DeathFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120886,7 +121350,7 @@ return DeathFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">Drive</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -124537,7 +125001,7 @@ return Drive
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">DuneBake</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -124894,7 +125358,7 @@ return DB
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">DuneTiles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -125280,7 +125744,7 @@ return DuneTiles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">EngineSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -125844,7 +126308,7 @@ return EngineSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">EnvFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -126055,7 +126519,7 @@ return EnvFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">FarBoom</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126332,7 +126796,7 @@ return FarBoom
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126525,7 +126989,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">FarSee</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126844,7 +127308,7 @@ return FarSee
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -132618,7 +133082,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -132982,7 +133446,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">FuncIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133176,7 +133640,7 @@ return FuncIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -138077,7 +138541,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139356,7 +139820,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -139892,7 +140356,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">HangarSet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141358,7 +141822,7 @@ return Set
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141725,7 +142189,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">HangarUi</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142385,7 +142849,7 @@ return HangarUi
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -143108,7 +143572,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="287">
+        <Item class="ModuleScript" referent="288">
           <Properties>
             <string name="Name">HazeBand</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143272,7 +143736,7 @@ return HazeBand
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">HoggarFar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -145033,7 +145497,7 @@ return HoggarFar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="289">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -146106,7 +146570,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="290">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146801,7 +147265,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="291">
+        <Item class="ModuleScript" referent="292">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -149740,7 +150204,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="292">
+        <Item class="ModuleScript" referent="293">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150454,7 +150918,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="293">
+        <Item class="ModuleScript" referent="294">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150999,7 +151463,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="294">
+        <Item class="ModuleScript" referent="295">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151152,7 +151616,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="295">
+        <Item class="ModuleScript" referent="296">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153299,7 +153763,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="296">
+        <Item class="ModuleScript" referent="297">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154375,7 +154839,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="297">
+        <Item class="ModuleScript" referent="298">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157181,7 +157645,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="298">
+        <Item class="ModuleScript" referent="299">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157454,7 +157918,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="299">
+        <Item class="ModuleScript" referent="300">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157787,7 +158251,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="300">
+        <Item class="ModuleScript" referent="301">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158880,7 +159344,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="301">
+        <Item class="ModuleScript" referent="302">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -159552,7 +160016,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="302">
+        <Item class="ModuleScript" referent="303">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -159829,7 +160293,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="303">
+        <Item class="ModuleScript" referent="304">
           <Properties>
             <string name="Name">Med</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -159944,7 +160408,7 @@ end
 return Med
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="304">
+          <Item class="ModuleScript" referent="305">
             <Properties>
               <string name="Name">Anim</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160437,7 +160901,7 @@ return Anim
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="305">
+          <Item class="ModuleScript" referent="306">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160555,7 +161019,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="306">
+          <Item class="ModuleScript" referent="307">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160774,7 +161238,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="307">
+          <Item class="ModuleScript" referent="308">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161136,7 +161600,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="308">
+          <Item class="ModuleScript" referent="309">
             <Properties>
               <string name="Name">Troops</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161682,7 +162146,7 @@ return Troops
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="309">
+          <Item class="ModuleScript" referent="310">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162097,7 +162561,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="310">
+          <Item class="ModuleScript" referent="311">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162423,7 +162887,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="311">
+        <Item class="ModuleScript" referent="312">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162756,7 +163220,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="312">
+        <Item class="ModuleScript" referent="313">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -163080,7 +163544,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="313">
+        <Item class="ModuleScript" referent="314">
           <Properties>
             <string name="Name">MistfallView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -163742,7 +164206,7 @@ return MistfallView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="314">
+        <Item class="ModuleScript" referent="315">
           <Properties>
             <string name="Name">ModTree</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164322,7 +164786,7 @@ return ModTree
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="315">
+        <Item class="ModuleScript" referent="316">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164779,7 +165243,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="316">
+        <Item class="ModuleScript" referent="317">
           <Properties>
             <string name="Name">MslMarks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -165020,7 +165484,7 @@ return MslMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="317">
+        <Item class="ModuleScript" referent="318">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -165480,7 +165944,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="318">
+        <Item class="ModuleScript" referent="319">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166109,7 +166573,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="319">
+        <Item class="ModuleScript" referent="320">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166798,7 +167262,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="320">
+        <Item class="ModuleScript" referent="321">
           <Properties>
             <string name="Name">ObjectiveView</string>
             <ProtectedString name="Source"><![CDATA[-- 出击页、大地图共用服务器的据点状态。突破为单向进度，统治和征服为带方向的控制值。
@@ -166838,7 +167302,7 @@ return ObjectiveView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="321">
+        <Item class="ModuleScript" referent="322">
           <Properties>
             <string name="Name">OobWarn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166927,7 +167391,7 @@ return OobWarn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="322">
+        <Item class="ModuleScript" referent="323">
           <Properties>
             <string name="Name">Opening</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167100,7 +167564,7 @@ return Opening
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="323">
+        <Item class="ModuleScript" referent="324">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -167409,7 +167873,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="324">
+        <Item class="ModuleScript" referent="325">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -167896,7 +168360,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="325">
+        <Item class="ModuleScript" referent="326">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168204,6 +168668,15 @@ function Perf.init(G)
           bits[#bits + 1] = string.format(L("现场烘焙：天空 %s · 沙纹 %s · 石头 %s", "baked art: sky %s · sand %s · rocks %s"), tostring(ba.sky), tostring(ba.sand), tostring(ba.rocks or "没开"))
             .. (ba.off and string.format(" · 太阳差 %.0f°", ba.off) or "")
         end
+        if G.artState then   -- 真模型现场装配（VehArt.lua）：装了几辆、一辆多久、装不成的
+          local st, sa = G.artState()
+          local wait, bad = 0, nil
+          for k, v in pairs(st) do
+            if v == "排着" or v == "在装" then wait += 1 elseif v ~= "好了" then bad = k .. "：" .. v end
+          end
+          bits[#bits + 1] = string.format(L("真模型：装好 %d 辆（每辆 %.1f 秒）、排着 %d 辆%s", "real models: %d ready (%.1f s each), %d queued%s"),
+            sa.n, sa.n > 0 and sa.t / sa.n or 0, wait, bad and (" · " .. bad) or "")
+        end
         local br, faces = G.bigRocks, G.rockFaces
         if br and br.on then
           local lods = br.lods
@@ -168301,7 +168774,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="326">
+        <Item class="ModuleScript" referent="327">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169005,7 +169478,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="327">
+        <Item class="ModuleScript" referent="328">
           <Properties>
             <string name="Name">PodPanel</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169107,7 +169580,7 @@ return PodPanel
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="328">
+        <Item class="ModuleScript" referent="329">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -170282,7 +170755,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="329">
+        <Item class="ModuleScript" referent="330">
           <Properties>
             <string name="Name">RockFaces</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -170464,7 +170937,7 @@ return RockFaces
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="330">
+        <Item class="ModuleScript" referent="331">
           <Properties>
             <string name="Name">Rts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170632,7 +171105,7 @@ end
 return Rts
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="331">
+          <Item class="ModuleScript" referent="332">
             <Properties>
               <string name="Name">BldArt</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172287,7 +172760,7 @@ return Art
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="332">
+          <Item class="ModuleScript" referent="333">
             <Properties>
               <string name="Name">Blds</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172707,7 +173180,7 @@ return Blds
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="333">
+          <Item class="ModuleScript" referent="334">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172873,7 +173346,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="334">
+          <Item class="ModuleScript" referent="335">
             <Properties>
               <string name="Name">Capital</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174306,7 +174779,7 @@ return Capital
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="335">
+          <Item class="ModuleScript" referent="336">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174966,7 +175439,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="336">
+          <Item class="ModuleScript" referent="337">
             <Properties>
               <string name="Name">Guide</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175246,7 +175719,7 @@ return Guide
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="337">
+          <Item class="ModuleScript" referent="338">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175841,7 +176314,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="338">
+          <Item class="ModuleScript" referent="339">
             <Properties>
               <string name="Name">Lobby</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176455,7 +176928,7 @@ return Lobby
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="339">
+          <Item class="ModuleScript" referent="340">
             <Properties>
               <string name="Name">Look</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176594,7 +177067,7 @@ return Look
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="340">
+          <Item class="ModuleScript" referent="341">
             <Properties>
               <string name="Name">Mini</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176883,7 +177356,7 @@ return Mini
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="341">
+          <Item class="ModuleScript" referent="342">
             <Properties>
               <string name="Name">Prefs</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177054,7 +177527,7 @@ return Prefs
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="342">
+          <Item class="ModuleScript" referent="343">
             <Properties>
               <string name="Name">Title</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177156,7 +177629,7 @@ return Title
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="343">
+          <Item class="ModuleScript" referent="344">
             <Properties>
               <string name="Name">Touch</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177429,7 +177902,7 @@ return Touch
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="344">
+          <Item class="ModuleScript" referent="345">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -178372,7 +178845,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="345">
+          <Item class="ModuleScript" referent="346">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179177,7 +179650,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="346">
+          <Item class="ModuleScript" referent="347">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179576,7 +180049,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="347">
+        <Item class="ModuleScript" referent="348">
           <Properties>
             <string name="Name">Scars</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -179696,6 +180169,7 @@ function Scars.init(G)
       s.Shape = Enum.PartType.Cylinder
       s.CastShadow = false
     end
+    h.real = M.imported ~= nil
     M.model.Name = "Hulk_" .. q.id
     M.model.Parent = root
     return M.model
@@ -179753,6 +180227,19 @@ function Scars.init(G)
         else setHulk(h, want) end
       end
     end
+  end
+
+  -- 真模型装好了（VehArt.lua）：跟前那几辆零件拼的残骸换成真的
+  if G.onArt then
+    G.onArt(function(kind)
+      if kind ~= "veh" then return end
+      for _, h in ipairs(hulks) do
+        if h.lod == "near" and not h.real then
+          local d = VD.get(h.q.v)
+          if d and VM.importedFor(d) then setHulk(h, nil) end   -- 下一步 stepHulks 重拼
+        end
+      end
+    end)
   end
 
   ---------------------------------------------------------------- 弹坑
@@ -180182,7 +180669,7 @@ return Scars
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="348">
+        <Item class="ModuleScript" referent="349">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -181558,7 +182045,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="349">
+        <Item class="ModuleScript" referent="350">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -182488,7 +182975,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="350">
+        <Item class="ModuleScript" referent="351">
           <Properties>
             <string name="Name">SfxMix</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -182729,7 +183216,7 @@ return SfxMix
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="351">
+        <Item class="ModuleScript" referent="352">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -183332,7 +183819,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="352">
+        <Item class="ModuleScript" referent="353">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -183421,7 +183908,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="353">
+        <Item class="ModuleScript" referent="354">
           <Properties>
             <string name="Name">SightArt</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -184515,7 +185002,7 @@ return SightArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="354">
+        <Item class="ModuleScript" referent="355">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -184700,7 +185187,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="355">
+        <Item class="ModuleScript" referent="356">
           <Properties>
             <string name="Name">Surf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -184790,7 +185277,7 @@ return Surf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="356">
+        <Item class="ModuleScript" referent="357">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -185246,7 +185733,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="357">
+        <Item class="ModuleScript" referent="358">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -185887,7 +186374,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="358">
+        <Item class="ModuleScript" referent="359">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -186472,6 +186959,7 @@ function TechUI.init(G)
   -- 厂房里停哪一辆：出击阵容里选中的（按真车涂装；有原模型的就是原模型）；飞机挂着存的那套挂载
   --   shownKey 是「键 | 挂载」：存了新挂载重新摆（同一辆只换模型、镜头不动：整备里正看着某个挂点时不跳回全景）
   local shownKey, shownVeh = nil, nil
+  local waitArt = nil   -- 停着的这辆还是零件拼的：真模型装好没有（VehArt.lua）
   G.hangarShown = function() return shownKey end   -- 测试用
   -- 整备（Workshop.lua / WsArms.lua）给停机坪上这架飞机的：airOver 换上预览 / 刚改的挂载（只认同一架）、airPose 摆的姿势（弹舱开着）；
   --   airShown 现在摆着的 { M = AirModels 的模型表, d, cf 飞机的 CFrame, it, key, load }；每次（重新）搭好以后回调 G.onHangarAir(airShown)
@@ -186500,6 +186988,7 @@ function TechUI.init(G)
     if shownVeh ~= key then airCacheClear() end
     shownVeh = key
     airShown = nil
+    waitArt = nil
     -- 整备开着、还是这一架：现在摆着的那套收进缓存（不销毁）
     if H.wsOn and prevAir and prevAir.key == key and prevSig and Stage.take then
       local m = Stage.take()
@@ -186538,7 +187027,8 @@ function TechUI.init(G)
             end
           end
         end)
-        Stage.put(M.model, { L = d.L or 26, W = d.W or 12, H = d.H or 9 })
+        Stage.put(M.model, { L = d.L or 26, W = d.W or 12, H = d.H or 9 }, keepCam)
+        if not M.imported then waitArt = function() return VM.importedFor(d) ~= nil end end
         return
       end
     else
@@ -186562,6 +187052,7 @@ function TechUI.init(G)
           pcall(AM.pose, M, cf, airPose or { gear = 1, thr = 0 }, os.clock())
           Stage.put(M.model, { L = a.L or 50, W = a.W or 36, H = (a.H or 13) + (a.gearH or 0) * 0.5 }, keepCam)
           airShown = { M = M, d = a, cf = cf, it = it, key = key, load = aload or AD.presetLoad(a), AM = AM }
+          if not M.imported then waitArt = function() return AM.importedFor(a) ~= nil end end
           if G.onHangarAir then
             local okH, err = pcall(G.onHangarAir, airShown)
             if not okH and G.showError then G.showError("local workshop: " .. tostring(err)) end
@@ -186573,6 +187064,15 @@ function TechUI.init(G)
     Stage.put(nil)
   end
   G.hangarAir = function() return airShown end
+  if G.onArt then
+    G.onArt(function()
+      if not waitArt or not waitArt() then return end
+      waitArt = nil
+      airCacheClear()
+      shownKey = nil
+      if hangar.Visible then showVehicle(selIt()) end
+    end)
+  end
   -- 换上一套挂载（整备：悬停预览、刚改的）；nil 还原成存的那套。返回 true = 重新搭了模型（同一架只换模型、镜头不动）
   G.hangarAirLoad = function(load)
     local it = selIt()
@@ -188109,7 +188609,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="359">
+        <Item class="ModuleScript" referent="360">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -188326,6 +188826,10 @@ function TestLoad.init(G)
     pre = { cf = info.cf, spd = math.max(0, tonumber(info.spd) or 0), tok = info.tok, t0 = os.clock(), ask = false, sent = false,
       okAt = nil, k = 0, peak = 1, what = nil,
       cam0 = cam and { cf = cam.CFrame, type = cam.CameraType, fov = cam.FieldOfView } or nil }   -- 没进成时镜头还回这里
+    pcall(function()
+      local it = okTT and TT and TT.byKey and type(key) == "string" and TT.byKey[key] or nil
+      if it and it.play then pre.def = require(RS:WaitForChild("VehDefs")).get(it.play) or require(RS:WaitForChild("AirDefs")).get(it.play, it.key) end
+    end)
     S.pre = pre
     G.preload = pre   -- 别的模块看：HoggarFar（出来时的速度、多给时间）、DuneTiles / BigRocks / Pebbles（多给时间）、TechUI / Menu（这时不摆镜头）
     camPut(pre)
@@ -188496,6 +189000,7 @@ function TestLoad.init(G)
       local ok, ps = pcall(G.pebbleStats)
       if ok and ps and (ps.queue or 0) > 0 then need(ps.queue, "far") end
     end
+    if pre.def and G.artPending and os.clock() - pre.t0 < ASSET_MAX and G.artPending(pre.def) then need(20, "assets") end   -- 要开的那辆的真模型还在装（VehArt.lua）
     if pre.voxel == nil then pre.voxel = voxelExpected(p) end
     if pre.voxel and not groundHere() then need(40, "ground") end
     local A = pre.assets
@@ -188569,7 +189074,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="360">
+        <Item class="ModuleScript" referent="361">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -188658,6 +189163,7 @@ end
 
 function Tint.fix(p, src)
   if not DATA or not p then return p end
+  if src and src:GetAttribute("Art") then return p end   -- 现场装配的真模型（VehArt.lua）：贴图就在本机，不用查
   local name = (src and src.Name) or p.Name
   local c = DATA[name]
   if not c then return p end
@@ -188689,7 +189195,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="361">
+        <Item class="ModuleScript" referent="362">
           <Properties>
             <string name="Name">TopLine</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -188843,7 +189349,7 @@ return TopLine
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="362">
+        <Item class="ModuleScript" referent="363">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -188865,6 +189371,8 @@ return TopLine
 --     原来履带板只是叠在它外面，板与板之间留着缝、拐角处和它差着一点，露出底下那副不动的——看着就是两副。
 --     现在套上履带板时把原来那几块藏起来（Transparency = 1；离远了、让出槽位、车毁了放回来），整圈照这几块侧视的外轮廓（loop）走；
 --     履带和车身是同一块网格、藏不掉的（豹 2A7V、M163……），履带板连成一整条、比原履带宽一点、外表面高出一点，把它整个盖住
+--   · 12-28 第一百一十一包：现场装配的真模型（VehArt.lua）带着从它自己履带上剪下来的一节（一两块真的履带板，微电影那套贴图；TrackLoops 的 link）——
+--     整圈用它一节节摆，不再是一块块深灰的方块
 --   View.lua 每帧算完车身位置调 G.tracksStep(v, M, hullF, dt, far, base)
 local RS = game:GetService("ReplicatedStorage")
 
@@ -188982,10 +189490,22 @@ function Tracks.init(G)
       sz[i], sy[i] = rz[i] - oz * IN, ry[i] - oy * IN
       vis[i] = hasTop or (i - 1) * ds <= lowLen + 0.2
     end
-    local nl = math.max(4, math.floor(total / PITCH + 0.5))
+    local lk = T.link   -- 真的履带板（VehArt.lua 装好那一辆时写进来）：{ L 一节多长, x / y / z 它在原来那条履带上的位置（y 贴地那面多高）, c 中心, s 大小 }
+    local nl = math.max(4, math.floor(total / (lk and lk.L or PITCH) + 0.5))
     local xi, xo = T.bxi or T.xi, T.bxo or T.xo   -- 有单独的履带块：宽度按它量的
     c = { T = T, N = N, ds = ds, total = total, z = sz, y = sy, nz = nz, ny = ny, vis = vis,
-      nl = nl, sp = total / nl, xm = (xi + xo) / 2, w = (xo - xi) + 0.14, top = hasTop, lowLen = lowLen, trk = T.trk }
+      nl = nl, sp = total / nl, xm = (xi + xo) / 2, w = (xo - xi) + 0.14, top = hasTop, lowLen = lowLen, trk = T.trk, link = lk }
+    if lk then
+      local yb = math.huge
+      for i = 1, N do yb = math.min(yb, sy[i]) end
+      -- 摆的时候那一格的坐标系：X 朝右、Y 朝外（贴地那段朝下）。模板先转成那样：右边一条照原样，左边一条绕竖轴转半圈（外面还朝外）
+      local flip = CFrame.Angles(math.pi, 0, 0)
+      local TURN = require(RS:WaitForChild("ImportTurn")).TURN
+      local dx, dy = lk.c.X - lk.x, lk.c.Y - yb
+      c.offR = flip * CF(dx, dy, 0) * TURN
+      c.offL = flip * CF(-dx, dy, 0)
+      c.size = V(lk.s.X, lk.s.Y, lk.s.Z * c.sp / lk.L)
+    end
     cache[key] = c
     return c
   end
@@ -189012,20 +189532,36 @@ function Tracks.init(G)
   end
   local function build(v, M, sh)
     local parts, cfs, vis = {}, {}, {}
+    local tmpl = nil
+    if sh.link then
+      local imp = RS:FindFirstChild("Imported")
+      local f = imp and imp:FindFirstChild("Veh") and imp.Veh:FindFirstChild(M.imported)
+      tmpl = f and f:FindFirstChild("V_" .. M.imported .. "__Link")
+    end
     for _ = 1, 2 do
       for i = 1, sh.nl do
-        local p = Instance.new("Part")
+        local p = tmpl and tmpl:Clone() or Instance.new("Part")
         p.Name = "TrackLink"
-        p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-        p.Material = Enum.Material.Metal
-        p.Color = (i % 2 == 0) and C1 or C2
-        p.Size = V(sh.w, TH, sh.sp * LINK)
-        p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-        p.Transparency = 1
-        p.Parent = M.model   -- 跟车模型一起（车模型删了它也没了；炮兵视角藏敌车时一起藏）
-        parts[#parts + 1] = p
-        cfs[#cfs + 1] = CF()
-        vis[#vis + 1] = false
+        if tmpl then
+          p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+          p.Size = sh.size
+          p.Transparency = 1
+          p.Parent = M.model
+          parts[#parts + 1] = p
+          cfs[#cfs + 1] = CF()
+          vis[#vis + 1] = false
+        else
+          p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+          p.Material = Enum.Material.Metal
+          p.Color = (i % 2 == 0) and C1 or C2
+          p.Size = V(sh.w, TH, sh.sp * LINK)
+          p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+          p.Transparency = 1
+          p.Parent = M.model   -- 跟车模型一起（车模型删了它也没了；炮兵视角藏敌车时一起藏）
+          parts[#parts + 1] = p
+          cfs[#cfs + 1] = CF()
+          vis[#vis + 1] = false
+        end
       end
     end
     -- 原模型自己的履带块（VehModels 克隆时保留了名字 V_<键>__<块名>）
@@ -189034,7 +189570,7 @@ function Tracks.init(G)
       local q = M.model:FindFirstChild("V_" .. M.imported .. "__" .. nm)
       if q and q:IsA("BasePart") then orig[#orig + 1] = { p = q, tr = q.Transparency } end
     end
-    local S = { sh = sh, parts = parts, cfs = cfs, vis = vis, s = { 0, 0 }, last = nil, shown = true, hidT = nil, fwd = 0, yr = 0, dist = 0, orig = orig, origOn = true }
+    local S = { sh = sh, parts = parts, cfs = cfs, vis = vis, s = { 0, 0 }, last = nil, shown = true, hidT = nil, fwd = 0, yr = 0, dist = 0, orig = orig, origOn = true, real = tmpl ~= nil }
     S.conn = M.model.Destroying:Connect(function()
       if active[v] == S then
         active[v] = nil
@@ -189131,6 +189667,7 @@ function Tracks.init(G)
     S.putH, S.ps1, S.ps2, S.pb1, S.pb2 = hullF, S.s[1], S.s[2], brk[1], brk[2]
     local N, ds, Z, Y, NZ, NY, VIS = sh.N, sh.ds, sh.z, sh.y, sh.nz, sh.ny, sh.vis
     local n = 0
+    local off = sh.link ~= nil and S.real
     for side = 1, 2 do
       local x = (side == 1) and -sh.xm or sh.xm
       local s = S.s[side]
@@ -189147,7 +189684,9 @@ function Tracks.init(G)
         local m = math.sqrt(oz * oz + oy * oy)
         if m > 1e-6 then oz, oy = oz / m, oy / m else oz, oy = 0, -1 end
         n += 1
-        S.cfs[n] = hullF * CFrame.fromMatrix(V(x, yy, z), V(1, 0, 0), V(0, oy, oz))
+        local f = hullF * CFrame.fromMatrix(V(x, yy, z), V(1, 0, 0), V(0, oy, oz))
+        if off then f = f * ((side == 1) and sh.offL or sh.offR) end
+        S.cfs[n] = f
         local vis = VIS[j] and not (brk[side] and (j - 1) * ds > sh.lowLen + 0.2)
         if S.vis[n] ~= vis then
           S.vis[n] = vis
@@ -189165,7 +189704,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="363">
+        <Item class="ModuleScript" referent="364">
           <Properties>
             <string name="Name">TrianglePair</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -189201,7 +189740,7 @@ return tri
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="364">
+        <Item class="ModuleScript" referent="365">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -190667,7 +191206,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="365">
+        <Item class="ModuleScript" referent="366">
           <Properties>
             <string name="Name">UiSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -190939,7 +191478,288 @@ return UiSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="366">
+        <Item class="ModuleScript" referent="367">
+          <Properties>
+            <string name="Name">VehArt</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——真模型现场装配（12-28 第一百一十一包）：打开地点文件就有微电影那套贴图的坦克、飞机，不用导入、不用上传
+--   服务器 ArtServe.lua 存着压好的包；这里头一次要用哪个型号就去要，解开（MeshCodec 的 MC2、ImgCodec 的 IC1）、烤成静态网格和表面（Bake.lua），
+--   放进 ReplicatedStorage.Imported.Veh / Air 的那个空文件夹，名字和手动导入的一样——VehModels / AirModels 当成导入过的用。
+--   · 一次装一辆，解压是纯计算，摊在很多帧里做：机库里一两秒一辆，战场上少占一点
+--   · 先后：自己开的 / 机库里正看着的 → 出击阵容 → 战场上碰见的（先要的先装）
+--   · 爆反砖（一块块的，挨打炸掉时才用）等整车装完再烤
+--   G.artState() → { 型号 = "在装" / "好了" / 不成的原因 }、装了几辆、一辆平均多久（性能面板 F7 看）；G.onArt(f)：装好一辆叫一声 f(kind, key)
+local VehArt = {}
+
+function VehArt.init(G)
+  local RS = game:GetService("ReplicatedStorage")
+  local Bake = require(RS:WaitForChild("Bake"))
+  local Codec = require(RS:WaitForChild("ImgCodec"))
+  local MC = require(RS:WaitForChild("MeshCodec"))
+  local VM = require(script.Parent:WaitForChild("VehModels"))
+  local AM = require(script.Parent:WaitForChild("AirModels"))
+  local Http = game:GetService("HttpService")
+  local V, CF = Vector3.new, CFrame.new
+  local META = { veh = "ImportedMeta", air = "ImportedAir" }
+  local PRE = { veh = "V_", air = "A_" }
+
+  local state, queue, hooks = {}, {}, {}   -- state[包名] = "排着" / "在装" / "好了" / 原因
+  local stat = { n = 0, t = 0, last = nil }
+  G.artState = function() return state, stat end
+  G.onArt = function(f) hooks[#hooks + 1] = f end
+  G.artBusy = function() return stat.now end
+
+  -- 摆法表（MeshCodec 的重复件）：第几条 → { 起面, 几面, CFrame }
+  local function insts(b, n)
+    local ru32, ru16, ri16, rf = buffer.readu32, buffer.readu16, buffer.readi16, buffer.readf32
+    local out = table.create(n)
+    for i = 0, n - 1 do
+      local x, y, z = ri16(b, 6 * n + i * 2) / 32767, ri16(b, 8 * n + i * 2) / 32767, ri16(b, 10 * n + i * 2) / 32767
+      local w = math.sqrt(math.max(0, 1 - x * x - y * y - z * z))
+      out[i + 1] = { ru32(b, i * 4), ru16(b, 4 * n + i * 2), CF(rf(b, 12 * n + i * 4), rf(b, 16 * n + i * 4), rf(b, 20 * n + i * 4), x, y, z, w) }
+    end
+    return out
+  end
+
+  local function load(name, kind, key, folder)
+    local RF = RS:WaitForChild("ArtGet", 15)
+    if not RF then return "服务器没开" end
+    local raw = RF:InvokeServer(name)
+    if typeof(raw) ~= "buffer" or buffer.len(raw) < 16 or buffer.readstring(raw, 0, 3) ~= "VA1" then return "没要到数据" end
+    local tick = Bake.ticker(G, 3)
+    local nj = buffer.readu32(raw, 3)
+    local J = Http:JSONDecode(buffer.readstring(raw, 7, nj))
+    local function blob(r)
+      local b = buffer.create(r[2])
+      buffer.copy(b, 0, raw, 7 + nj + r[1], r[2])
+      return Codec.unzip(b)
+    end
+    -- 表面：一两三张图集
+    local surf = {}
+    for i, q in ipairs(J.img) do
+      local px, w, h = Codec.color(Codec.planes(blob(q.c), tick), tick)
+      local c = Bake.image(w, h, px)
+      px, w, h = Codec.normal(Codec.planes(blob(q.n), tick), tick)
+      local n = Bake.image(w, h, px)
+      px, w, h = Codec.gray(Codec.planes(blob(q.r), tick)[1], tick)
+      local r = Bake.image(w, h, px)
+      px, w, h = Codec.gray(Codec.planes(blob(q.m), tick)[1], tick)
+      local m = Bake.image(w, h, px)
+      px = nil
+      if not (c and n and r and m) then return "贴图烤不成：" .. tostring(Bake.fail) end
+      local sa = Bake.surface({ ColorMap = c, NormalMap = n, RoughnessMap = r, MetalnessMap = m })
+      if not sa then return "表面拼不成：" .. tostring(Bake.fail) end
+      sa.Name = "SurfaceAppearance"
+      surf[i] = sa
+    end
+    -- 网格
+    local mesh = MC.open2(blob(J.mesh), tick)
+    if not mesh then return "网格解不开" end
+    local ins = J.inst and insts(blob(J.inst), J.ni) or {}
+    raw = nil
+    local pre = PRE[kind] .. key .. "__"
+    local made, parts, bad, going = {}, {}, nil, 0
+    local function meta(p, over)   -- 包里的一块 → ImportedMeta / ImportedAir 那种写法
+      local q = { g = p.g, c = p.c, s = p.s, a = p.a, col = p.col }
+      for k, v in pairs(p.p or {}) do q[k] = v end
+      for k, v in pairs(over or {}) do q[k] = v end
+      return q
+    end
+    local function one(p)
+      local list = nil
+      if p.i then
+        list = table.create(p.i[2])
+        for j = 1, p.i[2] do list[j] = ins[p.i[1] + j] end
+      end
+      local q = MC.piece(mesh, p.f, list, V(p.c[1], p.c[2], p.c[3]), tick)
+      local em = Bake.newMesh()
+      if not em then bad = "可改网格要不到：" .. tostring(Bake.fail) return end
+      MC.build2(em, q, tick, p.at == nil)
+      while going >= 4 do task.wait() end   -- 烤是引擎在后台做的：最多四块一起
+      going += 1
+      task.spawn(function()
+        local mp = Bake.part(em, nil, Enum.RenderFidelity.Automatic)
+        pcall(function() em:Destroy() end)
+        going -= 1
+        if not mp then bad = "网格烤不成：" .. tostring(Bake.fail) return end
+        mp.Name = pre .. p.n
+        mp:SetAttribute("Art", true)
+        mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+        if p.at then   -- 零件颜色给贴图的平均色：贴图盖着看不见，舱盖这些取色的（Hatch.lua）照它
+          mp.Color = p.col and Color3.fromRGB(p.col[1], p.col[2], p.col[3]) or Color3.new(1, 1, 1)
+          surf[p.at + 1]:Clone().Parent = mp
+        end
+        made[p.n] = mp
+      end)
+    end
+    local bricks = {}
+    for _, p in ipairs(J.parts) do
+      parts[p.n] = meta(p)
+      if p.p and p.p.k == "era" then bricks[#bricks + 1] = p else one(p) end
+      if bad then return bad end
+    end
+    while going > 0 do task.wait() end
+    if bad then return bad end
+    -- 一样的车轮：正主那几块克隆过去（另一边的转半圈，块上记 fl）
+    for w, r in pairs(J.wheel or {}) do
+      local ref, lo, hi = {}, nil, nil
+      for _, p in ipairs(J.parts) do
+        if p.g == r.r then
+          ref[#ref + 1] = p
+          local c, s = V(p.c[1], p.c[2], p.c[3]), V(p.s[1], p.s[2], p.s[3]) * 0.5
+          lo, hi = lo and lo:Min(c - s) or (c - s), hi and hi:Max(c + s) or (c + s)
+        end
+      end
+      for i, p in ipairs(ref) do
+        local o = V(p.c[1], p.c[2], p.c[3]) - (lo + hi) * 0.5
+        if r.fl then o = V(-o.X, o.Y, -o.Z) end
+        local nm = w .. "_a" .. i
+        local mp = made[p.n]:Clone()
+        mp.Name = pre .. nm
+        made[nm] = mp
+        parts[nm] = meta(p, { g = w, fl = r.fl, c = { r.c[1] + o.X, r.c[2] + o.Y, r.c[3] + o.Z } })
+      end
+    end
+    -- 换上：元数据里这一型的块表换成包里的（按组并过的），块放进文件夹，N 改成真的
+    local M = require(RS:WaitForChild(META[kind]))
+    local info = M.m[key]
+    if not info then   -- 换涂装借外形的（攻击-11、攻击-2、直-20）：别的都照借的那一型
+      info = setmetatable({}, { __index = M.m[J.src] })
+      M.m[key] = info
+    end
+    info.parts = parts
+    local trk = {}
+    for _, p in ipairs(J.parts) do if p.trk then trk[#trk + 1] = p.n end end
+    if kind == "veh" then   -- 会转的履带（Tracks.lua）：原来那几块并过、改了名；带着一节真的履带板
+      pcall(function()
+        local T = require(RS:WaitForChild("TrackLoops"))[key]
+        if not T then return end
+        if #trk > 0 then T.trk = trk end
+        local p = parts.Link
+        if J.link and p then T.link = { L = J.link.L, x = J.link.x, y = J.link.y, z = J.link.z, c = V(p.c[1], p.c[2], p.c[3]), s = V(p.s[1], p.s[2], p.s[3]) } end
+      end)
+    end
+    local n = 0
+    for _, mp in pairs(made) do
+      mp.Parent = folder
+      n += 1
+    end
+    folder:SetAttribute("N", n)
+    -- 爆反砖：慢慢烤，烤好一块放一块
+    if #bricks > 0 then
+      task.spawn(function()
+        made = {}
+        for _, p in ipairs(bricks) do
+          one(p)
+          if bad then break end
+        end
+        while going > 0 do task.wait() end
+        for _, mp in pairs(made) do mp.Parent = folder end
+        mesh = nil
+      end)
+    end
+    return nil
+  end
+
+  local running = false
+  local function run()
+    if running then return end
+    running = true
+    task.spawn(function()
+      while #queue > 0 do
+        -- 挑最急的（同样急的先来先装）
+        local bi = 1
+        for i, q in ipairs(queue) do if q.pri > queue[bi].pri then bi = i end end
+        local q = table.remove(queue, bi)
+        state[q.name] = "在装"
+        stat.now = q.name
+        local t0 = os.clock()
+        local ok, why = pcall(load, q.name, q.kind, q.key, q.folder)
+        if ok and why == nil then
+          state[q.name] = "好了"
+          stat.n += 1
+          stat.t += os.clock() - t0
+          stat.last = os.clock() - t0
+          for _, f in ipairs(hooks) do
+            local okH, err = pcall(f, q.kind, q.key)
+            if not okH then warn("[全面大战场] 真模型装好以后：" .. tostring(err)) end
+          end
+        else
+          state[q.name] = tostring(why)
+          warn("[全面大战场] 真模型 " .. q.name .. " 装不成：" .. tostring(why) .. "（照旧用零件拼的）")
+        end
+        stat.now = nil
+        task.wait()
+      end
+      running = false
+    end)
+  end
+
+  -- 要一个型号：pri 越大越急（3 自己开的 / 机库里看着的，2 出击阵容，1 别的）
+  local want
+  want = function(kind, key, pri)
+    local name = kind .. "_" .. key
+    pri = pri or 1
+    if state[name] then
+      if state[name] == "排着" then
+        for _, q in ipairs(queue) do if q.name == name and pri > q.pri then q.pri = pri end end
+      end
+      return
+    end
+    local imp = RS:FindFirstChild("Imported")
+    local d = imp and imp:FindFirstChild((kind == "veh") and "Veh" or "Air")
+    local f = d and d:FindFirstChild(key)
+    if not f or f:GetAttribute("Art") ~= true then return end
+    if kind == "air" and key ~= "aft" and key ~= "tvc" then   -- 发动机后段、调节片（AirModels 的 aft / tvc）：飞机都要用，先装
+      want("air", "aft", pri + 0.5)
+      want("air", "tvc", pri + 0.5)
+    end
+    state[name] = "排着"
+    queue[#queue + 1] = { name = name, kind = kind, key = key, folder = f, pri = pri }
+    run()
+  end
+  G.wantArt = want
+  -- 这一型的真模型还在装（加载画面等它；装不成的不等）
+  G.artPending = function(d)
+    if not d then return false end
+    local imp = RS:FindFirstChild("Imported")
+    if not imp then return false end
+    local got
+    if d.kind == "jet" or d.kind == "heli" then got = AM.importedFor(d, 4) else got = VM.importedFor(d, 4) end
+    if got then return false end
+    for _, s in pairs(state) do if s == "排着" or s == "在装" then return true end end
+    return false
+  end
+  -- 不在战场上（机库、科技树）看见的都算急的
+  --   机库里一辆辆翻着看：最后点的那辆先装
+  local seq = 0
+  local function pri()
+    if G.lightKey == "hoggar" and not G.preload then return 1 end
+    seq += 1
+    return 3 + seq * 1e-4
+  end
+  VM.wantArt = function(key, p) want("veh", key, p or pri()) end
+  AM.wantArt = function(key, p) want("air", key, p or pri()) end
+  -- 自己坐进去的那辆：插队
+  task.spawn(function()
+    while true do
+      task.wait(0.5)
+      local v = G.myVeh
+      local d = v and v.def
+      if d and #queue > 0 then
+        pcall(function()
+          if d.kind == "jet" or d.kind == "heli" then AM.importedFor(d, 4) else VM.importedFor(d, 4) end
+        end)
+      end
+    end
+  end)
+end
+
+return VehArt
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="368">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -191050,7 +191870,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="367">
+        <Item class="ModuleScript" referent="369">
           <Properties>
             <string name="Name">VehFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -191751,7 +192571,7 @@ return VehFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="368">
+        <Item class="ModuleScript" referent="370">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -193050,7 +193870,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="369">
+        <Item class="ModuleScript" referent="371">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -193112,7 +193932,7 @@ do
 end
 -- 型号 → 原模型：先找 alias 的模型键；那个模型还没导入（Studio 里没导新 GLB）就退回 old 的旧模型键
 --   （用户 11-23「原模型也换成这个」：M1A1 换成从 Sketchfab 原文件直接转的 m1a1i，没重新导入的照旧用以前的 m1a1）
-local function importedFor(d)
+local function importedFor(d, pri)
   if not IM then return nil end
   local imp = RS:FindFirstChild("Imported")
   local veh = imp and imp:FindFirstChild("Veh")
@@ -193124,7 +193944,10 @@ local function importedFor(d)
     local f = info and veh and veh:FindFirstChild(key)
     if f then
       local n = f:GetAttribute("N")   -- 服务器记的块数：还没全复制过来就先不用（View 等块齐了再重建）
-      if n and #f:GetChildren() < n then return nil end
+      if n and #f:GetChildren() < n then
+        if f:GetAttribute("Art") and VehModels.wantArt then VehModels.wantArt(key, pri) end   -- 地点文件里带着的真模型（VehArt.lua）：去装，好了再重搭
+        return nil
+      end
       return key, info, f
     end
   end
@@ -193356,10 +194179,11 @@ function VehModels.build(d, team, mods, paint)
     local noEraLook = d.noEra == true
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
+      if p.g == "Link" then src = nil end   -- 履带板的模板（VehArt.lua / Tracks.lua）：不是车身上的块
       if p.k == "era" then   -- 一块块的砖：先只记下模板，炸到这一组才用
-        if src and src:IsA("BasePart") then
+        if (src and src:IsA("BasePart")) or folder:GetAttribute("Art") then   -- 现场装配的：砖晚一点才烤好，用的时候再找
           eraT[p.ek] = eraT[p.ek] or {}
-          table.insert(eraT[p.ek], { src = src, p = p })
+          table.insert(eraT[p.ek], { src = src, p = p, nm = "V_" .. ikey .. "__" .. name })
         end
         src = nil
       elseif p.k == "erag" and noEraLook and not p.eo then
@@ -193425,6 +194249,7 @@ function VehModels.build(d, team, mods, paint)
           grp, wi, legLoc = "leg", p.lg, CF(c - h)
         end
         off = off * TURN   -- 绕这块自己的中心补回导入时转掉的半圈
+        if p.fl then off = off * TURN end   -- 借另一边车轮网格的（VehArt.lua）：再转半圈，外面还朝外
         if legLoc then
           legLoc = legLoc * TURN
           off = VD.legCF(d, legs[wi].h, legs[wi].side, 0, p.lk == "j") * legLoc
@@ -193468,16 +194293,19 @@ function VehModels.build(d, team, mods, paint)
     eraSpawn = function(ek)
       local out = {}
       for _, t in ipairs(eraT[ek] or {}) do
-        local mp = Tint.fix(t.src:Clone(), t.src)
-        mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
-        mp.Size = v3(t.p.s)
-        local c = v3o(t.p.c)
-        local grp, off = "hull", CF(c)
-        if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
-        off = off * TURN
-        mp.CFrame = off
-        mp.Parent = m
-        table.insert(out, { mp, grp, off })
+        t.src = t.src or folder:FindFirstChild(t.nm)
+        if t.src then
+          local mp = Tint.fix(t.src:Clone(), t.src)
+          mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+          mp.Size = v3(t.p.s)
+          local c = v3o(t.p.c)
+          local grp, off = "hull", CF(c)
+          if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
+          off = off * TURN
+          mp.CFrame = off
+          mp.Parent = m
+          table.insert(out, { mp, grp, off })
+        end
       end
       return out
     end
@@ -194417,7 +195245,7 @@ end
 return VehModels]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="370">
+        <Item class="ModuleScript" referent="372">
           <Properties>
             <string name="Name">VehProfile</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -194618,7 +195446,7 @@ return VehProfile
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="371">
+        <Item class="ModuleScript" referent="373">
           <Properties>
             <string name="Name">VehSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -194925,7 +195753,7 @@ return VehSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="372">
+        <Item class="ModuleScript" referent="374">
           <Properties>
             <string name="Name">VehSpec</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -195094,7 +195922,7 @@ return VehSpec
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="373">
+        <Item class="ModuleScript" referent="375">
           <Properties>
             <string name="Name">VermilionView</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -196358,7 +197186,7 @@ return VermilionView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="374">
+        <Item class="ModuleScript" referent="376">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -197396,7 +198224,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="375">
+        <Item class="ModuleScript" referent="377">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -199361,7 +200189,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="376">
+        <Item class="ModuleScript" referent="378">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -200297,7 +201125,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="377">
+        <Item class="ModuleScript" referent="379">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -200938,7 +201766,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="378">
+        <Item class="ModuleScript" referent="380">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -202333,7 +203161,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="379">
+        <Item class="ModuleScript" referent="381">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -204299,7 +205127,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="380">
+        <Item class="ModuleScript" referent="382">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -205481,7 +206309,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="381">
+        <Item class="ModuleScript" referent="383">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -206148,7 +206976,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="382">
+        <Item class="ModuleScript" referent="384">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -206417,7 +207245,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="383">
+        <Item class="ModuleScript" referent="385">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -207056,7 +207884,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="384">
+        <Item class="ModuleScript" referent="386">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -207185,7 +208013,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="385">
+        <Item class="ModuleScript" referent="387">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -207485,7 +208313,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="386">
+        <Item class="ModuleScript" referent="388">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -208781,7 +209609,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="387">
+        <Item class="ModuleScript" referent="389">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -210690,7 +211518,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="388">
+        <Item class="ModuleScript" referent="390">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -210895,7 +211723,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="389">
+        <Item class="ModuleScript" referent="391">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -211193,7 +212021,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="390">
+        <Item class="ModuleScript" referent="392">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -211345,7 +212173,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="391">
+        <Item class="ModuleScript" referent="393">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -211942,7 +212770,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="392">
+        <Item class="ModuleScript" referent="394">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -213560,7 +214388,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="393">
+        <Item class="ModuleScript" referent="395">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -213937,7 +214765,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="394">
+        <Item class="ModuleScript" referent="396">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -214044,7 +214872,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="395">
+        <Item class="ModuleScript" referent="397">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -214289,7 +215117,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="396">
+        <Item class="ModuleScript" referent="398">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2

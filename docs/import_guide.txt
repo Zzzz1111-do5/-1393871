@@ -46,7 +46,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
 
   12-28 G 第一百一十一包（全面大战场：真的坦克、飞机，打开就有）：
     什么都不用导。用 Studio 打开点开始就行。
-    〔这一包的文件〕构建标记 @TAG@
+    〔这一包的文件〕构建标记 12-28 07:23 17407fe8
       · RobloxTotalBattlefield.rbxl（主地点，94 MB：这一份带着 109 种真模型，后缀是 rbxl 不是 rbxlx，打开方法一样）
     一、机库、科技树、战场上的载具和飞机都换成微电影那套真模型：迷彩、掉漆、落土、螺栓都在。头一次看到某一辆时先是方块拼的，几秒后自己换上
     二、履带是真的一块块履带板在走，不再是灰方块
