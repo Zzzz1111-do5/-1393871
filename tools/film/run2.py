@@ -45,13 +45,13 @@ def render(k):
         return 0
     return subprocess.run([PY, D+"/stage.py", k, "--w", "1920"], stdout=open(f"{F}/log2/{k}.r.log", "a"), stderr=subprocess.STDOUT).returncode
 if len(sys.argv) > 1: open(QF, "w").write("\n".join(sys.argv[1:])+"\n")
-threading.Thread(target=watch, daemon=True).start(); seen = set()
+threading.Thread(target=watch, daemon=True).start(); seen = {}
 while True:
-    k = next((k for k in open(QF).read().split() if not os.path.exists(f"{F}/clip/{k}.mp4") and k not in seen and k not in [q[0] for q in run]), None)
+    k = next((k for k in open(QF).read().split() if not os.path.exists(f"{F}/clip/{k}.mp4") and seen.get(k, 0) < 2 and k not in [q[0] for q in run]), None)
     if k is None:
         if run: time.sleep(2); continue
         break
-    room(COMPS-1); t0 = time.time(); d = f"{F}/r2/{k}/done"; whole = os.path.exists(d) and count(k) and not alive(f"stage.py {k} "); seen.add(k)
+    room(COMPS-1); t0 = time.time(); d = f"{F}/r2/{k}/done"; whole = os.path.exists(d) and count(k) and not alive(f"stage.py {k} "); seen[k] = seen.get(k, 0)+1; tries.pop(k, None)
     if os.path.exists(d) and not whole: os.remove(d)
     with lock: run.append((k, comp(k), t0))
     if not whole:

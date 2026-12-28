@@ -102,19 +102,19 @@ def dust(c, u, T, kind=None, dens=1.0, h=None):
 
 # ================================================================ 烟柱、残骸
 def plume(c, u, T, mpx):
-    """烧着的车：近看有火有滚烟，上面接着一根一百多米高、被风吹斜的黑烟柱"""
+    """烧着的车：近看有火有滚烟，上面接着一根一百多米高、被风吹斜的黑烟柱（近处那团在十几米高已经被风带出十四米，上面那根就从那儿接着走，不然天上会多出一截悬空的）"""
     t0 = u.dead[0]; a = T-t0
     if u.dead[1] == "mob" or a < 0.3: return
     M = u.hull(T); p = ap(M, (0, 0, 0)); D = np.linalg.norm(p-c.ro); k = 1.0 if a < 420 else math.exp(-(a-420)/1500); fine = mpx > 3.0
     if u.dead[1] == "cook" and a < 4.55:
         q = sim("cookoff").at(a*24, soft=0.12); c.vol(q, p, ldir(M[:3, 1]), 0.55, SOOT, fire=9.0*(1-0.55*sm(a, 2.6, 4.5)), shadow=0.6, glow=1.4*math.exp(-a/1.2), colors=FIREBALL)
     if fine:
-        q = sim("wreck").at(T*24+u.seed*23, loop=40, soft=0.10); g = sm(a, 0.4, 5.0) if u.dead[1] == "burn" else sm(a, 2.2, 5.5); q = dict(q); z = (np.arange(q["d"].shape[0])+0.5)*q["h"]; q["d"] = q["d"]*(1-ss(z, 15, 27))[:, None, None].astype(np.float32); c.vol(q, p, WR, 0.95*g*k, BLACK, fire=5.5*g*(k if k > 0.4 else 0), shadow=0.55, glow=0.30*g, colors=FIREBALL)
+        q = sim("wreck").at(T*24+u.seed*23, loop=40, soft=0.10); g = sm(a, 0.4, 5.0) if u.dead[1] == "burn" else sm(a, 2.2, 5.5); q = dict(q); z = (np.arange(q["d"].shape[0])+0.5)*q["h"]; q["d"] = q["d"]*(1-ss(z, 15, 27))[:, None, None].astype(np.float32); c.vol(q, p, WR, 0.95*g*k, BLACK, fire=5.5*g*(k if k > 0.4 else 0), shadow=0.55, glow=0.17*g, colors=FIREBALL)
     q = sim("column").at(T*12+u.seed*41, loop=50, soft=0.08, pl=1 if mpx/c.half > 0.75 else 2 if mpx/c.half > 0.30 else 4); d = q["d"]; nz, ny, nx = d.shape; z = (np.arange(nz)+0.5)*q["h"]; x = q["lo"][0]+(np.arange(nx)+0.5)*q["h"]; age = np.sqrt((np.maximum(x, 0)[None]/3.2)**2+(z[:, None]/6.8)**2); w = ss(a-age, 0.0, 6.0)
     if fine: w = w*ss(z, 9, 22)[:, None]
     if a > 420: w = w*(0.45+0.55*k)
     r_ = np.random.RandomState(u.seed*13+5).rand(4); big = {"bmp2": 0.72, "brdm2": 0.6, "pantsir": 1.15}.get(getattr(u, "kind", ""), 1.0); s = big*(0.72+0.55*r_[0])*(1.0+0.45*ss(a, 25, 160))
-    if w.max() > 0.02: c.vol(dict(q, d=(d*w[:, None, :]).astype(np.float32), lo=q["lo"]*(1.0 if fine else s), h=q["h"]*(1.0 if fine else s)), p+np.array([0, 0, -1.0]), R2(0.30*(r_[1]-0.5))@WR@np.diag([1.0, 1.0 if r_[2] > 0.5 else -1.0, 1.0]), (1.0 if fine else 1/s)*(0.72+0.5*r_[3])*(0.55 if fine else 1.1)*min(1.0, k*1.2), (0.038, 0.035, 0.033), shadow=0.55, step=1.0)
+    if w.max() > 0.02: c.vol(dict(q, d=(d*w[:, None, :]).astype(np.float32), lo=q["lo"]*(1.0 if fine else s), h=q["h"]*(1.0 if fine else s)), p+np.array([0, 0, -1.0])+(WR@np.array([14.0, 2.5, 0.0]) if fine else 0), R2((0.06 if fine else 0.30)*(r_[1]-0.5))@WR@np.diag([1.0, 1.0 if r_[2] > 0.5 else -1.0, 1.0]), (1.0 if fine else 1/s)*(0.72+0.5*r_[3])*(0.55 if fine else 1.1)*min(1.0, k*1.2), (0.038, 0.035, 0.033), shadow=0.55, step=1.0)
 
 # ================================================================ 开炮、弹着
 def drift(name, fr, n, k, hold):
@@ -187,7 +187,7 @@ def streamers(c, p0, t, seed, n=15, life=1.5):
     r = np.random.RandomState(seed); v = r.randn(n, 3); v /= np.linalg.norm(v, axis=1, keepdims=True); v[:, 2] = np.abs(v[:, 2])*0.75+0.05; v *= r.uniform(6, 17, n)[:, None]; k = r.uniform(1.0, 1.8, n); L = life*r.uniform(0.6, 1.1, n); rgb = tuple(np.array(WHITE)*(c.sun_rgb*0.50+c.sky_rgb*0.72))
     P = lambda x: p0+v*((1-np.exp(-k*x))/k)[:, None]+np.stack([WN[0]*x*0.25, WN[1]*x*0.25, -4.9*x*x*0.62], 1); m = 12
     for i in range(m):
-        a = np.minimum(t, L)*(i/m); b = np.minimum(t, L)*((i+1)/m); ag = t-b; al = 0.62*np.exp(-ag/0.40)*np.clip((L+0.9-t)/0.5, 0, 1); A_, B_ = P(a), P(b); ok = al > 0.03; c.lines(A_[ok], B_[ok], rgb, (0.03+0.16*np.sqrt(np.maximum(ag, 0)))[ok], al[ok], mode=1)
+        a = np.minimum(t, L)*(i/m); b = np.minimum(t, L)*((i+1)/m); ag = t-b; al = 0.62*np.exp(-ag/0.40)*np.clip((L+0.9-t)/0.5, 0, 1)*float(ss(t, 0.04, 0.30))*(0.15+0.85*min(1.0, i/5.0)); A_, B_ = P(a), P(b); ok = al > 0.03; c.lines(A_[ok], B_[ok], rgb, (0.03+0.16*np.sqrt(np.maximum(ag, 0)))[ok], al[ok], mode=1)
 def grenades(c, u, T, ts, mpx, wall_only=False):
     """烟幕弹：炮塔两侧喷火、十几颗飞出去、空爆连成墙"""
     a = T-ts
