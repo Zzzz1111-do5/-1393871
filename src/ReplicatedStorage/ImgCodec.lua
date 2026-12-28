@@ -211,6 +211,19 @@ function C.color(P, tick)
   return out, w, h
 end
 
+-- 带不透明度的（连续帧特效：四张 = 亮度、两张色度、不透明度）
+function C.colorA(P, tick)
+  local out, w, h = C.color(P, tick)
+  local d = P[4].d
+  local ri16, wu8 = buffer.readi16, buffer.writeu8
+  for i = 0, w * h - 1 do
+    local v = (ri16(d, i * 2) + 16) // 32
+    wu8(out, i * 4 + 3, (v < 3) and 0 or ((v > 255) and 255 or v))
+    if tick and i % 8192 == 8191 then tick() end
+  end
+  return out, w, h
+end
+
 -- 法线图：存了 x、y 两张（128 = 0），z 算出来
 local NZ = nil
 function C.normal(P, tick)

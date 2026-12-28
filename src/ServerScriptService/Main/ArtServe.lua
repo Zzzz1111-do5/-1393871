@@ -30,7 +30,7 @@ function Art.init(G)
     local n = 0
     for _, f in ipairs(dir:GetChildren()) do
       local kind, key = string.match(f.Name, "^(%a+)_(.+)$")
-      local d = imp:FindFirstChild((kind == "veh") and "Veh" or "Air")
+      local d = (kind == "veh" or kind == "air") and imp:FindFirstChild((kind == "veh") and "Veh" or "Air")   -- fx_… 是特效的连续帧（SimFx.lua）
       if d and key then
         local old = d:FindFirstChild(key)
         if not old or #old:GetChildren() == 0 then
@@ -43,6 +43,7 @@ function Art.init(G)
         end
       end
     end
+    RS:SetAttribute("ArtStores", dir:FindFirstChild("sto_stores") ~= nil)   -- 机载弹的真模型（VehArt.lua 要的时候装）
     local rf = Instance.new("RemoteFunction")
     rf.Name = "ArtGet"
     rf.OnServerInvoke = function(_, name)

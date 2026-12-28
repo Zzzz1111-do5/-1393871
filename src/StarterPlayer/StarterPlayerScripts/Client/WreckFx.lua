@@ -869,6 +869,7 @@ function WreckFx.init(G)
     pe.Transparency = NumberSequence.new(kp)
   end
   function G.thermalSmoke(mode)
+    if G.simFx and G.simFx.thermal then G.simFx.thermal(mode) end
     local now = os.clock()
     if mode and now < heatT then return end
     heatT = now + 0.5
@@ -908,6 +909,7 @@ function WreckFx.init(G)
   G.wreckPrepBurn = prepBurn
   local function heavyBurn(M, strong)
     prepBurn(M)
+    if strong and G.simFx and G.simFx.burn then task.delay(1.2, function() G.simFx.burn(M, 0.85) end) end   -- 火和黑烟换成流体模拟的一圈连续帧
     local f, b, bn = M.fire, M.black, M.blackN
     if f then
       f.Size = seq(0, strong and 6 or 4.5, 0.4, strong and 9 or 7, 1, 2)
@@ -1152,7 +1154,12 @@ function WreckFx.init(G)
       end
       local wheels = (d0.arch == "tracked") and (1 + ((style == "C") and 1 or 0)) or 0
       task.delay(LEAD, function()
-        if tl <= 3 then fireball(p, R, k, style, L, true) end
+        -- 12-28 体积烟火（SimFx.lua）：大火球用流体模拟的，接着弹药舱喷火柱；没有的话照旧粒子
+        local gp = V(p.X, math.max((G.Map and G.Map.fxTop and G.Map.fxTop(p).Y) or 0, base.Position.Y - 1), p.Z)
+        local sim = G.simFx and tl <= 3 and G.simFx.boom(gp + V(0, H * 0.35, 0), R * 0.82) or nil
+        if sim then
+          G.simFx.cook(gp + V(0, H * 0.8, 0), math.clamp(L / 19, 0.7, 1.5), { delay = 0.55, fadeIn = 0.35 })
+        elseif tl <= 3 then fireball(p, R, k, style, L, true) end
         if tl <= 2 then groundRing(p, R, k) end
         if chunkOk then chunks(p, R, k, 14, M.model, wheels) end
         if far or tl <= 2 then burning(p, R, M.model, far) end

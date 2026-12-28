@@ -1,0 +1,294 @@
+--!optimize 2
+-- 全面大战场（客户端）——体积烟火（12-28 第一百一十二包；用户「烟雾和pod做的也不真实」「各个细节在……特效……上和3a差距较大」）
+--   微电影里那套流体模拟（CC0 体积爆炸、自己算的残骸黑烟、殉爆火柱；tools/models/fxsheet.py）渲成连续帧，在朝着镜头的广告牌上放：
+--   火怎么翻、烟怎么卷、哪面被太阳照亮，都是算出来的，不是一颗颗圆粒子叠的。
+--   · 粒子（ParticleEmitter）画不了现场烤的图，BillboardGui 里的 ImageLabel 能画——所以大的几样（落地爆炸、殉爆、烧着的残骸）走这里，火星、碎块、扬尘圈照旧是粒子
+--   · 光：战场的钟点是钉死的（太阳高 17.4°）。每种按太阳在镜头背后 / 右边 / 对面各渲了一套，放的时候按镜头方向挑，左边的翻过来用
+--   · 两张图交叉淡化着换帧：前一张 1 − k，后一张按「叠起来不透明度不变」配，不会一明一暗地跳
+--   数据和真模型一样放在 ServerStorage.Art（fx_<名>），RemoteFunction ArtGet 要；只在能现场烘焙时用，没有的话照旧全是粒子
+--   G.simFx.ready(名) / .boom(地面点, 火球半径) / .cook(点, 倍数) / .burn(M) / .thermal(开没开热像)
+local SimFx = {}
+
+function SimFx.init(G)
+  local RS = game:GetService("ReplicatedStorage")
+  local Http = game:GetService("HttpService")
+  local Lighting = game:GetService("Lighting")
+  local Bake = require(RS:WaitForChild("Bake"))
+  local Codec = require(RS:WaitForChild("ImgCodec"))
+  local V, V2 = Vector3.new, Vector2.new
+  local M2S = 2.8          -- 1 米 = 2.8 格
+  local A0 = 0.7           -- 交叉淡化按这么浓的烟配
+  local MAXN = 26          -- 同时最多放几处（多了返回 nil，照旧用粒子）
+  local sets, live, free = {}, {}, {}
+  local S = { why = "没开", live = live }
+  G.simFx = S
+
+  local root = Instance.new("Folder")
+  root.Name = "SimFx"
+  root.Parent = workspace
+
+  ---------------------------------------------------------------- 装数据
+  local keep = nil   -- 图都挂一份在角落里（几乎全透明的两个点）：不被卸掉，放的时候马上有
+  local function load(name)
+    local RF = RS:WaitForChild("ArtGet", 20)
+    local raw = RF and RF:InvokeServer("fx_" .. name)
+    if typeof(raw) ~= "buffer" or buffer.len(raw) < 16 or buffer.readstring(raw, 0, 3) ~= "FX1" then return "没要到数据" end
+    local tick = Bake.ticker(G, 1)
+    local nj = buffer.readu32(raw, 3)
+    local J = Http:JSONDecode(buffer.readstring(raw, 7, nj))
+    local rows = {}
+    for a, row in ipairs(J.sheets) do
+      rows[a] = {}
+      for i, r in ipairs(row) do
+        local b = buffer.create(r[2])
+        buffer.copy(b, 0, raw, 7 + nj + r[1], r[2])
+        local px, w, h = Codec.colorA(Codec.planes(Codec.unzip(b), tick), tick)
+        local c = Bake.image(w, h, px)
+        if not c then return "烤不成：" .. tostring(Bake.fail) end
+        rows[a][i] = c
+        if keep then
+          local im = Instance.new("ImageLabel")
+          im.BackgroundTransparency, im.ImageTransparency = 1, 0.98
+          im.Size = UDim2.fromOffset(2, 2)
+          im.ImageContent = c
+          im.Parent = keep
+        end
+        task.wait()
+      end
+    end
+    J.rows = rows
+    sets[name] = J
+    return nil
+  end
+
+  ---------------------------------------------------------------- 放
+  local function newGui()
+    local e = table.remove(free)
+    if e then return e end
+    local p = Instance.new("Part")
+    p.Name = "Sim"
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.Transparency, p.Size = 1, V(0.2, 0.2, 0.2)
+    local g = Instance.new("BillboardGui")
+    g.LightInfluence, g.Brightness = 0, 1
+    g.AlwaysOnTop, g.ClipsDescendants, g.ResetOnSpawn = false, false, false
+    g.MaxDistance = math.huge
+    g.Adornee = p
+    g.Parent = p
+    local im = {}
+    for i = 1, 2 do
+      local l = Instance.new("ImageLabel")
+      l.BackgroundTransparency, l.ImageTransparency = 1, 1
+      l.Size = UDim2.fromScale(1, 1)
+      l.ZIndex = i
+      l.Parent = g
+      im[i] = { l = l }
+    end
+    return { p = p, g = g, im = im }
+  end
+
+  local sunT, sunX, sunZ = -99, 0.88, -0.47
+  -- 太阳在这一处的哪边（从镜头看过去）→ 用哪一套、翻不翻
+  local function side(J, x, z)
+    local now = os.clock()
+    if now - sunT > 4 then
+      sunT = now
+      local ok, d = pcall(function() return Lighting:GetSunDirection() end)
+      if ok and d and d.X * d.X + d.Z * d.Z > 1e-4 then
+        local m = math.sqrt(d.X * d.X + d.Z * d.Z)
+        sunX, sunZ = d.X / m, d.Z / m
+      end
+    end
+    local cp = workspace.CurrentCamera.CFrame.Position
+    local fx, fz = x - cp.X, z - cp.Z
+    local m = math.sqrt(fx * fx + fz * fz)
+    if m < 1e-3 then return 1, false end
+    fx, fz = fx / m, fz / m
+    local a = math.deg(math.atan2(-sunX * fz + sunZ * fx, -(sunX * fx + sunZ * fz)))   -- 0 太阳在镜头背后，90 在右边，180 在对面
+    local best, bd = 1, 1e9
+    for i, q in ipairs(J.az) do
+      local d = math.abs(math.abs(a) - q)
+      if d < bd then best, bd = i, d end
+    end
+    return best, a < 0
+  end
+
+  local function setFrame(e, slot, i)
+    local q = e.im[slot]
+    if q.i == i and q.row == e.row and q.flip == e.flip then return end
+    q.i, q.row, q.flip = i, e.row, e.flip
+    local J = e.J
+    local k = i % J.per
+    local c = J.rows[e.row][i // J.per + 1]
+    if q.c ~= c then
+      q.c = c
+      q.l.ImageContent = c
+    end
+    local w, h = J.cell[1], J.cell[2]
+    local x, y = k % J.cols * w, k // J.cols * h
+    if e.flip then
+      q.l.ImageRectOffset, q.l.ImageRectSize = V2(x + w - 0.5, y + 0.5), V2(1 - w, h - 1)
+    else
+      q.l.ImageRectOffset, q.l.ImageRectSize = V2(x + 0.5, y + 0.5), V2(w - 1, h - 1)
+    end
+  end
+
+  -- 放一处：pos 贴地那个点；k 比原来的米制大几倍；o = { speed 快慢, alpha 浓淡, loop 一直放, fadeIn, fadeOut 秒, delay, model 跟着谁没, at() 位置, str() 浓淡 }
+  local function play(name, pos, k, o)
+    local J = sets[name]
+    if not J or #live >= MAXN then return nil end
+    o = o or {}
+    local e = newGui()
+    e.J, e.name, e.o, e.t0, e.k = J, name, o, os.clock() + (o.delay or 0), k
+    e.speed, e.alpha, e.i, e.stopT = o.speed or 1, o.alpha or 1, 0, nil
+    e.row, e.flip = side(J, pos.X, pos.Z)
+    e.sideT = os.clock()
+    local W, H = J.box[1] * M2S * k, J.box[2] * M2S * k
+    e.g.Size = UDim2.fromScale(W, H)
+    e.g.StudsOffsetWorldSpace = V(0, J.lo * M2S * k + H / 2, 0)
+    e.g.StudsOffset = V((e.flip and -1 or 1) * (J.cx or 0) * M2S * k, 0, 0)
+    e.p.CFrame = CFrame.new(pos)
+    for _, q in ipairs(e.im) do q.l.ImageTransparency = 1 q.i = nil end
+    e.g.Enabled = true
+    e.p.Parent = root
+    live[#live + 1] = e
+    return e
+  end
+  S.play = play
+  local function drop(n)
+    local e = live[n]
+    live[n] = live[#live]
+    live[#live] = nil
+    e.g.Enabled = false
+    e.p.Parent = nil
+    e.o, e.J = nil, nil
+    if #free < 12 then free[#free + 1] = e else e.p:Destroy() end
+  end
+  S.stop = function(e) if e and e.o and not e.stopT then e.stopT = os.clock() end end
+
+  local thermal = false
+  local function step()
+    local now = os.clock()
+    for n = #live, 1, -1 do
+      local e = live[n]
+      local J, o = e.J, e.o
+      local t = (now - e.t0) * e.speed
+      if o.model and not o.model.Parent then drop(n)
+      elseif t < 0 then   -- 还没到
+      elseif not J.loop and t >= J.T then drop(n)
+      elseif e.stopT and now - e.stopT > (o.fadeOut or 1.5) then drop(n)
+      else
+        local i, k
+        if J.loop then
+          local f = (t % J.T) / J.T * J.n
+          i = f // 1
+          k = f - i
+        else
+          i = e.i
+          while i < J.n - 2 and J.t[i + 2] <= t do i += 1 end
+          e.i = i
+          k = math.clamp((t - J.t[i + 1]) / (J.t[i + 2] - J.t[i + 1]), 0, 1)
+        end
+        if o.at then
+          local p = o.at()
+          if p then e.p.CFrame = CFrame.new(p) end
+        end
+        if J.loop and now - e.sideT > 0.7 then   -- 一直烧着的：镜头绕过去了换一套光
+          e.sideT = now
+          local p = e.p.Position
+          e.row, e.flip = side(J, p.X, p.Z)
+          e.g.StudsOffset = V((e.flip and -1 or 1) * (J.cx or 0) * M2S * e.k, 0, 0)
+        end
+        -- 两张图轮着当前一帧、后一帧：换帧只换淡完了的那张
+        local s0 = i % 2 + 1
+        setFrame(e, s0, i)
+        setFrame(e, 3 - s0, (i + 1) % J.n)
+        local a = e.alpha * (o.str and o.str() or 1)
+        if o.fadeIn then a *= math.clamp((now - e.t0) / o.fadeIn, 0, 1) end
+        if e.stopT then a *= 1 - (now - e.stopT) / (o.fadeOut or 1.5)
+        elseif not J.loop then a *= math.clamp((J.T - t) / (J.T * 0.22), 0, 1) end   -- 最后两成淡掉
+        if thermal and o.hideHot then a = 0 end
+        local x = 1 - k
+        local y = (1 - (1 - A0) / (1 - x * A0)) / A0
+        e.im[s0].l.ImageTransparency = 1 - x * a
+        e.im[3 - s0].l.ImageTransparency = 1 - y * a
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 给别的模块用的
+  function S.ready(name) return sets[name] ~= nil and G.lightKey == "hoggar" end
+  -- 落地爆炸：R 火球半径（格）。模拟里火球最宽时约 9 米
+  function S.boom(p, R, o)
+    if not S.ready("boom") then return nil end
+    local k = R * 2 / (9 * M2S)
+    o = o or {}
+    o.speed = o.speed or math.clamp(1 / math.sqrt(math.max(k, 0.2)), 0.55, 1.5)   -- 大的慢、小的快
+    return play("boom", p, k, o)
+  end
+  function S.cook(p, k, o)
+    if not S.ready("cookoff") then return nil end
+    return play("cookoff", p, k, o or { fadeIn = 0.15 })
+  end
+  -- 烧着的残骸：顶替车模上那几个火、烟的发射器（它们的 Rate 照旧由 View.lua 按烧了多久调，这里拿来当浓淡）
+  function S.burn(M, k)
+    if M.simBurn or not S.ready("wreck") or not M.model or not M.fire or not M.fire.Parent then return nil end
+    local host = M.fire.Parent
+    local function at()
+      local cf = host:IsA("Attachment") and host.WorldCFrame or host.CFrame
+      return cf.Position - V(0, 1.3 * M2S * (k or 1), 0)   -- 模拟里火从离地 1.3 米的车体上烧起
+    end
+    local R0 = G.wreckBurnRates and G.wreckBurnRates.black and G.wreckBurnRates.black[1] or 10
+    local e = play("wreck", at(), k or 1, { loop = true, fadeIn = 1.2, fadeOut = 3, model = M.model, hideHot = true, at = at,
+      str = function() return math.clamp(0.25 + 0.75 * ((M.blackRate or R0) / math.max(R0, 1)), 0, 1) end })
+    if not e then return nil end
+    M.simBurn = e
+    for _, pe in ipairs({ M.fire, M.black, M.blackN or false }) do if pe then pe.Enabled = false end end
+    return e
+  end
+  -- 热像里：烧着的残骸换回粒子那一套（那边专门给热像调过颜色）
+  function S.thermal(on)
+    on = on and true or false
+    if on == thermal then return end
+    thermal = on
+    for _, v in pairs(G.views or {}) do
+      local M = v.M
+      if M and M.simBurn then
+        for _, pe in ipairs({ M.fire or false, M.black or false, M.blackN or false }) do if pe then pe.Enabled = on end end
+      end
+    end
+  end
+  S.count = function() return #live end
+
+  local begun = false
+  local function go()
+    if begun or workspace:GetAttribute("BakeArt") ~= true then return end
+    begun = true
+    if G.frameConn then G.frameConn("simFx", step) else game:GetService("RunService").RenderStepped:Connect(step) end
+    task.spawn(function()
+      local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui", 30)
+      if pg then
+        keep = Instance.new("ScreenGui")
+        keep.Name, keep.ResetOnSpawn, keep.DisplayOrder = "SimFxKeep", false, -1000
+        keep.Parent = pg
+      end
+      S.why = "在装"
+      -- 天空、沙丘、石头先（BakeArt.lua），这里最后
+      local t0 = os.clock()
+      while G.bakeArt and G.bakeArt.busy and os.clock() - t0 < 60 do task.wait(0.5) end
+      for _, nm in ipairs({ "boom", "wreck", "cookoff" }) do
+        local ok, why = pcall(load, nm)
+        if not ok or why then
+          S.why = nm .. "：" .. tostring(why)
+          warn("[全面大战场] 体积烟火 " .. S.why .. "（照旧用粒子）")
+          return
+        end
+      end
+      S.why = "好了"
+    end)
+  end
+  go()
+  workspace:GetAttributeChangedSignal("BakeArt"):Connect(go)
+end
+
+return SimFx

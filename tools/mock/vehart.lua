@@ -11,7 +11,7 @@ R.zstd = TEST_ARGS:match("py=(%S+)") or "python3"
 T.mapName, T.wtMode, T.matchMode, T.farMesh = "hoggar", true, true, true
 R.workspace:SetAttribute("FarMeshCfg", "7,6,10")
 R.workspace:SetAttribute("DuneTilesCfg", "2,3,5")
-local KEYS = { "veh_type59", "veh_pantsir", "veh_t72b3", "veh_ztz99a2", "air_z10", "air_x47b_v4", "air_gj11" }
+local KEYS = { "veh_type59", "veh_pantsir", "veh_t72b3", "veh_ztz99a2", "air_z10", "air_x47b_v4", "air_gj11", "sto_stores" }
 do   -- 地点文件里的 ServerStorage.Art（tools/build_rbxlx.py 同样切成一段段 Base64）
   local A64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
   local function b64(s)
@@ -166,7 +166,10 @@ for _, it in ipairs({ { "type59" }, { "pantsir" }, { "t72b3" }, { "ztz99a", "ztz
       check(math.abs(a.Y - lk.c.Y) < 1e-3 and math.abs(b.Y - lk.c.Y) < 1e-3 and math.abs(a.X + b.X) < 1e-3, id .. "：履带板贴地那段的高度和原来的履带一样，左右对称")
     end
   end
-  if id == "t72b3" then
+  if id == "t72b3" then   -- 原来和车身粘在一块的车轮：打包时拆开了，转得起来
+    local nw, road = 0, 0
+    for _, w in pairs(info.wheels) do nw = nw + 1 if w.r > 1 and w.c[2] < 1.4 then road = road + 1 end end
+    check(nw >= 16 and road == 12 and #M.wheels == nw, string.format("T-72B3：拆出来 %d 个轮子（负重轮 %d 个），车模上有 %d 个会转的", nw, road, #M.wheels))
     local ek = nil
     for _, p in pairs(info.parts) do if p.k == "era" then ek = p.ek break end end
     T.runUntil(function() return #cli(function() return M.eraSpawn(ek) end) > 0 end, 30)
@@ -190,6 +193,15 @@ do
   local M = cli(function() return AM.build(g, "atk", nil) end)
   check(M.imp ~= nil, "攻击-11 拼好了")
   cli(function() AM.pose(M, R.CFrame.new(0, 50, 0), { gear = 1, thr = 0 }, 0) end)
+end
+do   -- 机载弹
+  local WM = R.require(RS.WeaponModels)
+  T.runUntil(function() return C.artState().sto_stores == "好了" end, 30)
+  local n = 0
+  for _ in pairs(R.require(RS.StoreMeta)) do n = n + 1 end
+  local ok = 0
+  for id in pairs(R.require(RS.StoreMeta)) do if WM.impStore(id) then ok = ok + 1 end end
+  check(ok >= 50, string.format("机载弹：%d 种里 %d 种有真模型（%s）", n, ok, tostring(C.artState().sto_stores)))
 end
 print("④ 已经摆出来的车自己换上")
 do

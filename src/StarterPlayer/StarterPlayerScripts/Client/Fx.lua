@@ -2439,13 +2439,19 @@ function Fx.init(G)
       end
     end
     local function rest()
+    -- 12-28 体积烟火（SimFx.lua）：落地的爆炸，火和烟用流体模拟渲的连续帧；火星、土块、贴地的扬尘圈照旧
+    local sim = nil
+    if G.simFx and not (air or water or metal or wreck) and rv >= 3 then
+      sim = G.simFx.boom(V(p.X, surf, p.Z), rv * ((heat and 0.62) or (mp and 0.75) or 0.85))
+    end
     -- E1' 白热的芯（12-01「内心是白色的」：一闪之后正中还亮着零点几秒的一团白，外面是火）
     VL.emit("eCore", S, upCF(air and p or (p + up * (0.12 * rv)), UP), (tl == 3) and 2 or math.max(2, n(math.min(6, 3 + rv / 12))))
     -- （热浪不做：12-01 做过一版玻璃团，用户「坦克爆炸目前是在冒泡泡」，拆了——见 VfxLib.lua「热浪：不做」）
     -- E2 火：几团错开、各朝各的方向（12-01「爆炸需要战雷那种不规则的烟雾和火焰」；原来落地是一股 32° 往上喷的火、半空是一个火球）
     local bk = ((heat and 0.75) or (mp and 0.85) or (metal and 0.8) or 1) * ((water and not air) and 0.6 or 1)
     local nf = (tl == 3) and 4 or math.max(3, n(4 * ((heat and 0.75) or 1)))   -- 主团几颗
-    if air then   -- 半空炸：主团 + 边上一两团（各往一个方向错开 0.35～0.7 r），拼成一团不圆的火
+    if sim then   -- 火在模拟里
+    elseif air then   -- 半空炸：主团 + 边上一两团（各往一个方向错开 0.35～0.7 r），拼成一团不圆的火
       VL.emit("eBall", S * bk, CFrame.new(p), nf)
       if tl <= 2 then
         for _ = 1, (rv >= 10) and 2 or 1 do
@@ -2481,7 +2487,8 @@ function Fx.init(G)
     local code = codeOf(hs)
     local P = GPAL[code]
     if tl == 3 then   -- 中远：闪光、白芯、主团火、几团烟
-      if air then VL.emit("eAirSoot", S, CFrame.new(p), 2, long and "b" or nil)
+      if sim then
+      elseif air then VL.emit("eAirSoot", S, CFrame.new(p), 2, long and "b" or nil)
       elseif water then VL.emit("wCol", S, upCF(p, UP), 3)
       else
         VL.emit(heat and "eGrey" or "eSoot", S, upCF(p, fireUp), 2, (long and not heat) and "b" or nil)
@@ -2514,7 +2521,7 @@ function Fx.init(G)
     if not wreck then
       local dkk = ((heat and 0.6) or (mp and 0.8) or 1) * P.dustK
       local fill = math.clamp(16 * S / 100, 1, 2)   -- 土柱一颗到顶了（16 S > 100 格）：多喷几颗，把按 r 放大的土柱填满
-      VL.emit("eCol", S, upCF(p, jit(up, 8)), n(18 * dkk * fill), code .. ((heat or mp) and "g" or ""))
+      if not sim then VL.emit("eCol", S, upCF(p, jit(up, 8)), n(18 * dkk * fill), code .. ((heat or mp) and "g" or "")) end
       -- 土的喷溅：两三道，各往一边歪 0～35°、一道比一道猛（emitK 按道改初速），一道道往上、往外甩开——不是一把对称的扇子；
       --   近处才画（远了看不出一条条）；破甲弹不画（射流往前，掀起的土少，粒子预算留给射流）
       if tl == 1 and not heat then
@@ -2536,14 +2543,15 @@ function Fx.init(G)
     end
     -- E4 黑烟（破甲弹灰烟）：顺着这一下歪的方向往上翻
     --   12-07（用户「目前爆炸烟雾太大 火光留下就行」）：颗数减一半
-    if heat then VL.emit("eGrey", S, upCF(p, jit(fireUp, 8)), n(1.8))
+    if sim then
+    elseif heat then VL.emit("eGrey", S, upCF(p, jit(fireUp, 8)), n(1.8))
     else
       local sf = math.clamp(10 * S / 100, 1, 1.6)
       VL.emit("eSoot", S, upCF(p + up * (0.15 * rv), jit(fireUp, 8)), n((2.5 + rv / 16) * (mp and 0.75 or 1) * sf), long and "b" or nil)
     end
     -- E4'' 立体翻卷的烟团：3～8 团叠成往一边歪的一根（12-01「不规则的烟雾」：越高越往 lean 那边偏、离中心随机 0.1～0.5 r、
     --   一团团颗数不一、大小两档交替，往上翻得不齐；原来四团等间隔绕着中心一圈，一根规整的柱子）
-    if not wreck and tl <= 2 and S >= 0.9 then
+    if not wreck and not sim and tl <= 2 and S >= 0.9 then
       local nb = math.clamp(math.floor(2 + rv / 14), 2, 4)   -- 12-07（「爆炸烟雾太大」）：原来 3～8 团
       local o = math.floor(xr(0, 5))
       for i = 1, nb do
@@ -2558,7 +2566,7 @@ function Fx.init(G)
     end
     -- 大的（r > 17：小直径炸弹起）：四周再掀起几团土、黑烟，各往外歪——拼起来一大片往上、往外拱（战雷大炸弹那样一团团鼓出来，不是一个圆的）；
     --   一颗粒子 100 格封顶，靠一团团往外摆撑大：1～4 团，离炸点 0.6～1.05 r
-    if not wreck and rv > 17 and tl <= 2 then
+    if not wreck and not sim and rv > 17 and tl <= 2 then
       local ns = math.clamp(math.floor((rv - 10) / 8), 1, 4)
       local Ss = math.min(S * 0.5, 6.5)
       local a0 = xr(0, 2 * math.pi)
@@ -2592,7 +2600,7 @@ function Fx.init(G)
     end
     if (long or c == "rkt") and (wreck or rv >= 7) and tl == 1 then VL.emit("eShock", S, upCF(V(p.X, surf + 1.2, p.Z), UP), 1) end
     -- E7 久留尘云：慢慢沉降、顺风散开（同时最多 8 团，多了新来的不画这层）
-    if not wreck and S >= 0.6 then
+    if not wreck and not sim and S >= 0.6 then
       local now = os.clock()
       for i = #clouds, 1, -1 do if clouds[i] < now then table.remove(clouds, i) end end
       if #clouds < 8 then

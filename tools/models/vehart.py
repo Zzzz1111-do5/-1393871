@@ -1,6 +1,7 @@
 """把一辆车（filmtex.py 烘好的模型 + 4096 贴图）压成一个包，放进地点文件，Studio 里现场解开、烤成真模型（客户端 VehArt.lua）。
 
   python tools/models/vehart.py veh/t90m air/j20_v6 … [k=3]      写 models/art/<kind>_<key>.art；k = 几张 1024 的图（不给就按大小自己定）
+  python tools/models/vehart.py stores                          机载弹（models/stores/*.glb）
   python tools/models/vehart.py --list                          各包大小
 
 每一步：
@@ -47,7 +48,9 @@ def gather(kind, key, log):
     P, N, UV, g = (np.concatenate(x) for x in zip(*T)); G2 = list(G.values())
     for q in G2:      # 并起来的那几块的平均色（按大小加权）：取色的地方用（贴图盖着看不见）
         if not q["flat"]: q["col"] = [int(round(sum(w * c[i] for w, c in q["cw"]) / sum(w for w, _ in q["cw"]))) for i in range(3)]
-    if kind == "veh" and not trk: G2 = belt(key, G2, P, g, log); G = {i: q for i, q in enumerate(G2)}
+    if kind == "veh" and not trk: G2 = belt(key, G2, P, g, log)
+    if kind == "veh" and not info.get("wheels"): G2, w = unfuse(key, info, G2, P, g, log); info = dict(info, art_wheels=w)
+    G = {i: q for i, q in enumerate(G2)}
     n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); a = np.linalg.norm(n, axis=1); ok = a > 1e-7; G = list(G.values()); log(f"{len(T)} 块 → {len(G)} 组，{ok.sum()} 面"); return info, G, P[ok], N[ok], UV[ok], g[ok], (n / np.maximum(a, 1e-12)[:, None])[ok], a[ok] / 2
 
 def loops():
@@ -74,6 +77,31 @@ def belt(key, G, P, g, log):
         if full: break
     if not full: log("履带和车身粘在一起，拆不出来"); return G
     b = next(q for q in G if q["g"] == "Body" and not q["flat"]); G = G + [dict(b, id=len(G), trk=True, src=["Trk"], own=False, meta={}, k=None)]; g[ix[f]] = len(G) - 1; log(f"履带从车身上拆出来：{ok.sum()} 件 {f.sum()} 面"); return G
+
+def unfuse(key, info, G, P, g, log):
+    """车轮和车身粘在一块的（T-90M、豹 2A7V、M1A1、99 以外的好些）：绕横轴转一圈都差不多圆的件认成轮子，整件都落在轮子圆筒里的小件（螺栓、轮毂）归它；
+    拆成一组组 W01…，在游戏里才转得起来。返回 { 组名: { c 中心, r 半径 } }"""
+    t = loops().get(key); C = looppath(t) if t else None; ix = np.where(np.isin(g, [q["id"] for q in G if q["g"] == "Body" and not q["trk"] and not q["flat"] and q["k"] is None and not q["own"]]))[0]
+    if not len(ix): return G, {}
+    _, i = np.unique(np.round(P[ix].reshape(-1, 3) / 0.002).astype(np.int64), axis=0, return_inverse=True); l, k = cc(i.reshape(-1, 3)); X = P[ix].reshape(-1, 3); lt = np.repeat(l, 3); ext = lambda v, s: (lambda o: (np.maximum.at(o, lt, v * s), o * s)[1])(np.full(k, -1e9)); hi = np.stack([ext(X[:, j], 1) for j in range(3)], 1); lo = np.stack([ext(X[:, j], -1) for j in range(3)], 1); mid, wd = (lo + hi) / 2, hi - lo; r = np.hypot(X[:, 1] - mid[lt, 1], X[:, 2] - mid[lt, 2]); R = np.zeros(k); np.maximum.at(R, lt, r)
+    a = np.arctan2(X[:, 1] - mid[lt, 1], X[:, 2] - mid[lt, 2]); sec = ((a + np.pi) / (2 * np.pi) * 16).astype(int) % 16; m = r > 0.86 * R[lt]; S = np.zeros((k, 16), bool); S[lt[m], sec[m]] = True; half = np.abs(P[..., 0]).max(); top = (C[:, 1].max() if C is not None else 3.6) + 0.15; xs = (loopnum(t, "bxi") or loopnum(t, "xi")) if t else half * 0.45
+    seed = (np.abs(wd[:, 1] - wd[:, 2]) < 0.07 * np.maximum(wd[:, 1], wd[:, 2]) + 0.02) & (R > 0.30) & (R < 2.2) & (S.sum(1) >= 12) & (wd[:, 0] < 2.6 * R) & (np.abs(mid[:, 0]) > xs - 0.6) & (mid[:, 1] + R < top + 0.3) & (lo[:, 0] * hi[:, 0] > 0); W = []
+    for c in np.where(seed)[0][np.argsort(-R[seed])]:
+        for w in W:
+            if (mid[c, 0] > 0) == (w["x"] > 0) and np.hypot(mid[c, 1] - w["y"], mid[c, 2] - w["z"]) < 0.16: w["lo"] = min(w["lo"], lo[c, 0]); w["hi"] = max(w["hi"], hi[c, 0]); break
+        else: W.append(dict(x=mid[c, 0], y=mid[c, 1], z=mid[c, 2], R=R[c], lo=lo[c, 0], hi=hi[c, 0]))
+    for w in list(W):      # 只认出一边的：另一边照着补
+        if w["R"] > 0.6 and not any((q["x"] > 0) != (w["x"] > 0) and np.hypot(q["y"] - w["y"], q["z"] - w["z"]) < 0.62 for q in W): W.append(dict(w, x=-w["x"], lo=-w["hi"], hi=-w["lo"]))
+    n = [sum(1 for w in W if (w["x"] > 0) == sd and w["R"] > 0.6) for sd in (False, True)]
+    if min(n) < 2 or abs(n[0] - n[1]) > 1: log(f"车轮认不准（左 {n[0]} 右 {n[1]}），不拆"); return G, {}
+    own = np.full(k, -1); bd = np.full(k, 9.)
+    for j, w in enumerate(W): d = np.zeros(k); np.maximum.at(d, lt, np.hypot(X[:, 1] - w["y"], X[:, 2] - w["z"])); ok = (d <= w["R"] * 1.03 + 0.01) & (lo[:, 0] >= w["lo"] - 0.12) & (hi[:, 0] <= w["hi"] + 0.12); q = np.hypot(mid[:, 1] - w["y"], mid[:, 2] - w["z"]); b = ok & (q < bd); own[b] = j; bd[b] = q[b]
+    out = {}; body = next(q for q in G if q["g"] == "Body" and not q["flat"])
+    for j in sorted(range(len(W)), key=lambda j: (W[j]["x"] > 0, W[j]["z"])):
+        f = own[l] == j
+        if f.sum() < 8: continue
+        w = W[j]; nm = f"W{len(out) + 1:02d}"; v = P[ix[f]].reshape(-1, 3); G = G + [dict(body, id=len(G), g=nm, trk=False, src=[nm], own=False, meta={}, k=None)]; g[ix[f]] = len(G) - 1; out[nm] = dict(c=[round(float(x), 4) for x in ((v[:, 0].min() + v[:, 0].max()) / 2, w["y"], w["z"])], r=round(float(w["R"]), 4))
+    log(f"车轮从车身上拆出来：{len(out)} 个（左 {n[0]} 右 {n[1]} 个大的），{sum((own[l] == j).sum() for j in range(len(W)))} 面"); return G, out
 
 # ---------------------------------------------------------------- 2 看得见的
 def body(kind, info, q):
@@ -326,11 +354,21 @@ def make(kind, key, K=None, log=print, qc=62, qn=45):
     if lk: J["link"] = dict(L=round(lk["L"], 4), y=round(lk["y0"], 4), z=round(lk["z"], 4), x=round(lk["x"], 4))
     if key in SAME: J["src"] = SAME[key][0]      # 换涂装借的谁的外形
     if ib: J["inst"] = put(ic.pack(ib))
+    if info.get("art_wheels"): J["wheels"] = info["art_wheels"]      # 从车身上拆出来的轮子：补进元数据，转、颠都照它
     if wh: J["wheel"] = {w: dict(r=r, **({"fl": 1} if fl else {}), c=flat3(c)) for w, (r, fl, c) in wh.items()}
     J["img"] = [dict(c=put(ic.pack(ic.rgb(o["c"], qc, qc - 10))), n=put(ic.pack(ic.raw([o["n"][..., 0], o["n"][..., 1]], [ic.table(qn)] * 2))), r=put(ic.pack(ic.raw([o["r"]], [ic.table(50)]))), m=put(ic.pack(ic.raw([o["m"]], [ic.table(50)])))) for o in im]
     j = json.dumps(J, separators=(",", ":")).encode(); b = b"VA1" + struct.pack("<I", len(j)) + j + b"".join(blob); z = lambda x: J[x][1] // 1024 if x in J else 0
     log(f"画 {nt} 面 {len(parts)} 块（存 {len(F)} 面）；共 {len(b) // 1024}K：头 {len(j) // 1024}K 网格 {z('mesh')}K 摆法 {z('inst')}K 色 {sum(o['c'][1] for o in J['img']) // 1024}K 法线 {sum(o['n'][1] for o in J['img']) // 1024}K 糙 {sum(o['r'][1] for o in J['img']) // 1024}K 金 {sum(o['m'][1] for o in J['img']) // 1024}K，{time.time() - t0:.1f}s"); return b, dict(P=Q[0][F], N=Q[1][F], T=new[F], im=im, J=J, inst=lst)
+def stores(log=print):
+    """机载弹（models/stores/*.glb：52 种、没有贴图，颜色材质在 StoreMeta.lua 里）→ 一个包，块名就是 X_<型号>__<块>"""
+    Q = [[], [], []]; parts = []; f0 = 0
+    for f in ("stores.glb", "stores_f117.glb"):
+        for nm, P, N, T in read_glb(os.path.join(ROOT, "models", "stores", f)):
+            if any(p["n"] == nm for p in parts): continue
+            P, N, T = simplify(P, N, T * 0, 0.004); v = P.reshape(-1, 3); P = P - (v.min(0) + v.max(0)) / 2; g3 = np.round(P / STEP).astype(np.int64); X = np.unique(g3.reshape(-1, 3), axis=0, return_inverse=True)[1]; o = mp.arrange(g3, cc(X.reshape(-1, 3))[0]); v = P.reshape(-1, 3); lo, hi = v.min(0), v.max(0); parts.append(dict(n=nm, g="Body", c=flat3((lo + hi) / 2), s=flat3(np.maximum(hi - lo, 0.02)), f=[[f0, len(P)]], t=len(P))); f0 += len(P); [q.append(x[o]) for q, x in zip(Q, (P, N, T))]
+    b = ic.pack(mp.enc(*[np.concatenate(q) for q in Q], 0.002, UVQ)); j = json.dumps(dict(v=1, kind="sto", key="stores", mesh=[0, len(b)], ni=0, parts=parts, img=[]), separators=(",", ":")).encode(); log(f"机载弹 {len({p['n'].split('__')[0] for p in parts})} 种 {len(parts)} 块 {f0} 面，{(len(b) + len(j)) // 1024}K"); return b"VA1" + struct.pack("<I", len(j)) + j + b
 if __name__ == "__main__":
+    if sys.argv[1:] == ["stores"]: b = stores(); open(f"{OUT}/sto_stores.art", "wb").write(b); sys.exit()
     o = dict(a.split("=") for a in sys.argv[1:] if "=" in a and not a.startswith("--")); os.makedirs(OUT, exist_ok=True)
     if "--list" in sys.argv: L = sorted((os.path.getsize(f"{OUT}/{f}"), f) for f in os.listdir(OUT)); [print(f"{s // 1024:6}K {f}") for s, f in L]; print(len(L), "个，共", sum(s for s, _ in L) // 1024 // 1024, "MB"); sys.exit()
     for a in [a for a in sys.argv[1:] if "=" not in a and not a.startswith("--")]:

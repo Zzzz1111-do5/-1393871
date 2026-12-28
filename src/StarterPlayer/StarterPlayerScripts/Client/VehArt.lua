@@ -74,7 +74,7 @@ function VehArt.init(G)
     if not mesh then return "网格解不开" end
     local ins = J.inst and insts(blob(J.inst), J.ni) or {}
     raw = nil
-    local pre = PRE[kind] .. key .. "__"
+    local pre = (kind == "sto") and "" or (PRE[kind] .. key .. "__")   -- 机载弹那一包：块名本来就是全的
     local made, parts, bad, going = {}, {}, nil, 0
     local function meta(p, over)   -- 包里的一块 → ImportedMeta / ImportedAir 那种写法
       local q = { g = p.g, c = p.c, s = p.s, a = p.a, col = p.col }
@@ -117,6 +117,23 @@ function VehArt.init(G)
     end
     while going > 0 do task.wait() end
     if bad then return bad end
+    if kind == "sto" then   -- 机载弹（WeaponModels.lua impStore）：X_<型号>__<块> → Imported.Stores.<型号>
+      local n = 0
+      for nm, mp in pairs(made) do
+        local k = string.match(nm, "^X_([%w_]-)__")
+        if k then
+          local f = folder:FindFirstChild(k)
+          if not f then
+            f = Instance.new("Folder")
+            f.Name = k
+            f.Parent = folder
+          end
+          mp.Parent = f
+          n += 1
+        end
+      end
+      return (n > 0) and nil or "一块都没有"
+    end
     -- 一样的车轮：正主那几块克隆过去（另一边的转半圈，块上记 fl）
     for w, r in pairs(J.wheel or {}) do
       local ref, lo, hi = {}, nil, nil
@@ -145,6 +162,7 @@ function VehArt.init(G)
       M.m[key] = info
     end
     info.parts = parts
+    if J.wheels then info.wheels = J.wheels end   -- 原来和车身粘在一块的车轮，打包时拆开了（vehart.py unfuse）：转、颠照它
     local trk = {}
     for _, p in ipairs(J.parts) do if p.trk then trk[#trk + 1] = p.n end end
     if kind == "veh" then   -- 会转的履带（Tracks.lua）：原来那几块并过、改了名；带着一节真的履带板
@@ -226,10 +244,14 @@ function VehArt.init(G)
     local imp = RS:FindFirstChild("Imported")
     local d = imp and imp:FindFirstChild((kind == "veh") and "Veh" or "Air")
     local f = d and d:FindFirstChild(key)
-    if not f or f:GetAttribute("Art") ~= true then return end
+    if kind == "sto" then   -- 机载弹：用户自己导入过就不管
+      f = imp and imp:FindFirstChild("Stores")
+      if not f or #f:GetChildren() > 0 or RS:GetAttribute("ArtStores") ~= true then state[name] = "不用" return end
+    elseif not f or f:GetAttribute("Art") ~= true then return end
     if kind == "air" and key ~= "aft" and key ~= "tvc" then   -- 发动机后段、调节片（AirModels 的 aft / tvc）：飞机都要用，先装
       want("air", "aft", pri + 0.5)
       want("air", "tvc", pri + 0.5)
+      want("sto", "stores", pri + 0.6)   -- 翼下挂的弹
     end
     state[name] = "排着"
     queue[#queue + 1] = { name = name, kind = kind, key = key, folder = f, pri = pri }
