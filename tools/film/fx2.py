@@ -346,13 +346,13 @@ def missiles(c, T, mpx):
     for i, T0 in enumerate(B.SAM):
         t = T-T0
         if t < 0 or t > 60: continue
-        q0, dur = mis_path(T0, i); e0 = q0(1.0); ve = (e0-q0(0.99))/0.01; q = lambda x: q0(x) if x <= 1 else e0+ve*(x-1); xm = 1.0 if i == 0 else 1.8; x1 = min(t/dur, xm); n = 240; xs = np.linspace(0, x1, n); bo = ss(xs*dur, 2.05, 2.4); P = np.array([q(x) for x in xs]); age = t-xs*dur; sq = np.sqrt(np.maximum(age, 0)); r = (0.55+1.18*sq)*(1-0.62*bo); w = np.minimum(age, 60)[:, None]; P = P+WN[None]*w*0.8+(np.stack([1.6*np.sin(xs*61+i), 1.3*np.sin(xs*47+2+i), 1.1*np.sin(xs*83+1)], 1)+0.8*np.stack([np.sin(xs*23+4*i), np.cos(xs*31+i), np.sin(xs*17+2)], 1))*sq[:, None]*0.35; al = 0.78*np.exp(-age/(26-19*bo))*np.clip(age*30, 0, 1)*(0.8+0.2*np.sin(xs*400))*(1-0.90*bo); bl_ = 1-(1-ss(np.linalg.norm(P-e0, axis=1), 3.0, 20.0))*float(ss(T-B.DRHIT, 0.0, 0.2)); al = al*bl_; D = np.linalg.norm(P-c.ro, axis=1)
+        q0, dur = mis_path(T0, i); e0 = q0(1.0); ve = (e0-q0(0.99))/0.01; q = lambda x: q0(x) if x <= 1 else e0+ve*(x-1); xm = 1.0 if i == 0 else 1.8; x1 = min(t/dur, xm); n = 240; xs = np.linspace(0, x1, n); bo = ss(xs*dur, 2.05, 2.4); P = np.array([q(x) for x in xs]); age = t-xs*dur; sq = np.sqrt(np.maximum(age, 0)); r = (0.34+0.95*sq)*(1-0.58*bo); w = np.minimum(age, 60)[:, None]; P = P+WN[None]*w*0.8+(np.stack([1.6*np.sin(xs*61+i), 1.3*np.sin(xs*47+2+i), 1.1*np.sin(xs*83+1)], 1)+0.8*np.stack([np.sin(xs*23+4*i), np.cos(xs*31+i), np.sin(xs*17+2)], 1))*sq[:, None]*0.35; al = 0.95*np.exp(-age/(14-9*bo))*np.clip(age*30, 0, 1)*(1-np.minimum(age*0.4, 0.5)*(0.5+0.32*np.sin(xs*41+i)+0.18*np.sin(xs*93+2*i)))*(1-0.93*bo); bl_ = 1-(1-ss(np.linalg.norm(P-e0, axis=1), 3.0, 20.0))*float(ss(T-B.DRHIT, 0.0, 0.2)); al = al*bl_; af = 1-np.exp(-1.5*al*1.6*r); D = np.linalg.norm(P-c.ro, axis=1)
         rgb = (np.array(WHITE)*(c.sun_rgb*0.62+c.sky_rgb*0.8)); far = D > 260
-        if far.any(): idx = np.flatnonzero(far); Tm, I = c.haze_at(float(np.median(D[idx])), c.W/2, c.H*0.4); c.after.append(lambda P=P[idx], r=r[idx], al=al[idx], I=I, Tm=Tm: ribbon(c, P, r, al, (rgb*Tm+I).ravel(), 0.6))
+        if far.any(): idx = np.flatnonzero(far); Tm, I = c.haze_at(float(np.median(D[idx])), c.W/2, c.H*0.4); c.after.append(lambda P=P[idx], r=r[idx], al=af[idx], I=I, Tm=Tm: ribbon(c, P, r, al, (rgb*Tm+I).ravel(), 0.6))
         nr = np.flatnonzero(~far)
         for g_ in np.split(nr, np.flatnonzero(np.diff(nr) > 1)+1):      # 近处的烟是立体的：离发射车近的一段、离镜头近的一段分开算
             if len(g_) < 2: continue
-            xs2 = np.linspace(xs[g_[0]], xs[g_[-1]], 70); ag = np.interp(xs2, xs, age); b2 = np.interp(xs2, xs, bo); tube(c, np.stack([np.interp(xs2, xs, P[:, k]) for k in range(3)], 1), (0.34+0.95*np.sqrt(np.maximum(ag, 0)))*(1-0.55*b2), 0.95*np.exp(-ag/(7-5*b2))*np.clip(ag*30, 0, 1)*(1-0.93*b2)*np.interp(xs2, xs, bl_), WHITE, sig=1.5, seed=3+i)
+            xs2 = np.linspace(xs[g_[0]], xs[g_[-1]], 70); ag = np.interp(xs2, xs, age); b2 = np.interp(xs2, xs, bo); s2 = np.linalg.norm(np.array([q(x) for x in xs2])-q(0), axis=1); tube(c, np.stack([np.interp(xs2, xs, P[:, k]) for k in range(3)], 1), (0.34+0.95*np.sqrt(np.maximum(ag, 0)))*(1-0.55*b2)*(0.30+0.70*ss(s2, 0, 9.0)), ss(s2, -1.5, 3.5)*np.interp(xs2, xs, al), WHITE, sig=1.5, seed=3+i)
         if x1 < xm:
             p = q(x1); a = q(max(0, x1-0.004)); g = (p-a)/max(np.linalg.norm(p-a), 1e-6); on = t < 2.3; m = Msl(T0, dur*xm, lambda s: q(max(s, 0)/dur), 0.0, ln=3.16 if on else 2.0, w=0.17 if on else 0.095); D_ = np.linalg.norm(p-c.ro); body(c, m, t, True) if D_ < 400 else c.lines([p-g*m.ln], [p], (0.35, 0.34, 0.33), m.w, 1.0, mode=1)
             if on: jet(c, p-g*m.ln*0.98, g, 0.22, 4.4, 1.3 if D_ < 400 else 2.0, T, 3+i); c.fl.append((p-g*3.5, 900, (1, 0.7, 0.4)))
@@ -360,7 +360,7 @@ def missiles(c, T, mpx):
     t = T-B.SAM[0] if B.SAM else -1
     if 0 <= t < 14:
         u = UN["P1"]; P = u.pose(B.SAM[0]); g = P["gun"][:3, 1]; h = np.array([g[0], g[1], 0]); h /= np.linalg.norm(h); v, k, dr = drift("launch", t*24, 150, (1.0, 1.0, 1.0), 3.0)
-        if v is not None: p = ap(P["gun"], (0, 0, 0)); c.vol(v, np.array([p[0], p[1], float(land()(p[0], p[1]))])-h*0.4+WN*0.6*dr, ldir(h), 0.60*k, (0.70, 0.69, 0.67), LAKEC, fire=3.0*math.exp(-(t % 1.1)/0.10) if t < 1.6 else 0.0, shadow=0.55, colors=GUNFIRE)
+        if v is not None: p = ap(P["gun"], (0, 0, 0)); zz = (np.arange(v["d"].shape[0])+0.5)*v["h"]+np.asarray(v["lo"])[2]; ct = (1-ss(zz, 1.7, 3.3))[:, None, None].astype(np.float32); v = dict(v, d=v["d"]*ct, f=None if v.get("f") is None else v["f"]*ct); c.vol(v, np.array([p[0], p[1], float(land()(p[0], p[1]))])-h*0.4+WN*0.6*dr, ldir(h), 0.60*k, (0.70, 0.69, 0.67), LAKEC, fire=3.0*math.exp(-(t % 1.1)/0.10) if t < 1.6 else 0.0, shadow=0.55, colors=GUNFIRE)
         for i, T0 in enumerate(B.SAM):
             q = T-T0
             sd = (0.9, -0.9)[i]
@@ -409,12 +409,12 @@ def arty(c, T, mpx):
 # ================================================================ 导弹
 class Msl:
     """一枚导弹：P(t) 位置；ign 发动机点火；r0、rg 尾烟粗细；life 尾烟散掉要多久"""
-    def __init__(s, T0, dur, P, ign=0.0, r0=0.2, rg=0.6, life=8.0, alb=None, ln=1.7, w=0.17, dens=0.85, inten=1.0): s.T0 = T0; s.dur = dur; s.P = P; s.ign = ign; s.r0 = r0; s.rg = rg; s.life = life; s.alb = alb or WHITE; s.ln = ln; s.w = w; s.dens = dens; s.inten = inten
+    def __init__(s, T0, dur, P, ign=0.0, r0=0.2, rg=0.6, life=8.0, alb=None, ln=1.7, w=0.17, dens=0.85, inten=1.0, burn=99.0): s.burn = burn; s.T0 = T0; s.dur = dur; s.P = P; s.ign = ign; s.r0 = r0; s.rg = rg; s.life = life; s.alb = alb or WHITE; s.ln = ln; s.w = w; s.dens = dens; s.inten = inten
 def msl_atgm(e):
     """反坦克导弹：离架后先往前窜，再压到瞄准线上"""
     m, q, T0 = e["muz"], e["hit"], e["T"]; g = UN[e["who"]].hull(T0)[:3, 1]; dur = e["Th"]-T0; hg = e["loft"]; L = np.linalg.norm(q-m)
     def P(t): x = min(max(t/dur, 0), 1); u = 0.30*x+0.70*x**1.3; b = m*(1-u)+q*u+np.array([0, 0, hg*math.sin(math.pi*u**0.8)]); k = math.exp(-u*L/60.0); return b*(1-k)+(m+g*u*L+np.array([0, 0, -0.6*min(u*L/12, 1)]))*k
-    return Msl(T0, dur, P, 0.0, 0.12, 0.34, 4.0, ln=1.8, w=0.16, dens=0.62)
+    return Msl(T0, dur, P, 0.0, 0.12, 0.34, 4.0, ln=1.8, w=0.16, dens=0.62, burn=2.5 if e["who"][0] == "Z" else 4.2)
 def msl_hq(i):
     """红旗-17：冷弹出十几米，点火，拐弯，直奔目标"""
     T0 = B.HQ[i]; H = UN["H1"].pose(T0)["turret"]; p0 = ap(H, ((-0.55, 0.55)[i], -0.1, 2.4)); ig = 0.72; T1 = B.KADOWN if i == 0 else B.HQ2[0]
@@ -469,18 +469,19 @@ def fly(c, m, T, seed=0):
     if t < -0.5/FPS or t > m.dur+m.life*4: return
     te = min(t, m.dur)
     if te > m.ign+1e-3:
-        n = 190; tt = np.linspace(m.ign, te, n); P = np.array([m.P(x) for x in tt]); age = t-tt; j = np.sqrt(np.maximum(age, 0))*0.30*m.rg; P = P+WN[None]*np.minimum(age, 60)[:, None]*0.8+np.stack([np.sin(tt*37+seed)*j, np.sin(tt*29+2+seed)*j, np.sin(tt*43+1)*j], 1)+np.stack([np.sin(tt*7.3+seed), np.sin(tt*5.9+2*seed+1), np.sin(tt*8.7+3)], 1)*(0.30*m.rg*np.maximum(age, 0)**0.85)[:, None]; D = np.linalg.norm(P-c.ro, axis=1); al = m.dens*np.exp(-age/m.life)*np.clip(age*28, 0, 1)*(1-np.minimum(age*0.5, 0.55)*(0.5+0.32*np.sin(tt*13.7+seed)+0.18*np.sin(tt*31.0+2*seed))); far = D > 240; bl_ = 1-(1-ss(np.linalg.norm(P-m.P(m.dur), axis=1), *((7.0, 34.0) if m.ln > 2.5 else (3.0, 17.0))))*float(ss(t-m.dur, 0.0, 0.25)); al = al*bl_
+        n = 190; tt = np.linspace(m.ign, te, n); P = np.array([m.P(x) for x in tt]); age = t-tt; j = np.sqrt(np.maximum(age, 0))*0.30*m.rg; P = P+WN[None]*np.minimum(age, 60)[:, None]*0.8+np.stack([np.sin(tt*37+seed)*j, np.sin(tt*29+2+seed)*j, np.sin(tt*43+1)*j], 1)+np.stack([np.sin(tt*7.3+seed), np.sin(tt*5.9+2*seed+1), np.sin(tt*8.7+3)], 1)*(0.30*m.rg*np.maximum(age, 0)**0.85)[:, None]; D = np.linalg.norm(P-c.ro, axis=1); al = m.dens*np.exp(-age/m.life)*np.clip(age*28, 0, 1)*(1-np.minimum(age*0.5, 0.55)*(0.5+0.32*np.sin(tt*13.7+seed)+0.18*np.sin(tt*31.0+2*seed)))*(1-0.97*ss(tt, m.burn-0.5, m.burn+0.3)); far = D > 240; bl_ = 1-(1-ss(np.linalg.norm(P-m.P(m.dur), axis=1), *((7.0, 34.0) if m.ln > 2.5 else (3.0, 17.0))))*float(ss(t-m.dur, 0.0, 0.25)); al = al*bl_
         if far.any():
             idx = np.flatnonzero(far); br = np.flatnonzero(np.diff(idx) > 1); 
             for g in np.split(idx, br+1):
                 if len(g) < 2: continue
-                Tm, I = c.haze_at(float(np.median(D[g])), c.W/2, c.H*0.45); rgb = np.array(m.alb)*(c.sun_rgb*0.58+c.sky_rgb*0.8); c.after.append(lambda P=P[g], r=m.r0+m.rg*np.sqrt(np.maximum(age[g], 0)), a=al[g]*0.85, Tm=Tm, I=I, rgb=rgb: ribbon(c, P, r, a, (rgb*Tm+I).ravel(), 0.5))
+                Tm, I = c.haze_at(float(np.median(D[g])), c.W/2, c.H*0.45); rgb = np.array(m.alb)*(c.sun_rgb*0.58+c.sky_rgb*0.8); c.after.append(lambda P=P[g], r=m.r0+m.rg*np.sqrt(np.maximum(age[g], 0)), a=1-np.exp(-1.4*al[g]/m.dens*1.6*(m.r0+m.rg*np.sqrt(np.maximum(age[g], 0)))), Tm=Tm, I=I, rgb=rgb: ribbon(c, P, r, a, (rgb*Tm+I).ravel(), 0.5))
         nr = np.flatnonzero(~far)
         if len(nr) > 1:
             x2 = np.linspace(tt[nr[0]], tt[nr[-1]], 72); ag = np.interp(x2, tt, age); tube(c, np.stack([np.interp(x2, tt, P[:, k]) for k in range(3)], 1), m.r0*0.9+m.rg*np.sqrt(np.maximum(ag, 0)), np.interp(x2, tt, al/m.dens), m.alb, sig=1.4, seed=3+seed)
     if 0 <= t < m.dur:
         p = m.P(t); g = p-m.P(max(0, t-0.012)) if t > 0.012 else m.P(0.012)-m.P(0); g = g/max(np.linalg.norm(g), 1e-6); D_ = np.linalg.norm(p-c.ro); body(c, m, t, m.ln > 2.5) if D_ < 400 else c.lines([p-g*m.ln], [p], (0.33, 0.33, 0.32), m.w, 1.0, mode=1)
-        if t >= m.ign: f = min(1.0, (t-m.ign)/0.05); st = 1+1.6*math.exp(-(t-m.ign)/0.10); jet(c, p-g*m.ln*0.98, g, m.w*(1.0 if m.ln > 2.5 else 1.15), m.ln*1.05*st, f*(1.0 if D_ < 400 else 1.6), T, seed); c.fl.append((p-g*m.ln*1.4, 700*m.inten*f, (1, 0.7, 0.4)))
+        if t >= m.burn: glowball(c, p-g*m.ln, 0.10, (1, 0.75, 0.5), 5)
+        elif t >= m.ign: f = min(1.0, (t-m.ign)/0.05)*float(1-ss(t, m.burn-0.25, m.burn)); st = 1+1.6*math.exp(-(t-m.ign)/0.10); jet(c, p-g*m.ln*0.98, g, m.w*(1.0 if m.ln > 2.5 else 1.15), m.ln*1.05*st, f*(1.0 if D_ < 400 else 1.6), T, seed); c.fl.append((p-g*m.ln*1.4, 700*m.inten*f, (1, 0.7, 0.4)))
 def missiles2(c, T):
     ms = allmsl()
     for i, m in enumerate(ms): fly(c, m, T, 11+i*5)
