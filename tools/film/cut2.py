@@ -16,6 +16,7 @@ def title(n):
 def frames(k, n):
     """一个镜头的画面，一帧一帧给"""
     c = f"{F}/clip/{k}.mp4"; h = shots2.SH[k].hgt
+    if not os.path.exists(c): c = f"{F}/clip_old/{k}.mp4"      # 正在重出的先用上一版
     if os.path.exists(c):
         p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", c, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE); m = W*h*3; i = 0
         while i < n:
