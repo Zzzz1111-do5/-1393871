@@ -114,11 +114,12 @@ def ramp(n=64):
     return np.concatenate([np.interp(t, keys[:,0], keys[:,c]) for c in (1,2,3)], 1).astype(np.float64)
 
 from collections import OrderedDict
-_LRU = OrderedDict(); _use = [0]; BUDGET = 6.0e8      # 所有模拟帧合起来最多占这么多内存（一帧一帧往后合成，用过的就放掉；以前每个模拟各存六帧，一个镜头能吃到 5 GB）
+_LRU = [OrderedDict(), OrderedDict()]; _use = [0, 0]; BUDGET = [5.0e8, 6.0e8]      # 模拟帧的缓存：小的（远处并过体素的，循环播放，转一圈以后就不用再读盘）和大的分开算，互相不挤；加起来最多占这么多内存
 def _keep(key, load):
-    if key in _LRU: _LRU.move_to_end(key); return _LRU[key]
-    v = load(); n = sum(a.nbytes for a in v); _LRU[key] = v; _use[0] += n
-    while _use[0] > BUDGET and len(_LRU) > 2: _, o = _LRU.popitem(last=False); _use[0] -= sum(a.nbytes for a in o)
+    for L in _LRU:
+        if key in L: L.move_to_end(key); return L[key]
+    v = load(); n = sum(a.nbytes for a in v); i = 0 if n < 1.2e7 else 1; L = _LRU[i]; L[key] = v; _use[i] += n
+    while _use[i] > BUDGET[i] and len(L) > 2: _, o = L.popitem(last=False); _use[i] -= sum(a.nbytes for a in o)
     return v
 
 @nb.njit(cache=True, fastmath=True, parallel=True)
