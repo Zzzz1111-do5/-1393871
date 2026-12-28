@@ -210,6 +210,10 @@ class Scene:
         P, fr = P[:10], fr[:10]; s.trk = fr; mat = ground(len(P), S.rip); c, az, fov, near, nr, na = S.mesh(); terrain(ld, c, az, fov, mat, near=near, far=S.far, nr=nr, na=na, paths=P, rip_geo=S.ripgeo, dense=S.dense)
         if S.lit: q = dict(S.lit); n_ = q.pop('n'); litter(np.array(q.pop('c', c)), q.pop('az', az), q.pop('spread', fov/2*0.95), q.pop('r0', 2.5), q.pop('r1', 60.0), n_, seed=q.pop('seed', len(S.name)*7+int(abs(S.T0))), avoid=[l[1] for u in s.S.units for l in B.UN[u].legs if l[0] <= T1], **q)
         if S.bsh: bushes([q for q in wadibank(*S.bsh) if min(np.hypot(q[0]-np.array(S.cam(t)[0].translation)[0], q[1]-np.array(S.cam(t)[0].translation)[1]) for t in (0, S.dur)) > 24], seed=5)
+        if S.noant:
+            for g in s.rigs:
+                for k in list(g.ant): bpy.data.objects.remove(g.o.pop(k))
+                g.ant = {}
         s.rigs += [r for r in (S.extra(sys.modules[__name__]) or [])] if S.extra else []
         cd = bpy.data.cameras.new("Cam"); s.cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(s.cam); sc.camera = s.cam; cd.sensor_width = 36.0; cd.clip_start = 0.02; cd.clip_end = 30000; sc.world.mist_settings.start = 0; sc.world.mist_settings.depth = MIST; sc.world.mist_settings.falloff = "LINEAR"; nodes.cheapen(); s.bounces = bounces
     def frame(s, t, path, M=None, lens=None, w=None, h=None, spp=None, border=None, shutter=None, hide=()):
@@ -278,6 +282,17 @@ def main():
             tic = time.time(); R = rects(S, (M, ln), W, H_, S.T(t), mv)
             for j, q in enumerate(R): sc.frame(t, f"{out}/{i:04d}_{j}.exr", M, ln, W, H_, border=q, spp=spp)
             json.dump(dict(plate=k, rects=R), open(jp+".tmp", "w")); os.replace(jp+".tmp", jp); print("FR", a.shot, i, "/", N, "crops", len(R), [((q[2]-q[0]), (q[3]-q[1])) for q in R], round(time.time()-tic, 1), "s", flush=True)
+    elif S.step and not a.full:      # 背景隔几帧一张，动的东西每帧一小块
+        air = [g for g in sc.rigs if g.u is None]; B_ = sorted(set(range(0, N, S.step)) | {N-1})
+        def bg(k):
+            p = f"{out}/bg{k:04d}.exr"
+            if not os.path.exists(p): tic = time.time(); sc.frame(k/FPS, p, hide=air); print("BG", a.shot, k, "/", N, round(time.time()-tic, 1), "s", flush=True)
+        for i in fl:
+            jp = f"{out}/{i:04d}.json"
+            if os.path.exists(jp): continue
+            k0 = max(q for q in B_ if q <= i); k1 = min(q for q in B_ if q >= i); bg(k0); bg(k1); tic = time.time(); t = i/FPS; C_ = S.cam(t); R = rects(S, C_, w, h, S.T(t), air, 14) if air else []
+            for j, q in enumerate(R): sc.frame(t, f"{out}/{i:04d}_{j}.exr", border=q)
+            json.dump(dict(bg=[k0, k1], rects=R), open(jp+".tmp", "w")); os.replace(jp+".tmp", jp); print("FR", a.shot, i, "/", N, "crops", len(R), round(time.time()-tic, 1), "s", flush=True)
     else:
         for i in fl:
             p = f"{out}/{i:04d}.exr"

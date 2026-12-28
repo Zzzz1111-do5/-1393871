@@ -121,10 +121,21 @@ def _keep(key, load):
     while _use[0] > BUDGET and len(_LRU) > 2: _, o = _LRU.popitem(last=False); _use[0] -= sum(a.nbytes for a in o)
     return v
 
+@nb.njit(cache=True, fastmath=True, parallel=True)
+def _pool(a, f):
+    nz, ny, nx = a.shape; mz = (nz+f-1)//f; my = (ny+f-1)//f; mx = (nx+f-1)//f; o = np.zeros((mz, my, mx), np.float32); w = np.float32(1.0/(f*f*f))
+    for k in nb.prange(mz):
+        for kk in range(k*f, min(nz, k*f+f)):
+            for j in range(my):
+                for jj in range(j*f, min(ny, j*f+f)):
+                    for i in range(mx):
+                        s = 0.0
+                        for ii in range(i*f, min(nx, i*f+f)): s += a[kk, jj, ii]
+                        o[k, j, i] += s*w
+    return o
 def pool(a, f):
     """每 f×f×f 个体素并成一个（平均）"""
-    if a is None or f == 1: return a
-    q = [(-m) % f for m in a.shape]; a = np.pad(a, [(0, m) for m in q]) if any(q) else a; a = a.astype(np.float32).reshape(a.shape[0]//f, f, a.shape[1]//f, f, a.shape[2]//f, f); return a.mean((1, 3, 5), dtype=np.float32)
+    return a if a is None or f == 1 else _pool(np.ascontiguousarray(a), f)
 class Explosion:
     """按需读取一帧体素；t 是素材时间（30 帧/秒，可以是小数：相邻两帧混合）"""
     LO = np.array([-112., -120., -160.])

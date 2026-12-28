@@ -19,7 +19,7 @@ def burst(t, t0, amp, tau=0.35, f=10, seed=0):
 class Shot:
     """cam(t)→(机位矩阵, 焦距)；plate=True：机位不动，只转头 / 推拉，底板渲一张，动的东西一小块一小块渲"""
     def __init__(s, name, T0, dur, cam, units=(), rate=1.0, plate=False, **k):
-        s.name = name; s.T0 = T0; s.dur = dur; s.n = int(round(dur*FPS)); s._cam = cam; s.units = list(units); s.rate = rate; s.plate = plate; s.hgt = 804; s.spp = 14 if plate else 9; s.pspp = 56; s.bounces = 3; s.shutter = 0.5; s.sky = SKYH; s.sky_k = 0.85; s.sun_c = (1.0, 0.82, 0.60); s.sun_e = 14.5; s.sun = None; s.nearr = 130.0; s.tracks = None; s.trackr = 90.0; s.far = 7000.0; s.rip = 1.0; s.ripgeo = 0.0; s.fstop = None; s.foc = None; s.extra = None; s.fov_pad = 1.35; s._mesh = {}; s.sight = None; s.fx = None; s.cuts = None; s.dense = None; s.cits = None; s.own = None; s.lit = None; s.bsh = None; s.map = None
+        s.name = name; s.T0 = T0; s.dur = dur; s.n = int(round(dur*FPS)); s._cam = cam; s.units = list(units); s.rate = rate; s.plate = plate; s.hgt = 804; s.spp = 14 if plate else 9; s.pspp = 40; s.bounces = 3; s.shutter = 0.5; s.sky = SKYH; s.sky_k = 0.85; s.sun_c = (1.0, 0.82, 0.60); s.sun_e = 14.5; s.sun = None; s.nearr = 130.0; s.tracks = None; s.trackr = 90.0; s.far = 7000.0; s.rip = 1.0; s.ripgeo = 0.0; s.fstop = None; s.foc = None; s.extra = None; s.fov_pad = 1.35; s._mesh = {}; s.sight = None; s.fx = None; s.cuts = None; s.dense = None; s.cits = None; s.own = None; s.lit = None; s.bsh = None; s.map = None; s.dustk = 1.0; s.step = 0; s.noant = False
         for a, b in k.items(): setattr(s, a, b)
     def T(s, t): return s.T0+t*s.rate
     def cam(s, t): return s._cam(t)
@@ -65,20 +65,20 @@ def at(x, d, h=1.7): y = float(yc(x))+d; return np.array([x, y, gz(x, y)+h])
 # ================================================================ 一　等
 def s01(t):
     """侦察机从镜头旁边飞过去；底下依次是沙海、我方沙脊、盐湖、山口"""
-    T = -150+t; d = UN["DRONE"].pose(T); p0 = UN["DRONE"].p(-146.0); v = UN["DRONE"].p(-145.5)-UN["DRONE"].p(-146.5); k = v/np.linalg.norm(v); p = p0+k*(46.0*0.80*(t-2.9))+np.array([-4.0, -31.0, 5.5]); q = np.array([-330.0, 1400.0, 0.0]); a = q-p; a /= np.linalg.norm(a); return look(p+shake(t, 0.05, 3, 0.5), p+a*100+np.array([0, 0, 13.0]), rad(-1.5)), 27.0
-add("s01", -150, 5.0, s01, BLUE+BL2+COL+OV, extra=lambda st: [st.gj2(UN["DRONE"].pose)], trackr=0, nearr=0, _mesh=dict(nr=1500, na=1700, near=350.0), far=9000)
+    T = -150+t; d = UN["DRONE"].pose(T); p0 = UN["DRONE"].p(-147.1); v = UN["DRONE"].p(-146.6)-UN["DRONE"].p(-147.6); k = v/np.linalg.norm(v); p = p0+k*(46.0*0.80*(t-2.9))+np.array([-4.0, -31.0, 5.5]); q = np.array([-330.0, 1400.0, 0.0]); a = q-p; a /= np.linalg.norm(a); return look(p+shake(t, 0.05, 3, 0.5), p+a*100+np.array([0, 0, 13.0]), rad(-1.5)), 27.0
+add("s01", -150, 5.0, s01, BLUE+BL2+COL+OV, step=6, spp=16, extra=lambda st: [st.gj2(UN["DRONE"].pose)], trackr=0, nearr=0, _mesh=dict(nr=1500, na=1700, near=350.0), far=9000)
 def k01(t):
-    """整辆车都藏着，只有车长周视镜刚好高出沙沿。对面三辆侦察车从七百米外开过去，没人开火"""
-    T = -339+t; H = UN["101"].pose(-60)["turret"]; q = UN["K2"].pos(-336.4, 1.5); h = ap(H, (-0.44, -0.85, 1.05)); a = q-h; a[2] = 0; a /= np.linalg.norm(a); r = np.array([a[1], -a[0], 0]); c = over(h-a*2.7+r*0.62+np.array([0, 0, 0.16]), q, 0.06); return look(c, L3(q, UN["K2"].pos(T, 1.5), 0.20)-r*34.0+np.array([0, 0, -13.0])+shake(t, 0.5, 3, 0.35)), 62.0
-add("k01", -339, 5.0, k01, ["101"]+SCT, plate=True, spp=14, fstop=11.0, foc=lambda t: 60.0, ripgeo=0.5, nearr=30, _mesh=dict(near=0.6, nr=1200), dense=(560, 900, 260), cits=lambda T: rad(-1.0+15.0*(-sm(T, -338.6, -334.2)+0.5)))
+    """整辆车都藏着，只有车长周视镜刚好高出沙沿。对面三辆侦察车从六百多米外开过去，没人开火"""
+    T = -322.5+t; H = UN["101"].pose(-60)["turret"]; q = UN["K2"].pos(-320.0, 1.5); c = over(ap(H, (-1.25, -6.9, 1.45)), q, 0.10); g = L3(q, UN["K2"].pos(T, 1.5), 0.30); return look(c, g+np.array([34.0, 0, -13.5])+shake(t, 0.35, 3, 0.35)), 82.0
+add("k01", -322.5, 5.0, k01, ["101"]+SCT, plate=True, noant=True, spp=14, fstop=13.0, foc=lambda t: 40.0, ripgeo=0.5, nearr=30, _mesh=dict(near=0.8, nr=1200), dense=(520, 860, 300), cits=lambda T: rad(-7.0+6.5*(1-sm(T, -322.0, -318.0))))
 def s02(t):
     """升降机位：从停着的坦克背后升起来，越过沙沿看见八辆排在沙脊背面，两公里外起了尘土"""
     k = sm(t, 0.1, 5.5); p = L3(at(441, -33, 1.7), at(456, -56, 24.0), k); a = rad(L3(153, 147, k)); return look(p+shake(t, 0.03, 5, 0.5), p+np.array([math.cos(a), math.sin(a), 0])*100+np.array([0, 0, L3(4.0, -10.0, k)])), 26.0
-add("s02", -96, 5.6, s02, BLUE+BL2+COL+OV, tracks=BL2+BLUE, trackr=520, nearr=90, ripgeo=0.5, _mesh=dict(near=1.0, nr=1200), lit=dict(n=260, r0=6.0, r1=90.0, bush=0.75, big=0.0))
+add("s02", -96, 5.6, s02, BLUE+BL2+COL+OV, step=2, spp=11, tracks=BL2+BLUE, trackr=520, nearr=90, ripgeo=0.5, _mesh=dict(near=1.0, nr=1200), lit=dict(n=260, r0=6.0, r1=90.0, bush=0.75, big=0.0))
 def s04(t):
     """超长焦：十七辆叠在一起从山口里开出来，热浪里一辆挨着一辆，坎上三辆在掩护"""
-    p = np.array([-14.0, float(yc(-14.0))-0.4, float(hc(-14.0))+1.5]); T = -84+t; q = np.array([-448.0-3.0*t, 2360.0, 4.4]); return look(p, q+np.array([wob(t, 4, 0.5)*0.5, 0, wob(t, 6, 0.6)*0.3])), 470.0
-add("s04", -84, 4.4, s04, COL+OV, plate=True, nearr=0, _mesh=dict(near=30, nr=1600), dense=(2000, 3300, 1000))
+    p = np.array([-14.0, float(yc(-14.0))-0.4, float(hc(-14.0))+1.5]); T = -84+t; q = np.array([-521.0-3.0*t, 2420.0, 7.0]); return look(p, q+np.array([wob(t, 4, 0.5)*0.5, 0, wob(t, 6, 0.6)*0.3])), 650.0
+add("s04", -84, 4.4, s04, COL, plate=True, nearr=0, dustk=0.42, _mesh=dict(near=30, nr=1600), dense=(2000, 3300, 1000))
 def s05(t):
     """贴地：头车从镜头边上轧过去"""
     T = -46.6; (x, y), a = UN["R1"].leg(T)[1].at(UN["R1"].u(T)); r = np.array([math.sin(a), -math.cos(a)]); f = np.array([math.cos(a), math.sin(a)]); c = np.array([x, y])+r*5.6+f*1.5; z = gz(*c)+0.55; tg = UN["R1"].pos(-50+t, 1.15); k = sm(t, 1.4, 3.6); q = L3(np.array([*(c-f*30-r*6.0), z+0.9]), tg, 0.55*k); d = np.linalg.norm(q-np.array([*c, z])); return look(np.array([*c, z]), q+(shake(t, 0.004, 8, 1.6)+burst(t, 2.6, 0.007, 1.2, 9))*d), 27.0
@@ -105,7 +105,7 @@ def sight(name, T0, dur, uid, mags, lay, units, fam, cuts=None, seed=0, hand=0.0
     """push=(从几秒, 到几秒, 推到几倍)：剪辑里慢慢推近中心，分划、读数跟着一起放大"""
     pz = (lambda t: 1.0+(push[2]-1.0)*sm(t, push[0], push[1])) if push else (lambda t: 1.0)
     def cam(t): SH_[0] = SH[name]; return f(t)
-    f = sightcam(uid, mags, lay, hand, seed, pz); S = add(name, T0, dur, cam, units, plate=True, hgt=1080, pspp=40, sight=dict(fam=fam, uid=uid, mag=mags, push=pz), cuts=cuts, trackr=0, nearr=0, **k); PIN[name] = UN[uid].eye(T0+dur*0.5) if name not in PIN else PIN[name]; return S
+    f = sightcam(uid, mags, lay, hand, seed, pz); S = add(name, T0, dur, cam, units, plate=True, hgt=1080, pspp=32, sight=dict(fam=fam, uid=uid, mag=mags, push=pz), cuts=cuts, trackr=0, nearr=0, **k); PIN[name] = UN[uid].eye(T0+dur*0.5) if name not in PIN else PIN[name]; return S
 def mix(a, b, k): return a*(1-k)+b*k
 def lead(uid, z=1.3): return lambda t, S=None: UN[uid].pos(SH_[0].T(t), z)
 def l07(t):
@@ -160,22 +160,22 @@ def n03(t):
     T = 56.7+t; p = np.array([-470.0, 2085.0, 0]); p[2] = gz(p[0], p[1])+2.4; a = rad(-43.0+2.0*t/4.4); return look(p, p+np.array([math.cos(a), math.sin(a), 0.012])*100+shake(t, 0.18, 7, 0.9)+burst(T, 59.45, 0.9, 0.4, 9, 2)), 27.0
 add("n03", 56.7, 4.4, n03, COL, plate=True, spp=12, nearr=60, _mesh=dict(near=0.9, nr=1200), lit=dict(n=1500, r0=2.5, r1=90.0, bush=0.03, big=0.0, smin=0.16, smax=0.62))
 def s19(t):
-    """第二梯队从山口下到河谷里，白烟和黑烟挡着，沙脊那边看不见"""
-    T = 75.4+t; p = np.array([-634.0, 2712.0, 0]); p[2] = gz(p[0], p[1])+19.0; a = UN["F10"].pos(T, 0); q = L3(a, np.array([-560.0, 2140.0, 0.0]), 0.40+0.06*t/4.4); return look(p, q+shake(t, 0.6, 4, 0.5)), 29.0
-add("s19", 75.4, 4.4, s19, FL+OV+COL, plate=True, spp=12, nearr=110, trackr=60, _mesh=dict(near=4, nr=1300), bsh=(900, 2100, 160))
+    """第二梯队从山口下到河谷里：炮兵打的烟幕挡在中间，沙脊那边看不见"""
+    T = 74.6+t; p = np.array([-652.0, 2786.0, 0]); p[2] = gz(p[0], p[1])+19.0; a = rad(-101.0-1.2*t); return look(p, p+np.array([math.cos(a), math.sin(a), 0])*100+np.array([0, 0, -15.5])+shake(t, 0.6, 4, 0.5)), 29.0
+add("s19", 74.6, 4.4, s19, FL+["R11", "R12", "B4", "B3", "R9", "R10"], plate=True, spp=12, nearr=80, trackr=60, _mesh=dict(near=4, nr=1300), bsh=(900, 2100, 160))
 
 # ================================================================ 四　天上
 def h01(t):
-    """两架武装直升机贴着地皮从石山背后绕出来，旋翼把湖面上的浮土全卷起来"""
-    T = 81.1+t; p = np.array([-1604.0, 2164.0, 0]); p[2] = gz(p[0], p[1])+1.6; a = UN["KA1"].p(T); b = UN["KA2"].p(T); q = L3(a, b, 0.36); q = p+(q-p)/np.linalg.norm(q-p)*60; return look(p, q+np.array([0, 0, -2.2*(1-sm(t, 2.0, 3.6))])+shake(t, 0.35, 5, 1.0)+burst(t, 3.2, 0.8, 0.7, 8)), 58.0
-add("h01", 81.1, 3.9, h01, [], extra=lambda st: [st.ka52(UN["KA1"].pose), st.ka52(UN["KA2"].pose)], plate=True, spp=12, _mesh=dict(near=0.7, nr=1100), lit=dict(n=1500, r0=2.5, r1=120.0, bush=0.10, big=0.02, smin=0.2, smax=0.7))
+    """两架武装直升机贴着地皮从石山背后绕出来，旋翼把湖面上的浮土全卷起来，从头顶压过去"""
+    T = 82.2+t; p = np.array([-1604.0, 2164.0, 0]); p[2] = gz(p[0], p[1])+1.6; a = UN["KA1"].p(T); d = a-p; L = np.linalg.norm(d); l = np.array([-d[1], d[0], 0])/max(np.hypot(d[0], d[1]), 1); q = p+d/L*60+l*(7.0*(1-sm(t, 1.5, 3.2))); return look(p, q+np.array([0, 0, -4.5*(1-sm(t, 1.0, 3.0))])+shake(t, 0.35, 5, 1.0)+burst(t, 3.1, 1.2, 0.6, 8)), 45.0
+add("h01", 82.2, 3.8, h01, [], extra=lambda st: [st.ka52(UN["KA1"].pose), st.ka52(UN["KA2"].pose)], plate=True, spp=12, _mesh=dict(near=0.7, nr=1100), lit=dict(n=1500, r0=2.5, r1=120.0, bush=0.08, big=0.0, smin=0.2, smax=0.7))
 def h02(t):
     """升起来才看得见沙脊后面的坦克：发射"""
     M = UN["KA1"].pose(95.3); p = ap(M, (-8.5, -29.0, 6.6)); f = M[:3, 1]; return look(p, p+f*100+np.array([0, 0, -7.0])+M[:3, 0]*13.0+shake(t, 0.8, 5, 0.8)), 42.0
 add("h02", 94.3, 2.8, h02, [], extra=lambda st: [st.ka52(UN["KA1"].pose)], plate=True, spp=12, trackr=0, _mesh=dict(near=60, nr=1300))
 def h03(t):
     """沙窝里那辆防空车一直没开雷达：它一升高就看见了，天线转起来，导弹弹出来、点火、转向"""
-    T = 96.7+t; h = UN["H1"].hull(97.0); p = ap(h, (-20.0, 7.0, 0)); p[2] = gz(p[0], p[1])+1.5; a = ap(h, (0, -0.3, 3.4)); z = 13.5*sm(T, 99.62, 100.2)*(1-0.55*sm(T, 100.35, 100.75))+13.0*sm(T, 100.72, 101.25); return look(p, a+np.array([0, 0, z])+shake(t, 0.05, 5, 0.9)+burst(T, 99.6, 0.35, 0.4, 8)+burst(T, 100.7, 0.35, 0.4, 8, 3)), 26.0
+    T = 96.7+t; h = UN["H1"].hull(97.0); p = ap(h, (-29.0, 9.0, 0)); p[2] = gz(p[0], p[1])+1.5; a = ap(h, (0, -0.3, 5.6)); return look(p, a+np.array([0, 0, 4.4*sm(T, 99.3, 100.3)])+shake(t, 0.05, 5, 0.9)+burst(T, 99.62, 0.45, 0.4, 8)+burst(T, 100.72, 0.45, 0.4, 8, 3)), 25.0
 add("h03", 96.7, 5.0, h03, ["H1"], plate=True, spp=12, ripgeo=0.5, _mesh=dict(near=0.7, nr=1100), lit=dict(n=220, r0=4.0, r1=80.0, bush=0.75, big=0.0))
 def h04(t):
     """导弹越过盐湖打在 114 的炮塔上"""
@@ -183,22 +183,22 @@ def h04(t):
 add("h04", 99.75, 2.5, h04, ["114", "113"], plate=True, spp=12, nearr=60, ripgeo=0.5, _mesh=dict(near=0.7, nr=1100), lit=dict(n=200, r0=4.0, r1=70.0, bush=0.7, big=0.0))
 def h05(t):
     """长机中弹往下掉，僚机甩头钻回石山后面"""
-    T = 103.1+t; p = np.array([-1292.0, 2004.0, 0]); p[2] = gz(p[0], p[1])+1.7; a = UN["KA1"].p(103.5) if T < B.KADOWN else np.array(UN["KA1"].pose(T))[:3, 3]; b = np.array(UN["KA2"].p(T)); return look(p, L3(a, b, 0.20)+np.array([0, 0, 0.5])+shake(t, 1.0, 5, 0.8)+burst(T, B.KADOWN+0.55, 1.6, 0.4, 9)), 80.0
+    T = 103.1+t; p = np.array([-1292.0, 2004.0, 0]); p[2] = gz(p[0], p[1])+1.7; a = UN["KA1"].p(103.5) if T < B.KADOWN else np.array(UN["KA1"].pose(T))[:3, 3]; b = np.array(UN["KA2"].p(T)); return look(p, L3(a, b, 0.05)+np.array([0, 0, 2.5])+shake(t, 1.0, 5, 0.8)+burst(T, B.KADOWN+0.55, 1.6, 0.4, 9)), 80.0
 add("h05", 103.1, 4.2, h05, [], extra=lambda st: [st.ka52(UN["KA1"].pose), st.ka52(UN["KA2"].pose)], plate=True, spp=12, _mesh=dict(near=0.8, nr=1100), lit=dict(n=1200, r0=3.0, r1=140.0, bush=0.10, big=0.02, smin=0.2, smax=0.7))
 def h06(t):
     """打完就走：雷达关了，车刚开出一百来米，炮弹就砸在它刚才的位置上"""
-    T = 119.0+t; p = np.array([226.0, -300.0, 0]); p[2] = gz(p[0], p[1])+2.0; a = UN["H1"].pos(T, 2.4); return look(p, L3(a, np.array([100.0, -292.0, 9.0]), 0.35)+shake(t, 0.35, 5, 0.8)+sum((burst(T, q[0]+0.35, 0.5, 0.35, 9, i) for i, q in enumerate(B.ARTY) if 119 < q[0] < 124), np.zeros(3))), 52.0
+    T = 119.0+t; p = np.array([256.0, -301.0, 0]); p[2] = gz(p[0], p[1])+3.4; a = UN["H1"].pos(T, 2.4); return look(p, L3(a, np.array([100.0, -292.0, 11.0]), 0.46)+shake(t, 0.35, 5, 0.8)+sum((burst(T, q[0]+0.35, 0.5, 0.35, 9, i) for i, q in enumerate(B.ARTY) if 119 < q[0] < 124), np.zeros(3))), 52.0
 add("h06", 119.0, 3.8, h06, ["H1"], plate=True, spp=12, nearr=120, ripgeo=0.5, _mesh=dict(near=0.8, nr=1100), lit=dict(n=220, r0=4.0, r1=90.0, bush=0.75, big=0.0))
 
 # ================================================================ 五　迂回
 def s20(t):
     """从侦察机上往下看：谷底有六辆，正顺着河床往南摸"""
-    T = 148+t; p = UN["DRONE"].p(150.0); a = UN["F11"].pos(T, 0.5); b = UN["F12"].pos(T, 0.5); return look(p, L3(a, b, 0.5)+np.array([-14.0+5*t, -10.0, 0])+shake(t, 5.0, 6, 0.35)), 300.0
-add("s20", 148, 3.8, s20, FL, plate=True, spp=12, trackr=0, nearr=0, _mesh=dict(near=60, nr=1700, na=1700), dense=(1500, 2400, 900), bsh=(900, 1700, 160))
+    T = 143.2+t; p = UN["DRONE"].p(145.2); a = UN["F11"].pos(T, 0.5); b = UN["F12"].pos(T, 0.5); return look(p, L3(a, b, 0.5)+np.array([-14.0+5*t, -10.0, 0])+shake(t, 5.0, 6, 0.35)), 300.0
+add("s20", 143.2, 3.8, s20, FL, plate=True, spp=12, trackr=0, nearr=0, _mesh=dict(near=60, nr=700, na=1400), dense=(1500, 2400, 650))
 def s21(t):
-    """两辆贴着沙脊背面往西赶，去堵河谷的出口：前一辆擦着镜头过去，后一辆迎面压上来"""
-    T = 172.2+t; q = UN["103"].pos(173.1, 0); f = UN["103"].hull(173.1)[:3, 1].copy(); f[2] = 0; f /= np.linalg.norm(f); r = np.array([f[1], -f[0], 0]); p = q-r*5.8+f*1.0; p[2] = gz(p[0], p[1])+1.15; b = UN["104"].pos(T, 1.5); a = UN["103"].pos(T, 1.5); g = p-f*26.0+r*4.6; g[2] = b[2]+0.2; d = 26.0; return look(p, L3(g, p+(a-p)/np.linalg.norm(a-p)*26.0, 0.22*(1-sm(t, 0.7, 2.0)))+(shake(t, 0.004, 7, 1.5)+burst(T, 173.0, 0.008, 0.8, 9)+burst(T, 175.4, 0.006, 0.9, 9))*d), 27.0
-add("s21", 172.2, 3.6, s21, ["103", "104"], plate=True, spp=12, ripgeo=0.4, _mesh=dict(near=0.4, nr=1100, fov=3.4), lit=dict(n=240, r0=4.0, r1=70.0, bush=0.75, big=0.0))
+    """两辆贴着沙脊背面往西赶，去堵河谷的出口：前一辆擦着镜头过去，后一辆跟上来"""
+    T = 175.1+t; p = np.array([-268.5, -43.8, 0]); p[2] = gz(p[0], p[1])+1.2; a = UN["103"].pos(min(T, 176.35), 1.35)-p; b = UN["104"].pos(T, 1.6)-p; k = sm(t, 0.9, 2.4); d = a/np.linalg.norm(a)*(1-k)+b/np.linalg.norm(b)*k; d = d/np.linalg.norm(d)*26; return look(p, p+d+(shake(t, 0.004, 7, 1.5)+burst(T, 176.8, 0.010, 0.8, 9)+burst(T, 178.4, 0.004, 0.9, 9))*26), 28.0
+add("s21", 175.1, 3.7, s21, ["103", "104"], plate=True, spp=12, ripgeo=0.4, nearr=90, _mesh=dict(near=0.4, nr=1100, fov=3.6), lit=dict(n=240, r0=4.0, r1=70.0, bush=0.75, big=0.0, br0=16.0))
 def s22(t):
     """防空车开火"""
     T = 174.3+t; h = UN["P1"].hull(174.0); c = ap(h, (12.6, 1.6, 0)); c[2] = gz(c[0], c[1])+1.25; a = ap(h, (0, 0.3, 3.2)); k = sm(T, 175.8, 176.5); return look(c, a+np.array([0, 0, 2.2*k])+shake(t, 0.04, 5, 0.9)+burst(T, 176.0, 0.42, 0.4, 8, 4)+burst(T, 177.1, 0.42, 0.4, 8, 4)), 25.0
@@ -206,7 +206,7 @@ add("s22", 174.3, 3.7, s22, ["P1"], plate=True, spp=12, _mesh=dict(near=0.7, nr=
 def s23(t):
     """侦察机急转，导弹追上来"""
     T = 177.85+t; D = UN["DRONE"]; p = D.p(min(T, 180.4)); v = D.p(178.6)-D.p(177.6); f = v/np.linalg.norm(v); r = np.array([f[1], -f[0], 0]); c = D.p(177.85)+f*(30.0+36.0*t)+r*-23.0+np.array([0, 0, 9.0]); b = np.array(D.pose(T))[:3, 3]; return look(c+shake(t, 0.07, 6, 1.0)+burst(T, B.DRHIT, 0.5, 0.4, 9), L3(p, b, 0.85)+np.array([0, 0, -2.0])), 33.0
-add("s23", 177.85, 2.9, s23, [], extra=lambda st: [st.gj2(UN["DRONE"].pose)], trackr=0, nearr=0, _mesh=dict(near=150, nr=1200, na=1500))
+add("s23", 177.85, 2.9, s23, [], step=4, spp=14, extra=lambda st: [st.gj2(UN["DRONE"].pose)], trackr=0, nearr=0, _mesh=dict(near=150, nr=1200, na=1500))
 def s24(t):
     """沙脊后面抬头：侦察机拖着烟往下掉，导弹的白烟一直连到山口"""
     T = 181.2+t; p = np.array([186.0, -30.0, 0]); p[2] = gz(p[0], p[1])+1.9; return look(p, np.array([-112.0+3*t, 300.0, 152.0-7.0*t])+shake(t, 1.6, 4, 0.7)), 19.5
@@ -224,7 +224,7 @@ sight("s28", 318.9, 6.6, "103", lambda t: 10.0, l28, FL, "film", push=(2.2, 5.0,
 def s29(t):
     """侧面长焦：两辆爬上出口、侧面全露出来，被打着；第三辆缩回谷里"""
     p = np.array([-1206.0, 430.0, 0]); p[2] = gz(p[0], p[1])+3.2; T = 323.9+t; return look(p, np.array([-1336.0, 580.0, 3.6])+shake(t, 0.25, 5, 0.8)+burst(T, 324.6, 0.5, 0.35, 9)+burst(T, 324.95, 0.8, 0.4, 9, 3)), 62.0
-add("s29", 323.9, 3.4, s29, FL, plate=True, spp=12, nearr=0, _mesh=dict(near=1.4, nr=1300), bsh=(2950, 3300, 60), lit=dict(n=1300, r0=4.0, r1=200.0, bush=0.05, big=0.0, smin=0.2, smax=0.8))
+add("s29", 323.9, 3.4, s29, FL, plate=True, spp=12, nearr=0, _mesh=dict(near=1.4, nr=1300), bsh=(2950, 3300, 60), lit=dict(n=1300, r0=4.0, r1=200.0, bush=0.05, big=0.0, smin=0.2, smax=0.8, br0=75.0))
 def w01(t):
     """前面两辆堵死了出口，后面四辆退不出去，炮弹落进河谷里"""
     T = 336.2+t; p = np.array([-1276.0, 586.0, 0]); p[2] = gz(p[0], p[1])+13.0; return look(p, np.array([-1313.0, 645.0, -2.0])+shake(t, 0.35, 5, 0.9)+sum((burst(T, q[0]+0.22, 0.8, 0.35, 9, i) for i, q in enumerate(B.ARTY) if 334 < q[0] < 341), np.zeros(3))), 27.0
@@ -241,11 +241,11 @@ def s31(t):
 add("s31", 350.3, 2.7, s31, COL, extra=lambda st: [st.z10(UN[f"Z{i}"].pose) for i in (1, 2, 3)], plate=True, spp=12, nearr=0, trackr=0, _mesh=dict(near=6, nr=1200))
 def s32(t):
     """台地上掩护的三辆被一个一个敲掉"""
-    p = np.array([-150.0, 2584.0, 0]); p[2] = gz(p[0], p[1])+2.6; T = 359.2+t; return look(p, np.array([-194.0, 2720.0, 30.0])+shake(t, 0.2, 5, 0.8)+burst(T, 360.05, 0.6, 0.4, 9)+burst(T, 360.85, 0.5, 0.4, 9, 3)+burst(T, 361.55, 0.5, 0.4, 9, 5)), 47.0
-add("s32", 359.2, 3.5, s32, OV, plate=True, spp=12, _mesh=dict(near=1.2, nr=1300), lit=dict(n=1300, r0=4.0, r1=200.0, bush=0.10, big=0.03, smin=0.25, smax=0.9))
+    p = np.array([-196.0, 2604.0, 50.0]); T = 359.2+t; return look(p, np.array([-204.0, 2736.0, 31.0])+shake(t, 0.35, 5, 0.6)+burst(T, 360.05, 0.6, 0.4, 9)+burst(T, 360.85, 0.5, 0.4, 9, 3)+burst(T, 361.55, 0.5, 0.4, 9, 5)), 43.0
+add("s32", 359.2, 3.5, s32, OV, plate=True, spp=12, _mesh=dict(near=12, nr=1400), lit=dict(n=1200, r0=40.0, r1=260.0, bush=0.16, big=0.03, smin=0.5, smax=1.4, spread=0.8))
 def c01(t):
     """藏了全程的坦克连：从沙脊东头绕出来，两路纵队，一上湖面就往两边展开"""
-    T = 369.4+t; p = np.array([903.0, 330.0, 0]); p[2] = gz(p[0], p[1])+5.5; a = rad(-88.0); return look(p, p+np.array([math.cos(a), math.sin(a), 0])*100+np.array([0, 0, -2.6])+shake(t, 0.35, 5, 0.9)+burst(t, 3.5, 0.3, 2.0, 7)), 46.0
+    T = 369.4+t; p = np.array([903.0, 330.0, 0]); p[2] = gz(p[0], p[1])+5.5; a = rad(-88.0); return look(p, p+np.array([math.cos(a), math.sin(a), 0])*100+np.array([0, 0, -2.6])+shake(t, 0.35, 5, 0.9)+burst(t, 3.5, 0.3, 2.0, 7)), 53.0
 add("c01", 369.4, 6.0, c01, CO+IF, plate=True, spp=12, nearr=130, trackr=260, tracks=CO, _mesh=dict(near=2.2, nr=1300), lit=dict(n=900, r0=4.0, r1=120.0, bush=0.10, big=0.0, smin=0.16, smax=0.6))
 def s33(t):
     """高坎上的掩护没了，侧面又冒出一个连：掉头往山口撤，车尾朝着我们；步战车边走边往后打"""
@@ -253,21 +253,21 @@ def s33(t):
 add("s33", 377.6, 3.8, s33, COL, plate=True, spp=12, nearr=130, _mesh=dict(near=0.8, nr=1100, fov=rad(140)), lit=dict(n=1500, r0=2.5, r1=90.0, bush=0.03, big=0.0, smin=0.16, smax=0.62))
 def c02(t):
     """横队边走边打：镜头退着走在横队前面，逆光看过去，一溜炮口依次喷火"""
-    T = 398.3+t; u = UN["C2"]; q = u.pos(T, 0); f = u.hull(T)[:3, 1].copy(); f[2] = 0; f /= np.linalg.norm(f); r = np.array([f[1], -f[0], 0]); p = q+f*21.0+r*7.0; p[2] = gz(p[0], p[1])+2.7; a = math.atan2(f[1], f[0])+rad(121.0); return look(p+shake(t, 0.06, 5, 1.2)+burst(T, 401.2, 0.12, 0.4, 9), p+np.array([math.cos(a), math.sin(a), 0])*100+np.array([0, 0, 1.0])+burst(T, 401.2, 2.5, 0.35, 8, 3)), 29.0
+    T = 398.3+t; u = UN["C2"]; q = u.pos(T, 0); f = u.hull(T)[:3, 1].copy(); f[2] = 0; f /= np.linalg.norm(f); r = np.array([f[1], -f[0], 0]); p = q+f*21.0+r*7.0; p[2] = gz(p[0], p[1])+2.7; a = math.atan2(f[1], f[0])+rad(129.0); return look(p+shake(t, 0.06, 5, 1.2)+burst(T, 401.2, 0.12, 0.4, 9), p+np.array([math.cos(a), math.sin(a), 0])*100+np.array([0, 0, 1.0])+burst(T, 401.2, 2.5, 0.35, 8, 3)), 29.0
 add("c02", 398.3, 4.6, c02, CO+IF, spp=7, nearr=130, trackr=200, tracks=CO, _mesh=dict(near=1.6, nr=1200))
 def l34(t): T = SH_[0].T(t); return UN["R4"].pos(T, 1.4)
 sight("s34", 393.6, 5.4, "101", lambda t: 10.0, l34, COL, "film", push=(1.2, 4.2, 1.70), dense=(1900, 2500, 900), seed=4, _mesh=dict(near=8, nr=1500))
 def s35(t):
     """坦克连在湖面中间停住，不往山口里追；剩下的四辆拖着尘土钻进山口"""
-    T = 473+t; h = UN["C5"].hull(473.0); p = ap(h, (2.2, -16.0, 0)); p[2] = gz(p[0], p[1])+4.4; q = np.array([-600.0, 2520.0, 26.0]); d = q-p; return look(p, p+d/np.linalg.norm(d)*100+np.array([1.5*t/3.3, 0, 0])+shake(t, 0.12, 5, 0.6)), 48.0
+    T = 473+t; h = UN["C5"].hull(473.0); p = ap(h, (2.2, -16.0, 0)); p[2] = gz(p[0], p[1])+4.4; q = np.array([-600.0, 2520.0, -8.0]); d = q-p; return look(p, p+d/np.linalg.norm(d)*100+np.array([1.5*t/3.3, 0, 0])+shake(t, 0.12, 5, 0.6)), 48.0
 add("s35", 473.0, 3.4, s35, COL+CO+IF, plate=True, spp=12, nearr=60, tracks=CO, trackr=140, _mesh=dict(near=1.2, nr=1400), dense=(1500, 3200, 500), lit=dict(n=1200, r0=4.0, r1=110.0, bush=0.03, big=0.0, smin=0.16, smax=0.6))
 
 # ================================================================ 六　之后
 def s36(t):
     """黄昏，和开头升起来看见盐湖的是同一个机位：102 烧在沙沿上，湖上一道道烟"""
     k = sm(t, 0, 7.2)*0.6+0.4*t/7.2; p = L3((152.0, -78.0, 29.5), (145.0, -68.0, 27.0), k); a = rad(L3(129, 133, k)); return look(p+shake(t, 0.02, 5, 0.4), p+np.array([math.cos(a), math.sin(a), 0])*100+np.array([0, 0, L3(-12.5, -10.5, k)])), 24.0
-add("s36", 2600.0, 6.6, s36, ["102", "101"]+COL+OV+FL+["P1"]+CO+IF, sky="belfast_sunset_puresky_8k", sun=(222.0, 4.2), sun_c=(1.0, 0.50, 0.24), sun_e=4.4, tracks=BLUE, trackr=300, ripgeo=0.5, _mesh=dict(near=1.0, nr=1200), lit=dict(n=260, r0=6.0, r1=90.0, bush=0.75, big=0.0))
-for nm, T0, dur in (("m1", -118.0, 3.7), ("m2", 152.0, 3.7)): add(nm, T0, dur, lambda t: (look((0, 0, 1000), (0, 1, 0)), 35.0), [], plate=True, map=nm)
+add("s36", 2600.0, 6.6, s36, ["102", "101"]+COL+OV+FL+["P1"]+CO+IF, step=4, spp=16, sky="belfast_sunset_puresky_8k", sun=(222.0, 4.2), sun_c=(1.0, 0.50, 0.24), sun_e=4.4, tracks=BLUE, trackr=300, ripgeo=0.5, _mesh=dict(near=1.0, nr=1200), lit=dict(n=260, r0=6.0, r1=90.0, bush=0.75, big=0.0))
+for nm, T0, dur in (("m1", -118.0, 3.7), ("m2", 145.6, 3.7)): add(nm, T0, dur, lambda t: (look((0, 0, 1000), (0, 1, 0)), 35.0), [], plate=True, map=nm)
 ORDER = ["k01", "s01", "m1", "s02", "s04", "s05", "s06", "s07", "s08", "s09", "p01", "s11", "s12", "s13", "n02", "s14", "s15", "s16", "s17", "s18", "n03", "s19", "h01", "h02", "h03", "h04", "h05", "h06", "s20", "m2", "s21", "s22", "s23", "s26", "s27", "s28", "s29", "w01", "s30", "s31", "s32", "c01", "s33", "s34", "c02", "s35", "s36"]
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "n": print(SH[sys.argv[2]].n); sys.exit()

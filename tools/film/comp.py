@@ -207,10 +207,7 @@ class Ctx:
         if z.min() < 20: return
         k = v["h"]/z.min()/s.tx*0.5*w; f = 4 if k < 0.36 else 2 if k < 0.72 else 1
         if f == 1 or min(d.shape) < f*6: return
-        def pool(a):
-            if a is None: return None
-            p_ = [(-m) % f for m in a.shape]; a = np.pad(a, [(0, m) for m in p_]) if any(p_) else a; return a.reshape(a.shape[0]//f, f, a.shape[1]//f, f, a.shape[2]//f, f).mean((1, 3, 5)).astype(np.float32)
-        q["v"] = dict(v, d=pool(d), f=pool(v.get("f")), m=pool(v.get("m")), h=v["h"]*f)
+        q["v"] = dict(v, d=V.pool(d, f), f=V.pool(v.get("f"), f), m=V.pool(v.get("m"), f), h=v["h"]*f)
     def run_vols(s, haze):
         dl = s.dl; h, w = dl.shape
         for q in s.q: s.lod(q, w)

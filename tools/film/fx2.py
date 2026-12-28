@@ -26,10 +26,20 @@ _pl = {}
 def base(S, src, i, w, h):
     """第 i 帧的底图四层；锁定机位的：底板 + 小块贴上去，再按镜头转动取景"""
     jp = f"{src}/{i:04d}.json"
-    if not (S.plate and os.path.exists(jp)): q = exr(f"{src}/{i:04d}.exr"); return q
-    J = json.load(open(jp)); k = J["plate"]
-    if (src, k) not in _pl: _pl.clear(); _pl[(src, k)] = exr(f"{src}/plate{k}.exr")
-    P = _pl[(src, k)]; q = {n: a.copy() for n, a in P.items()}; Hp, Wp = q["M"].shape
+    if not os.path.exists(jp): q = exr(f"{src}/{i:04d}.exr"); return q
+    J = json.load(open(jp))
+    if "bg" in J:
+        import reproj; a, b = J["bg"]
+        for k in list(_pl):
+            if k not in ((src, a), (src, b)): _pl.pop(k)
+        for k in (a, b):
+            if (src, k) not in _pl: _pl[(src, k)] = exr(f"{src}/bg{k:04d}.exr")
+        P = _pl[(src, a)] if a == b else reproj.between(_pl[(src, a)], _pl[(src, b)], S.cam(a/FPS), S.cam(b/FPS), S.cam(i/FPS), (i-a)/(b-a))
+    else:
+        k = J["plate"]
+        if (src, k) not in _pl: _pl.clear(); _pl[(src, k)] = exr(f"{src}/plate{k}.exr")
+        P = _pl[(src, k)]
+    q = {n: a.copy() for n, a in P.items()}; Hp, Wp = q["M"].shape
     for j, (x0, y0, x1, y1) in enumerate(J["rects"]):
         p = f"{src}/{i:04d}_{j}.exr"
         if not os.path.exists(p): continue
@@ -38,6 +48,7 @@ def base(S, src, i, w, h):
             if on: t = np.clip(np.arange(cw if a > 1 else ch)/n, 0, 1); t = t[::-1] if a in (1, 3) else t; e *= (t[None] if a > 1 else t[:, None]).astype(np.float32)
         w_ = (np.clip(w_*1.15, 0, 1)*e)[..., None]; q["C"][sl] = o*(1-w_)+c["C"]*w_; b = w_[..., 0] > 0.5
         for n_ in ("M", "N", "A"): r = q[n_][sl]; r[b] = c[n_][b]
+    if "bg" in J: return q
     M, ln, W0, H0, _ = S.plates(w, h)[k]; Mt, lt = S.cam(i/FPS); A = np.linalg.inv(np.array(M)[:3, :3])@np.array(Mt)[:3, :3]; tx = 18.0/lt; ty = tx*h/w; X, Y = np.meshgrid(((np.arange(w)+0.5)/w*2-1)*tx, (1-(np.arange(h)+0.5)/h*2)*ty); d = np.stack([X, Y, -np.ones_like(X)], -1)@A.T; px = 18.0/ln; u = ((d[..., 0]/-d[..., 2]/px*0.5+0.5)*Wp-0.5).astype(np.float32); v = ((0.5-d[..., 1]/-d[..., 2]/(px*Hp/Wp)*0.5)*Hp-0.5).astype(np.float32)
     return {n: np.maximum(cv2.remap(a, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0) if n == "C" else cv2.remap(a, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for n, a in q.items()}
 
@@ -138,6 +149,29 @@ def shock(c, u, T, t0, seed=0):
     for f, a in ((0.75, 0.6), (1.7, 0.4)): zz, yy, xx = np.meshgrid(Z*f+7-d*0.9, Y*f+31, X*f+11, indexing="ij"); n = n+a*map_coordinates(rs, [zz % 24, yy % 24, xx % 24], order=1, mode="grid-wrap")
     w = 0.30+0.55*r; dd = np.exp(-((q-r*0.72)/w)**2)*np.clip(n*2.3-0.72, 0, 1.4)*(0.55+0.9*math.exp(-d/0.7))*math.exp(-d/1.15)*ss(gz+0.2, 0, 0.4)*ss(hz+4.4-gz, 0, 1.5); c.vol(dict(d=dd.astype(np.float32), f=None, m=None, lo=np.array([X[0], Y[0], Z[0]]), h=h), M[:3, 3]+np.array([WN[0], WN[1], 0])*0.25*d, M[:3, :3], 0.30, LAKEC, shadow=0.2)
 
+@nb.njit(cache=True, fastmath=True, inline="always")
+def _oct(rs, x, y, z): return 0.52*_n3(rs, x, y, z)+0.27*_n3(rs, x*2.17+9, y*2.17+3, z*2.17+5)+0.14*_n3(rs, x*4.6+1, y*4.6+7, z*4.6)+0.07*_n3(rs, x*9.4, y*9.4+2, z*9.4+8)-0.5
+@nb.njit(cache=True, fastmath=True, parallel=True)
+def _rag(d, rs, h, f, amp, ox, oy, oz):
+    nz, ny, nx = d.shape; o = np.zeros_like(d); A = amp/h
+    for k in nb.prange(1, nz-1):
+        for j in range(1, ny-1):
+            for i in range(1, nx-1):
+                x = i*h*f+ox; y = j*h*f+oy; z = k*h*f+oz; a = i+A*_oct(rs, x, y, z)*2; b = j+A*_oct(rs, x+13.3, y+4.1, z+7.7)*2; c = k+A*_oct(rs, x+3.9, y+21.7, z+15.1)*2; a = min(max(a, 0.0), nx-1.001); b = min(max(b, 0.0), ny-1.001); c = min(max(c, 0.0), nz-1.001); i0 = int(a); j0 = int(b); k0 = int(c); fa = a-i0; fb = b-j0; fc = c-k0
+                v = ((d[k0, j0, i0]*(1-fa)+d[k0, j0, i0+1]*fa)*(1-fb)+(d[k0, j0+1, i0]*(1-fa)+d[k0, j0+1, i0+1]*fa)*fb)*(1-fc)+((d[k0+1, j0, i0]*(1-fa)+d[k0+1, j0, i0+1]*fa)*(1-fb)+(d[k0+1, j0+1, i0]*(1-fa)+d[k0+1, j0+1, i0+1]*fa)*fb)*fc
+                if v > 1e-4: q = 0.9+2.2*(_n3(rs, x*3.1+5, y*3.1+1, z*3.1+9)-0.5); o[k, j, i] = v*max(q, 0.05)
+    return o
+_rs32 = np.random.RandomState(77).rand(32, 32, 32).astype(np.float32)
+def ragged(q, amp, f=0.45, seed=0, drift=0.0):
+    """模拟里刚炸开时圆滚滚的：用噪声把形状扯碎（amp：边界最多挪几米）"""
+    return q if amp < 0.05 else dict(q, d=_rag(q["d"].astype(np.float32), _rs32, float(q["h"]), f, amp, seed*3.7, seed*1.9+drift, seed*5.3-drift*1.5))
+def streamers(c, p0, t, seed, n=15, life=1.5):
+    """空爆甩出来的碎片，每一粒拖一条细白烟，划着弧线落下来"""
+    if not 0 <= t < life+1.0: return
+    r = np.random.RandomState(seed); v = r.randn(n, 3); v /= np.linalg.norm(v, axis=1, keepdims=True); v[:, 2] = np.abs(v[:, 2])*0.75+0.05; v *= r.uniform(6, 17, n)[:, None]; k = r.uniform(1.0, 1.8, n); L = life*r.uniform(0.6, 1.1, n); rgb = tuple(np.array(WHITE)*(c.sun_rgb*0.60+c.sky_rgb*0.8))
+    P = lambda x: p0+v*((1-np.exp(-k*x))/k)[:, None]+np.stack([WN[0]*x*0.25, WN[1]*x*0.25, -4.9*x*x*0.62], 1); m = 12
+    for i in range(m):
+        a = np.minimum(t, L)*(i/m); b = np.minimum(t, L)*((i+1)/m); ag = t-b; al = 0.62*np.exp(-ag/0.40)*np.clip((L+0.9-t)/0.5, 0, 1); A_, B_ = P(a), P(b); ok = al > 0.03; c.lines(A_[ok], B_[ok], rgb, (0.03+0.16*np.sqrt(np.maximum(ag, 0)))[ok], al[ok], mode=1)
 def grenades(c, u, T, ts, mpx, wall_only=False):
     """烟幕弹：炮塔两侧喷火、十几颗飞出去、空爆连成墙"""
     a = T-ts
@@ -148,11 +182,17 @@ def grenades(c, u, T, ts, mpx, wall_only=False):
         for i, g in enumerate(S):
             t = a-0.035*(i % 6)
             if not 0 <= t < fl: continue
-            d = R2(rad(-g))@f; p0 = ap(M, (0, 0.6, 2.0))+d*1.5; p1 = np.array([M[0, 3], M[1, 3], lz+5.0])+d*27; q = lambda x: L3_(p0, p1, x)+np.array([0, 0, 3.5*4*x*(1-x)]); b, a_ = q(t/fl), q(max(0, t/fl-0.07)); c.lines([a_], [b], (0.10, 0.09, 0.08), 0.07, 0.9, mode=1)
+            d = R2(rad(-g))@f; p0 = ap(M, (0, 0.6, 2.0))+d*1.5; p1 = np.array([M[0, 3], M[1, 3], lz+5.0])+d*27; q = lambda x: L3_(p0, p1, x)+np.array([0, 0, 3.5*4*x*(1-x)]); b, a_ = q(t/fl), q(max(0, t/fl-0.07)); c.lines([a_], [b], (0.10, 0.09, 0.08), 0.07, 0.9, mode=1) if np.linalg.norm(M[:3, 3]-c.ro) < 110 else None
             if t < 0.09: glowball(c, p0, 0.35, (1, 0.7, 0.4), 20*math.exp(-(t/0.04)**2)); puffs(c, [p0+d*0.6], np.array([t+0.02]), 0.25, 1.1, WHITE, 0.35, 0.5, seed=i)
         return
-    t = a-fl
-    if t < 5.4: c.vol(sim("screen").at(t*24, soft=0.10), np.array([M[0, 3], M[1, 3], float(land()(*M[:2, 3]))-0.2]), ldir(f), 0.62, WHITE, shadow=0.55, g=0.5)
+    t = a-fl; z0 = float(land()(*M[:2, 3]))
+    if t < 9 and np.linalg.norm(M[:3, 3]-c.ro) < 110:      # 离镜头近：每三颗一团，炸开的碎片拖着烟洒下来（细模拟）
+        for i, g in enumerate((-42, -21, 0, 21, 42)):
+            d = R2(rad(-g))@f; tt = t-0.05*(i*2 % 5); q = np.array([M[0, 3], M[1, 3], 0])+d*(26.5+1.2*math.sin(i*2.1)); q[2] = float(land()(q[0], q[1]))-0.15
+            if tt > 0:
+                for j, (bx, by, bz) in enumerate(((0.3, 0.2, 3.9), (3.6, 1.9, 3.1), (-3.4, -1.6, 3.3))): e = R2(i*1.9)@np.array([bx, by*(1.0 if i % 2 else -1.0), bz]); streamers(c, q+e, tt-0.05*j, 900+i*10+j)
+                c.vol(ragged(sim("smoke1").at(min(tt*24, 226), soft=0.10), 1.9*math.exp(-tt/3.0)*min(1.0, tt/0.10+0.3)+0.25, seed=i+1, drift=tt*0.25), q+WN*0.35*max(0, tt-1.0)*np.array([1, 1, 0]), R2(i*1.9)@np.diag([1.0, 1.0 if i % 2 else -1.0, 1.0]), 0.60, WHITE, shadow=0.55, g=0.5)
+    elif t < 5.4: c.vol(sim("screen").at(t*24, soft=0.10), np.array([M[0, 3], M[1, 3], float(land()(*M[:2, 3]))-0.2]), ldir(f), 0.62, WHITE, shadow=0.55, g=0.5)
 def smokewall(c, T):
     """烟墙：第一批各车自己放的，三段高低不齐，半分钟后开始散；第二批炮兵打的，挡着河谷"""
     for T0, x, y, s, o, w in B.WALLS:
@@ -160,7 +200,7 @@ def smokewall(c, T):
         if t < 0.3 or t > hold+fade*3.2: continue
         x1 = x-2.2*min(t, 70)
         if not inview(c, (x1, y, 10), 130): continue
-        q = sim("wall").at(min(t*4.8+(o*0.25 if t > 20 else 0), 479), soft=0.07, pl=(lambda m: 1 if m > 0.70 else 2 if m > 0.30 else 4)(ppm(c, (x1, y, 8))/c.half)); k = 1.0 if t < hold else math.exp(-(t-hold)/fade); sz = np.array([s*(1.0+0.12*math.sin(o)), s, s*(0.80+0.35*((o*7) % 10)/10)]); a = 0.09*math.sin(o*1.7+T0); c.vol(dict(q, lo=q["lo"]*s, h=q["h"]*s), (x1, y, float(land()(x1, y))-0.4), R2(a)@np.diag([-1.0 if o in (90, 330) else 1.0, 1.0, 1.0]), 0.26*k*min(1, t/1.6)*(0.8+0.4*((o*3) % 7)/7), (0.68, 0.675, 0.665), shadow=0.6, g=0.5)
+        q = sim("wall").at(min(t*4.8+(o*0.25 if t > 20 else 0), 479), soft=0.07, pl=(lambda m: 1 if m > 0.70 else 2 if m > 0.30 else 4)(ppm(c, (x1, y, 8))/c.half)); k = 1.0 if t < hold else math.exp(-(t-hold)/fade); sz = np.array([s*(1.0+0.12*math.sin(o)), s, s*(0.80+0.35*((o*7) % 10)/10)]); a = 0.09*math.sin(o*1.7+T0); c.vol(ragged(dict(q, lo=q["lo"]*s, h=q["h"]*s), 5.0*math.exp(-t/14)+1.2, 0.15, 1+o % 7, t*0.10), (x1, y, float(land()(x1, y))-0.4), R2(a)@np.diag([-1.0 if o in (90, 330) else 1.0, 1.0, 1.0]), 0.26*k*min(1, t/1.6)*(0.8+0.4*((o*3) % 7)/7), (0.68, 0.675, 0.665), shadow=0.6, g=0.5)
 
 def tube(c, P, r, dens, alb, sig=0.5, seed=0, h=None, shadow=0.25, fire=0.0):
     """一条立体的烟：沿 P（一串点）把一团团烟撒进格子，边上被噪声啃碎。r 半径、dens 浓度都是逐点的"""
@@ -235,7 +275,7 @@ def msl_atgm(e):
     """反坦克导弹：离架后先往前窜，再压到瞄准线上"""
     m, q, T0 = e["muz"], e["hit"], e["T"]; g = UN[e["who"]].hull(T0)[:3, 1]; dur = e["Th"]-T0; hg = e["loft"]; L = np.linalg.norm(q-m)
     def P(t): x = min(max(t/dur, 0), 1); u = 0.30*x+0.70*x**1.3; b = m*(1-u)+q*u+np.array([0, 0, hg*math.sin(math.pi*u**0.8)]); k = math.exp(-u*L/60.0); return b*(1-k)+(m+g*u*L+np.array([0, 0, -0.6*min(u*L/12, 1)]))*k
-    return Msl(T0, dur, P, 0.0, 0.16, 0.50, 6.0, ln=1.8, w=0.16, dens=0.75)
+    return Msl(T0, dur, P, 0.0, 0.12, 0.34, 4.0, ln=1.8, w=0.16, dens=0.62)
 def msl_hq(i):
     """红旗-17：冷弹出十几米，点火，拐弯，直奔目标"""
     T0 = B.HQ[i]; H = UN["H1"].pose(T0)["turret"]; p0 = ap(H, ((-0.55, 0.55)[i], -0.1, 2.4)); ig = 0.72; T1 = B.KADOWN if i == 0 else B.HQ2[0]
@@ -315,14 +355,14 @@ def blast(c, T):
         if d < 0.02 or d > 9: continue
         D_ = np.array([math.cos(az)*math.cos(el), math.sin(az)*math.cos(el), math.sin(el)]); b_ = np.cross(D_, [0, 0, 1.0]); b_ /= np.linalg.norm(b_); n_ = np.cross(D_, b_); L_ = 1.7
         def P(x): return p+D_*v*x*(1-0.12*x)+(b_*np.sin(x*9+i)+n_*np.cos(x*9+i))*1.3*x+np.array([0, 0, -4.9*x*x*0.55])
-        x1 = min(d, L_); tt = np.linspace(0, x1, 60); Q = np.array([P(x) for x in tt]); ag = d-tt; Q = Q+WN[None]*ag[:, None]*0.8; tube(c, Q, 0.16+0.60*np.sqrt(ag), 0.9*np.exp(-ag/4)*np.clip(ag*20, 0, 1), (0.62, 0.60, 0.57), sig=1.1, seed=40+i)
+        x1 = min(d, L_); tt = np.linspace(0, x1, 60); Q = np.array([P(x) for x in tt]); ag = d-tt; Q = Q+WN[None]*ag[:, None]*0.8; tube(c, Q, 0.16+0.60*np.sqrt(ag), 0.9*np.exp(-ag/1.3)*np.clip(ag*20, 0, 1), (0.62, 0.60, 0.57), sig=1.1, seed=40+i) if d < 5 else None
         if d < L_: q = P(d); g = P(d)-P(d-0.015); g /= np.linalg.norm(g); c.lines([q-g*2.6], [q], (13, 7, 3), 0.22, 1.3, fade=(0.0, 1.0)); glowball(c, q-g*1.2, 0.35, (1, 0.72, 0.42), 14); c.fl.append((q, 700, (1, 0.7, 0.4)))
 def helis(c, T):
     """旋翼下洗"""
     for i, k_ in enumerate(("Z1", "Z2", "Z3", "Z4", "KA1", "KA2")):
         if (i < 4) != (T > 200) or (i == 4 and T > B.KADOWN): continue
         H = UN[k_]; p = H.p(T); v = H.p(T+0.1)-H.p(T-0.1); z = float(land()(p[0], p[1])); h = p[2]-z
-        if h < 32 and inview(c, p, 34): f = (1-ss(h, 11, 32))*(1-ss(np.linalg.norm(v)*5, 6, 24 if i < 4 else 70)); c.vol(sim("downwash").at(T*24+i*37, loop=20, soft=0.2), (p[0], p[1], z-0.1), np.eye(3), 0.20*float(f), DUSTC, shadow=0.35) if f > 0.03 else None
+        if h < 32 and inview(c, p, 34): f = (1-ss(h, 11, 32))*(1-ss(np.linalg.norm(v)*5, 6, 24 if i < 4 else 70))*ss(np.linalg.norm(p-c.ro), 38, 95); c.vol(sim("downwash").at(T*24+i*37, loop=20, soft=0.2), (p[0], p[1], z-0.1), np.eye(3), 0.20*float(f), DUSTC, shadow=0.35) if f > 0.03 else None
 def autocannon(c, T, S):
     """BMPT 双 30 毫米炮：短点射压住沙沿，掩护另外两辆掉头"""
     u = UN["V6"]
@@ -382,7 +422,7 @@ def effects(c, S, T, us):
     for k, u in allu.items():
         p = u.pos(T); m = ppm(c, p)
         if m <= 0: continue
-        if k in us and inview(c, p-np.array([0, 0, 0]), 220) and m*7 > 0.3: dust(c, u, T, dens=0.30 if S.own == k else 1.0)
+        if k in us and inview(c, p-np.array([0, 0, 0]), 220) and m*7 > 0.3: dust(c, u, T, dens=0.30 if S.own == k else S.dustk)
         if u.dead and T > u.dead[0]+0.05 and inview(c, p+np.array([-60, 14, 45]), 130): plume(c, u, T, m)
         if k in us and m > 9 and abs(u.v(T)) < 0.6 and not (u.dead and T > u.dead[0]) and inview(c, p, 6): idle(c, u, T, 0.7)
     for e in EV:
@@ -469,5 +509,5 @@ def main():
         p = ex(i) or f"{src}/{i:04d}.exr"
         if not os.path.exists(p) or (not a.jpg and os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(p)): continue
         t0 = time.time(); q = base(S, src, i, w, h); t1 = time.time(); y, inf = compose(S, i/FPS, q, i); cv2.imwrite(o+".tmp."+o[-3:], (y[..., ::-1]*255+0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92] if a.jpg else [cv2.IMWRITE_PNG_COMPRESSION, 3]); os.replace(o+".tmp."+o[-3:], o); print("COMP", a.shot, i, round(time.time()-t0, 1), "s 读", round(t1-t0, 1), "体积", inf, flush=True)
-        if a.watch: import glob; [os.remove(q) for q in glob.glob(f"{src}/{i:04d}_*.exr")+glob.glob(f"{src}/{i:04d}.exr") if os.path.exists(q)]
+        if a.watch: import glob; [os.remove(q) for q in glob.glob(f"{src}/{i:04d}_*.exr")+glob.glob(f"{src}/{i:04d}.exr")+[q for q in glob.glob(f"{src}/bg*.exr") if S.step and q[-8:-4].isdigit() and int(q[-8:-4]) < i-S.step] if os.path.exists(q)]
 if __name__ == "__main__": main()
