@@ -32,6 +32,12 @@ function C.open(s)
   return ok and b or nil
 end
 
+-- 只解 Zstd（数据本来就是一段字节的）
+function C.unzip(b)
+  if buffer.len(b) > 4 and buffer.readu32(b, 0) == 0xFD2FB528 then return game:GetService("EncodingService"):DecompressBuffer(b, Enum.CompressionAlgorithm.Zstd) end
+  return b
+end
+
 local function plane(b, p, tick)
   local ru8, ri8, wi16 = buffer.readu8, buffer.readi8, buffer.writei16
   local w, h = buffer.readu16(b, p), buffer.readu16(b, p + 2)
@@ -171,6 +177,79 @@ function C.rgba(P, tick, alpha)
       o += 4
     end
     if tick and y % 8 == 7 then tick() end
+  end
+  return out, w, h
+end
+
+-- 不带抖动的快版本（载具贴图）：两行两行、两点两点地来，色度四个点共用一次
+function C.color(P, tick)
+  local Y, B, R = P[1], P[2], P[3]
+  local w, h, cw = Y.w, Y.h, B.w
+  local ri16, wu32 = buffer.readi16, buffer.writeu32
+  local yd, bd, rd = Y.d, B.d, R.d
+  local out = buffer.create(w * h * 4)
+  local w2, w4 = w * 2, w * 4
+  local K = 0.03125      -- 平面里存的是值 × 32
+  for y = 0, h - 2, 2 do
+    local yo, oo, co = y * w2, y * w4, (y // 2) * cw * 2
+    for x = 0, w - 2, 2 do
+      local cb, cr = ri16(bd, co) * K - 128, ri16(rd, co) * K - 128
+      co += 2
+      local ar, ag, ab = 1.402 * cr + 0.5, 0.5 - 0.344136 * cb - 0.714136 * cr, 1.772 * cb + 0.5
+      for q = 0, 3 do
+        local dx, dy = q % 2, q // 2
+        local l = ri16(yd, yo + dy * w2 + (x + dx) * 2) * K
+        local r, g, b = l + ar, l + ag, l + ab
+        r = (r < 0) and 0 or ((r >= 256) and 255 or r // 1)
+        g = (g < 0) and 0 or ((g >= 256) and 255 or g // 1)
+        b = (b < 0) and 0 or ((b >= 256) and 255 or b // 1)
+        wu32(out, oo + dy * w4 + (x + dx) * 4, r + g * 256 + b * 65536 + 4278190080)
+      end
+    end
+    if tick and y % 8 == 6 then tick() end
+  end
+  return out, w, h
+end
+
+-- 法线图：存了 x、y 两张（128 = 0），z 算出来
+local NZ = nil
+function C.normal(P, tick)
+  local A, B = P[1], P[2]
+  local w, h, ad, bd = A.w, A.h, A.d, B.d
+  local ri16, wu32 = buffer.readi16, buffer.writeu32
+  if not NZ then      -- x² + y² 到 z（0～255）的表，省得一点一点开方
+    NZ = table.create(1025)
+    for i = 0, 1024 do NZ[i + 1] = (math.sqrt(1 - i / 1024) * 127.5 + 128) // 1 * 65536 + 4278190080 end
+  end
+  local out = buffer.create(w * h * 4)
+  local T = NZ
+  local o, k = 0, 0
+  for y = 0, h - 1 do
+    for _ = 1, w do
+      local a, b = ri16(ad, k), ri16(bd, k)      -- 值 × 32，128 在正中 = 4096
+      k += 2
+      a = (a < 0) and 0 or ((a > 8160) and 8160 or a)
+      b = (b < 0) and 0 or ((b > 8160) and 8160 or b)
+      local u, v = a - 4080, b - 4080
+      local d = (u * u + v * v) * 6.151480199923106e-05 // 1      -- ÷ 4080² × 1024
+      wu32(out, o, (a + 16) // 32 + (b + 16) // 32 * 256 + T[(d > 1024) and 1025 or d + 1])
+      o += 4
+    end
+    if tick and y % 8 == 7 then tick() end
+  end
+  return out, w, h
+end
+
+-- 单通道（粗糙度、金属度：引擎只看红色那一路）
+function C.gray(P, tick)
+  local w, h, d = P.w, P.h, P.d
+  local ri16, wu32 = buffer.readi16, buffer.writeu32
+  local out = buffer.create(w * h * 4)
+  for i = 0, w * h - 1 do
+    local v = (ri16(d, i * 2) + 16) // 32
+    v = (v < 0) and 0 or ((v > 255) and 255 or v)
+    wu32(out, i * 4, v * 65793 + 4278190080)
+    if tick and i % 8192 == 8191 then tick() end
   end
   return out, w, h
 end

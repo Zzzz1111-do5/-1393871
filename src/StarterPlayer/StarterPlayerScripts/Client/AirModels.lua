@@ -450,7 +450,10 @@ local function usable(info, f, key)
   if not (info and f) then return false end
   if complete[f] then return true end
   local n = f:GetAttribute("N")   -- 服务器记的块数（Imports.lua）
-  if n and #f:GetChildren() < n then return false end
+  if n and #f:GetChildren() < n then
+    if f:GetAttribute("Art") and AM.wantArt then AM.wantArt(key, AM.artPri) end   -- 地点文件里带着的真模型（VehArt.lua）：去装，好了再重搭
+    return false
+  end
   local miss, missV, totV, total = {}, 0, 0, 0
   for name, p in pairs(info.parts) do
     local v = (p.s and p.s[1] * p.s[2] * p.s[3]) or 1
@@ -536,7 +539,8 @@ local PIT_FIX = {
 }
 AM.PIT_FIX = PIT_FIX
 
-function AM.importedFor(d)
+function AM.importedFor(d, pri)
+  AM.artPri = pri
   local imp = RS:FindFirstChild("Imported")
   local air = imp and imp:FindFirstChild("Air")
   if not (IA and air) then return nil end
@@ -555,7 +559,14 @@ function AM.importedFor(d)
     local key = plain and string.sub(k, 1, -2) or k
     local info = IA.m and IA.m[key]
     if info and not info.pit and PIT_FIX[key] then info.pit = PIT_FIX[key] end   -- 没量眼位的补上（座舱内饰、外模型里的飞行员都按它摆）
+    -- 换涂装借外形的（攻击-11、攻击-2、直-20）：地点文件里带着它自己的一份（外形 + 自己的贴图）就用自己的
+    local own = plain and air:FindFirstChild(it[2])
+    if own and own:GetAttribute("Art") then
+      if usable(IA.m[it[2]] or info, own, it[2]) then return { key = key, pre = "A_" .. it[2] .. "__", info = IA.m[it[2]], folder = own, plain = false, O = V(0, -d.gearH, 0), noGear = false } end
+      return nil
+    end
     local f = air:FindFirstChild(key)
+    if f and f:GetAttribute("Art") and info and not usable(info, f, key) then return nil end   -- 在装了：不退回老版
     if usable(info, f, key) then
       local lift = NOGEAR[key]
       local wear = plain and skins and skins:FindFirstChild(it[2]) or nil   -- 有自己那套贴图就换贴图，不刷成一个颜色
@@ -2141,7 +2152,7 @@ function AM.build(d, team, load)
     local I, O = imp.info, imp.O
     wingOf = {}
     for name, p in pairs(I.parts) do
-      local src = imp.folder:FindFirstChild("A_" .. imp.key .. "__" .. name)
+      local src = imp.folder:FindFirstChild((imp.pre or ("A_" .. imp.key .. "__")) .. name)
       if src and src:IsA("BasePart") then
         local mp = Tint.fix(src:Clone(), src)
         mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false

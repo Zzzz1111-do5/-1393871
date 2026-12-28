@@ -42,9 +42,9 @@ function Bake.flat(v)
 end
 
 -- 可改的网格 → 静态的 MeshPart（可改的那份还能接着改、接着烤下一块）；不成返回 nil
-function Bake.part(em, fid)   -- fid：碰撞精度（默认方盒：只看不撞的）
+function Bake.part(em, fid, look)   -- fid：碰撞精度（默认方盒：只看不撞的）；look：远近档（默认一直用原网格）
   local ok, p = pcall(function()
-    local mp = AS:CreateMeshPartAsync(baked(em), { CollisionFidelity = fid or Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise })
+    local mp = AS:CreateMeshPartAsync(baked(em), { CollisionFidelity = fid or Enum.CollisionFidelity.Box, RenderFidelity = look or Enum.RenderFidelity.Precise })
     if mp.MeshSize.Magnitude < 1e-3 then error("烤出来的网格是空的", 0) end
     return mp
   end)
@@ -64,6 +64,36 @@ function Bake.surface(maps)
   local ok, sa = pcall(function() return AS:CreateSurfaceAppearanceAsync(maps) end)
   if ok and typeof(sa) == "Instance" then return sa end
   return note(sa)
+end
+
+-- 解压、拼网格都是纯计算：摊在很多帧里做。Bake.ticker(G, 急不急) → tick()：干一小段叫一次，这一帧的份额用完就让到下一帧。
+--   几样活一起干时合着算一份（不会各占各的把一帧撑爆）；有更急的在干，不急的只拿两成
+local frame, spent, lines = 0, 0, {}
+if RunService:IsClient() then
+  RunService.Heartbeat:Connect(function()
+    frame += 1
+    spent = 0
+  end)
+end
+function Bake.ticker(G, pri)
+  local at = os.clock()
+  local me = { pri = pri or 1, t = at }
+  lines[me] = true
+  return function()
+    local now = os.clock()
+    spent += now - at
+    at, me.t = now, now
+    local cap = (G.preload and 0.014) or ((G.lightKey == "hoggar") and 0.0035) or 0.010   -- 加载画面、机库里多占一点，战场上少占
+    for o in pairs(lines) do
+      if now - o.t > 1 then lines[o] = nil   -- 干完了的（一秒没动静）
+      elseif o.pri > me.pri then cap = math.min(cap, 0.002) end
+    end
+    if spent > cap then
+      task.wait()
+      at = os.clock()
+      me.t = at
+    end
+  end
 end
 
 -- 这台机器上能不能用：真的烤一片三角形、一张小图试试（开服时服务器试一次，写在 workspace 属性 BakeArt 上）

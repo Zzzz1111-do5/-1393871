@@ -2,13 +2,17 @@
 # 把 src/ 拼成 RobloxTotalBattlefield.rbxlx（和 tools/build.luau 一样的结果，不用装 Lune）：
 #   目录 = Folder；X.lua = ModuleScript；X.server.lua = Script；X.client.lua = LocalScript；
 #   目录里有 init.server.lua / init.client.lua / init.lua 时，这个目录本身就是那个脚本，其余文件是它的子模块
-# 用法（仓库根目录）：python3 tools/build_rbxlx.py [输出文件，默认 RobloxTotalBattlefield.rbxlx]
+# 用法（仓库根目录）：python3 tools/build_rbxlx.py [输出文件，默认 RobloxTotalBattlefield.rbxlx] [art]
+#   art：再出一份带真模型的 RobloxTotalBattlefield.rbxl（models/art/*.art 放进 ServerStorage.Art，Main/ArtServe.lua 按需发给客户端现场装配；
+#        二进制的，文字版要大一倍多）——给用户的是这一份。用 tools/x2b 转（Rust，第一次要编一分多钟）；大，不进 git
 import os
 import sys
 from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'RobloxTotalBattlefield.rbxlx')
+ART = 'art' in sys.argv[1:]
+args = [a for a in sys.argv[1:] if a != 'art']
+out = args[0] if args else os.path.join(ROOT, 'RobloxTotalBattlefield.rbxlx')
 SRC = os.path.join(ROOT, 'src')
 count = {'Script': 0, 'LocalScript': 0, 'ModuleScript': 0, 'Folder': 0}
 ref = [0]
@@ -260,6 +264,39 @@ body = '\n'.join(s.xml(1) for s in services)
 with open(out, 'w', encoding='utf-8', newline='\n') as f:
     f.write('<roblox version="4">\n' + body + '\n</roblox>\n')
 print(f"写好了 {os.path.relpath(out, ROOT)}：Script {count['Script']}、LocalScript {count['LocalScript']}、ModuleScript {count['ModuleScript']}、Folder {count['Folder']}")
+
+# 带真模型的那一份
+if ART:
+    import base64, subprocess, tempfile
+    d = os.path.join(ROOT, 'models', 'art')
+    box, total = Item('Folder', 'Art'), 0
+    for name in sorted(os.listdir(d)):
+        if not name.endswith('.art'):
+            continue
+        b = open(os.path.join(d, name), 'rb').read()
+        t, f = base64.b64encode(b).decode(), Item('Folder', name[:-4])
+        for i in range(0, len(t), 190000):      # StringValue 一个最多二十万字
+            f.kids.append(Item('StringValue', str(i // 190000 + 1), props=[('string', 'Value', t[i:i + 190000])]))
+        box.kids.append(f)
+        total += len(b)
+    sst = by.get('ServerStorage') or next((s for s in services if s.name == 'ServerStorage'), None)
+    if sst is None:
+        sst = Item('ServerStorage', 'ServerStorage')
+        services.append(sst)
+    sst.kids.append(box)
+    ref[0] = 0
+    big = os.path.splitext(os.path.abspath(out))[0] + '.rbxl'
+    env = dict(os.environ)
+    env.setdefault('CARGO_TARGET_DIR', os.path.join(ROOT, 'tools', 'x2b', 'target'))
+    exe = os.path.join(env['CARGO_TARGET_DIR'], 'release', 'x2b')
+    if not os.path.isfile(exe):
+        subprocess.run(['cargo', 'build', '--release', '--manifest-path', os.path.join(ROOT, 'tools', 'x2b', 'Cargo.toml')], check=True, env=env)
+    with tempfile.TemporaryDirectory() as tmp:
+        x = os.path.join(tmp, 'p.rbxlx')
+        with open(x, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('<roblox version="4">\n' + '\n'.join(s.xml(1) for s in services) + '\n</roblox>\n')
+        subprocess.run([exe, x, big], check=True)
+    print(f'写好了 {os.path.relpath(big, ROOT)}：带 {len(box.kids)} 种真模型（{total / 1e6:.0f} MB）')
 
 # 只换脚本的更新包（同 tools/build.luau）：ScriptsUpdate.rbxmx，一个 ScriptsUpdate 文件夹，里面按服务分好
 #   ReplicatedStorage / ServerScriptService / StarterPlayerScripts 三个子文件夹，装着 src/ 里全部脚本；用户在自己导入过模型的地点里

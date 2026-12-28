@@ -303,6 +303,15 @@ function Perf.init(G)
           bits[#bits + 1] = string.format(L("现场烘焙：天空 %s · 沙纹 %s · 石头 %s", "baked art: sky %s · sand %s · rocks %s"), tostring(ba.sky), tostring(ba.sand), tostring(ba.rocks or "没开"))
             .. (ba.off and string.format(" · 太阳差 %.0f°", ba.off) or "")
         end
+        if G.artState then   -- 真模型现场装配（VehArt.lua）：装了几辆、一辆多久、装不成的
+          local st, sa = G.artState()
+          local wait, bad = 0, nil
+          for k, v in pairs(st) do
+            if v == "排着" or v == "在装" then wait += 1 elseif v ~= "好了" then bad = k .. "：" .. v end
+          end
+          bits[#bits + 1] = string.format(L("真模型：装好 %d 辆（每辆 %.1f 秒）、排着 %d 辆%s", "real models: %d ready (%.1f s each), %d queued%s"),
+            sa.n, sa.n > 0 and sa.t / sa.n or 0, wait, bad and (" · " .. bad) or "")
+        end
         local br, faces = G.bigRocks, G.rockFaces
         if br and br.on then
           local lods = br.lods

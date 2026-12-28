@@ -1575,6 +1575,20 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **G 第一百一十一包（12-28）**：打开就有真的坦克、飞机（用户「以及你做的载具和飞机的质感」「都跟微电影差别太大了」；用户从来不导入模型，看到的一直是方块拼的）。构建标记 `@TAG@`。
+  - **给用户的是 `RobloxTotalBattlefield.rbxl`**（二进制，94 MB，不进 git）：`python3 tools/build_rbxlx.py art`；仓库里照旧提交不带模型的 `.rbxlx`。文字版转二进制用 `tools/x2b`（Rust，rbx-dom 那套库，Zstd 块）。
+  - **包**：`models/art/<veh|air>_<键>.art`，109 种、77 MB，`tools/models/vehart.py` 打（输入是 `filmtex.py` 烘好的模型 + 4096 贴图）：
+    一起动的块并成一块（99A 原来 67 块 → 16 块）→ 从外面看不见的面去掉 → 重复件（履带板、螺栓、一样的车轮）只存一份 + 摆法 → 减面（离原来 3 毫米以内；还多于九万面的放宽到 6～13 毫米）→
+    贴图从 4096 图集重排进 2～3 张 1024（EditableImage 最大 1024）→ 网格 `meshpack.py`（MC2：位置不重复存、贴图坐标和法线靠前面的面推，5～7 字节一面）、图 `imgcodec.py`。
+    和原模型并排渲过，看不出差别；预览 / 对答案的脚本没进仓库。改了 `ImportedMeta` / 履带轮廓 / 贴图要重打包。
+  - **装配**：服务器 `Main/ArtServe.lua` 把包留在 ServerStorage.Art，开服在 `Imported.Veh / Air` 里给每个型号放一个空文件夹（属性 `Art`，`N` = 一百万 = 块没到齐）；客户端 `VehArt.lua` 头一次有人问 `importedFor` 时
+    要数据（RemoteFunction `ArtGet`）、解开、`Bake` 烤成 MeshPart + SurfaceAppearance、放进文件夹、把 `N` 改成真的、`ImportedMeta.m[键].parts` 换成并过的块表。原来「原模型后来才到就重搭」那套（View / Fly 的 `importReady`）自己会换上；
+    机库、残骸挂在 `G.onArt`。解压合着算一帧的份额（`Bake.ticker`）。只在能现场烘焙时用（Studio）；用户自己导入过的型号不碰。
+  - **新的块属性**：`fl`（借另一边车轮的网格，摆的时候再转半圈）、`g = "Link"`（履带板模板，不拼到车上）。爆反砖最后才烤（`eraT` 里用的时候再找）。
+  - **履带**：`Tracks.lua` 的板换成从这辆车自己履带上剪下来的一节（`TrackLoops.link`，板距自动量的），不再是灰方块；履带和车身粘在一块的 12 辆打包时拆开了。
+  - **没带的**：车内（`cav` / `int` / `inside`）——坐进去还是零件拼的内饰；机翼下的弹（`Imported.Stores`）、舰艇。
+  - 测试 `vehart.lua "py=<有 zstandard 的 python>"`；模拟器补了 RemoteFunction。解码器在官方 Luau 里和 Python 逐个数对过。**真的 Studio 里没看过**。
+  - Roblox 的一个毛病：Studio 正在试玩、又去开 Roblox 客户端，过一分钟客户端会把 Studio 烤好的缓存一起清掉，Studio 就卡死（论坛 4995885）——试玩时别开客户端。
 - **G 第一百一十包（12-28）**：打开地点文件就有的微电影天空、平滑沙丘、沙纹、扫描的石头、弹坑（用户「景观效果和宣传片差距很大」「我需要一款各方面细节顶级的游戏」；用户每次都是新打开文件，从来没有导入的模型）。构建标记 `12-28 06:27 0b2052e7`。
   - **现场烘焙**（`ReplicatedStorage/Bake.lua`）：Roblox 2026-05 全面开放的 `AssetService:CreateDataModelContentAsync` 把可改的网格 / 图片「烤」成静态内容——不占可改网格的内存预算（12-01 那次整片地形没画出来就是预算满了）、
     有远近档，能给 MeshPart、SurfaceAppearance、Sky 用。**只在 Studio 里开**：Roblox 的规矩是别把没审核的素材藏在脚本里带上线，上线要传成正式素材；上线的游戏、接口用不了时全部走原来那条路。

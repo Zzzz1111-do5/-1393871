@@ -44,6 +44,17 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-28 G 第一百一十一包（全面大战场：真的坦克、飞机，打开就有）：
+    什么都不用导。用 Studio 打开点开始就行。
+    〔这一包的文件〕构建标记 @TAG@
+      · RobloxTotalBattlefield.rbxl（主地点，94 MB：这一份带着 109 种真模型，后缀是 rbxl 不是 rbxlx，打开方法一样）
+    一、机库、科技树、战场上的载具和飞机都换成微电影那套真模型：迷彩、掉漆、落土、螺栓都在。头一次看到某一辆时先是方块拼的，几秒后自己换上
+    二、履带是真的一块块履带板在走，不再是灰方块
+    三、烧毁的残骸也换成真的
+    四、坐进车里、座舱里还是原来的内饰；机翼下挂的弹还是原来的
+    五、试玩的时候别同时开 Roblox 客户端：Roblox 自己有个毛病，会把 Studio 卡死
+    六、没换上的话按 F7，截「真模型」那一行给我
+
   12-28 G 第一百一十包（全面大战场：微电影的天空、平滑沙丘、沙纹、真石头，打开就有）：
     什么都不用导。用 Studio 打开点开始就行，进机库以后十来秒内陆续换上。
     〔这一包的文件〕构建标记 12-28 06:27 0b2052e7

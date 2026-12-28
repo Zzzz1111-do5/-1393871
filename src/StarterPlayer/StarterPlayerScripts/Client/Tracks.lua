@@ -17,6 +17,8 @@
 --     原来履带板只是叠在它外面，板与板之间留着缝、拐角处和它差着一点，露出底下那副不动的——看着就是两副。
 --     现在套上履带板时把原来那几块藏起来（Transparency = 1；离远了、让出槽位、车毁了放回来），整圈照这几块侧视的外轮廓（loop）走；
 --     履带和车身是同一块网格、藏不掉的（豹 2A7V、M163……），履带板连成一整条、比原履带宽一点、外表面高出一点，把它整个盖住
+--   · 12-28 第一百一十一包：现场装配的真模型（VehArt.lua）带着从它自己履带上剪下来的一节（一两块真的履带板，微电影那套贴图；TrackLoops 的 link）——
+--     整圈用它一节节摆，不再是一块块深灰的方块
 --   View.lua 每帧算完车身位置调 G.tracksStep(v, M, hullF, dt, far, base)
 local RS = game:GetService("ReplicatedStorage")
 
@@ -134,10 +136,22 @@ function Tracks.init(G)
       sz[i], sy[i] = rz[i] - oz * IN, ry[i] - oy * IN
       vis[i] = hasTop or (i - 1) * ds <= lowLen + 0.2
     end
-    local nl = math.max(4, math.floor(total / PITCH + 0.5))
+    local lk = T.link   -- 真的履带板（VehArt.lua 装好那一辆时写进来）：{ L 一节多长, x / y / z 它在原来那条履带上的位置（y 贴地那面多高）, c 中心, s 大小 }
+    local nl = math.max(4, math.floor(total / (lk and lk.L or PITCH) + 0.5))
     local xi, xo = T.bxi or T.xi, T.bxo or T.xo   -- 有单独的履带块：宽度按它量的
     c = { T = T, N = N, ds = ds, total = total, z = sz, y = sy, nz = nz, ny = ny, vis = vis,
-      nl = nl, sp = total / nl, xm = (xi + xo) / 2, w = (xo - xi) + 0.14, top = hasTop, lowLen = lowLen, trk = T.trk }
+      nl = nl, sp = total / nl, xm = (xi + xo) / 2, w = (xo - xi) + 0.14, top = hasTop, lowLen = lowLen, trk = T.trk, link = lk }
+    if lk then
+      local yb = math.huge
+      for i = 1, N do yb = math.min(yb, sy[i]) end
+      -- 摆的时候那一格的坐标系：X 朝右、Y 朝外（贴地那段朝下）。模板先转成那样：右边一条照原样，左边一条绕竖轴转半圈（外面还朝外）
+      local flip = CFrame.Angles(math.pi, 0, 0)
+      local TURN = require(RS:WaitForChild("ImportTurn")).TURN
+      local dx, dy = lk.c.X - lk.x, lk.c.Y - yb
+      c.offR = flip * CF(dx, dy, 0) * TURN
+      c.offL = flip * CF(-dx, dy, 0)
+      c.size = V(lk.s.X, lk.s.Y, lk.s.Z * c.sp / lk.L)
+    end
     cache[key] = c
     return c
   end
@@ -164,20 +178,36 @@ function Tracks.init(G)
   end
   local function build(v, M, sh)
     local parts, cfs, vis = {}, {}, {}
+    local tmpl = nil
+    if sh.link then
+      local imp = RS:FindFirstChild("Imported")
+      local f = imp and imp:FindFirstChild("Veh") and imp.Veh:FindFirstChild(M.imported)
+      tmpl = f and f:FindFirstChild("V_" .. M.imported .. "__Link")
+    end
     for _ = 1, 2 do
       for i = 1, sh.nl do
-        local p = Instance.new("Part")
+        local p = tmpl and tmpl:Clone() or Instance.new("Part")
         p.Name = "TrackLink"
-        p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-        p.Material = Enum.Material.Metal
-        p.Color = (i % 2 == 0) and C1 or C2
-        p.Size = V(sh.w, TH, sh.sp * LINK)
-        p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-        p.Transparency = 1
-        p.Parent = M.model   -- 跟车模型一起（车模型删了它也没了；炮兵视角藏敌车时一起藏）
-        parts[#parts + 1] = p
-        cfs[#cfs + 1] = CF()
-        vis[#vis + 1] = false
+        if tmpl then
+          p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+          p.Size = sh.size
+          p.Transparency = 1
+          p.Parent = M.model
+          parts[#parts + 1] = p
+          cfs[#cfs + 1] = CF()
+          vis[#vis + 1] = false
+        else
+          p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+          p.Material = Enum.Material.Metal
+          p.Color = (i % 2 == 0) and C1 or C2
+          p.Size = V(sh.w, TH, sh.sp * LINK)
+          p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+          p.Transparency = 1
+          p.Parent = M.model   -- 跟车模型一起（车模型删了它也没了；炮兵视角藏敌车时一起藏）
+          parts[#parts + 1] = p
+          cfs[#cfs + 1] = CF()
+          vis[#vis + 1] = false
+        end
       end
     end
     -- 原模型自己的履带块（VehModels 克隆时保留了名字 V_<键>__<块名>）
@@ -186,7 +216,7 @@ function Tracks.init(G)
       local q = M.model:FindFirstChild("V_" .. M.imported .. "__" .. nm)
       if q and q:IsA("BasePart") then orig[#orig + 1] = { p = q, tr = q.Transparency } end
     end
-    local S = { sh = sh, parts = parts, cfs = cfs, vis = vis, s = { 0, 0 }, last = nil, shown = true, hidT = nil, fwd = 0, yr = 0, dist = 0, orig = orig, origOn = true }
+    local S = { sh = sh, parts = parts, cfs = cfs, vis = vis, s = { 0, 0 }, last = nil, shown = true, hidT = nil, fwd = 0, yr = 0, dist = 0, orig = orig, origOn = true, real = tmpl ~= nil }
     S.conn = M.model.Destroying:Connect(function()
       if active[v] == S then
         active[v] = nil
@@ -283,6 +313,7 @@ function Tracks.init(G)
     S.putH, S.ps1, S.ps2, S.pb1, S.pb2 = hullF, S.s[1], S.s[2], brk[1], brk[2]
     local N, ds, Z, Y, NZ, NY, VIS = sh.N, sh.ds, sh.z, sh.y, sh.nz, sh.ny, sh.vis
     local n = 0
+    local off = sh.link ~= nil and S.real
     for side = 1, 2 do
       local x = (side == 1) and -sh.xm or sh.xm
       local s = S.s[side]
@@ -299,7 +330,9 @@ function Tracks.init(G)
         local m = math.sqrt(oz * oz + oy * oy)
         if m > 1e-6 then oz, oy = oz / m, oy / m else oz, oy = 0, -1 end
         n += 1
-        S.cfs[n] = hullF * CFrame.fromMatrix(V(x, yy, z), V(1, 0, 0), V(0, oy, oz))
+        local f = hullF * CFrame.fromMatrix(V(x, yy, z), V(1, 0, 0), V(0, oy, oz))
+        if off then f = f * ((side == 1) and sh.offL or sh.offR) end
+        S.cfs[n] = f
         local vis = VIS[j] and not (brk[side] and (j - 1) * ds > sh.lowLen + 0.2)
         if S.vis[n] ~= vis then
           S.vis[n] = vis

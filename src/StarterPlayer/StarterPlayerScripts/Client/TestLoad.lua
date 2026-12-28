@@ -212,6 +212,10 @@ function TestLoad.init(G)
     pre = { cf = info.cf, spd = math.max(0, tonumber(info.spd) or 0), tok = info.tok, t0 = os.clock(), ask = false, sent = false,
       okAt = nil, k = 0, peak = 1, what = nil,
       cam0 = cam and { cf = cam.CFrame, type = cam.CameraType, fov = cam.FieldOfView } or nil }   -- 没进成时镜头还回这里
+    pcall(function()
+      local it = okTT and TT and TT.byKey and type(key) == "string" and TT.byKey[key] or nil
+      if it and it.play then pre.def = require(RS:WaitForChild("VehDefs")).get(it.play) or require(RS:WaitForChild("AirDefs")).get(it.play, it.key) end
+    end)
     S.pre = pre
     G.preload = pre   -- 别的模块看：HoggarFar（出来时的速度、多给时间）、DuneTiles / BigRocks / Pebbles（多给时间）、TechUI / Menu（这时不摆镜头）
     camPut(pre)
@@ -382,6 +386,7 @@ function TestLoad.init(G)
       local ok, ps = pcall(G.pebbleStats)
       if ok and ps and (ps.queue or 0) > 0 then need(ps.queue, "far") end
     end
+    if pre.def and G.artPending and os.clock() - pre.t0 < ASSET_MAX and G.artPending(pre.def) then need(20, "assets") end   -- 要开的那辆的真模型还在装（VehArt.lua）
     if pre.voxel == nil then pre.voxel = voxelExpected(p) end
     if pre.voxel and not groundHere() then need(40, "ground") end
     local A = pre.assets

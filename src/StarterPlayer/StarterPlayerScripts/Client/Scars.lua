@@ -115,6 +115,7 @@ function Scars.init(G)
       s.Shape = Enum.PartType.Cylinder
       s.CastShadow = false
     end
+    h.real = M.imported ~= nil
     M.model.Name = "Hulk_" .. q.id
     M.model.Parent = root
     return M.model
@@ -172,6 +173,19 @@ function Scars.init(G)
         else setHulk(h, want) end
       end
     end
+  end
+
+  -- 真模型装好了（VehArt.lua）：跟前那几辆零件拼的残骸换成真的
+  if G.onArt then
+    G.onArt(function(kind)
+      if kind ~= "veh" then return end
+      for _, h in ipairs(hulks) do
+        if h.lod == "near" and not h.real then
+          local d = VD.get(h.q.v)
+          if d and VM.importedFor(d) then setHulk(h, nil) end   -- 下一步 stepHulks 重拼
+        end
+      end
+    end)
   end
 
   ---------------------------------------------------------------- 弹坑

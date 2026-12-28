@@ -57,7 +57,7 @@ do
 end
 -- 型号 → 原模型：先找 alias 的模型键；那个模型还没导入（Studio 里没导新 GLB）就退回 old 的旧模型键
 --   （用户 11-23「原模型也换成这个」：M1A1 换成从 Sketchfab 原文件直接转的 m1a1i，没重新导入的照旧用以前的 m1a1）
-local function importedFor(d)
+local function importedFor(d, pri)
   if not IM then return nil end
   local imp = RS:FindFirstChild("Imported")
   local veh = imp and imp:FindFirstChild("Veh")
@@ -69,7 +69,10 @@ local function importedFor(d)
     local f = info and veh and veh:FindFirstChild(key)
     if f then
       local n = f:GetAttribute("N")   -- 服务器记的块数：还没全复制过来就先不用（View 等块齐了再重建）
-      if n and #f:GetChildren() < n then return nil end
+      if n and #f:GetChildren() < n then
+        if f:GetAttribute("Art") and VehModels.wantArt then VehModels.wantArt(key, pri) end   -- 地点文件里带着的真模型（VehArt.lua）：去装，好了再重搭
+        return nil
+      end
       return key, info, f
     end
   end
@@ -301,10 +304,11 @@ function VehModels.build(d, team, mods, paint)
     local noEraLook = d.noEra == true
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
+      if p.g == "Link" then src = nil end   -- 履带板的模板（VehArt.lua / Tracks.lua）：不是车身上的块
       if p.k == "era" then   -- 一块块的砖：先只记下模板，炸到这一组才用
-        if src and src:IsA("BasePart") then
+        if (src and src:IsA("BasePart")) or folder:GetAttribute("Art") then   -- 现场装配的：砖晚一点才烤好，用的时候再找
           eraT[p.ek] = eraT[p.ek] or {}
-          table.insert(eraT[p.ek], { src = src, p = p })
+          table.insert(eraT[p.ek], { src = src, p = p, nm = "V_" .. ikey .. "__" .. name })
         end
         src = nil
       elseif p.k == "erag" and noEraLook and not p.eo then
@@ -370,6 +374,7 @@ function VehModels.build(d, team, mods, paint)
           grp, wi, legLoc = "leg", p.lg, CF(c - h)
         end
         off = off * TURN   -- 绕这块自己的中心补回导入时转掉的半圈
+        if p.fl then off = off * TURN end   -- 借另一边车轮网格的（VehArt.lua）：再转半圈，外面还朝外
         if legLoc then
           legLoc = legLoc * TURN
           off = VD.legCF(d, legs[wi].h, legs[wi].side, 0, p.lk == "j") * legLoc
@@ -413,16 +418,19 @@ function VehModels.build(d, team, mods, paint)
     eraSpawn = function(ek)
       local out = {}
       for _, t in ipairs(eraT[ek] or {}) do
-        local mp = Tint.fix(t.src:Clone(), t.src)
-        mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
-        mp.Size = v3(t.p.s)
-        local c = v3o(t.p.c)
-        local grp, off = "hull", CF(c)
-        if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
-        off = off * TURN
-        mp.CFrame = off
-        mp.Parent = m
-        table.insert(out, { mp, grp, off })
+        t.src = t.src or folder:FindFirstChild(t.nm)
+        if t.src then
+          local mp = Tint.fix(t.src:Clone(), t.src)
+          mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+          mp.Size = v3(t.p.s)
+          local c = v3o(t.p.c)
+          local grp, off = "hull", CF(c)
+          if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
+          off = off * TURN
+          mp.CFrame = off
+          mp.Parent = m
+          table.insert(out, { mp, grp, off })
+        end
       end
       return out
     end

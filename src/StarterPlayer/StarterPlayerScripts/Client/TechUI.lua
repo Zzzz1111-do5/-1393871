@@ -580,6 +580,7 @@ function TechUI.init(G)
   -- 厂房里停哪一辆：出击阵容里选中的（按真车涂装；有原模型的就是原模型）；飞机挂着存的那套挂载
   --   shownKey 是「键 | 挂载」：存了新挂载重新摆（同一辆只换模型、镜头不动：整备里正看着某个挂点时不跳回全景）
   local shownKey, shownVeh = nil, nil
+  local waitArt = nil   -- 停着的这辆还是零件拼的：真模型装好没有（VehArt.lua）
   G.hangarShown = function() return shownKey end   -- 测试用
   -- 整备（Workshop.lua / WsArms.lua）给停机坪上这架飞机的：airOver 换上预览 / 刚改的挂载（只认同一架）、airPose 摆的姿势（弹舱开着）；
   --   airShown 现在摆着的 { M = AirModels 的模型表, d, cf 飞机的 CFrame, it, key, load }；每次（重新）搭好以后回调 G.onHangarAir(airShown)
@@ -608,6 +609,7 @@ function TechUI.init(G)
     if shownVeh ~= key then airCacheClear() end
     shownVeh = key
     airShown = nil
+    waitArt = nil
     -- 整备开着、还是这一架：现在摆着的那套收进缓存（不销毁）
     if H.wsOn and prevAir and prevAir.key == key and prevSig and Stage.take then
       local m = Stage.take()
@@ -646,7 +648,8 @@ function TechUI.init(G)
             end
           end
         end)
-        Stage.put(M.model, { L = d.L or 26, W = d.W or 12, H = d.H or 9 })
+        Stage.put(M.model, { L = d.L or 26, W = d.W or 12, H = d.H or 9 }, keepCam)
+        if not M.imported then waitArt = function() return VM.importedFor(d) ~= nil end end
         return
       end
     else
@@ -670,6 +673,7 @@ function TechUI.init(G)
           pcall(AM.pose, M, cf, airPose or { gear = 1, thr = 0 }, os.clock())
           Stage.put(M.model, { L = a.L or 50, W = a.W or 36, H = (a.H or 13) + (a.gearH or 0) * 0.5 }, keepCam)
           airShown = { M = M, d = a, cf = cf, it = it, key = key, load = aload or AD.presetLoad(a), AM = AM }
+          if not M.imported then waitArt = function() return AM.importedFor(a) ~= nil end end
           if G.onHangarAir then
             local okH, err = pcall(G.onHangarAir, airShown)
             if not okH and G.showError then G.showError("local workshop: " .. tostring(err)) end
@@ -681,6 +685,15 @@ function TechUI.init(G)
     Stage.put(nil)
   end
   G.hangarAir = function() return airShown end
+  if G.onArt then
+    G.onArt(function()
+      if not waitArt or not waitArt() then return end
+      waitArt = nil
+      airCacheClear()
+      shownKey = nil
+      if hangar.Visible then showVehicle(selIt()) end
+    end)
+  end
   -- 换上一套挂载（整备：悬停预览、刚改的）；nil 还原成存的那套。返回 true = 重新搭了模型（同一架只换模型、镜头不动）
   G.hangarAirLoad = function(load)
     local it = selIt()

@@ -1634,6 +1634,23 @@ local function ser(v, seen, path, forStore)
   return out
 end
 R.ser = ser
+-- RemoteFunction：客户端 InvokeServer 等服务器那边算完（下一帧起另一条线程跑 OnServerInvoke）；buffer 照原样过去
+def("RemoteFunction", "Instance", { OnServerInvoke = { function(v) return v == nil or type(v) == "function" end, nil } }, { methods = {
+  InvokeServer = function(o, ...)
+    if side() ~= "client" then error("InvokeServer 只能在客户端调用", 2) end
+    local args = ser({ ... }, {}, o._p.Name, false)
+    local pl, res = R.localPlayer, nil
+    local co = newThread(function() res = table.pack(pcall(o._p.OnServerInvoke or error, pl, unpack(args))) end, "server")
+    table.insert(queue, { co = co, at = clock, args = table.pack() })
+    local t0 = clock
+    while not res do
+      task.wait()
+      if clock - t0 > 60 then error("InvokeServer 等了 60 秒没回话", 2) end
+    end
+    if not res[1] then error(tostring(res[2]), 2) end
+    return unpack(ser({ unpack(res, 2, res.n) }, {}, o._p.Name, false))
+  end,
+} })
 def("RemoteEvent", "Instance", {}, { events = { OnServerEvent = true, OnClientEvent = true }, methods = {
   FireServer = function(o, ...)
     if side() ~= "client" then error("FireServer 只能在客户端调用", 2) end
@@ -2163,8 +2180,9 @@ end, fromObject = function(o)
   if type(o) ~= "table" or not o.__editable then error("Content.fromObject 要 EditableMesh / EditableImage", 2) end
   return { __content = true, obj = o }
 end }
+local BUF = { __type = "buffer" }
 R.buffer = {
-  create = function(n) if type(n) ~= "number" or n < 0 then error("buffer.create 要非负整数", 2) end return { __buf = true, n = n, d = {} } end,
+  create = function(n) if type(n) ~= "number" or n < 0 then error("buffer.create 要非负整数", 2) end return setmetatable({ __buf = true, n = n, d = {} }, BUF) end,
   len = function(b) return b.n end,
   writeu8 = function(b, o, v)
     if type(b) ~= "table" or not b.__buf then error("buffer.writeu8 第一个参数要 buffer", 2) end
@@ -2192,7 +2210,7 @@ R.buffer.writei16 = function(b, o, v) R.buffer.writeu16(b, o, math.floor(v) % 65
 -- 下面几个是 12-19 加的（赤桥雪谷用 codex 的工程时，小地图的图存在 VP_Source.Minimap 里：Base64 + Zstd，MapUI.lua 解出来画）
 R.buffer.fromstring = function(s)
   if type(s) ~= "string" then error("buffer.fromstring 要字符串", 2) end
-  local b = { __buf = true, n = #s, d = {} }
+  local b = setmetatable({ __buf = true, n = #s, d = {} }, BUF)
   for i = 1, #s do b.d[i - 1] = string.byte(s, i) end
   return b
 end
@@ -2336,7 +2354,7 @@ R.services.EncodingService = service("EncodingService", {}, { methods = {
     local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
     local dec = {}
     for i = 1, 64 do dec[string.byte(abc, i)] = i - 1 end
-    local out = { __buf = true, n = 0, d = {} }
+    local out = setmetatable({ __buf = true, n = 0, d = {} }, BUF)
     local acc, bits = 0, 0
     for i = 0, buf.n - 1 do
       local v = dec[buf.d[i]]
