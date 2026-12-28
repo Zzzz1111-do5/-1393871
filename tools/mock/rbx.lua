@@ -487,6 +487,9 @@ end
 
 -- 枚举：只认白名单里的名字（写错了就报错）
 local ENUMS = {
+  CreateContentResult = "Success PermissionDenied UploadFailed StorageLimitExceeded Unknown",
+  CollisionFidelity = "Default Hull Box PreciseConvexDecomposition Tunable",
+  RenderFidelity = "Automatic Precise Performance",
   ModelStreamingMode = "Default Atomic Persistent PersistentPerPlayer Nonatomic",
   CompressionAlgorithm = "Zstd",
   AspectType = "FitWithinMaxSize ScaleWithParentSize",
@@ -1315,7 +1318,7 @@ def("Terrain", "BasePart", {
 def("WedgePart", "BasePart", {})
 def("CornerWedgePart", "BasePart", {})
 def("Clouds", "Instance", { Cover = { T.number, 0.5 }, Density = { T.number, 0.7 }, Color = { T.Color3, newC3(1, 1, 1) }, Enabled = { T.bool, true } })
-def("MeshPart", "BasePart", { TextureID = { T.string, "" }, MeshId = { T.string, "" }, DoubleSided = { T.bool, false },
+def("MeshPart", "BasePart", { MeshSize = { function(v) return typeof(v) == "Vector3" end, Vector3.new(0, 0, 0) }, TextureID = { T.string, "" }, MeshId = { T.string, "" }, DoubleSided = { T.bool, false },
   TextureContent = { function(v) return v == nil or (type(v) == "table" and v.__content) end, nil } })
 def("SurfaceAppearance", "Instance", { ColorMap = { T.string, "" }, NormalMap = { T.string, "" }, RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" },
   AlphaMode = { E("AlphaMode"), Enum.AlphaMode.Overlay }, Color = { T.Color3, newC3(1, 1, 1) } })   -- Color：贴图乘的色调（涂装、VariantLooks）
@@ -2180,6 +2183,11 @@ R.buffer = {
     return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256
   end,
 }
+R.buffer.writeu32 = function(b, o, v) if o < 0 or o + 3 >= b.n then error("buffer.writeu32 越界：" .. tostring(o), 2) end v = math.floor(v) % 4294967296 for i = 0, 3 do b.d[o + i] = v % 256 v = v // 256 end end
+R.buffer.readu32 = function(b, o) if o < 0 or o + 3 >= b.n then error("buffer.readu32 越界：" .. tostring(o), 2) end return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256 + (b.d[o + 2] or 0) * 65536 + (b.d[o + 3] or 0) * 16777216 end
+R.buffer.readi8 = function(b, o) if o < 0 or o >= b.n then error("buffer.readi8 越界：" .. tostring(o), 2) end local v = b.d[o] or 0 return v >= 128 and v - 256 or v end
+R.buffer.readi16 = function(b, o) local v = R.buffer.readu16(b, o) return v >= 32768 and v - 65536 or v end
+R.buffer.writei16 = function(b, o, v) R.buffer.writeu16(b, o, math.floor(v) % 65536) end
 -- 下面几个是 12-19 加的（赤桥雪谷用 codex 的工程时，小地图的图存在 VP_Source.Minimap 里：Base64 + Zstd，MapUI.lua 解出来画）
 R.buffer.fromstring = function(s)
   if type(s) ~= "string" then error("buffer.fromstring 要字符串", 2) end
@@ -2204,15 +2212,27 @@ R.buffer.copy = function(dst, dOff, src, sOff, n)
   if dOff < 0 or dOff + n > dst.n or sOff < 0 or sOff + n > src.n then error("buffer.copy 越界", 2) end
   for i = 0, n - 1 do dst.d[dOff + i] = src.d[sOff + i] end
 end
+R.bakedOf = setmetatable({}, { __mode = "k" })
 R.editStats = { meshes = 0, verts = 0, tris = 0, images = 0 }
 local function editableMesh()
   local m = { __editable = "mesh", nv = 0, nn = 0, nu = 0, nf = 0, lo = v3(1e9, 1e9, 1e9), hi = v3(-1e9, -1e9, -1e9) }
   function m.AddVertex(self, p)
     if self ~= m or not isV3(p) then error("EditableMesh:AddVertex(Vector3)", 2) end
     m.nv = m.nv + 1
+    m.pos = m.pos or {}
+    m.pos[m.nv] = p
     m.lo = v3(math.min(m.lo._x, p._x), math.min(m.lo._y, p._y), math.min(m.lo._z, p._z))
     m.hi = v3(math.max(m.hi._x, p._x), math.max(m.hi._y, p._y), math.max(m.hi._z, p._z))
     return m.nv
+  end
+  -- 12-28：一次改一批（编号的种类真机上由编号自己带着，这里按值的种类、传进来的编号表认）
+  function m.BatchSetValues(self, ids, vals)
+    if self ~= m or type(ids) ~= "table" or type(vals) ~= "table" or #ids ~= #vals then error("EditableMesh:BatchSetValues(编号, 值)：两张表要一样长", 2) end
+    m.batchN = (m.batchN or 0) + 1
+    if typeof(vals[1]) == "Vector3" and not m.vids then m.vids = ids end   -- 头一批向量是位置（DuneBake 先写位置、再写法线）
+    if typeof(vals[1]) == "Vector3" and ids == m.vids then
+      for i, id in ipairs(ids) do m.pos[id] = vals[i] end
+    end
   end
   function m.AddNormal(self, n) if self ~= m or (n ~= nil and not isV3(n)) then error("EditableMesh:AddNormal(Vector3)", 2) end m.nn = m.nn + 1 return m.nn end
   function m.AddUV(self, uv) if self ~= m or typeof(uv) ~= "Vector2" then error("EditableMesh:AddUV(Vector2)", 2) end m.nu = m.nu + 1 return m.nu end
@@ -2280,6 +2300,21 @@ R.services.AssetService = service("AssetService", {}, { methods = {
     end
     return img
   end,
+  -- 12-28：把可改的网格 / 图片烤成静态内容（测试开 R.bakeOk 才有）
+  CreateDataModelContentAsync = function(_, content)
+    if not R.bakeOk then error("CreateDataModelContentAsync 用不了（模拟）", 2) end
+    if type(content) ~= "table" or not content.__content or not content.obj then error("CreateDataModelContentAsync(Content)", 2) end
+    local o = content.obj
+    if o.__editable ~= "mesh" then R.editStats.bakedImages = (R.editStats.bakedImages or 0) + 1 return Enum.CreateContentResult.Success, { __content = true, opaque = true, img = o } end
+    local s = { __editable = "mesh", nv = o.nv, nf = o.nf, pos = table.move(o.pos, 1, o.nv, 1, {}), lo = v3(1e9, 1e9, 1e9), hi = v3(-1e9, -1e9, -1e9) }
+    for i = 1, o.nv do
+      local p = s.pos[i]
+      s.lo = v3(math.min(s.lo._x, p._x), math.min(s.lo._y, p._y), math.min(s.lo._z, p._z))
+      s.hi = v3(math.max(s.hi._x, p._x), math.max(s.hi._y, p._y), math.max(s.hi._z, p._z))
+    end
+    R.editStats.bakedMeshes = (R.editStats.bakedMeshes or 0) + 1
+    return Enum.CreateContentResult.Success, { __content = true, opaque = true, obj = s }
+  end,
   CreateMeshPartAsync = function(_, content)
     if type(content) ~= "table" or not content.__content or content.obj.__editable ~= "mesh" then error("CreateMeshPartAsync(Content)", 2) end
     local mo = content.obj
@@ -2288,6 +2323,8 @@ R.services.AssetService = service("AssetService", {}, { methods = {
     R.editStats.tris = R.editStats.tris + mo.nf
     local mp = make("MeshPart")
     mp._p.Size = mo.hi - mo.lo
+    mp._p.MeshSize = mo.hi - mo.lo
+    if content.opaque then R.bakedOf[mp] = mo end   -- 测试看：这个 MeshPart 是照哪份网格烤的
     return mp
   end,
 } })

@@ -71,7 +71,9 @@ function DC.clock()
   local fix = workspace:GetAttribute("DayFix")
   if type(fix) == "number" then return fix % 24 end
   if type(DN.lockDay) == "number" then   -- 昼夜更替关着（12-02「把昼夜更替关掉先」）：一直是这张图的白天钟点
-    local by = DN.lockBy and DN.lockBy[RS:GetAttribute("MapId") or ""]
+    local id = RS:GetAttribute("MapId") or ""
+    if DN.lockBake and DN.lockBake[id] and workspace:GetAttribute("BakeArt") == true then return DN.lockBake[id] % 24 end   -- 现场烘焙的平滑沙丘：太阳敢压低
+    local by = DN.lockBy and DN.lockBy[id]
     return (type(by) == "number" and by or DN.lockDay) % 24
   end
   local t0 = workspace:GetAttribute("DayT0")

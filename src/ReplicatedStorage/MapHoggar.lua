@@ -95,7 +95,21 @@ local function heightAt(x, z) return HBASE + DTh(x, z, 0) end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
 function Map.groundAir(x, z) return heightAt(x, z) end
-function Map.voxelHeight(x, z) return heightAt(x, z) end
+-- 12-28 第一百一十包：能现场烘焙平滑沙丘时（World.lua 开服试过），看得见的地面是客户端那层网格、正好在 Map.height 上；体素往下沉 drop 格，只管碰撞、射线——
+--   体素在坡上有高有低（半格上下），不沉就从网格里一片片戳出来。没这一层时 drop = 0，和原来一样
+Map.BAKE_ART = true
+local drop = 0
+function Map.setDrop(v) drop = v or 0 end
+function Map.voxelHeight(x, z) return heightAt(x, z) - drop end
+Map.SKIN = { lift = 0.02, drop = 0 }   -- 客户端 DuneTiles.lua 填：网格比地形函数高多少、体素沉了多少
+function Map.skinCovers() return true end
+-- 看得见的地面多高、比体素高出多少（赤桥雪谷同一套：Drive.lua 的 terrainLift、View.lua 的履带印、Fx.lua 的焦痕）；石头跟前照旧打射线（石头长在体素里）
+function Map.skinTop(x, z)
+  local S = Map.SKIN
+  if Map.rockAt and Map.rockAt(x, z, 3) then return heightAt(x, z) + S.lift, 0 end
+  return heightAt(x, z) + S.lift, S.lift + S.drop
+end
+Map.terrain = Map.terrain or heightAt
 function Map.peakLive() return true end
 function Map.isLand() return true end
 local function slopeAt(x, z)

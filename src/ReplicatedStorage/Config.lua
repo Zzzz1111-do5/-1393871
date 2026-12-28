@@ -92,7 +92,7 @@ Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraC
 --   12-28（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」）：再早一点，7 点 45——太阳二十三度高：沙纹立起来、影子拖两三倍车长，
 --     沙丘一面亮一面暗（平地的直射少了三成，LightLooks 把亮度提上去补）。别的图照旧
 --   12-28 第一百零九包（真机截图量过）：八点整，三十度高——再低，体素地形一圈圈的棱全被照出来，坡上像梯田；影子还有一倍七车长
-Config.DayNight = { lockNight = false, lockDay = 8.0, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
+Config.DayNight = { lockNight = false, lockDay = 8.0, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, lockBake = { hoggar = 7.3 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
 Config.RallyBack = 200   -- 守方集结点：据点后面多远（格，150～250），守方在这里出生（用户：出生点跟着战线走）
 Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方向多远（格，200～300），第一波以后攻方在这里出生（Round.lua）
 

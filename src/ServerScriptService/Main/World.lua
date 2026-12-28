@@ -1862,7 +1862,29 @@ function World.trimShadows(root)
   return n
 end
 
+-- 能不能现场烘焙平滑沙丘、真天空（ReplicatedStorage/Bake.lua；只有阿哈加尔用、只在 Studio 里开）：真的烤一小块试试，结果写在 workspace 属性上告诉客户端
+function World.probeArt()
+  if not Map.BAKE_ART then return end
+  local ok, yes, why = pcall(function() return require(RS:WaitForChild("Bake")).test() end)
+  yes = ok and yes == true
+  local baked = nil
+  pcall(function() baked = workspace.Terrain:GetAttribute("Baked") end)
+  local d = (yes and not (baked and baked == bakeKey())) and 0.8 or 0   -- 地形早就烘在地点文件里的：沉不了，客户端把网格抬高一点
+  if Map.setDrop then Map.setDrop(d) end
+  workspace:SetAttribute("DuneDrop", d)
+  workspace:SetAttribute("BakeArt", yes)
+  if yes then
+    local LL = nil
+    pcall(function() LL = require(RS:WaitForChild("LightLooks")) end)
+    if LL and LL.useLow then LL.useLow() end
+    print("[全面大战场] 现场烘焙能用：平滑沙丘、真天空、低太阳")
+  else
+    print("[全面大战场] 现场烘焙用不了（" .. tostring(why or yes) .. "）：地面、天空照原来的")
+  end
+end
+
 function World.build(G)
+  World.probeArt()
   World.lighting()
   local root = folder("Map")
   local deco = folder("Scenery", root)

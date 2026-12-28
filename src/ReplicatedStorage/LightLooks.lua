@@ -105,6 +105,11 @@ HOGGAR.day = { bright = 3.0, amb = RGB(46, 45, 47), oamb = RGB(143, 144, 147), t
   ccB = 0, ccC = 0.11, ccS = -0.04, ccTint = RGB(255, 251, 246),
   veil = RGB(132, 146, 160), veilK = 0.36, bandUp = 38, bandK = 0.93, glow = RGB(255, 240, 212), glowK = 1,
   cloud = RGB(232, 222, 208), cloudCover = 0.5, cloudDens = 0.22 }
+-- 12-28 第一百一十包：Studio 里能现场烘焙时（workspace 属性 BakeArt），整张图是平滑的沙丘网格——没有体素那一圈圈的棱了，太阳敢压到微电影那样十七度高
+--   （DayClock：7.3 点），沙脊一面亮一面暗、影子拖三倍车长。沙的底色在 DuneBake.lua / BakeArt.lua，配出来：迎光坡 (219,166,120)、平地 (171,132,99)、背光坡 (143,114,88)、影子 (98,86,73)。
+--   真机亮度又对了一遍：Roblox 的沙子贴图自己有一成三不跟着调色走（贴图带透明度），所以体素沙调不出中性的颜色；沙丘网格换成自己的贴图就没有这一层
+HOGGAR.low = with(HOGGAR.day, { bright = 3.0, oamb = RGB(166, 165, 166), top = RGB(255, 226, 190), haze = 1.25, glare = 0.22, dens = 0.115,
+  acol = RGB(206, 198, 184), adec = RGB(150, 150, 150), rays = 0.07, cloudCover = 0, cloudDens = 0 })
 HOGGAR.dusk = { bright = 2.45, amb = RGB(30, 28, 37), oamb = RGB(107, 94, 111), top = RGB(255, 158, 97), bot = RGB(106, 69, 52),
   diff = 0.46, spec = 0.34, exp = 0.04, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
   glare = 0.8, haze = 0.8, bloomI = 0.32, bloomS = 22, bloomT = 1.35, rays = 0.105, raysSpread = 0.75,
@@ -141,6 +146,7 @@ HOGGAR.day.fogcA, HOGGAR.day.fogsA, HOGGAR.day.fogeA = RGB(202, 206, 208), 8000,
 HOGGAR.dusk.fogcA, HOGGAR.dusk.fogsA, HOGGAR.dusk.fogeA = RGB(232, 170, 128), 1200, 88000
 HOGGAR.dawn.fogcA, HOGGAR.dawn.fogsA, HOGGAR.dawn.fogeA = RGB(226, 190, 170), 1200, 88000
 HOGGAR.night.fogcA, HOGGAR.night.fogsA, HOGGAR.night.fogeA = RGB(16, 18, 26), 1200, 88000
+for _, k in ipairs({ "fogc", "fogs", "foge", "fogcA", "fogsA", "fogeA" }) do HOGGAR.low[k] = HOGGAR.day[k] end
 
 ---------------------------------------------------------------- 赤桥雪谷（12-19：codex 的阿尔卑斯河谷，秋天）
 -- 谷里是秋天的林子、草场，四周是雪山：太阳暖一点（codex 在 Blender 里就是一盏偏暖的日光，东南方三十多度高），背光面吃偏冷的天光；
@@ -207,18 +213,20 @@ L.CLOCK = { hangar = 7.72, apron = 8.05, menu = 21.4 }   -- 钉住的钟点（�
 L.SUN_X = { hangar = 1, apron = 1 }   -- 太阳该在哪一边（+X）：Roblox 要是把太阳放到了另一边，DayNight 换成 24 − 钟点
 -- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
 for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL, HANGAR, APRON, MENU }) do
-  for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
+  for _, k in ipairs({ "day", "dusk", "dawn", "night", "low" }) do
     local v = P[k]
-    if v.fogc == nil then v.fogc = v.acol end
-    if v.fogs == nil then v.fogs = 900 end
-    if v.foge == nil then v.foge = 100000 end
-    if v.fogcA == nil then v.fogcA, v.fogsA, v.fogeA = v.fogc, v.fogs, v.foge end   -- 没写飞起来那一套的：和地面上一样
-    -- 天上的尘、太阳的光（HazeBand.lua，只有用距离雾的图画）、云：没写的照原来
-    if v.veil == nil then v.veil, v.veilK = v.fogc, 0 end
-    if v.bandUp == nil then v.bandUp, v.bandK = 11, 0.86 end
-    if v.glow == nil then v.glow, v.glowK = v.top, 0 end
-    if v.cloud == nil then v.cloud = (k == "night") and RGB(66, 72, 88) or ((k == "day") and RGB(244, 242, 238) or RGB(247, 209, 186)) end
-    if v.cloudCover == nil then v.cloudCover, v.cloudDens = 0.64, 0.56 end
+    if v then   -- low 只有阿哈加尔有
+      if v.fogc == nil then v.fogc = v.acol end
+      if v.fogs == nil then v.fogs = 900 end
+      if v.foge == nil then v.foge = 100000 end
+      if v.fogcA == nil then v.fogcA, v.fogsA, v.fogeA = v.fogc, v.fogs, v.foge end   -- 没写飞起来那一套的：和地面上一样
+      -- 天上的尘、太阳的光（HazeBand.lua，只有用距离雾的图画）、云：没写的照原来
+      if v.veil == nil then v.veil, v.veilK = v.fogc, 0 end
+      if v.bandUp == nil then v.bandUp, v.bandK = 11, 0.86 end
+      if v.glow == nil then v.glow, v.glowK = v.top, 0 end
+      if v.cloud == nil then v.cloud = (k == "night") and RGB(66, 72, 88) or ((k == "day") and RGB(244, 242, 238) or RGB(247, 209, 186)) end
+      if v.cloudCover == nil then v.cloudCover, v.cloudDens = 0.64, 0.56 end
+    end
   end
 end
 
@@ -233,10 +241,34 @@ local PALE = { Bk = "rbxassetid://6444884337", Ft = "rbxassetid://6444884337", L
 local OLDSKY = {}
 for _, k in ipairs({ "Bk", "Ft", "Lf", "Rt", "Up", "Dn" }) do OLDSKY[k] = "rbxasset://textures/sky/sky512_" .. string.lower(k) .. ".tex" end
 L.SKY = { hoggar = PALE, range = PALE, hangar = PALE, apron = PALE, menu = PALE }
+local PROP = { Bk = "Back", Ft = "Front", Lf = "Left", Rt = "Right", Up = "Up", Dn = "Down" }
+local skyOn, skyIs = nil, nil   -- 现在哪个 Sky 上挂的是哪一套
+L.BAKED = nil     -- 客户端 BakeArt.lua 烤好的天空：{ 哪张图 = { Bk = Content … } }
+L.skyTurn = 0     -- 天空盒转几度（图里的太阳对上真的太阳）
 function L.setSky(sky, key)   -- 天空的属性一写就重算环境光：换了区才写
+  local B = L.BAKED and L.BAKED[key]
+  if B then
+    if skyOn == sky and skyIs == B then return end
+    local ok = pcall(function()
+      for k, c in pairs(B) do sky["Skybox" .. PROP[k] .. "Content"] = c end
+      if L.skyTurn ~= 0 then sky.SkyboxOrientation = Vector3.new(0, L.skyTurn, 0) end
+    end)
+    if ok then
+      skyOn, skyIs = sky, B
+      return
+    end
+    L.BAKED = nil   -- 换不上：照旧用官方的
+  end
   local S = L.SKY[key] or OLDSKY
-  if sky.SkyboxBk == S.Bk and sky.SkyboxUp == S.Up then return end
+  if skyIs == nil and sky.SkyboxBk == S.Bk and sky.SkyboxUp == S.Up then return end
+  if skyOn == sky and skyIs == S then return end
+  if skyIs ~= nil and L.skyTurn ~= 0 then pcall(function() sky.SkyboxOrientation = Vector3.zero end) end
   for k, id in pairs(S) do sky["Skybox" .. k] = id end
+  skyOn, skyIs = sky, S
+end
+-- 太阳压低的那一套换上（能现场烘焙时：服务器 World.lua、客户端 BakeArt.lua 各叫一次）
+function L.useLow()
+  if L.LOOK.hoggar.low then L.LOOK.hoggar.day = L.LOOK.hoggar.low end
 end
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
 L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5), vermilion = Vector3.new(6, 0, 7), mistfall = Vector3.new(4, 0, 3),

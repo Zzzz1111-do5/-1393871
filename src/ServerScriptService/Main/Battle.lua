@@ -95,7 +95,7 @@ function Battle.init(G)
     if pos.Y - s > math.max(3, rc * 0.8) then return end            -- 半空炸
     if (Map.slope and Map.slope(x, z) or 0) > 0.42 then return end  -- 陡坡（球会切进坡里）
     -- 赤桥雪谷用 codex 的工程时（workspace 属性 VpGround）：体素地形上面另铺着一层带地表图的网格（Map.skinCovers 的范围），见下面
-    local skinOn = Map.skinCovers ~= nil and Map.skinCovers(x, z) and workspace:GetAttribute("VpGround") == true
+    local skinOn = Map.skinCovers ~= nil and Map.skinCovers(x, z) and (workspace:GetAttribute("VpGround") == true or workspace:GetAttribute("BakeArt") == true)
     local h = math.min(rc * (CR.depth or 0.34), CR.maxDepth or 5.5)
     if s - h < 0.6 then h = s - 0.6 end                             -- 坑底不低于海面（海边的坑没水灌进来，看着怪）
     if h < 1 then return end
