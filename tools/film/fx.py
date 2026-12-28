@@ -134,11 +134,11 @@ def burner(c, M, on=1.0, xs=(-0.62, 0.62), y0=-9.6, z=1.55, L=7.5):
         n = 22; u = np.linspace(0, 1, n+1); P = np.array([W((x, y0-L*q*f, z)) for q in u])
         for w, a, col in ((0.95, 0.9, (3.0, 1.15, 0.34)), (0.52, 2.2, (6.5, 3.0, 1.1)), (0.24, 4.0, (9, 7, 6.5))): q = u[:-1]; I = a*np.exp(-q*(2.2 if w > 0.6 else 3.6))*(1+0.75*np.cos(q*L*4.4+0.4)**6*(w < 0.6)); c.lines(P[:-1], P[1:], np.array(col), w*(1-0.55*q), I*on*0.42)
         glowball(c, W((x, y0-0.1, z)), 0.55, (1, 0.72, 0.45), 26*on)
-def flames(c, pos, t0, k=1.0, yaw=0.0, phase=0, sig=1.0, shadow=0.5, fade=0.5):
+def flames(c, pos, t0, k=1.0, yaw=0.0, phase=0, sig=1.0, shadow=0.5, fade=0.5, soft=0):
     """燃烧残骸：贴着车体的火 + 黑烟柱"""
     dt = c.t-t0
     if dt < 0: return
-    v = sim("wreck").at(phase+dt*24, loop=40); a = float(ss(dt, 0, fade)); v = dict(v, d=v["d"]*a, f=v["f"]*a); c.vol(v, pos, euler(yaw), 0.55*sig, SOOT, None, fire=5.5*k, shadow=shadow, glow=0.7)
+    v = sim("wreck").at(phase+dt*24, loop=40, soft=soft); a = float(ss(dt, 0, fade)); v = dict(v, d=v["d"]*a, f=v["f"]*a); c.vol(v, pos, euler(yaw), 0.55*sig, SOOT, None, fire=5.5*k, shadow=shadow, glow=0.7)
 
 # ================= 各镜头 =================
 # 每个镜头：CFG 里是天空 / 雾 / 曝光 / 调色；fx_<镜头>(c, geo) 往画面里加东西；post_<镜头>(c, C) 在光晕之后、调色之前
@@ -387,7 +387,7 @@ def fx_s10c(c, geo):
         if c.t < th-0.6: continue
         top = p+np.array([-26.0+4*(i % 3), -62.0, 150.0]); (tracer(c, top, p, 1+(c.t-th)*260/165, L=2.6, col=(0.05, 0.05, 0.05), w=0.16, inten=0.0) if False else None)
         if th-0.6 < c.t < th: q = (c.t-th)*250; d = (p-top)/np.linalg.norm(p-top); b = p+d*q; c.lines([b-d*2.4], [b+d*0.6], (0.05, 0.05, 0.052), 0.34, 0.85, mode=1)
-        boom(c, th, p+np.array([0, 0, 0.3]), S[i]*1.35, Y[i], 20+i, alb=(0.36, 0.28, 0.20) if i % 2 else (0.20, 0.165, 0.13), n=70, up=1.0, base=0.08); flames(c, p+np.array([0, 0, 0.2]), th+0.55, 1.0, -math.pi/2+0.12*(i%3-1), i*23, 0.8, fade=1.0)
+        boom(c, th, p+np.array([0, 0, 0.3]), S[i]*1.35, Y[i], 20+i, alb=(0.36, 0.28, 0.20) if i % 2 else (0.20, 0.165, 0.13), n=70, up=1.0, base=0.08); flames(c, p+np.array([0, 0, 0.2]), th+0.55, 1.0, -math.pi/2+0.12*(i%3-1), i*23, 0.8, fade=1.0, soft=0.24)
     c.after.append(lambda: (blow(c, a0=0.4, near=20, far=320), spindrift(c, 0.45, 0.8, 6, seed=2, line=crestline(c, win=0.10))))
 def post_s10c(c, C):
     for i, (p, th) in enumerate(zip(c.m["hulls"], c.m["th"])):

@@ -232,6 +232,43 @@ def screen(frames=130):
         s.save("screen", i)
         if i % 20 == 0: print("screen", i, "D", round(float(s.q[..., D].max()), 2), flush=True)
 
+def smoke1(frames=228, h=0.14, name="smoke1"):
+    """游戏里的一团烟幕（约 15 米宽、六七米高）：三颗在三四米高炸开，碎片拖着烟洒下来，落地接着冒，慢慢堆成一堵厚墙；五秒以后稳定下来，截一段接成圈"""
+    s = Sim((-11.5, -11.5, 0), (11.5, 11.5, 11.5), h, wind=(0.45, 0.2, 0)); X, Y_, Z = s.XX, s.YY, s.ZZ; r = np.random.RandomState(8); B = [(0.3, 0.2, 3.9, 0.0), (3.6, 1.9, 3.1, 0.07), (-3.4, -1.6, 3.3, 0.12)]; P = []
+    for b in B:
+        for k in range(15): v = r.randn(3); v = v/np.linalg.norm(v)*r.uniform(2.5, 8); v[2] = abs(v[2])*0.7; P.append((b, v, r.uniform(0.7, 1.3), r.uniform(0.5, 1.7), r.uniform(0, 9)))
+    def blob(x, y, z, R, f):
+        i0, i1 = [int((c-s.lo[0])/s.h) for c in (x-2.5*R, x+2.5*R)]; j0, j1 = [int((c-s.lo[1])/s.h) for c in (y-2.5*R, y+2.5*R)]; k0, k1 = [int(c/s.h) for c in (z-2.5*R, z+2.5*R)]; sl = (slice(max(k0, 0), max(k1+2, 1)), slice(max(j0, 0), max(j1+2, 1)), slice(max(i0, 0), max(i1+2, 1))); g = np.exp(-((s.X[sl[2]]-x)**2+(s.Yc[sl[1]][:, None]-y)**2+(s.Z[sl[0]][:, None, None]-z)**2)/R**2).astype(np.float32); f(sl, g)
+    def src(s, dt):
+        q = s.q; nz = np.broadcast_to(s.noise(1.3, 0.4, 2), q.shape[:3])
+        for x, y, z, t0 in B:
+            t = s.t-t0
+            if 0 <= t < 0.12: blob(x, y, z, 0.8, lambda sl, g: q[sl].__setitem__((..., D), q[sl][..., D]+g*dt*75*np.clip(0.55+1.6*nz[sl], 0, 2.2)))
+        for (x, y, z, t0), v, life, amp, ph in P:
+            t = s.t-t0
+            if t < 0: continue
+            k = (1-np.exp(-1.7*t))/1.7; px, py, pz = x+v[0]*k, y+v[1]*k, z+v[2]*k-2.6*t*t
+            if pz > 0.2 and t < life: blob(px, py, max(pz, 0.2), 0.42, lambda sl, g: q[sl].__setitem__((..., D), q[sl][..., D]+g*dt*8.5))
+            else:      # 落在地上接着烧：一股一股往外冒
+                t1 = min(t, 3.0); k = (1-np.exp(-1.7*min(t1, 1.1)))/1.7; px, py = x+v[0]*k, y+v[1]*k; a = amp*(0.55+0.45*math.sin(s.t*2.1+ph))*(1.0 if t < 3 else 0.8)
+                def emit(sl, g, a=a): w = np.clip(g*dt*6, 0, 1); q[sl][..., D] += g*dt*6.5*a; q[sl][..., W] += w*(2.3*a-q[sl][..., W])
+                blob(px, py, 0.35, 0.55, emit)
+    def div(s):
+        E = np.zeros(s.q.shape[:3], np.float32)
+        for x, y, z, t0 in B:
+            t = s.t-t0
+            if 0 <= t < 0.12: blob(x, y, z, 0.85, lambda sl, g: E.__setitem__(sl, E[sl]+g*105*np.exp(-(t/0.05)**2)))
+        return E*np.clip(0.8+1.5*s.noise(1.1, 0.4+s.t*3, 5), 0.0, 2.2)
+    def force(s, dt):
+        q = s.q; e = 0.30+math.exp(-s.t/1.2); g = dt*np.clip(q[..., D]*1.5, 0, 1)*e; q[..., U] += g*(s.noise(0.5, s.t*2.0, 4)*24+s.noise(1.35, s.t*3.6, 7)*18); q[..., V] += g*(s.noise(0.5, s.t*2.0, 5)*24+s.noise(1.35, s.t*3.6, 8)*18); q[..., W] += g*(s.noise(0.5, s.t*2.0, 6)*16+s.noise(1.35, s.t*3.6, 9)*16)
+    for i in range(frames):
+        m = 6 if i < 14 else 2
+        for j in range(m): s.step(1/24/m, buoy=0, weight=0.03, eps=0.46, src=src, force=force, div=div if s.t < 0.6 else None, diss=0.10 if s.t < 2 else 0.24, drag=0.25)
+        s.save(name, i)
+        if i % 20 == 0: print(name, i, "D", round(float(s.q[..., D].max()), 2), "合计", round(float(s.q[..., D].sum()*s.h**3), 1), flush=True)
+
+def smoke1_lo(): smoke1(228, 0.30, "smoke1_lo")
+
 def downwash(frames=90, pre=70):
     """旋翼下洗：气流砸到地面后向四周铺开，把沙卷起来"""
     s = Sim((-24, -24, 0), (24, 24, 14), 0.34, wind=(1.0, 0.5, 0)); X, Y_, Z = s.XX, s.YY, s.ZZ; r = np.sqrt(X**2+Y_**2); jet = np.exp(-(r/5.6)**6)*((Z > 8.5) & (Z < 11.5))

@@ -141,13 +141,19 @@ class SimVol:
         i = max(0, min(s.n-1, int(i)))
         def go(): z = np.load(f"{s.root}/{i:04d}.npz"); g = lambda c, k: (z[c].astype(np.float32)/255)**2*(float(z[c+"m"])*k); return g("d", s.k[0]), g("y", s.k[2]), g("s", s.k[1])
         return _keep((s.root, i, s.k), go)
-    def at(s, fr, loop=0):
+    def win(s, sh, soft):
+        """盒子边上慢慢淡出（soft = 占几成宽）：不然烟碰到模拟盒子的边，在天上切出一道直边"""
+        k = (sh, soft)
+        if k not in s.cache: e = lambda n, one: (lambda i: np.clip((n-0.5-i if one else np.minimum(i+0.5, n-0.5-i))/(n*soft), 0, 1))(np.arange(n)); f = lambda t: (t*t*(3-2*t)).astype(np.float32); s.cache[k] = f(e(sh[0], True))[:, None, None]*f(e(sh[1], False))[None, :, None]*f(e(sh[2], False))[None, None, :]
+        return s.cache[k]
+    def at(s, fr, loop=0, soft=0):
         """loop>0：最后 loop 帧和开头交叉淡化，循环播放"""
         if loop:
             L = s.n-loop; fr = fr % L; a = int(fr)
             if fr < loop: k = fr/loop; p = s._mix(fr); q = s._mix(fr+L); d, y, m = [q[i]*(1-k)+p[i]*k for i in range(3)]
             else: d, y, m = s._mix(fr)
         else: d, y, m = s._mix(fr)
+        if soft: w = s.win(d.shape, soft); d, y, m = d*w, y*w, m*w
         t = d+m; return {"d": t, "f": y, "m": m/np.maximum(t, 1e-5), "lo": s.lo, "h": s.h}
     def _mix(s, fr):
         a = int(np.floor(fr)); k = fr-a; p = s._load(a)
