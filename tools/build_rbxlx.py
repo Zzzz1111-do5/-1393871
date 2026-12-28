@@ -270,11 +270,12 @@ if ART:
     import base64, subprocess, tempfile
     d = os.path.join(ROOT, 'models', 'art')
     box, total = Item('Folder', 'Art'), 0
-    for name in sorted(os.listdir(d)):
-        if not name.endswith('.art'):
-            continue
-        b = open(os.path.join(d, name), 'rb').read()
-        t, f = base64.b64encode(b).decode(), Item('Folder', name[:-4])
+    fx = os.path.join(ROOT, 'models', 'fx')      # 体积烟火的连续帧（SimFx.lua）
+    todo = [(os.path.join(d, n), n[:-4]) for n in sorted(os.listdir(d)) if n.endswith('.art')]
+    todo += [(os.path.join(fx, n), 'fx_' + n[:-3]) for n in sorted(os.listdir(fx)) if n.endswith('.fx')] if os.path.isdir(fx) else []
+    for path, key in todo:
+        b = open(path, 'rb').read()
+        t, f = base64.b64encode(b).decode(), Item('Folder', key)
         for i in range(0, len(t), 190000):      # StringValue 一个最多二十万字
             f.kids.append(Item('StringValue', str(i // 190000 + 1), props=[('string', 'Value', t[i:i + 190000])]))
         box.kids.append(f)
@@ -296,7 +297,7 @@ if ART:
         with open(x, 'w', encoding='utf-8', newline='\n') as f:
             f.write('<roblox version="4">\n' + '\n'.join(s.xml(1) for s in services) + '\n</roblox>\n')
         subprocess.run([exe, x, big], check=True)
-    print(f'写好了 {os.path.relpath(big, ROOT)}：带 {len(box.kids)} 种真模型（{total / 1e6:.0f} MB）')
+    print(f'写好了 {os.path.relpath(big, ROOT)}：带 {len(box.kids)} 个包（真模型、体积烟火，{total / 1e6:.0f} MB）')
 
 # 只换脚本的更新包（同 tools/build.luau）：ScriptsUpdate.rbxmx，一个 ScriptsUpdate 文件夹，里面按服务分好
 #   ReplicatedStorage / ServerScriptService / StarterPlayerScripts 三个子文件夹，装着 src/ 里全部脚本；用户在自己导入过模型的地点里

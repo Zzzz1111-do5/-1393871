@@ -132,7 +132,8 @@ function VehArt.init(G)
           n += 1
         end
       end
-      return (n > 0) and nil or "一块都没有"
+      if n == 0 then return "一块都没有" end
+      return nil
     end
     -- 一样的车轮：正主那几块克隆过去（另一边的转半圈，块上记 fl）
     for w, r in pairs(J.wheel or {}) do

@@ -44,6 +44,16 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-28 G 第一百一十二包（全面大战场：真的爆炸和黑烟、轮子会转、真的导弹）：
+    什么都不用导。
+    〔这一包的文件〕构建标记 @TAG@
+      · RobloxTotalBattlefield.rbxl（主地点，后缀 rbxl）
+    一、开炮、爆炸：坦克炮口焰，炮弹、炸弹落地，坦克殉爆，都是影片里那套流体模拟：火球翻卷着变成沙尘蘑菇，被太阳照的一面亮、背面暗
+    二、烧着的残骸：火苗贴着车体，黑烟顺风斜着往上走
+    三、T-90M、豹 2A7V、M1A1、10 式这二十来辆的轮子原来不转，现在跟着车速转、跟着地面颠
+    四、飞机翼下挂的、飞出去的导弹炸弹换成照真弹建的模型
+    五、没换上的话按 F7，截「体积烟火」「真模型」那两行给我
+
   12-28 G 第一百一十一包（全面大战场：真的坦克、飞机，打开就有）：
     什么都不用导。用 Studio 打开点开始就行。
     〔这一包的文件〕构建标记 12-28 07:23 17407fe8

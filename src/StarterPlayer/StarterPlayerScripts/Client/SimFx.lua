@@ -6,7 +6,8 @@
 --   · 光：战场的钟点是钉死的（太阳高 17.4°）。每种按太阳在镜头背后 / 右边 / 对面各渲了一套，放的时候按镜头方向挑，左边的翻过来用
 --   · 两张图交叉淡化着换帧：前一张 1 − k，后一张按「叠起来不透明度不变」配，不会一明一暗地跳
 --   数据和真模型一样放在 ServerStorage.Art（fx_<名>），RemoteFunction ArtGet 要；只在能现场烘焙时用，没有的话照旧全是粒子
---   G.simFx.ready(名) / .boom(地面点, 火球半径) / .cook(点, 倍数) / .burn(M) / .thermal(开没开热像)
+--   · 坦克开炮（muzzle）：按炮管和视线的夹角渲了三套（炮后面、斜着、正侧面），朝左的翻过来，炮管有仰角就跟着转
+--   G.simFx.ready(名) / .muzzle(炮口, 方向, 倍数) / .boom(地面点, 火球半径) / .cook(点, 倍数) / .burn(M) / .thermal(开没开热像)
 local SimFx = {}
 
 function SimFx.init(G)
@@ -19,6 +20,7 @@ function SimFx.init(G)
   local M2S = 2.8          -- 1 米 = 2.8 格
   local A0 = 0.7           -- 交叉淡化按这么浓的烟配
   local MAXN = 26          -- 同时最多放几处（多了返回 nil，照旧用粒子）
+  local GLOW = { boom = { 0.9, 0.2 }, muzzle = { 1.4, 0.08 }, cookoff = { 0.4, 1.5 } }   -- 火刚出来那一下比白还亮（带泛光）：多亮、几秒暗下来
   local sets, live, free = {}, {}, {}
   local S = { why = "没开", live = live }
   G.simFx = S
@@ -141,14 +143,16 @@ function SimFx.init(G)
     local e = newGui()
     e.J, e.name, e.o, e.t0, e.k = J, name, o, os.clock() + (o.delay or 0), k
     e.speed, e.alpha, e.i, e.stopT = o.speed or 1, o.alpha or 1, 0, nil
-    e.row, e.flip = side(J, pos.X, pos.Z)
+    if o.row then e.row, e.flip = o.row, o.flip == true else e.row, e.flip = side(J, pos.X, pos.Z) end
     e.sideT = os.clock()
     local W, H = J.box[1] * M2S * k, J.box[2] * M2S * k
     e.g.Size = UDim2.fromScale(W, H)
     e.g.StudsOffsetWorldSpace = V(0, J.lo * M2S * k + H / 2, 0)
     e.g.StudsOffset = V((e.flip and -1 or 1) * (J.cx or 0) * M2S * k, 0, 0)
     e.p.CFrame = CFrame.new(pos)
-    for _, q in ipairs(e.im) do q.l.ImageTransparency = 1 q.i = nil end
+    for _, q in ipairs(e.im) do q.l.ImageTransparency = 1 q.l.Rotation = 0 q.i = nil end
+    e.glow = GLOW[name]
+    e.g.Brightness = e.glow and (1 + e.glow[1]) or 1
     e.g.Enabled = true
     e.p.Parent = root
     live[#live + 1] = e
@@ -199,6 +203,12 @@ function SimFx.init(G)
           e.row, e.flip = side(J, p.X, p.Z)
           e.g.StudsOffset = V((e.flip and -1 or 1) * (J.cx or 0) * M2S * e.k, 0, 0)
         end
+        local gl = e.glow
+        if gl then
+          local b = gl[1] * math.exp(-t / gl[2])
+          if b < 0.02 then b, e.glow = 0, nil end
+          e.g.Brightness = 1 + b
+        end
         -- 两张图轮着当前一帧、后一帧：换帧只换淡完了的那张
         local s0 = i % 2 + 1
         setFrame(e, s0, i)
@@ -206,10 +216,11 @@ function SimFx.init(G)
         local a = e.alpha * (o.str and o.str() or 1)
         if o.fadeIn then a *= math.clamp((now - e.t0) / o.fadeIn, 0, 1) end
         if e.stopT then a *= 1 - (now - e.stopT) / (o.fadeOut or 1.5)
-        elseif not J.loop then a *= math.clamp((J.T - t) / (J.T * 0.22), 0, 1) end   -- 最后两成淡掉
+        elseif not J.loop then a *= math.clamp((J.T - t) / (J.T * (o.tail or 0.22)), 0, 1) end   -- 最后两成淡掉
         if thermal and o.hideHot then a = 0 end
         local x = 1 - k
-        local y = (1 - (1 - A0) / (1 - x * A0)) / A0
+        local A = math.max(A0 * a, 0.01)
+        local y = (1 - (1 - A) / (1 - x * A)) / A      -- 两张叠起来正好是 A，淡出的时候也不闪
         e.im[s0].l.ImageTransparency = 1 - x * a
         e.im[3 - s0].l.ImageTransparency = 1 - y * a
       end
@@ -225,6 +236,37 @@ function SimFx.init(G)
     o = o or {}
     o.speed = o.speed or math.clamp(1 / math.sqrt(math.max(k, 0.2)), 0.55, 1.5)   -- 大的慢、小的快
     return play("boom", p, k, o)
+  end
+  -- 坦克开炮：M 炮口、dir 炮管朝哪、k 大小（120 毫米 = 1）
+  function S.muzzle(M, dir, k)
+    if not S.ready("muzzle") then return nil end
+    local J = sets.muzzle
+    local cam = workspace.CurrentCamera.CFrame
+    local f = M - cam.Position
+    if f.Magnitude < 0.5 then return nil end
+    f = f.Unit
+    local r, u = cam.RightVector, cam.UpVector
+    local c = math.clamp(dir:Dot(f), -1, 1)
+    local a = math.deg(math.acos(math.abs(c)))       -- 炮管和视线的夹角（迎着镜头打过来的按从后面看的那套）
+    local best, bd = 1, 1e9
+    for i, q in ipairs(J.az) do
+      local d = math.abs(a - q)
+      if d < bd then best, bd = i, d end
+    end
+    local sv = math.sin(math.rad(J.az[best]))
+    local dx, dy = dir:Dot(r), dir:Dot(u)
+    local flip = dx < 0
+    local e = play("muzzle", M, k, { row = best, flip = flip, fadeIn = 0.02, tail = 0.35 })
+    if not e then return nil end
+    local s = flip and -1 or 1
+    local rho = math.atan2(dy, math.max(math.abs(dx), 0.05)) * sv * s       -- 画面里炮管斜多少（逆时针）
+    rho = math.clamp(rho, -0.7, 0.7)
+    local ox, oy = J.cx * sv * s, J.lo + J.box[2] / 2 - 2.15                -- 画面正中离炮口多远（米；模拟里炮口离地 2.15 米）
+    local cr, sr = math.cos(rho), math.sin(rho)
+    e.g.StudsOffsetWorldSpace = Vector3.zero
+    e.g.StudsOffset = V((ox * cr - oy * sr) * M2S * k, (ox * sr + oy * cr) * M2S * k, 0)
+    for _, q in ipairs(e.im) do q.l.Rotation = -math.deg(rho) end
+    return e
   end
   function S.cook(p, k, o)
     if not S.ready("cookoff") then return nil end
@@ -276,7 +318,7 @@ function SimFx.init(G)
       -- 天空、沙丘、石头先（BakeArt.lua），这里最后
       local t0 = os.clock()
       while G.bakeArt and G.bakeArt.busy and os.clock() - t0 < 60 do task.wait(0.5) end
-      for _, nm in ipairs({ "boom", "wreck", "cookoff" }) do
+      for _, nm in ipairs({ "muzzle", "boom", "wreck", "cookoff" }) do
         local ok, why = pcall(load, nm)
         if not ok or why then
           S.why = nm .. "：" .. tostring(why)

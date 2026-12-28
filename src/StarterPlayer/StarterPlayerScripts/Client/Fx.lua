@@ -4263,14 +4263,18 @@ function Fx.init(G)
     -- 自己开的炮（第三人称、车外）、离镜头 60 格内别人开的炮：画面泛一层暖光（宣传图那样，11-29）
     if (mine and not sight and not (G.interiorOn and G.interiorOn())) or (not mine and dd < 60) then G.gunPulse(mine and 1 or (1 - dd / 60) * 0.6) end
     if tl == 4 and dk < 0.5 then VL.emit("mFlash", k, CFrame.new(M), 1) end   -- 很远：夜里只闪一下（白天不画）
+    -- 12-28 体积烟火（SimFx.lua）：坦克炮的火球、撕开的火焰、灰烟、贴地卷起来的尘用流体模拟的；白闪、光晕、火星照旧。贴着脸、炮长镜里照旧粒子
+    local sim = (not arty and not close and not sight and tl <= 3 and G.simFx) and G.simFx.muzzle(M, dir, k) or nil
     if tl <= 3 then   -- L1 白闪、L2 火球（白热的芯 + 大火球 + 往前错开的三团）
       VL.emit("mFlash", k, CFrame.new(M), 1)
       VL.emit("mFlash", k, CFrame.new(M + dir * 4 * k), 1)
       VL.emit("mHalo", k, CFrame.new(M + dir * 8 * k), 1)   -- 一大圈光晕（宣传图那样，11-29）
       VL.emit("mJet", k, lookCF(M + dir * 2 * k, dir), (tl == 1) and 3 or 2)   -- 顺着炮管冲出去的白热火舌
-      VL.emit("mHeart", k, lookCF(M + dir * 5 * k, dir), (tl == 1) and 2 or 1)
-      VL.emit("mBall", k, lookCF(M + dir * 7 * k, dir), (tl == 1 and 8) or (tl == 2 and 5) or 4)
-      if tl <= 2 then
+      if not sim then
+        VL.emit("mHeart", k, lookCF(M + dir * 5 * k, dir), (tl == 1) and 2 or 1)
+        VL.emit("mBall", k, lookCF(M + dir * 7 * k, dir), (tl == 1 and 8) or (tl == 2 and 5) or 4)
+      end
+      if tl <= 2 and not sim then
         local bu = UP - dir * dir:Dot(UP)
         bu = (bu.Magnitude > 1e-3) and bu.Unit or V(1, 0, 0)
         local br = dir:Cross(bu)
@@ -4296,12 +4300,14 @@ function Fx.init(G)
       if tl == 1 and dd < 300 then VL.emit("mShock", k, lookCF(M + dir * 2 * k, dir), 1) end
       -- 烟：近处推进剂烟 14、烟团 6（自行火炮多三成，贴脸少四成）；中距离（1100 格内，整炮 ≤ 45 颗）5 / 2
       local sK = (arty and 1.3 or 1) * pk * nk
-      VL.emit("mTrail", k, look, ((tl == 1) and 14 or 4) * sK, vC)
-      VL.emit("mHang", k, lookCF(M + dir * 2 * k, dir), ((tl == 1) and 6 or 2) * sK, vC)
-      VL.emit("mSoot", k, lookCF(M + dir * 9 * k, dir), ((tl == 1) and 5 or 2) * sK, vC)
-      muzzleDust(M, dir, k, brake and tl == 1, tl, close, sight, ((tl == 1) and 1 or 0.4) * pk)
+      if not sim then
+        VL.emit("mTrail", k, look, ((tl == 1) and 14 or 4) * sK, vC)
+        VL.emit("mHang", k, lookCF(M + dir * 2 * k, dir), ((tl == 1) and 6 or 2) * sK, vC)
+        VL.emit("mSoot", k, lookCF(M + dir * 9 * k, dir), ((tl == 1) and 5 or 2) * sK, vC)
+      end
+      muzzleDust(M, dir, k, brake and tl == 1, tl, close, sight, ((tl == 1) and 1 or 0.4) * pk * (sim and 0.45 or 1))
     elseif tl == 3 then
-      VL.emit("mHang", k, look, 2)
+      if not sim then VL.emit("mHang", k, look, 2) end
       muzzleDust(M, dir, k, false, tl, false, false, pk)
     end
     -- L11 声音（tankGunSnd）：炸裂 + 本体 + 低频冲击 + 回声，远了换成一记闷响；自己在车里 / 炮长镜里是车内的；车体后坐、离得近震屏

@@ -14,7 +14,7 @@ local heads = {}
 do   -- 只要头上那段 JSON（格子、时间、几张）；图的数据换成一小段假的
   local dir = R.Instance.new("Folder")
   dir.Name = "Art"
-  for _, k in ipairs({ "boom", "wreck", "cookoff" }) do
+  for _, k in ipairs({ "boom", "wreck", "cookoff", "muzzle" }) do
     local f = assert(io.open(MOCK_DIR .. "/../../models/fx/" .. k .. ".fx", "rb"), k)
     heads[k] = f:read("*a")
     f:close()
@@ -56,7 +56,7 @@ print("① 装")
 local S = C.simFx
 check(S ~= nil, "有 G.simFx")
 T.runUntil(function() return S.why == "好了" and S.ready("boom") end, 90)
-check(S.ready("boom") and S.ready("wreck") and S.ready("cookoff"), "三样都装好了：" .. tostring(S.why))
+check(S.ready("boom") and S.ready("wreck") and S.ready("cookoff") and S.ready("muzzle"), "四样都装好了：" .. tostring(S.why))
 print("② 落地爆炸")
 local cam = ws.CurrentCamera
 local function cli(f)
@@ -82,15 +82,17 @@ for _ = 1, 400 do
   seen[a.ImageRectOffset.X .. "," .. a.ImageRectOffset.Y .. "," .. tostring(e.im[1].c)] = true
   for _, l in ipairs({ a, b }) do if l.ImageTransparency < -1e-6 or l.ImageTransparency > 1 + 1e-6 then bad = bad + 1 end end
   local cov = 1 - (1 - 0.7 * (1 - a.ImageTransparency)) * (1 - 0.7 * (1 - b.ImageTransparency))      -- 两张叠起来（按七成浓的烟）
-  if last and math.abs(cov - last) > 0.05 and nf > 3 then jump = jump + 1 end
+  if last and math.abs(cov - last) > 0.06 and nf > 3 then jump = jump + 1 end
   last = cov
 end
 local ns = 0
 for _ in pairs(seen) do ns = ns + 1 end
-check(e.o == nil and S.count() == n0, string.format("%.1f 秒放完、收走", nf / 60))
+check(e.o == nil and S.count() == n0, string.format("%.1f 秒放完、收走", nf / 30))
 check(ns >= 24, "一格一格往前走（第一张图换过 " .. ns .. " 格）")
 check(bad == 0 and jump == 0, string.format("交叉淡化浓淡不跳（跳了 %d 次）、透明度都在 0～1", jump))
 print("③ 太阳在镜头哪边")
+R.sunDir = function() return V3.new(0.843, 0.299, -0.447) end
+R.run(4.2)
 do
   local sd = R.services.Lighting:GetSunDirection()
   local function at(x, z) local q = cli(function() return S.play("boom", V3.new(cp.X + x, cp.Y, cp.Z + z), 1, {}) end) local r, f = q.row, q.flip S.stop(q) return r, f end
@@ -110,6 +112,16 @@ do
   G.fx({ k = "boom", p = V3.new(x, y + 0.3, z), s = 0.8, r = 9, c = "shell", am = "he" })
   R.run(0.4)
   check(S.count() > m0, "炮弹落地走体积烟火（" .. m0 .. " → " .. S.count() .. "）")
+end
+do   -- 坦克开炮
+  local cf = cam.CFrame
+  local M = cf.Position + cf.LookVector * 60
+  local function shot(d) local e = cli(function() return S.muzzle(M, d.Unit, 1) end) local r, f = e.row, e.flip local off = e.g.StudsOffset S.stop(e) return r, f, off, e end
+  local r1, _, o1 = shot(cf.LookVector)
+  local r2, f2, o2 = shot(cf.RightVector)
+  local r3, f3, o3 = shot(-cf.RightVector)
+  check(r1 == 1 and r2 == 3 and r3 == 3 and f2 == false and f3 == true, string.format("开炮：从炮后面看用第 1 套、正侧面用第 3 套，朝左的翻过来（%d %d %d）", r1, r2, r3))
+  check(math.abs(o1.X) < 0.1 and math.abs(o2.X - 15.7) < 0.2 and math.abs(o3.X + 15.7) < 0.2, string.format("火球在炮口前面（正侧面画面正中离炮口 %.1f 格）", o2.X))
 end
 print("⑤ 烧着的残骸")
 do

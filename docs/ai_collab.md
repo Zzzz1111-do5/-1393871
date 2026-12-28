@@ -1575,6 +1575,16 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **G 第一百一十二包（12-28）**：体积烟火、车轮都会转、真的机载弹（用户「烟雾和pod做的也不真实」「各个细节在画面 动画 特效 ui上和3a差距较大」）。构建标记 `@TAG@`。
+  - **体积烟火**（`Client/SimFx.lua`，数据 `models/fx/*.fx`，`tools/models/fxsheet.py` 渲）：微电影那套流体模拟（JangaFX 的 CC0 体积爆炸、`tools/film/fluid.py` 自己算的残骸黑烟和殉爆火柱）按战场的太阳（高 17.4°）渲成连续帧，放在朝着镜头的广告牌上。
+    粒子画不了现场烤的图（论坛 5031488），BillboardGui 里的 ImageLabel 能画。每种按太阳在镜头背后 / 右边 / 对面各一套，左边的翻过来；两张图交叉淡化着换帧（后一张按「叠起来不透明度不变」配）。
+    坦克开炮（`muzzle`）不分太阳、按炮管和视线的夹角（炮后面 0°、斜 40°、正侧面 90°）渲三套：白热火球 → 撕开的火焰 → 灰烟 → 贴地卷起的沙尘；`Fx.lua` 的 vfire 里 40 格以外、不在炮长镜里、不是自行火炮时顶替 mHeart / mBall / mLobe / mTrail / mHang / mSoot，地上的尘减半。
+    接在：`Fx.lua` 的落地爆炸（火、土柱、黑烟、尘云换掉；火星、土块、扬尘圈、冲击波照旧）、`WreckFx.lua` 的殉爆（大火球 + 0.55 秒后喷火柱）、烧着的残骸（`heavyBurn` 之后 `G.simFx.burn(M)` 顶替 M.fire / M.black，浓淡跟着 `M.blackRate`）。
+    半空炸、打在车上、水面、航炮弹、热像里照旧是粒子。同时最多 26 处，超了、没装好的自动退回粒子。
+  - **车轮**：T-90M、T-72、豹 2A7V、M1A1、10 式、勒克莱尔、96 式、59 式、KPz-70、虎式、四号、三号、KV-1、T-34、谢尔曼、T-26、两辆日本二战车、JLTV……原模型的轮子和车身是一整块，开起来不转。
+    `vehart.py` 的 `unfuse` 按「绕横轴转一圈都差不多圆」认出轮子、连着螺栓轮毂拆成 W01…，写在包头的 `wheels`，`VehArt.lua` 补进 `ImportedMeta.m[键].wheels`——转、颠都是原来那套。
+  - **机载弹**：`models/art/sto_stores.art`（54 种，187 KB）装进 `Imported.Stores`，`WeaponModels.impStore` 自己认。
+  - 测试 `simfx.lua`、`vehart.lua`（都要 `"py=<有 zstandard 的 python>"`）。
 - **G 第一百一十一包（12-28）**：打开就有真的坦克、飞机（用户「以及你做的载具和飞机的质感」「都跟微电影差别太大了」；用户从来不导入模型，看到的一直是方块拼的）。构建标记 `12-28 07:23 17407fe8`。
   - **给用户的是 `RobloxTotalBattlefield.rbxl`**（二进制，94 MB，不进 git）：`python3 tools/build_rbxlx.py art`；仓库里照旧提交不带模型的 `.rbxlx`。文字版转二进制用 `tools/x2b`（Rust，rbx-dom 那套库，Zstd 块）。
   - **包**：`models/art/<veh|air>_<键>.art`，109 种、77 MB，`tools/models/vehart.py` 打（输入是 `filmtex.py` 烘好的模型 + 4096 贴图）：
