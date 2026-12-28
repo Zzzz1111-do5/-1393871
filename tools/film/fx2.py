@@ -104,10 +104,14 @@ def dust(c, u, T, kind=None, dens=1.0, h=None):
 def plume(c, u, T, mpx):
     """烧着的车：近看有火有滚烟，上面接着一根一百多米高、被风吹斜的黑烟柱（近处那团在十几米高已经被风带出十四米，上面那根就从那儿接着走，不然天上会多出一截悬空的）"""
     t0 = u.dead[0]; a = T-t0
-    if u.dead[1] == "mob" or a < 0.3: return
+    if u.dead[1] == "mob" or a < (0.0 if u.dead[1] == "cook" else 0.3): return      # 殉爆的火和炮塔一起起来，不能炮塔先飞了火才到
     M = u.hull(T); p = ap(M, (0, 0, 0)); D = np.linalg.norm(p-c.ro); k = 1.0 if a < 420 else math.exp(-(a-420)/1500); fine = mpx > 3.0
     if u.dead[1] == "cook" and a < 4.55:
-        q = sim("cookoff").at(a*24, soft=0.12); c.vol(q, p, ldir(M[:3, 1]), 0.55, SOOT, fire=9.0*(1-0.55*sm(a, 2.6, 4.5)), shadow=0.6, glow=1.4*math.exp(-a/1.2), colors=FIREBALL)
+        if a < 0.30: glowball(c, ap(M, (0, 0, 2.6)), 2.6, (1, 0.72, 0.38), 34*math.exp(-(a/0.085)**2)); c.fl.append((ap(M, (0, 0, 3.4)), 9000*math.exp(-(a/0.12)**2), (1.0, 0.62, 0.30)))
+        q = dict(sim("cookoff").at(a*24, soft=0.12))
+        if mpx > 1.2:      # 模拟出来的头一团是个滚圆的球：越往上扯得越碎
+            am = 0.75+0.95*float(ss(a, 0.10, 1.1)); g0 = q["d"]; f0 = q["f"]; d1 = ragged(dict(d=g0, h=q["h"]), am, 0.40, u.seed+3, a*0.5)["d"]; f1 = ragged(dict(d=f0, h=q["h"]), am, 0.40, u.seed+3, a*0.5)["d"]; k_ = ss((np.arange(g0.shape[0])+0.5)*q["h"], 1.5, 6.0)[:, None, None].astype(np.float32); q["d"] = g0*(1-k_)+d1*k_; q["f"] = f0*(1-k_)+f1*k_
+        c.vol(q, p, ldir(M[:3, 1]), 0.55, SOOT, fire=4.6*(1-0.45*sm(a, 2.6, 4.5)), shadow=0.6, glow=1.2*math.exp(-a/0.42), colors=FIREBALL)      # 离开火以后就是黑烟，不能还透着橙
     if fine:
         q = sim("wreck").at(T*24+u.seed*23, loop=40, soft=0.10); g = sm(a, 0.4, 5.0) if u.dead[1] == "burn" else sm(a, 2.2, 5.5); q = dict(q); nz, ny, nx = q["d"].shape; z = (np.arange(nz)+0.5)*q["h"]; x = q["lo"][0]+(np.arange(nx)+0.5)*q["h"]; y = q["lo"][1]+(np.arange(ny)+0.5)*q["h"]
         rag = (2.0*np.sin(z*0.9+T*1.3+u.seed)+1.4*np.sin(z*2.3-T*2.1+2.0*u.seed))[:, None]; w = ss(a-np.sqrt((np.maximum(x, 0)[None]/6.5)**2+(z[:, None]/6.0)**2), -0.3, 2.2)*(1-ss(x[None]+rag, 10, 25))*(1-ss(z, 15, 27))[:, None]; wy = 1-ss(np.abs(y-0.5*(y[0]+y[-1]))[None]+0.4*rag, 5.2, 8.4)      # 烟头是一路吹过去的；顺风那头和两边毛着边淡掉（不然碰到模拟盒子的边，天上切出一道直边）

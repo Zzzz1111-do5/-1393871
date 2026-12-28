@@ -278,10 +278,10 @@ def puffs(c, pts, age, r0, grow, col, a0, life, seed=0, soft=0.6):
         X, Y = np.meshgrid((np.arange(x0, x1)+0.5-p[i, 0])/q, (p[i, 1]-np.arange(y0, y1)-0.5)/q); X = X.astype(np.float32); Y = Y.astype(np.float32); s_ = seed+i*7.3; n = 0.6*noise2(X*7+s_*3.1, Y*7+s_*5.7+age[i]*3)+0.4*noise2(X*17+s_*9.1, Y*17-age[i]*5+s_); r2 = np.sqrt(X*X+Y*Y); a = ss(1.05-r2+(n-0.5)*0.95, 0.0, 0.75)*a0*(1-age[i]/life)**0.8*c.see(lambda D: np.clip((D-d[i])/(R*soft)+0.5, 0, 1), (slice(y0, y1), slice(x0, x1)))
         lit = np.clip(0.55+0.45*(X*sl[0]+Y*sl[1])+(n-0.5)*0.6, 0.12, 1.2)[..., None]; T, I = c.haze_at(d[i], p[i, 0], p[i, 1]); rgb = np.array(col)*(c.sun_rgb*1.25*lit+c.sky_rgb)*T+I; C = c.C[y0:y1, x0:x1]; C *= 1-a[..., None]; C += (rgb*a[..., None]).astype(np.float32)
 def glowball(c, pos, R, col, inten):
-    """瞬间强光（炮口、起爆）：圆形辉光，交给光晕去扩散"""
+    """瞬间强光（炮口、起爆）：圆形辉光，交给光晕去扩散；挡在前面的东西按深浅慢慢露出来（一刀切的话车身像拼贴）"""
     p, d = c.px([pos])
     if not np.isfinite(p[0, 0]): return
-    q = R/d[0]/c.tx*0.5*c.W; r2 = ((c.X*0.5+0.5)*c.W-p[0, 0])**2+((0.5-c.Y*0.5)*c.H-p[0, 1])**2; c.C += (np.exp(-r2/(q*q))*c.see(lambda D: (D > d[0]-R).astype(np.float32))*inten)[..., None]*np.array(col, np.float32)
+    q = R/d[0]/c.tx*0.5*c.W; r2 = ((c.X*0.5+0.5)*c.W-p[0, 0])**2+((0.5-c.Y*0.5)*c.H-p[0, 1])**2; c.C += (np.exp(-r2/(q*q))*c.see(lambda D: ss(D, d[0]-1.5*R-0.3, d[0]+0.35*R).astype(np.float32))*inten)[..., None]*np.array(col, np.float32)
 
 def sundisc(c, inten=260.0, size=0.30, col=(1, 0.86, 0.62), aur=0.0, th=3.0, acol=(1, 0.62, 0.28)):
     """太阳圆盘；aur 是圆盘四周的日晕（近处亮、几度之内衰减）"""
