@@ -13,15 +13,26 @@ WN = np.array(WIND, float); WS = float(np.hypot(*WN[:2])); WR = np.array([[WN[0]
 def R2(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
 
 # ================================================================ 读底图
+def fixdepth(M, Z=None):
+    """灌木的叶子半透明，渲出来的距离是一片远近乱跳的麻点（尘雾就盖错了地方）。麻点密的那一片：有 Z 层就用 Z（每个像素不是叶子就是背景），没有就整丛按根部地面的距离算"""
+    L = np.log(np.maximum(M*MF, 0.5)).astype(np.float32); s = (np.abs(L-cv2.medianBlur(L, 3)) > 0.06).astype(np.float32); R = (cv2.boxFilter(s, -1, (7, 7)) > 0.30).astype(np.uint8)
+    if not R.any(): return M
+    R = cv2.dilate(R, np.ones((5, 5), np.uint8))
+    if Z is not None: return np.where(R > 0, np.clip(np.nan_to_num(Z, posinf=MF)/MF, 0, 1), M).astype(np.float32)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(R); O = M.copy(); H = M.shape[0]
+    for i in range(1, n):
+        x, y, w, h, _a = st[i]; b = M[min(H, y+h+1):min(H, y+h+4), x+w//4:x+w-w//4+1]; k = lab[y:y+h, x:x+w] == i; O[y:y+h, x:x+w][k] = np.median(b) if b.size else np.percentile(M[y:y+h, x:x+w][k], 60)
+    return O.astype(np.float32)
 def exr(p):
-    import OpenEXR; q = {}; N = [None]*3
+    import OpenEXR; q = {}; N = [None]*3; Z = None
     for part in OpenEXR.File(p).parts:
         for k, c in part.channels.items():
             if "ombined" in k: q["C"] = np.nan_to_num(c.pixels[..., :3].astype(np.float32))
             elif "Mist" in k: q["M"] = c.pixels.astype(np.float32)
+            elif "Depth" in k: Z = c.pixels.astype(np.float32)
             elif "Normal." in k: N["XYZ".index(k[-1])] = c.pixels.astype(np.float32)
             elif "Diffuse Color" in k: q["A"] = np.nan_to_num(c.pixels[..., :3].astype(np.float32))
-    q["N"] = np.nan_to_num(np.stack(N, -1)); return q
+    q["M"] = fixdepth(q["M"], Z); q["N"] = np.nan_to_num(np.stack(N, -1)); return q
 _pl = {}; _last = []
 def base(S, src, i, w, h):
     """第 i 帧的底图四层；锁定机位的：底板 + 小块贴上去，再按镜头转动取景"""
@@ -57,8 +68,9 @@ def base(S, src, i, w, h):
     return {n: np.maximum(cv2.remap(a, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0) if n == "C" else cv2.remap(a, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for n, a in q.items()}
 
 # ================================================================ 尘
-def bank(v, T, uw):
-    return v
+def smooth2(X, Y, fn, st):
+    """fn(x, y) 在格子上很平滑：先在粗一点的格子上算，再插值回来（离路多远、地面多高都用不着逐点算）"""
+    nx, ny = max(3, int(math.ceil((X[-1]-X[0])/st))+1), max(3, int(math.ceil((Y[-1]-Y[0])/st))+1); xc, yc_ = np.linspace(X[0], X[-1], nx), np.linspace(Y[0], Y[-1], ny); gx, gy = np.meshgrid(xc, yc_); f = [np.asarray(a, np.float32).reshape(gx.shape) for a in fn(gx, gy)]; mx, my = np.meshgrid(((X-X[0])/(xc[1]-xc[0])).astype(np.float32), ((Y-Y[0])/(yc_[1]-yc_[0])).astype(np.float32)); return [cv2.remap(a, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for a in f]
 def dust(c, u, T, kind=None, dens=1.0, h=None):
     """车后面的扬尘：近处用细模拟（四十米），远处用两百米长的尘带；停了以后尘继续被风带走、慢慢散"""
     legs = [l for l in u.legs if l[0] <= T]
@@ -80,7 +92,7 @@ def dust(c, u, T, kind=None, dens=1.0, h=None):
         name = "trail" if near else "ribbon"; S = sim(name); q = S.at((T*24+u.seed*17) if near else (T*20+u.seed*31), loop=24 if near else 40); L, Wd, g = (43.0, 13.0, h or max(0.24, D*0.0022)) if near else (205.0, 30.0, h or max(0.75, min(D*0.0007, 1.7)))
         f = np.array([math.cos(a0), math.sin(a0), 0])*sg; lf = np.array([-f[1], f[0], 0]); X = np.arange(-min(L, run+4), 6.0, g); Y = np.arange(-Wd, Wd+g, g)
         if len(X) < 4: continue
-        gx, gy = np.meshgrid(X, Y); wx = p0[0]+f[0]*gx+lf[0]*gy; wy = p0[1]+f[1]*gx+lf[1]*gy; dr = WN*dl*0.75; pu, pv, _ = path.project(wx.ravel(), wy.ravel(), 1e6); n = len(path.p)-1; U = (pu.reshape(gx.shape)-d(ts))*sg; Vv = pv.reshape(gx.shape)*sg; vr = max(3.0, sp-float(WN@f)); cross = float(WN@lf); Vv = Vv-(cross-(0.9 if near else 1.0)*vr/(9.0 if near else 13.0))*np.clip(-U-3, 0, 1e9)/vr*0.8; Z0 = land()(wx+dr[0], wy+dr[1]).astype(np.float32); zb = float(Z0.min())-0.4; zs = np.arange(zb, float(Z0.max())+(9.5 if near else 18), g); od = np.zeros((len(zs), len(Y), len(X)), np.float32); om = np.zeros_like(od); _warp(q["d"], q["m"], U.astype(np.float32), Vv.astype(np.float32), Z0, zs.astype(np.float32), np.asarray(S.lo, float), S.h, od, om)
+        gx, gy = np.meshgrid(X, Y); dr = WN*dl*0.75; W2 = lambda a, b: (p0[0]+f[0]*a+lf[0]*b, p0[1]+f[1]*a+lf[1]*b); pu, pv = smooth2(X, Y, lambda a, b: path.project(*[q_.ravel() for q_ in W2(a, b)], 1e6)[:2], max(1.2, g*3.2)); U = (pu-d(ts))*sg; Vv = pv*sg; vr = max(3.0, sp-float(WN@f)); cross = float(WN@lf); Vv = Vv-(cross-(0.9 if near else 1.0)*vr/(9.0 if near else 13.0))*np.clip(-U-3, 0, 1e9)/vr*0.8; Z0 = smooth2(X, Y, lambda a, b: [land()(W2(a, b)[0]+dr[0], W2(a, b)[1]+dr[1])], max(0.6, g*2.0))[0]; zb = float(Z0.min())-0.4; zs = np.arange(zb, float(Z0.max())+(9.5 if near else 18), g); od = np.zeros((len(zs), len(Y), len(X)), np.float32); om = np.zeros_like(od); _warp(q["d"], q["m"], U.astype(np.float32), Vv.astype(np.float32), Z0, zs.astype(np.float32), np.asarray(S.lo, float), S.h, od, om)
         w = ss(Wd-np.abs(gy), 0.2, 0.35*Wd)*ss(gx-X[0], 0.0, 0.18*(X[-1]-X[0]))*ss(run+U, 0.0, 6.0)
         if not near and D < 400: w = w*ss(-U, 26, 44)       # 近处那一段由细模拟画
         od *= w.astype(np.float32)[None]; R = np.stack([f, lf, [0, 0, 1.0]], 1); s1 = float(land().mask(np.array([p0[0]]), np.array([p0[1]]))[0][0]); col = np.array(LAKEC)*(1-s1)+np.array(DUSTC)*s1

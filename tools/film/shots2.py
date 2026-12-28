@@ -19,7 +19,7 @@ def burst(t, t0, amp, tau=0.35, f=10, seed=0):
 class Shot:
     """cam(t)→(机位矩阵, 焦距)；plate=True：机位不动，只转头 / 推拉，底板渲一张，动的东西一小块一小块渲"""
     def __init__(s, name, T0, dur, cam, units=(), rate=1.0, plate=False, **k):
-        s.name = name; s.T0 = T0; s.dur = dur; s.n = int(round(dur*FPS)); s._cam = cam; s.units = list(units); s.rate = rate; s.plate = plate; s.hgt = 804; s.spp = 9 if plate else 7; s.pspp = 32; s.bounces = 3; s.shutter = 0.5; s.sky = SKYH; s.sky_k = 0.85; s.sun_c = (1.0, 0.82, 0.60); s.sun_e = 14.5; s.sun = None; s.nearr = 130.0; s.tracks = None; s.trackr = 90.0; s.far = 7000.0; s.rip = 1.0; s.ripgeo = 0.0; s.fstop = None; s.foc = None; s.extra = None; s.fov_pad = 1.35; s._mesh = {}; s.sight = None; s.fx = None; s.cuts = None; s.dense = None; s.cits = None; s.own = None; s.lit = None; s.bsh = None; s.map = None; s.dustk = 1.0; s.step = 0; s.noant = False
+        s.name = name; s.T0 = T0; s.dur = dur; s.n = int(round(dur*FPS)); s._cam = cam; s.units = list(units); s.rate = rate; s.plate = plate; s.hgt = 804; s.spp = 7 if plate else 6; s.pspp = 30; s.bounces = 3; s.shutter = 0.5; s.sky = SKYH; s.sky_k = 0.85; s.sun_c = (1.0, 0.82, 0.60); s.sun_e = 14.5; s.sun = None; s.nearr = 130.0; s.tracks = None; s.trackr = 90.0; s.far = 7000.0; s.rip = 1.0; s.ripgeo = 0.0; s.fstop = None; s.foc = None; s.extra = None; s.fov_pad = 1.35; s._mesh = {}; s.sight = None; s.fx = None; s.cuts = None; s.dense = None; s.cits = None; s.own = None; s.lit = None; s.bsh = None; s.map = None; s.dustk = 1.0; s.step = 0; s.noant = False
         for a, b in k.items(): setattr(s, a, b)
     def T(s, t): return s.T0+t*s.rate
     def cam(s, t): return s._cam(t)
@@ -117,11 +117,11 @@ def s08(t):
     """贴着沙沿横着看：只有炮塔和炮管露在外面；四辆几乎同时开火"""
     x = -59.0; p = np.array([x, float(yc(x))+0.9, float(hc(x))+0.95]); a = rad(-9.0); return look(p, p+np.array([math.cos(a), math.sin(a), 0])*40+np.array([0, 0, -0.9])+shake(t, 0.05, 2, 0.8)+burst(t, 1.50, 0.80, 0.4, 9, 3)), 58.0
 add("s08", -1.25, 2.5, s08, BLUE, plate=True, ripgeo=0.5, nearr=400, _mesh=dict(near=0.7, nr=1300))
-sight("s09", -0.2, 2.8, "101", lambda t: 10.0, lambda t: UN["R1"].pos(min(SH_[0].T(t), 1.24), 1.4) if SH_[0].T(t) < 1.24 else L3(UN["R1"].pos(1.24, 1.4), UN["R1"].pos(3.0, 2.2), 0.6*sm(SH_[0].T(t), 1.24, 2.2)), COL, "film", push=(-1.5, 2.2, 1.70), dense=(1800, 2400, 900), _mesh=dict(near=8, nr=1500))
+sight("s09", -0.2, 3.5, "101", lambda t: 10.0, lambda t: UN["R1"].pos(min(SH_[0].T(t), 1.24), 1.4) if SH_[0].T(t) < 1.24 else L3(UN["R1"].pos(1.24, 1.4), UN["R1"].pos(3.2, 11.0), 0.75*sm(SH_[0].T(t), 1.5, 2.7)), COL, "film", push=(-1.5, 2.2, 1.70), dense=(1800, 2400, 900), _mesh=dict(near=8, nr=1500))
 def p01(t):
     """先打防空车：铠甲夹在纵队中间，穿甲弹从沙脊那边过来，箱里的导弹跟着炸"""
     T = 0.30+t; q = UN["P2"].pos(1.4, 2.6); c = np.array([q[0]+9.0, q[1]+24.0, 0]); c[2] = gz(c[0], c[1])+1.35; a = UN["P2"].pos(T, 2.6); return look(c, a+np.array([-1.0, 0, 0.9])+shake(t, 0.05, 6, 1.0)+burst(T, 1.34, 0.75, 0.4, 9, 2)), 30.0
-add("p01", 0.30, 2.5, p01, ["P2", "V6", "R5", "R7", "R8"], plate=True, nearr=70, _mesh=dict(near=0.7, nr=1100, fov=rad(130)), lit=dict(n=1500, r0=2.0, r1=80.0, bush=0.03, big=0.0, smin=0.16, smax=0.6))
+add("p01", 0.30, 2.5, p01, ["P2", "V6", "R5", "R7", "R8"], plate=True, nearr=70, _mesh=dict(near=0.7, nr=1100, fov=rad(130)), lit=dict(n=1500, r0=2.0, r1=80.0, bush=0.0, big=0.0, smin=0.16, smax=0.6))
 def s11(t):
     """从头车那边回头看：第三辆烧着，第二辆刹车、调炮塔、放烟、拐下路面，后面的跟着散开成横队"""
     T = 2.55+t; c = np.array([178.0, 1955.0, 0]); c[2] = gz(c[0], c[1])+1.5; a = UN["R2"].pos(T, 1.5); g = np.array([60.0, 1999.0, 3.0]); d = 60.0; q = c+(a-c)/np.linalg.norm(a-c)*d; g = c+(g-c)/np.linalg.norm(g-c)*d; return look(c, L3(q, g, 0.52-0.14*sm(t, 0.5, 5.5))+np.array([0, 0, 1.6])+shake(t, 0.10, 9, 1.0)+burst(T, 3.62, 0.55, 0.45, 8, 3)), 37.0

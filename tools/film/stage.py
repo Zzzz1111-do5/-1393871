@@ -188,7 +188,7 @@ def wadibank(u0, u1, n, seed=3):
 
 # ================================================================ 渲染
 def setup(w, h, spp, bounces, shutter):
-    lib.setup(w, h, spp, bounces, shutter); vl = bpy.context.scene.view_layers[0]; vl.use_pass_normal = True; vl.use_pass_diffuse_color = True; r = bpy.context.scene.render; r.use_border = False; r.use_crop_to_border = False
+    lib.setup(w, h, spp, bounces, shutter); vl = bpy.context.scene.view_layers[0]; vl.use_pass_normal = True; vl.use_pass_z = True; vl.use_pass_diffuse_color = True; r = bpy.context.scene.render; r.use_border = False; r.use_crop_to_border = False
 def keys(o, m0, m1, shutter, fr=10):
     if o.rotation_mode != "QUATERNION": o.rotation_mode = "QUATERNION"
     o.animation_data_clear(); l0, q0, s0 = m0.decompose(); l1, q1, s1 = m1.decompose()
@@ -262,7 +262,7 @@ def rects(S, C, W, H, T, rigs, pad=10):
         for i in range(len(out)):
             for j in range(i+1, len(out)):
                 a, b = out[i], out[j]; u = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]; A = lambda q: (q[2]-q[0])*(q[3]-q[1])
-                if A(u) < 1.25*(A(a)+A(b))+9000: out[i] = u; out.pop(j); ch = True; break
+                if A(u) < 1.25*(A(a)+A(b))+80000: out[i] = u; out.pop(j); ch = True; break
             if ch: break
     return out
 def sig(rigs, S, t):

@@ -114,7 +114,7 @@ def ramp(n=64):
     return np.concatenate([np.interp(t, keys[:,0], keys[:,c]) for c in (1,2,3)], 1).astype(np.float64)
 
 from collections import OrderedDict
-_LRU = OrderedDict(); _use = [0]; BUDGET = 1.1e9      # 所有模拟帧合起来最多占这么多内存（一帧一帧往后合成，用过的就放掉；以前每个模拟各存六帧，一个镜头能吃到 5 GB）
+_LRU = OrderedDict(); _use = [0]; BUDGET = 6.0e8      # 所有模拟帧合起来最多占这么多内存（一帧一帧往后合成，用过的就放掉；以前每个模拟各存六帧，一个镜头能吃到 5 GB）
 def _keep(key, load):
     if key in _LRU: _LRU.move_to_end(key); return _LRU[key]
     v = load(); n = sum(a.nbytes for a in v); _LRU[key] = v; _use[0] += n
@@ -204,6 +204,12 @@ def _shadow(d, org, R, scale, sig, P, ok, L, out):
             while t < tf: s += _tri(d, q[0]+L[0]*t, q[1]+L[1]*t, q[2]+L[2]*t); t += 1.6
             out[y, x] *= np.exp(-s*1.6*sig)
 
+def trim(v):
+    """只留有烟的那一块（模拟盒子大半是空的；一镜几十团烟同时排着队，不裁能占 7 GB）"""
+    d = v["d"]; occ = np.argwhere(d[::4, ::4, ::4]+(v["f"][::4, ::4, ::4] if v["f"] is not None else 0) > 0.004)
+    if len(occ) == 0: return None
+    lo = np.maximum(occ.min(0)*4-8, 0); hi = np.minimum(occ.max(0)*4+12, d.shape); sl = tuple(slice(a, b) for a, b in zip(lo, hi)); g = lambda a: None if a is None else np.ascontiguousarray(a[sl]).astype(np.float32, copy=True)
+    return dict(v, d=g(d), f=g(v["f"]), m=g(v.get("m")), lo=np.asarray(v["lo"], float)+lo[::-1]*v["h"])
 def place(v, pos, yaw):
     """裁掉空白并算出世界原点"""
     d = v["d"]; occ = np.argwhere(d[::4, ::4, ::4]+(v["f"][::4, ::4, ::4] if v["f"] is not None else 0) > 0.004)

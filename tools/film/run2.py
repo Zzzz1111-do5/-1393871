@@ -1,31 +1,63 @@
 #!/usr/bin/env python3
-"""正片流水线：一个渲染进程按顺序出底图，合成跟在后面（最多两个镜头同时合成），出完一镜压成近无损小段、删中间文件。
-FILM=… PY=… python3 run2.py k01 s01 …   （已经有 clip/<镜头>.mp4 的跳过；断了重跑会接着来）"""
-import os, subprocess, sys, time, glob, shutil
-F = os.environ["FILM"]; PY = os.environ["PY"]; D = os.path.dirname(os.path.abspath(__file__)); TH = os.environ.get("TH", "2")
+"""正片流水线：一个渲染进程按顺序出底图，合成跟在后面（最多 COMPS 个镜头同时合成），出完一镜压成近无损小段、删中间文件。
+FILM=… PY=… python3 run2.py k01 s01 …   （已经有 clip/<镜头>.mp4 的跳过；断了重跑会接着来；合成被内存挤掉的自动续上）
+队列也可以写在 $FILM/log2/queue.txt 里（一行一个或空格隔开）：跑着的时候改这个文件就能插队"""
+import os, subprocess, sys, time, glob, shutil, threading
+F = os.environ["FILM"]; PY = os.environ["PY"]; D = os.path.dirname(os.path.abspath(__file__)); TH = os.environ.get("TH", "2"); COMPS = int(os.environ.get("COMPS", "2"))
 for d in ("r2", "c2", "clip", "log2"): os.makedirs(f"{F}/{d}", exist_ok=True)
-def say(s, err=False): open(f"{F}/log2/{'err' if err else 'done'}.txt", "a").write(s+"\n"); print(s, flush=True)
+QF = f"{F}/log2/queue.txt"
+def say(s, err=False): open(f"{F}/log2/{'err' if err else 'done'}.txt", "a").write(time.strftime("%H:%M ")+s+"\n"); print(s, flush=True)
 def need(k): return int(subprocess.run([PY, D+"/shots2.py", "n", k], capture_output=True, text=True).stdout.split()[-1])
-def start(k): os.makedirs(f"{F}/r2/{k}", exist_ok=True); os.makedirs(f"{F}/c2/{k}", exist_ok=True); return subprocess.Popen([PY, D+"/fx2.py", k, "--watch", "--th", TH], stdout=open(f"{F}/log2/{k}.c.log", "a"), stderr=subprocess.STDOUT)
+def alive(what): return subprocess.run(["pgrep", "-f", what], capture_output=True).returncode == 0
+class Wait:
+    """接管上一个流水线留下来还在跑的进程"""
+    def __init__(s, what): s.w = what; s.returncode = 0
+    def poll(s): return None if alive(s.w) else 0
+def comp(k): os.makedirs(f"{F}/r2/{k}", exist_ok=True); os.makedirs(f"{F}/c2/{k}", exist_ok=True); return Wait(f"fx2.py {k} ") if alive(f"fx2.py {k} ") else subprocess.Popen([PY, D+"/fx2.py", k, "--watch", "--th", TH], stdout=open(f"{F}/log2/{k}.c.log", "a"), stderr=subprocess.STDOUT)
+def count(k): return len([q for q in glob.glob(f"{F}/c2/{k}/[0-9]*.png") if ".tmp." not in q])
+run = []; tries = {}; lock = threading.Lock()      # run：[(镜头, 合成进程, 开始时间)]
 def finish(k, p, t0):
-    n = len([q for q in glob.glob(f"{F}/c2/{k}/[0-9]*.png") if ".tmp" not in q]); w = need(k); c = f"{F}/clip/{k}.mp4"
-    if p.returncode or n != w: say(f"{k} 合成 {n}/{w} 码 {p.returncode}", True); return
+    """合成进程退了：齐了就压片，不齐就续跑"""
+    n, w = count(k), need(k); c = f"{F}/clip/{k}.mp4"
+    if n != w:
+        tries[k] = tries.get(k, 0)+1; say(f"{k} 合成 {n}/{w}，第 {tries[k]} 次续跑", True)
+        if tries[k] < 8: return comp(k)
+        return None
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", f"{F}/c2/{k}/%04d.png", "-c:v", "libx264", "-preset", "medium", "-crf", "7", "-pix_fmt", "yuv444p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", c+".tmp.mp4"])
-    if r.returncode: say(k+" 压片出错", True); return
-    os.replace(c+".tmp.mp4", c); shutil.rmtree(f"{F}/r2/{k}", True); shutil.rmtree(f"{F}/c2/{k}", True); say(f"{k} 好了 {n} 帧 {(time.time()-t0)/60:.0f} 分钟")
-run = []      # [(镜头, 合成进程, 开始时间)]
-def reap(limit):
-    """合成完的收尾；还在跑的多于 limit 个就等"""
+    if r.returncode: say(k+" 压片出错", True); return None
+    os.replace(c+".tmp.mp4", c); shutil.rmtree(f"{F}/r2/{k}", True); shutil.rmtree(f"{F}/c2/{k}", True); say(f"{k} 好了 {n} 帧 {(time.time()-t0)/60:.0f} 分钟"); return None
+def watch():
+    """一直看着合成进程（渲染那边在忙的时候也管）"""
     while True:
         for q in run[:]:
-            if q[1].poll() is not None: run.remove(q); finish(*q)
-        if len(run) <= limit: return
+            if q[1].poll() is not None:
+                p = finish(*q)
+                with lock:
+                    i = run.index(q)
+                    if p is None: run.pop(i)
+                    else: run[i] = (q[0], p, q[2])
         time.sleep(1)
-for k in sys.argv[1:]:
-    if os.path.exists(f"{F}/clip/{k}.mp4"): continue
-    reap(1); t0 = time.time(); d = f"{F}/r2/{k}/done"
-    if os.path.exists(d): os.remove(d)
-    run.append((k, start(k), t0)); r = subprocess.run([PY, D+"/stage.py", k, "--w", "1920"], stdout=open(f"{F}/log2/{k}.r.log", "a"), stderr=subprocess.STDOUT)
-    if r.returncode: say(f"{k} 渲染出错 {r.returncode}", True)
+def room(limit):
+    while len(run) > limit: time.sleep(1)
+def render(k):
+    if alive(f"stage.py {k} "):
+        while alive(f"stage.py {k} "): time.sleep(1)
+        return 0
+    return subprocess.run([PY, D+"/stage.py", k, "--w", "1920"], stdout=open(f"{F}/log2/{k}.r.log", "a"), stderr=subprocess.STDOUT).returncode
+if len(sys.argv) > 1: open(QF, "w").write("\n".join(sys.argv[1:])+"\n")
+threading.Thread(target=watch, daemon=True).start(); seen = set()
+while True:
+    k = next((k for k in open(QF).read().split() if not os.path.exists(f"{F}/clip/{k}.mp4") and k not in seen and k not in [q[0] for q in run]), None)
+    if k is None:
+        if run: time.sleep(2); continue
+        break
+    room(COMPS-1); t0 = time.time(); d = f"{F}/r2/{k}/done"; whole = os.path.exists(d) and count(k) and not alive(f"stage.py {k} "); seen.add(k)
+    if os.path.exists(d) and not whole: os.remove(d)
+    with lock: run.append((k, comp(k), t0))
+    if not whole:
+        for a in range(3):
+            r = render(k)
+            if not r: break
+            say(f"{k} 渲染出错 {r}，第 {a+1} 次", True); time.sleep(8)
     open(d, "w").write("x")
-reap(0); say("这一批完了")
+room(0); say("这一批完了")

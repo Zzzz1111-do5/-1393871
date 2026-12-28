@@ -196,7 +196,8 @@ class Ctx:
         P = np.atleast_2d(np.asarray(P, float)); v = P-s.ro; z = v@s.fwd; ok = z > 0.05; zz = np.where(ok, z, 1.0); x = ((v@s.right)/zz/s.tx*0.5+0.5)*s.W; y = (0.5-(v@s.up)/zz/s.ty*0.5)*s.H; x = np.where(ok, x, np.nan); return np.stack([x, y], 1), np.linalg.norm(v, axis=1)
     def vol(s, v, pos, R, sig, alb, alb2=None, fire=0.0, shadow=0.75, step=0.9, glow=0.0, g=0.45, light=1.0, colors=None, bias=0.0):
         if v is None: return
-        s.q.append(dict(v=v, pos=np.asarray(pos, float), R=R, sig=sig, alb=alb, alb2=alb2, fire=fire, shadow=shadow, step=step, glow=glow, g=g, light=light, colors=colors, bias=bias))
+        q = dict(v=v, pos=np.asarray(pos, float), R=R, sig=sig, alb=alb, alb2=alb2, fire=fire, shadow=shadow, step=step, glow=glow, g=g, light=light, colors=colors, bias=bias); s.lod(q, s.dl.shape[1]); q["v"] = V.trim(q["v"])
+        if q["v"] is not None: s.q.append(q)
     def explosion(s, fr, pos, size, yaw=0.0, sig=0.9, alb=(0.40, 0.31, 0.22), fire=1.0, shadow=0.75, light=1.0, glow=0.0, cool=1.0, base=0.75, **k):
         if fr < 0 or fr > 188: return
         z = max(float((np.asarray(pos, float)-s.ro)@s.fwd)-size, 4.0); k_ = size/170.0/z/s.tx*0.5*s.W/s.half; pl = 4 if k_ < 0.34 else 2 if k_ < 0.70 else 1      # 远处的爆炸直接读并过的体素
@@ -210,7 +211,6 @@ class Ctx:
         q["v"] = dict(v, d=V.pool(d, f), f=V.pool(v.get("f"), f), m=V.pool(v.get("m"), f), h=v["h"]*f)
     def run_vols(s, haze):
         dl = s.dl; h, w = dl.shape
-        for q in s.q: s.lod(q, w)
         if any(q["shadow"] > 0 for q in s.q):
             d = s.fwd+(s.X[::s.half, ::s.half]*s.tx)[..., None]*s.right+(s.Y[::s.half, ::s.half]*s.ty)[..., None]*s.up; d /= np.linalg.norm(d, axis=-1, keepdims=True); P = s.ro+d*dl[..., None]; sh = np.ones((h, w), np.float32)
             for q in s.q:
