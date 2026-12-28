@@ -259,7 +259,7 @@ def chunks(c, t0, pos, n, vmin, vmax, life=2.2, seed=0, col=(0.10, 0.075, 0.05),
     def P(q): k = ((1-np.exp(-dg*q))/dg)[:, None]; p = np.asarray(pos)+v*k; p[:, 2] -= 4.9*q*q/(1+0.25*dg*q); return p
     fl = pos[2]-0.6 if floor is None else floor; g = np.array(col)*(0.6+0.8*r.rand(n))[:, None]; m = 3; off = r.randn(m, n, 3)*0.55
     for i in range(m):
-        q1 = max(t-0.5/FPS*0.8*i/m, 0); q0 = max(q1-0.5/FPS*0.34, 0); o = off[i]*sz[:, None]; a, b = P(q0)+o, P(q1)+o; ok = b[:, 2] > fl; c.lines(a[ok], b[ok], g[ok], (sz*(1-0.22*i))[ok], 0.72, mode=1)
+        q1 = max(t-0.5/FPS*0.8*i/m, 0); q0 = max(q1-0.5/FPS*0.34, 0); o = off[i]*sz[:, None]; a, b = P(q0)+o, P(q1)+o; ok = b[:, 2] > fl; c.lines(a[ok], b[ok], g[ok], (sz*(1-0.22*i))[ok], 0.72*float(ss(t, 0.03, 0.11)), mode=1)
 def tracer(c, p0, p1, u, L=9.0, col=(7, 3.4, 1.0), w=0.07, inten=1.6):
     """炮弹曳光：u 是弹头走过的比例，L 是拖尾长度（米）"""
     if u < 0 or u > 1.15: return

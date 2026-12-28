@@ -117,10 +117,10 @@ def plume(c, u, T, mpx):
     if w.max() > 0.02: c.vol(dict(q, d=(d*w[:, None, :]).astype(np.float32), lo=q["lo"]*(1.0 if fine else s), h=q["h"]*(1.0 if fine else s)), p+np.array([0, 0, -1.0])+(WR@np.array([14.0, 2.5, 0.0]) if fine else 0), R2((0.06 if fine else 0.30)*(r_[1]-0.5))@WR@np.diag([1.0, 1.0 if r_[2] > 0.5 else -1.0, 1.0]), (1.0 if fine else 1/s)*(0.72+0.5*r_[3])*(0.55 if fine else 1.1)*min(1.0, k*1.2), (0.038, 0.035, 0.033), shadow=0.55, step=1.0)
 
 # ================================================================ 开炮、弹着
-def drift(name, fr, n, k, hold):
+def drift(name, fr, n, k, hold, soft=0.12):
     """播完最后一帧以后慢慢散：返回 (模拟, 帧, 浓度系数, 被风带走多久)"""
-    if fr < n-1: return sim(name, *k).at(max(fr, 0)), 1.0, 0.0
-    e = (fr-(n-1))/24.0; return (sim(name, *k).at(n-1), math.exp(-e/hold), e) if e < hold*3.2 else (None, 0, 0)
+    if fr < n-1: return sim(name, *k).at(max(fr, 0), soft=soft), 1.0, 0.0
+    e = (fr-(n-1))/24.0; return (sim(name, *k).at(n-1, soft=soft), math.exp(-e/hold), e) if e < hold*3.2 else (None, 0, 0)
 def shotfx(c, e, T, mpx):
     """坦克炮口：火球、烟、打起来的沙；曳光一直飞到弹着点"""
     dt = T-e["T"]; u = UN[e["who"]]; m, g = e["muz"], e["dir"]
@@ -132,6 +132,11 @@ def shotfx(c, e, T, mpx):
     if d_ < 14 and not own:
         if d_ < 0.06: v, k, dr = sim("muzzle_slow", 1.0, 1.0, 1.0).at(min(d_*1500, 89)), 1.0, 0.0
         else: v, k, dr = drift("muzzle", (d_-0.06)*24, 84, (1.0, 1.0, 1.0), 3.0)
+        if v is not None and d_ > 0.6:      # 散开以后会把模拟盒子填满，远看就是个方块：外形慢慢换成椭球，边飘边胀
+            nz, ny, nx = v["d"].shape; ax = lambda n: ((np.arange(n)+0.5)/n*2-1).astype(np.float32); X, Y = ax(nx)[None, None], ax(ny)[None, :, None]; zz = ((np.arange(nz)+0.5)/nz).astype(np.float32)[:, None, None]; g_ = float(ss(d_, 0.6, 2.4)); sd = u.seed*1.7+e["T"]
+            n_ = np.sin(5.3*X+sd+2.2*zz)+np.sin(6.1*Y+sd*1.7-3.1*zz)+np.sin(9.0*zz+sd*2.3+3.7*X)+0.6*np.sin(12.7*X-7.9*Y+sd); w = ss(np.sqrt(X*X*0.9+Y*Y*0.9+zz*zz)+0.11*n_, 1.08, 0.58)
+            if mpx < 6: w = w*(1-0.7*(1-ss(zz, 0.0, 0.16)))
+            q_ = 1.0+0.24*dr; lo = np.asarray(v["lo"], float); mid = lo[:2]+np.array([nx, ny])*v["h"]/2; v = dict(v, d=(v["d"]*(1+(w-1)*g_)).astype(np.float32), h=v["h"]*q_, lo=np.array([*(mid+(lo[:2]-mid)*q_), lo[2]*q_])); k = k/q_**1.1*(1.6 if mpx < 6 else 1.0)
         if v is not None: gz = float(land()(m[0]-g[0]*2, m[1]-g[1]*2)); z0 = min(m[2]-gz, 2.6); c.vol(v, m-np.array([0, 0, z0])+WN*0.6*dr, R, 0.78*k, (0.54, 0.52, 0.49), DUSTC, fire=5.0*math.exp(-d_/0.12), shadow=0.6, glow=3.0*math.exp(-d_/0.05), colors=GUNFIRE)
     if d_ < 0.13 and not own: glowball(c, m+g*1.6, 1.3, (1, 0.66, 0.34), 26*math.exp(-(d_/0.045)**2)); glowball(c, m+g*0.6, 0.35, (1, 0.85, 0.6), 150*math.exp(-(d_/0.03)**2)); c.fl.append((m+g*2.5+np.array([0, 0, 0.5]), 5200*math.exp(-(d_/0.05)**2), (1.0, 0.62, 0.30)))
     if D < 700 and not own: sparks(c, e["T"], m+g*0.3, 60, 25, 150, 0.20, g, 0.15, e["n"], col=(10, 5.0, 1.8), w=0.010, drag=5.0)
