@@ -23,7 +23,7 @@ def fixdepth(M, Z=None):
     for i in range(1, n):
         x, y, w, h, _a = st[i]; b = M[min(H, y+h+1):min(H, y+h+4), x+w//4:x+w-w//4+1]; k = lab[y:y+h, x:x+w] == i; O[y:y+h, x:x+w][k] = np.median(b) if b.size else np.percentile(M[y:y+h, x:x+w][k], 60)
     return O.astype(np.float32)
-def exr(p):
+def exr(p, z=False):
     import OpenEXR; q = {}; N = [None]*3; Z = None
     for part in OpenEXR.File(p).parts:
         for k, c in part.channels.items():
@@ -32,7 +32,7 @@ def exr(p):
             elif "Depth" in k: Z = c.pixels.astype(np.float32)
             elif "Normal." in k: N["XYZ".index(k[-1])] = c.pixels.astype(np.float32)
             elif "Diffuse Color" in k: q["A"] = np.nan_to_num(c.pixels[..., :3].astype(np.float32))
-    q["M"] = fixdepth(q["M"], Z); q["N"] = np.nan_to_num(np.stack(N, -1)); return q
+    q["M"] = fixdepth(q["M"], Z); q["N"] = np.nan_to_num(np.stack(N, -1)); q.update(Z=np.clip(np.nan_to_num(Z, posinf=MF)/MF, 0, 1).astype(np.float32)) if z and Z is not None else None; return q
 _pl = {}; _last = []
 def base(S, src, i, w, h):
     """第 i 帧的底图四层；锁定机位的：底板 + 小块贴上去，再按镜头转动取景"""
@@ -44,7 +44,7 @@ def base(S, src, i, w, h):
         for k in list(_pl):
             if k not in ((src, a), (src, b)): _pl.pop(k)
         for k in (a, b):
-            if (src, k) not in _pl: _pl[(src, k)] = exr(f"{src}/bg{k:04d}.exr")
+            if (src, k) not in _pl: _pl[(src, k)] = exr(f"{src}/bg{k:04d}.exr", True)
         P = _pl[(src, a)] if a == b else reproj.between(_pl[(src, a)], _pl[(src, b)], S.cam(a/FPS), S.cam(b/FPS), S.cam(i/FPS), (i-a)/(b-a))
     else:
         k = J["plate"]

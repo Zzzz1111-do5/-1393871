@@ -3,9 +3,9 @@
 import numpy as np, numba as nb, cv2, math
 MF = 12000.0
 def cam(M, ln, w, h): M = np.asarray(M, float); tx = 18.0/ln; return M[:3, 3].copy(), M[:3, 0].copy(), M[:3, 1].copy(), -M[:3, 2].copy(), tx, tx*h/w
-def snap(D):
-    """轮廓上那一圈像素的距离是前后混出来的：归给前面的东西"""
-    k = np.ones((3, 3), np.uint8); lo = cv2.erode(D, k); hi = cv2.dilate(D, k); return np.where(hi > lo*1.12+0.4, lo, D).astype(np.float32)
+def snap(D, Z=None):
+    """轮廓上那一圈像素的距离是前后混出来的：归给前面的东西。天线这种比一个像素还细的，混出来的距离整条都不对，用没平均过的那一层（Z）"""
+    k = np.ones((3, 3), np.uint8); E = D if Z is None else np.minimum(D, np.where(Z > 0, Z*MF, D)).astype(np.float32); lo = cv2.erode(E, k); hi = cv2.dilate(D, k); return np.where(hi > lo*1.12+0.4, lo, D).astype(np.float32)
 @nb.njit(cache=True, fastmath=True, parallel=False)
 def _splat(D, ro0, r0, u0, f0, tx, ty, ro1, r1, u1, f1, tx1, ty1, out):
     h, w = D.shape
@@ -29,7 +29,7 @@ def _back(D, ro1, r1, u1, f1, tx1, ty1, ro0, r0, u0, f0, tx, ty, mu, mv, dq):
             mu[y, x] = ((X*r0[0]+Y*r0[1]+Z*r0[2])/z/tx*0.5+0.5)*w-0.5; mv[y, x] = (0.5-(X*u0[0]+Y*u0[1]+Z*u0[2])/z/ty*0.5)*h-0.5; dq[y, x] = math.sqrt(X*X+Y*Y+Z*Z)
 def between(A, B, ca, cb, ct, k):
     """A、B：两头的底图 dict(C, M, N, A)；ca、cb、ct：(机位矩阵, 焦距)；k：0～1，离 A 多远"""
-    h, w = A["M"].shape; Ka, Kb, Kt = [cam(np.array(m), l, w, h) for m, l in (ca, cb, ct)]; Da, Db = snap(A["M"]*MF), snap(B["M"]*MF); far = np.float32(MF*0.985); Z = np.full((h, w), 1e9, np.float32)
+    h, w = A["M"].shape; Ka, Kb, Kt = [cam(np.array(m), l, w, h) for m, l in (ca, cb, ct)]; Da, Db = snap(A["M"]*MF, A.get("Z")), snap(B["M"]*MF, B.get("Z")); far = np.float32(MF*0.985); Z = np.full((h, w), 1e9, np.float32)
     _splat(np.where(Da > far, 9e4, Da).astype(np.float32), *Ka, *Kt, Z); _splat(np.where(Db > far, 9e4, Db).astype(np.float32), *Kb, *Kt, Z); hole = Z > 1e8
     if hole.any(): z2 = Z.copy(); z2[hole] = 0; z2 = cv2.dilate(z2, np.ones((5, 5), np.uint8)); Z = np.where(hole, np.where(z2 > 0, z2, 9e4), Z).astype(np.float32)
     out = {}; W = []; S = []
