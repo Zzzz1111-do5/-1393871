@@ -133,14 +133,32 @@ class Air:
     def __init__(s, key, fn, rot, tint=(1, 1, 1, 0.0)):
         s.o = append(key+"_2"); s.fn = fn; s.j = info(key); s.rot = rot; s.near = True; s.u = None
         for o in s.o.values(): o.color = tint
+        s.own = {}; s.box = {}
+    def sever(s, cuts, parts):
+        """中弹断开：cuts {块名: (面上一点, 面的朝外方向)} 把机体网格沿锯齿断口切成两截；parts {部件: (轨迹, 断开时刻)}"""
+        import bmesh
+        for name, (co, no) in cuts.items():
+            o = s.o["body"]; o.data = o.data.copy(); pc = o.copy(); pc.data = o.data.copy(); bpy.context.scene.collection.objects.link(pc); n = Vector(no).normalized()
+            for ob, keep in ((o, False), (pc, True)):
+                bm = bmesh.new(); bm.from_mesh(ob.data); r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], dist=1e-4, plane_co=co, plane_no=n, clear_outer=not keep, clear_inner=keep)
+                for v in r["geom_cut"]:
+                    if isinstance(v, bmesh.types.BMVert): v.co += n*0.16*(math.sin(v.co.x*13.1+v.co.z*9.7+v.co.y*11.3)+0.7*math.sin(v.co.x*31.0-v.co.z*27.0+v.co.y*23.0))
+                bm.to_mesh(ob.data); bm.free()
+            s.o[name] = pc; c = np.array([tuple(v) for v in pc.bound_box]); s.box[name] = (c.min(0), c.max(0))
+        for k in parts:
+            if k not in s.box: c = np.array([tuple(v) for v in s.o[k].bound_box]); m = np.abs(c).max(0); m[:2] = m[:2].max(); s.box[k] = (-m, m)
+        s.own = parts; return s
     def pose(s, T):
         M = s.fn(T); r = {"body": M}
         for k, (ax, w) in s.rot.items(): r[k] = M@B.tr(*s.j[k])@{"x": B.rx, "y": B.ry, "z": B.rz}[ax]((w*T) % (2*math.pi))
+        for k, (fn, T0) in s.own.items(): r[k] = fn(T) if T > T0 else r.get(k, M)
         return {k: v for k, v in r.items() if k in s.o}
     def deform(s, a, b): pass
     def look(s, T): pass
 def gj2(fn): return Air("gj2", fn, {"prop": ("y", 2*math.pi*21)})
 def ka52(fn): return Air("ka52", fn, {"rotor": ("z", 2*math.pi*5.1), "rotor2": ("z", -2*math.pi*5.1)}, tint=(0.62, 0.66, 0.62, 0.0))
+def ka1(): u = B.UN["KA1"]; return ka52(u.pose).sever({"tail": ((0, -3.7, 0), (0, -1, 0))}, u.parts())
+def gj1(): u = B.UN["DRONE"]; return gj2(u.pose).sever({"wing": ((-2.4, 0, 0), (-1, 0, 0))}, u.parts())
 def z10(fn): return Air("z10", fn, {"rotor": ("z", 2*math.pi*5.4), "trotor": ("x", 2*math.pi*25)})
 
 # ================================================================ 地面零碎
@@ -244,6 +262,8 @@ def rects(S, C, W, H, T, rigs, pad=10):
         elif g.u is not None: hx, hy, hz = g.u.K["half"]; Q = [g.u.hull(T)]; pts = np.array([[x, y, z] for x in (-hx, hx) for y in (-hy, hy+2.2) for z in (0, hz+0.6)]); g_ = g.u.muzzle(T)[0]
         else: j = g.j; lo, hi = np.array(j["lo"]), np.array(j["hi"]); Q = [g.fn(T)]; pts = np.array([[x, y, z] for x in (lo[0]*1.15, hi[0]*1.15) for y in (lo[1]*1.1, hi[1]*1.1) for z in (lo[2], hi[2]*1.1)]); g_ = None
         p = pts@Q[0][:3, :3].T+Q[0][:3, 3]; p = np.vstack([p]+([g_[None]] if g_ is not None else []))
+        for k_, (f_, T_) in getattr(g, "own", {}).items():      # 断开的那几块也要框进来
+            if T > T_: (l_, h_), M_ = g.box[k_], f_(T); p = np.vstack([p, np.array([[x, y, z] for x in (l_[0], h_[0]) for y in (l_[1], h_[1]) for z in (l_[2], h_[2])])@M_[:3, :3].T+M_[:3, 3]])
         if g.u is not None and getattr(g, "only", None) is None: gz = Q[0][2, 3]; s_ = p-SUN*((p[:, 2]-gz)/SUN[2])[:, None]; p = np.vstack([p, s_])
         if g.u is not None and g.u.dead and g.u.dead[1] == "cook" and T > g.u.dead[0]: c = toss(g.u, T)[:3, 3]; p = np.vstack([p, c+np.array([[a, b, d] for a in (-6, 6) for b in (-6, 6) for d in (-3, 3)])])
         c = p@Mi[:3, :3].T+Mi[:3, 3]; ok = c[:, 2] < -0.5

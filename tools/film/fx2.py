@@ -338,37 +338,64 @@ def _tube(d, q, r, w, s, rs, h, seed):
                     u = 1.5/rr; b = s[a]/h*u*0.35; m = 0.56*_n3(rs, i*u+seed*3.1, j*u+7.0+seed, k*u+b*0.0)+0.29*_n3(rs, i*u*2.3+11, j*u*2.3, k*u*2.3+5)+0.15*_n3(rs, i*u*5.1+3, j*u*5.1+9, k*u*5.1); v = (1.12-e+(m-0.5)*1.9)/0.55; v = 0.0 if v < 0 else 1.0 if v > 1 else v; v = v*v*(3-2*v)*(w[a]*(1-t)+w[a+1]*t)
                     if v > d[k, j, i]: d[k, j, i] = v
 # ================================================================ 天上的
-def mis_path(T0):
-    """防空弹：离筒 → 一路拐向侦察机"""
-    u = UN["P1"]; P = u.pose(T0); p0 = ap(P["gun"], (0.9, 2.2, 0.2)); d0 = P["gun"][:3, 1]; tgt = UN["DRONE"].p(B.DRHIT-1e-3); L = np.linalg.norm(tgt-p0); dur = 3.15; v0 = d0*L*0.85; v1 = (tgt-p0)*1.15; return lambda x: (lambda s: (2*s**3-3*s*s+1)*p0+(s**3-2*s*s+s)*v0+(-2*s**3+3*s*s)*tgt+(s**3-s*s)*v1)(np.clip((x**1.55), 0, 1)), dur
+def mis_path(T0, i=0):
+    """防空弹：离筒 → 一路拐向侦察机。第二枚从另一侧的筒出去，到的时候目标已经碎了，从旁边穿过去"""
+    u = UN["P1"]; P = u.pose(T0); p0 = ap(P["gun"], ((0.9, -0.9)[i], 2.2, 0.2)); d0 = P["gun"][:3, 1]; tgt = UN["DRONE"].p(B.DRHIT-1e-3)+np.array([13.0, -6.0, 9.0])*i; L = np.linalg.norm(tgt-p0); dur = 3.15; v0 = d0*L*0.85; v1 = (tgt-p0)*1.15; return lambda x: (lambda s: (2*s**3-3*s*s+1)*p0+(s**3-2*s*s+s)*v0+(-2*s**3+3*s*s)*tgt+(s**3-s*s)*v1)(np.clip((x**1.55), 0, 1)), dur
 def missiles(c, T, mpx):
+    """铠甲的弹：助推烧两秒多，这一段拖着浓烟；助推掉了以后只剩一根细弹、一点尾光，烟很淡"""
     for i, T0 in enumerate(B.SAM):
         t = T-T0
         if t < 0 or t > 60: continue
-        q, dur = mis_path(T0); x1 = min(t/dur, 1.0); hit = i == 0; n = 220; xs = np.linspace(0, x1, n); P = np.array([q(x) for x in xs]); age = t-xs*dur; r = 0.55+1.9*np.sqrt(np.maximum(age, 0))*0.62; w = np.minimum(age, 60)[:, None]; P = P+WN[None]*w*0.8+np.stack([1.6*np.sin(xs*61+i)*np.sqrt(np.maximum(age, 0))*0.35, 1.3*np.sin(xs*47+2+i)*np.sqrt(np.maximum(age, 0))*0.35, 1.1*np.sin(xs*83+1)*np.sqrt(np.maximum(age, 0))*0.35], 1); al = 0.78*np.exp(-age/26)*np.clip(age*30, 0, 1)*(0.8+0.2*np.sin(xs*400)); D = np.linalg.norm(P-c.ro, axis=1)
+        q0, dur = mis_path(T0, i); e0 = q0(1.0); ve = (e0-q0(0.99))/0.01; q = lambda x: q0(x) if x <= 1 else e0+ve*(x-1); xm = 1.0 if i == 0 else 1.8; x1 = min(t/dur, xm); n = 240; xs = np.linspace(0, x1, n); bo = ss(xs*dur, 2.05, 2.4); P = np.array([q(x) for x in xs]); age = t-xs*dur; sq = np.sqrt(np.maximum(age, 0)); r = (0.55+1.18*sq)*(1-0.62*bo); w = np.minimum(age, 60)[:, None]; P = P+WN[None]*w*0.8+(np.stack([1.6*np.sin(xs*61+i), 1.3*np.sin(xs*47+2+i), 1.1*np.sin(xs*83+1)], 1)+0.8*np.stack([np.sin(xs*23+4*i), np.cos(xs*31+i), np.sin(xs*17+2)], 1))*sq[:, None]*0.35; al = 0.78*np.exp(-age/(26-19*bo))*np.clip(age*30, 0, 1)*(0.8+0.2*np.sin(xs*400))*(1-0.90*bo); bl_ = 1-(1-ss(np.linalg.norm(P-e0, axis=1), 3.0, 20.0))*float(ss(T-B.DRHIT, 0.0, 0.2)); al = al*bl_; D = np.linalg.norm(P-c.ro, axis=1)
         rgb = (np.array(WHITE)*(c.sun_rgb*0.62+c.sky_rgb*0.8)); far = D > 260
         if far.any(): idx = np.flatnonzero(far); Tm, I = c.haze_at(float(np.median(D[idx])), c.W/2, c.H*0.4); c.after.append(lambda P=P[idx], r=r[idx], al=al[idx], I=I, Tm=Tm: ribbon(c, P, r, al, (rgb*Tm+I).ravel(), 0.6))
         nr = np.flatnonzero(~far)
-        if len(nr) > 1: xs2 = np.linspace(xs[nr[0]], xs[nr[-1]], 70); ag = np.interp(xs2, xs, age); tube(c, np.stack([np.interp(xs2, xs, P[:, k]) for k in range(3)], 1), 0.34+0.95*np.sqrt(np.maximum(ag, 0)), 0.95*np.exp(-ag/7)*np.clip(ag*30, 0, 1), WHITE, sig=1.5, seed=3+i)
-        if x1 < 1.0: p = q(x1); a = q(max(0, x1-0.02)); g = (p-a)/max(np.linalg.norm(p-a), 1e-6); c.lines([p-g*3.2], [p], (0.35, 0.34, 0.33), 0.17, 1.0, mode=1); c.lines([p-g*(6.5+wob(T, 3, 14))], [p-g*3.0], (14, 8, 4), 0.42, 1.6, fade=(0.0, 1.0)); glowball(c, p-g*3.4, 0.9, (1, 0.75, 0.45), 26); c.fl.append((p-g*3.5, 900, (1, 0.7, 0.4)))
+        for g_ in np.split(nr, np.flatnonzero(np.diff(nr) > 1)+1):      # 近处的烟是立体的：离发射车近的一段、离镜头近的一段分开算
+            if len(g_) < 2: continue
+            xs2 = np.linspace(xs[g_[0]], xs[g_[-1]], 70); ag = np.interp(xs2, xs, age); b2 = np.interp(xs2, xs, bo); tube(c, np.stack([np.interp(xs2, xs, P[:, k]) for k in range(3)], 1), (0.34+0.95*np.sqrt(np.maximum(ag, 0)))*(1-0.55*b2), 0.95*np.exp(-ag/(7-5*b2))*np.clip(ag*30, 0, 1)*(1-0.93*b2)*np.interp(xs2, xs, bl_), WHITE, sig=1.5, seed=3+i)
+        if x1 < xm:
+            p = q(x1); a = q(max(0, x1-0.004)); g = (p-a)/max(np.linalg.norm(p-a), 1e-6); on = t < 2.3; m = Msl(T0, dur*xm, lambda s: q(max(s, 0)/dur), 0.0, ln=3.16 if on else 2.0, w=0.17 if on else 0.095); D_ = np.linalg.norm(p-c.ro); body(c, m, t, True) if D_ < 400 else c.lines([p-g*m.ln], [p], (0.35, 0.34, 0.33), m.w, 1.0, mode=1)
+            if on: jet(c, p-g*m.ln*0.98, g, 0.22, 4.4, 1.3 if D_ < 400 else 2.0, T, 3+i); c.fl.append((p-g*3.5, 900, (1, 0.7, 0.4)))
+            else: c.lines([p-g*(m.ln+1.3)], [p-g*m.ln], (12, 7, 3.4), 0.10, 1.4, fade=(0.0, 1.0)); glowball(c, p-g*(m.ln+0.2), 0.16, (1, 0.8, 0.55), 12)
     t = T-B.SAM[0] if B.SAM else -1
     if 0 <= t < 14:
         u = UN["P1"]; P = u.pose(B.SAM[0]); g = P["gun"][:3, 1]; h = np.array([g[0], g[1], 0]); h /= np.linalg.norm(h); v, k, dr = drift("launch", t*24, 150, (1.0, 1.0, 1.0), 3.0)
         if v is not None: p = ap(P["gun"], (0, 0, 0)); c.vol(v, np.array([p[0], p[1], float(land()(p[0], p[1]))])-h*0.4+WN*0.6*dr, ldir(h), 0.60*k, (0.70, 0.69, 0.67), LAKEC, fire=3.0*math.exp(-(t % 1.1)/0.10) if t < 1.6 else 0.0, shadow=0.55, colors=GUNFIRE)
         for i, T0 in enumerate(B.SAM):
             q = T-T0
-            if 0 <= q < 0.2: glowball(c, ap(P["gun"], (0.9, -1.0, 0.2)), 1.6, (1, 0.75, 0.45), 40*math.exp(-(q/0.07)**2)); c.fl.append((ap(P["gun"], (0.9, -3.0, 0.2)), 5200*math.exp(-(q/0.08)**2), (1, 0.72, 0.42)))
+            sd = (0.9, -0.9)[i]
+            if 0 <= q < 0.2: glowball(c, ap(P["gun"], (sd, -1.0, 0.2)), 0.45, (1, 0.78, 0.48), 18*math.exp(-(q/0.07)**2)); glowball(c, ap(P["gun"], (sd, -1.6, 0.2)), 2.4, (1, 0.70, 0.40), 0.7*math.exp(-(q/0.09)**2)); c.fl.append((ap(P["gun"], (sd, -3.0, 0.2)), 5200*math.exp(-(q/0.08)**2), (1, 0.72, 0.42)))
+def basis(ax, k=0.0):
+    ax = np.asarray(ax, float)/np.linalg.norm(ax); u = np.array([1.0, 0, 0]) if abs(ax[0]) < 0.8 else np.array([0, 1.0, 0]); x = np.cross(u, ax); x /= np.linalg.norm(x); y = np.cross(ax, x); a, b = math.cos(k), math.sin(k); return np.stack([x*a+y*b, y*a-x*b, ax], 1)
+def airburst(c, T, T0, p, v, size, seed, ax):
+    """空中炸开：一闪，两个半球对起来的火球裹住机体（带着目标的速度，很快被空气拖住），火里翻出黑烟；弹片、火星四散，着火的碎块各拖一条烟"""
+    t = T-T0
+    if t < 0 or t > 6.2: return
+    q = p+v*0.32*(1-math.exp(-t/0.32))+WN*0.8*t+np.array([0, 0, 0.7*t]); z = max(float((q-c.ro)@c.fwd)-size, 4.0); k_ = size/170.0/z/c.tx*0.5*c.W/c.half; pl = 4 if k_ < 0.34 else 2 if k_ < 0.70 else 1; fr = 2+t*30*1.12
+    if fr < 187:
+        vox = V._expl(ge().at(fr, pl), size, cool=float(1-0.92*ss(t, 0.30, 1.25)), base=1.0, pl=pl)
+        ux = np.asarray(ax, float)/np.linalg.norm(ax)
+        for j, s_ in enumerate((1, -1)): c.vol(vox, q-ux*s_*size*0.13, basis(ux*s_, seed+j*2.1), 1.15*14.0/size, (0.085, 0.078, 0.072), fire=4.6*math.exp(-(t/0.50)**2), shadow=0.35, glow=1.5*math.exp(-t/0.16), colors=FIREBALL)
+    if t < 0.3: glowball(c, p, 0.8, (1, 0.92, 0.78), 90*math.exp(-(t/0.035)**2)); glowball(c, p, size*0.55, (1, 0.72, 0.42), 1.5*math.exp(-(t/0.06)**2))
+    c.fl.append((q, 15000*math.exp(-(t/0.08)**2)+3800*math.exp(-(t/0.45)**2), (1, 0.66, 0.36)))
+    sparks(c, T0, p, 420, 24, 125, 0.75, None, 1.0, seed, w=0.018, drag=1.9, inten=0.8); sparks(c, T0+0.03, p, 160, 6, 40, 1.5, np.array([0, 0, 0.6]), 1.0, seed+1, w=0.022, drag=0.9, inten=0.6); chunks(c, T0, p, 150, 9, 62, 3.4, seed+2, col=(0.07, 0.068, 0.065), w=0.13, up=0.12, floor=-1e3)
+    r = np.random.RandomState(seed*7+1)
+    for i in range(7):      # 着火的碎块
+        d = r.randn(3); d[2] = abs(d[2])*0.7+0.1; d /= np.linalg.norm(d); w = d*r.uniform(12, 34)+v*0.7; kd = r.uniform(0.35, 0.8); L = r.uniform(1.3, 3.4); wd = r.uniform(0.10, 0.22)
+        def P(x): x = np.asarray(x, float)[..., None]; e = (1-np.exp(-kd*x))/kd; return p+w*e-np.array([0, 0, 9.8])*(x-e)/kd
+        n = 46; tt = np.linspace(max(0.0, t-2.6), t, n); Q = P(tt); age = t-tt; Q = Q+WN*0.8*age[:, None]; al = 0.62*np.exp(-age/0.9)*np.clip(age*16, 0, 1)*np.clip(tt*9, 0, 1)*np.clip((L+1.2-tt)/1.2, 0, 1); Tm, I = c.haze_at(float(np.linalg.norm(Q[-1]-c.ro)), c.W/2, c.H*0.4); rgb = np.array((0.075, 0.070, 0.066))*(c.sun_rgb*0.6+c.sky_rgb*0.8); c.after.append(lambda Q=Q, age=age, al=al, wd=wd, col=(rgb*Tm+I).ravel(): ribbon(c, Q, wd+0.55*np.sqrt(np.maximum(age, 0)), al, col, 0.5))
+        if t < L: h = P(t); g = h-P(max(t-0.02, 0)); g /= max(np.linalg.norm(g), 1e-6); f = (1-t/L)**0.5; m = 6; x = np.arange(m)/m; jx = (np.cross(g, c.fwd)[None]*(np.sin(x*9+T*31+i*2)*x)[:, None])*wd*0.9; jx = np.vstack([jx, jx[-1:]]); c.lines(h-g*(wd*6*x)[:, None]+jx[:-1], h-g*(wd*6*(x+1.0/m))[:, None]+jx[1:], np.stack([9-4*x, 3.6-2.4*x, 0.9-0.75*x], 1), wd*(0.62-0.40*x), f*(0.75-0.55*x)*(0.75+0.45*wob(T, 11+i, 12)))
+def slip(c, T, p, v, a, sc, seed, k=1.0):
+    """烧着往下掉：油火被气流往后拽，火舌顺着来的方向拖"""
+    ax = -np.asarray(v, float)*0.9+np.array([0, 0, 7.0]); q = dict(sim("cookoff").at(min(6+a*24*1.2, 108), soft=0.12)); h = (np.arange(q["d"].shape[0])+0.5)*q["h"]; k_ = ss(h, 1.5, 7.0)[:, None, None].astype(np.float32); d1 = ragged(dict(d=q["d"], h=q["h"]), 1.7, 0.5, seed, a*3.0)["d"]; f1 = ragged(dict(d=q["f"], h=q["h"]), 1.7, 0.5, seed, a*3.0)["d"]; d1 = q["d"]*(1-k_)+d1*k_; f1 = q["f"]*(1-k_)+f1*k_; R_ = basis(ax, seed*1.3+a*1.1); g = float(ss(a, 0, 0.18))*k
+    c.vol(dict(q, d=d1*g, f=f1*g, h=q["h"]*sc, lo=np.asarray(q["lo"])*sc), np.asarray(p)-R_[:, 2]*2.2*sc, R_, 0.60/sc*0.55, (0.05, 0.046, 0.042), fire=3.6/sc*0.55, shadow=0.3, glow=0.35, colors=FIREBALL); c.fl.append((np.asarray(p)+R_[:, 2]*7*sc, 1500*g*(sc/0.3)**2*(0.8+0.3*wob(T, 4, 11)), (1, 0.6, 0.3)))
 def dronefall(c, T):
     t = T-B.DRHIT; D = UN["DRONE"]
     if t < 0: return
-    p = D.p(B.DRHIT)
-    if t < 6: c.explosion(1+t*30*1.25, p+np.array([0, 0, -5]), 17, 0.7, sig=0.8, alb=(0.20, 0.185, 0.17), fire=3.6*math.exp(-(t/0.4)**2), shadow=0.0, glow=1.0*math.exp(-t/0.3), cool=float(1-0.9*ss(t, 0.3, 1.2)), colors=FIREBALL, base=1.0)
-    if t < 0.25: glowball(c, p, 4.5, (1, 0.76, 0.46), 70*math.exp(-(t/0.06)**2)); glowball(c, p, 1.2, (1, 0.9, 0.75), 400*math.exp(-(t/0.035)**2))
-    sparks(c, B.DRHIT, p, 160, 20, 90, 0.9, None, 1.0, 5, w=0.03, drag=1.4); chunks(c, B.DRHIT, p, 80, 8, 55, 3.4, 7, col=(0.12, 0.12, 0.12), w=0.16, up=0.1, floor=-1e3)
-    n = 130; tt = np.linspace(0, t, n); P = np.array([D.fall(B.DRHIT+x)[:3, 3] for x in tt]); age = t-tt; P = P+WN[None]*age[:, None]*0.8; Dd = float(np.median(np.linalg.norm(P-c.ro, axis=1)));
-    if Dd > 500: Tm, I = c.haze_at(Dd, c.W/2, c.H*0.4); rgb = np.array((0.10, 0.092, 0.085))*(c.sun_rgb*0.9+c.sky_rgb); c.after.append(lambda: ribbon(c, P, 1.6+2.6*np.sqrt(age), 0.85*np.exp(-age/16)*np.clip(age*9, 0, 1), (rgb*Tm+I).ravel(), 0.7))
-    else: tube(c, P[::2], 0.7+2.1*np.sqrt(age[::2]), np.exp(-age[::2]/9)*np.clip(age[::2]*12, 0, 1), (0.10, 0.092, 0.085), sig=0.75, seed=9)
-    b = P[-1]; glowball(c, b, 2.0, (1, 0.55, 0.22), 7*(0.8+0.3*wob(T, 4, 9)))
+    p = D.p(B.DRHIT); M = np.array(D.pose(B.DRHIT-1e-3)); v0 = (D.p(B.DRHIT)-D.p(B.DRHIT-0.1))/0.1; q0 = p+M[:3, 0]*-1.6+M[:3, 2]*1.2; airburst(c, T, B.DRHIT, q0, v0, 12.5, 5, (0.15, -0.55, 0.8)); at = lambda x: ap(np.array(D.pose(B.DRHIT+1e-3+x)), (-1.0, -0.6, 1.6))
+    n = 130; tt = np.linspace(0, t, n); P = np.array([at(x) for x in tt]); age = t-tt; P = P+WN[None]*age[:, None]*0.8; Dd = float(np.median(np.linalg.norm(P-c.ro, axis=1)))
+    if Dd > 500: Tm, I = c.haze_at(Dd, c.W/2, c.H*0.4); rgb = np.array((0.10, 0.092, 0.085))*(c.sun_rgb*0.9+c.sky_rgb); c.after.append(lambda: ribbon(c, P, 1.6+2.6*np.sqrt(age), 0.85*np.exp(-age/16)*np.clip(age*9, 0, 1), (rgb*Tm+I).ravel(), 0.7)); glowball(c, P[-1], 2.0, (1, 0.55, 0.22), 7*(0.8+0.3*wob(T, 4, 9)))
+    else: tube(c, P[::2], 0.65+2.0*np.sqrt(age[::2]), np.exp(-age[::2]/9)*np.clip((age[::2]-0.10)*7, 0, 1), (0.060, 0.055, 0.050), sig=1.25, seed=9); slip(c, T, P[-1], (at(t)-at(max(t-0.05, 0)))/0.05 if t > 0.05 else v0, t, 0.50, 5)
 def arty(c, T, mpx):
     for i, (t0, x, y, k) in enumerate(B.ARTY):
         d = T-t0
@@ -442,7 +469,7 @@ def fly(c, m, T, seed=0):
     if t < -0.5/FPS or t > m.dur+m.life*4: return
     te = min(t, m.dur)
     if te > m.ign+1e-3:
-        n = 190; tt = np.linspace(m.ign, te, n); P = np.array([m.P(x) for x in tt]); age = t-tt; j = np.sqrt(np.maximum(age, 0))*0.30*m.rg; P = P+WN[None]*np.minimum(age, 60)[:, None]*0.8+np.stack([np.sin(tt*37+seed)*j, np.sin(tt*29+2+seed)*j, np.sin(tt*43+1)*j], 1); D = np.linalg.norm(P-c.ro, axis=1); al = m.dens*np.exp(-age/m.life)*np.clip(age*28, 0, 1); far = D > 240
+        n = 190; tt = np.linspace(m.ign, te, n); P = np.array([m.P(x) for x in tt]); age = t-tt; j = np.sqrt(np.maximum(age, 0))*0.30*m.rg; P = P+WN[None]*np.minimum(age, 60)[:, None]*0.8+np.stack([np.sin(tt*37+seed)*j, np.sin(tt*29+2+seed)*j, np.sin(tt*43+1)*j], 1)+np.stack([np.sin(tt*7.3+seed), np.sin(tt*5.9+2*seed+1), np.sin(tt*8.7+3)], 1)*(0.30*m.rg*np.maximum(age, 0)**0.85)[:, None]; D = np.linalg.norm(P-c.ro, axis=1); al = m.dens*np.exp(-age/m.life)*np.clip(age*28, 0, 1)*(1-np.minimum(age*0.5, 0.55)*(0.5+0.32*np.sin(tt*13.7+seed)+0.18*np.sin(tt*31.0+2*seed))); far = D > 240; bl_ = 1-(1-ss(np.linalg.norm(P-m.P(m.dur), axis=1), *((7.0, 34.0) if m.ln > 2.5 else (3.0, 17.0))))*float(ss(t-m.dur, 0.0, 0.25)); al = al*bl_
         if far.any():
             idx = np.flatnonzero(far); br = np.flatnonzero(np.diff(idx) > 1); 
             for g in np.split(idx, br+1):
@@ -450,7 +477,7 @@ def fly(c, m, T, seed=0):
                 Tm, I = c.haze_at(float(np.median(D[g])), c.W/2, c.H*0.45); rgb = np.array(m.alb)*(c.sun_rgb*0.58+c.sky_rgb*0.8); c.after.append(lambda P=P[g], r=m.r0+m.rg*np.sqrt(np.maximum(age[g], 0)), a=al[g]*0.85, Tm=Tm, I=I, rgb=rgb: ribbon(c, P, r, a, (rgb*Tm+I).ravel(), 0.5))
         nr = np.flatnonzero(~far)
         if len(nr) > 1:
-            x2 = np.linspace(tt[nr[0]], tt[nr[-1]], 72); ag = np.interp(x2, tt, age); tube(c, np.stack([np.interp(x2, tt, P[:, k]) for k in range(3)], 1), m.r0*0.9+m.rg*np.sqrt(np.maximum(ag, 0)), np.exp(-ag/m.life)*np.clip(ag*28, 0, 1), m.alb, sig=1.4, seed=3+seed)
+            x2 = np.linspace(tt[nr[0]], tt[nr[-1]], 72); ag = np.interp(x2, tt, age); tube(c, np.stack([np.interp(x2, tt, P[:, k]) for k in range(3)], 1), m.r0*0.9+m.rg*np.sqrt(np.maximum(ag, 0)), np.interp(x2, tt, al/m.dens), m.alb, sig=1.4, seed=3+seed)
     if 0 <= t < m.dur:
         p = m.P(t); g = p-m.P(max(0, t-0.012)) if t > 0.012 else m.P(0.012)-m.P(0); g = g/max(np.linalg.norm(g), 1e-6); D_ = np.linalg.norm(p-c.ro); body(c, m, t, m.ln > 2.5) if D_ < 400 else c.lines([p-g*m.ln], [p], (0.33, 0.33, 0.32), m.w, 1.0, mode=1)
         if t >= m.ign: f = min(1.0, (t-m.ign)/0.05); st = 1+1.6*math.exp(-(t-m.ign)/0.10); jet(c, p-g*m.ln*0.98, g, m.w*(1.0 if m.ln > 2.5 else 1.15), m.ln*1.05*st, f*(1.0 if D_ < 400 else 1.6), T, seed); c.fl.append((p-g*m.ln*1.4, 700*m.inten*f, (1, 0.7, 0.4)))
@@ -482,12 +509,9 @@ def kafall(c, T):
         if inview(c, p+np.array([-50, 14, 40]), 130): plume(c, KW, T, ppm(c, p))
         if t < 11 and inview(c, p, 60): d = t-4.85; (c.explosion(1+max(d, 0)*30*0.9, p, 15, 0.4, sig=0.9, alb=(0.10, 0.09, 0.08), fire=4.0*math.exp(-(max(d, 0)/0.6)**2), shadow=0.6, glow=1.2*math.exp(-max(d, 0)/0.4), cool=float(1-0.9*ss(d, 0.5, 1.8)), colors=FIREBALL, base=1.0) if d > 0 else None)
         return
-    p = np.array(K.pose(B.KADOWN+1e-3))[:3, 3]+np.array([0, 0, 2.4])
-    if t < 5: c.explosion(1+t*30*1.3, p, 11, 0.7, sig=0.8, alb=(0.20, 0.185, 0.17), fire=3.6*math.exp(-(t/0.32)**2), shadow=0.0, glow=1.0*math.exp(-t/0.25), cool=float(1-0.9*ss(t, 0.25, 1.0)), colors=FIREBALL, base=0.8)
-    if t < 0.25: glowball(c, p, 3.2, (1, 0.76, 0.46), 70*math.exp(-(t/0.06)**2)); glowball(c, p, 1.0, (1, 0.9, 0.75), 400*math.exp(-(t/0.035)**2))
-    sparks(c, B.KADOWN, p, 200, 20, 90, 0.9, None, 1.0, 5, w=0.03, drag=1.4); chunks(c, B.KADOWN, p, 90, 8, 55, 3.4, 7, col=(0.10, 0.10, 0.10), w=0.18, up=0.1, floor=-1e3)
-    tt = np.linspace(0, t, 70); P = np.array([np.array(K.pose(B.KADOWN+1e-3+x))[:3, 3] for x in tt])+np.array([0, 0, 2.6]); age = t-tt; P = P+WN[None]*age[:, None]*0.8; tube(c, P, 0.9+2.3*np.sqrt(age), np.exp(-age/8)*np.clip(age*10, 0, 1), (0.055, 0.050, 0.046), sig=0.95, seed=9, fire=0.0)
-    b = P[-1]; glowball(c, b, 1.7, (1, 0.55, 0.22), 9*(0.8+0.3*wob(T, 4, 9))); c.fl.append((b, 1500, (1, 0.6, 0.3)))
+    M = np.array(K.pose(B.KADOWN-1e-3)); d = M[:3, 3]-UN["H1"].pos(B.KADOWN); d /= np.linalg.norm(d); p = ap(M, (0, -2.6, 2.6)); airburst(c, T, B.KADOWN, p-d*1.2, np.zeros(3), 15.5, 3, d+np.array([0, 0, 0.4])); at = lambda x: ap(np.array(K.pose(B.KADOWN+1e-3+x)), (0, -3.0, 2.5)); v = (at(t+0.02)-at(max(t-0.02, 0)))/(0.04 if t > 0.02 else 0.02+t)
+    tt = np.linspace(0, t, 76); P = np.array([at(x) for x in tt]); age = t-tt; P = P+WN[None]*age[:, None]*0.8; tube(c, P, 0.95+2.5*np.sqrt(age), np.exp(-age/8)*np.clip((age-0.10)*6, 0, 1), (0.050, 0.046, 0.042), sig=1.45, seed=9); slip(c, T, P[-1], v+np.array([0, 0, -3.0]), t, 0.80, 3)
+    tl, T1 = K.parts()["tail"]; Q = np.array([ap(tl(B.KADOWN+x), (0, -4.2, 2.0)) for x in tt]); Q = Q+WN[None]*age[:, None]*0.8; tube(c, Q, 0.35+0.95*np.sqrt(age), 0.8*np.exp(-age/2.2)*np.clip((age-0.05)*8, 0, 1)*np.clip((2.2-tt)/0.8, 0, 1), (0.075, 0.070, 0.066), sig=1.2, seed=12)
 def blast(c, T):
     """铠甲箱子里的导弹跟着炸：接连四下，有两枚带着火窜出去"""
     u = UN["P2"]; T0 = 1.36; t = T-T0

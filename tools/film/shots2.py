@@ -184,7 +184,7 @@ add("h04", 99.75, 2.5, h04, ["114", "113"], plate=True, nearr=60, ripgeo=0.5, _m
 def h05(t):
     """长机中弹往下掉，僚机甩头钻回石山后面"""
     T = 103.1+t; p = np.array([-1292.0, 2004.0, 0]); p[2] = gz(p[0], p[1])+1.7; a = UN["KA1"].p(103.5) if T < B.KADOWN else np.array(UN["KA1"].pose(T))[:3, 3]; b = np.array(UN["KA2"].p(T)); return look(p, L3(a, b, 0.05)+np.array([0, 0, 2.5])+shake(t, 1.0, 5, 0.8)+burst(T, B.KADOWN+0.55, 1.6, 0.4, 9)), 80.0
-add("h05", 103.1, 4.2, h05, [], extra=lambda st: [st.ka52(UN["KA1"].pose), st.ka52(UN["KA2"].pose)], plate=True, _mesh=dict(near=0.8, nr=1100), lit=dict(n=1200, r0=3.0, r1=140.0, bush=0.10, big=0.02, smin=0.2, smax=0.7))
+add("h05", 103.1, 4.2, h05, [], extra=lambda st: [st.ka1(), st.ka52(UN["KA2"].pose)], plate=True, _mesh=dict(near=0.8, nr=1100), lit=dict(n=1200, r0=3.0, r1=140.0, bush=0.10, big=0.02, smin=0.2, smax=0.7))
 def h06(t):
     """打完就走：雷达关了，车刚开出一百来米，炮弹就砸在它刚才的位置上"""
     T = 119.0+t; p = np.array([256.0, -301.0, 0]); p[2] = gz(p[0], p[1])+3.4; a = UN["H1"].pos(T, 2.4); return look(p, L3(a, np.array([100.0, -292.0, 11.0]), 0.46)+shake(t, 0.35, 5, 0.8)+sum((burst(T, q[0]+0.35, 0.5, 0.35, 9, i) for i, q in enumerate(B.ARTY) if 119 < q[0] < 124), np.zeros(3))), 52.0
@@ -206,7 +206,7 @@ add("s22", 174.3, 3.7, s22, ["P1"], plate=True, _mesh=dict(near=0.7, nr=1100, fo
 def s23(t):
     """侦察机急转，导弹追上来"""
     T = 177.85+t; D = UN["DRONE"]; p = D.p(min(T, 180.4)); v = D.p(178.6)-D.p(177.6); f = v/np.linalg.norm(v); r = np.array([f[1], -f[0], 0]); c = D.p(177.85)+f*(30.0+36.0*t)+r*-23.0+np.array([0, 0, 9.0]); b = np.array(D.pose(T))[:3, 3]; return look(c+shake(t, 0.07, 6, 1.0)+burst(T, B.DRHIT, 0.5, 0.4, 9), L3(p, b, 0.85)+np.array([0, 0, -2.0])), 33.0
-add("s23", 177.85, 2.9, s23, [], step=4, spp=14, extra=lambda st: [st.gj2(UN["DRONE"].pose)], trackr=0, nearr=0, _mesh=dict(near=150, nr=1200, na=1500))
+add("s23", 177.85, 2.9, s23, [], step=4, spp=14, extra=lambda st: [st.gj1()], trackr=0, nearr=0, _mesh=dict(near=150, nr=1200, na=1500))
 def s24(t):
     """沙脊后面抬头：侦察机拖着烟往下掉，导弹的白烟一直连到山口"""
     T = 181.2+t; p = np.array([186.0, -30.0, 0]); p[2] = gz(p[0], p[1])+1.9; return look(p, np.array([-112.0+3*t, 300.0, 152.0-7.0*t])+shake(t, 1.6, 4, 0.7)), 19.5

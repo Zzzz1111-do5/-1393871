@@ -271,6 +271,11 @@ class Ka:
     def pose(s, T):
         if s.i == 0 and T > KADOWN: return s.fall(T)
         d = 0.3; a, b, c = s.p(T-d), s.p(T), s.p(T+d); v = (c-a)/(2*d); ac = (c-2*b+a)/(d*d); f = math.hypot(v[0], v[1]); tgt = math.atan2(-b[1], 420-b[0]); h = math.atan2(v[1], v[0]) if f > 0.5 else tgt; k = sm(f, 5, 24); dh = (h-tgt+math.pi) % (2*math.pi)-math.pi; hh = tgt+dh*k; e = np.array([math.cos(hh), math.sin(hh)]); fw = float(ac[:2]@e); lat = float(ac[0]*-e[1]+ac[1]*e[0]); return tr(*b)@rz(hh-math.pi/2+rad(1.0)*wob(T, 61+s.i, 0.3))@ry(-max(-0.5, min(0.5, lat/9.8)))@rx(-max(-0.4, min(0.4, fw/9.8*0.9))-rad(7)*sm(f, 5, 45))@tr(0, 0, -2.4)
+    def parts(s):
+        """导弹在右后方炸开：尾梁炸断，上旋翼没了压着它的重量，先往上窜再歪着飞走；下旋翼还在转，机身就反着打转"""
+        M = s.pose(KADOWN-1e-3); d = M[:3, 3]-UN["H1"].pos(KADOWN); d[2] = 0; d /= np.linalg.norm(d); T1 = KADOWN+0.22; H = s.fall(T1); v1 = (s.fall(T1)[:3, 3]-s.fall(T1-0.04)[:3, 3])/0.04; q0 = ap(H, (0, 1.66, 3.32)); w = -2*math.pi*5.1; v = v1+H[:3, 2]*11.0+d*3.0; ax = np.cross(H[:3, 2], d+M[:3, 0]*0.7); kd = 0.45
+        def rotor(T): t = max(0.0, T-T1); e = (1-math.exp(-kd*t))/kd; q = q0+v*e-np.array([0, 0, 8.0])*(t-e)/kd; return tr(*q)@rot(ax, 0.9*t+0.55*t*t)@M_rot(H)@rz(w*T1+w*(1-math.exp(-0.7*t))/0.7)
+        return {"tail": (shard(M, (0, -5.3, 2.0), d*6.0+np.array([0, 0, 4.5])-M[:3, 1]*3.0, M[:3, 0]*0.9+M[:3, 2]*0.6, 3.6, KADOWN, 0.18), KADOWN), "rotor2": (rotor, T1)}
     def fall(s, T): t = T-KADOWN; M = s.pose(KADOWN-1e-3); g = float(land()(M[0, 3], M[1, 3])); z = max(g+0.4, M[2, 3]-3.7*t*t-1.0*t); t = min(t, 4.9); return tr(M[0, 3]+4.5*t, M[1, 3]-2.0*t, z)@M_rot(M)@rz(1.9*t*min(1, t))@ry(-0.30*min(t, 2.6))@rx(-0.20*min(t, 2.8))
     def hull(s, T): return s.pose(T)
 SAM = []; ARTY = []; HELO = 360.0; DRHIT = 179.15; ZF = [350.55, 351.15, 351.7]; OVD = ("O7", "O8", "O9")        # 直-10 三枚：发射时刻、打谁
@@ -288,6 +293,12 @@ class Heli:
         d = 0.25; a, b, c = s.p(T-d), s.p(T), s.p(T+d); v = (c-a)/(2*d); ac = (c-2*b+a)/(d*d); f = math.hypot(v[0], v[1]); h = math.atan2(v[1], v[0]) if f > 6 else None; tgt = math.atan2(2724-b[1], -197-b[0]); k = sm(f, 4, 26); h0 = math.atan2(1.0, 0.22); hh = tgt*(1-k)+h0*k; pit = rad(-9)*sm(f, 5, 45)-math.atan2(ac[1], 9.8)*0.9; return tr(*b)@rz(hh-math.pi/2+rad(1.2)*wob(T, 21+s.i, 0.3))@rx(max(-0.35, min(0.35, pit))+rad(0.8)*wob(T, 31+s.i, 0.4))@ry(rad(1.5)*wob(T, 41+s.i, 0.35))@tr(0, 0, -2.0)
     def hull(s, T): return s.pose(T)
 _toss = {}
+def rot(ax, a): x, y, z = np.asarray(ax, float)/np.linalg.norm(ax); K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); M = np.eye(4); M[:3, :3] = np.eye(3)+math.sin(a)*K+(1-math.cos(a))*K@K; return M
+def shard(M0, c, v, ax, w, T0, kd=0.2, yaw=0.0):
+    """从机体上断开的一大块：带着当时的速度，绕自己的重心翻着掉；kd 空气阻力（大片的机翼掉得慢）。M0 断开那一刻机体的姿态，c 这块的重心（机体坐标）"""
+    c = np.asarray(c, float); v = np.asarray(v, float); q0 = M0[:3, :3]@c+M0[:3, 3]
+    def f(T): t = max(0.0, T-T0); e = (1-math.exp(-kd*t))/kd; q = q0+v*e-np.array([0, 0, 9.8])*(t-e)/kd; M = tr(*q)@rz(yaw*t)@rot(ax, w*(t-(1-math.exp(-7*t))/7))@M_rot(M0); M[:3, 3] = q-M[:3, :3]@c; return M
+    return f
 def tossdata(u):
     """炮塔怎么飞出去的：带着坦克当时的速度，被弹药的气浪顶起来，绕重心翻，落地弹一下、滑一段"""
     if u.uid not in _toss:
@@ -315,7 +326,10 @@ class Drone:
         if T > DRHIT: return s.fall(T)
         e = s.ev(T); v = s.c(T, 1)+e[1]; a = s.c(T, 2); h = math.atan2(v[1], v[0]); sp = np.linalg.norm(v); lat = (-v[1]*a[0]+v[0]*a[1])/max(sp, 1)+e[2]; bank = -math.atan2(lat, 9.8)
         return tr(*s.p(T))@rz(h-math.pi/2)@ry(bank)@rx(math.atan2(v[2], sp)+rad(1.0+2.5*min(1.0, e[2]/12.0)))
-    def fall(s, T): t = T-DRHIT; M = s.pose(DRHIT-1e-4); v = (s.c(DRHIT, 1)+s.ev(DRHIT)[1])*0.75; k = 0.22; q = (1-math.exp(-k*t))/k; p = M[:3, 3]+v*q+np.array([0, 0, -4.9*t*t/(1+0.10*t)]); return tr(*p)@M_rot(M)@ry(-1.9*t)@rx(-0.55*t)
+    def parts(s):
+        """左翼从根上断掉：轻、面积大，自己打着转慢慢飘；剩下的机身只有右翼还有升力，越滚越快地栽下去"""
+        M = s.pose(DRHIT-1e-4); v = s.c(DRHIT, 1)+s.ev(DRHIT)[1]; return {"wing": (shard(M, (-5.8, 0.4, 1.4), v*0.85+np.array([0, 0, 7.0])-M[:3, 0]*4.0, M[:3, 0]+M[:3, 1]*0.12, 8.5, DRHIT, 0.75, 1.3), DRHIT)}
+    def fall(s, T): t = T-DRHIT; M = s.pose(DRHIT-1e-4); v = (s.c(DRHIT, 1)+s.ev(DRHIT)[1])*0.75; k = 0.22; q = (1-math.exp(-k*t))/k; p = M[:3, 3]+v*q+np.array([0, 0, -4.9*t*t/(1+0.10*t)]); return tr(*p)@M_rot(M)@ry(-1.6*t-1.25*t*t)@rx(-0.50*t)
     def hull(s, T): return s.pose(T)
 def radar(u, T):
     """搜索雷达转到哪：P2 行军时一直开着；P1 藏着不开，要打侦察机才开；红旗-17 直升机升起来才开，打完就关"""
