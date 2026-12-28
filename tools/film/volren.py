@@ -80,13 +80,17 @@ def march(d, f, mx, lt, sk, half, ro, right, up, fwd, tanx, tany, W, H, x0, y0, 
             cs = wx*sun[0]+wy*sun[1]+wz*sun[2]
             ph = 0.65*(1-g*g)/((1+g*g-2*g*cs)**1.5)+0.35*(1-0.09)/((1+0.09+0.6*cs)**1.5)
             hsh = np.sin((px+x0)*12.9898+(py+y0)*78.233+seed*37.7)*43758.5453; hsh -= np.floor(hsh)
-            t = tn+step*hsh; T = 1.0; r=0.0; gg=0.0; b=0.0
-            while t < tf and T > 0.004:
-                x = o[0]+dx*t; y = o[1]+dy*t; z = o[2]+dz*t
+            t = tn+step*hsh; T = 1.0; r=0.0; gg=0.0; b=0.0; a0 = tn
+            while a0 < tf and T > 0.004:      # 每一步只算实际走过的那一段：头一步和撞上车体的最后一步按长度折算（不然火贴着炮塔的地方是一片麻点）
+                a1 = t+0.5*step
+                if a1 > tf: a1 = tf
+                ws = a1-a0; a0 = a1; tm = t if t < tf-0.05 else tf-0.05
+                if tm < tn: tm = tn
+                x = o[0]+dx*tm; y = o[1]+dy*tm; z = o[2]+dz*tm
                 den = _tri(d, x, y, z)
                 fl = _tri(f, x, y, z)
                 if den > 0.002 or fl > 0.004:
-                    s = den*sig*step; tr = np.exp(-s)
+                    s = den*sig*ws; tr = np.exp(-s)
                     tau = _tri(lt, x*ih-0.5, y*ih-0.5, z*ih-0.5); am = _tri(sk, x*ih-0.5, y*ih-0.5, z*ih-0.5)
                     # 多次散射近似：三个倍频（Wrenninge）
                     L1 = np.exp(-tau)*ph+0.42*np.exp(-tau*0.32)*(0.6+0.4*ph)+0.2*np.exp(-tau*0.09)
@@ -97,14 +101,14 @@ def march(d, f, mx, lt, sk, half, ro, right, up, fwd, tanx, tany, W, H, x0, y0, 
                     if fl > 0.004 and fire_i > 0:
                         c = min(fl, 1.0)*(fire_ramp.shape[0]-1); ic = int(c); fc = c-ic
                         if ic >= fire_ramp.shape[0]-1: ic = fire_ramp.shape[0]-2; fc = 1.0
-                        e = T*fire_i*step
+                        e = T*fire_i*ws
                         r += e*(fire_ramp[ic,0]*(1-fc)+fire_ramp[ic+1,0]*fc); gg += e*(fire_ramp[ic,1]*(1-fc)+fire_ramp[ic+1,1]*fc); b += e*(fire_ramp[ic,2]*(1-fc)+fire_ramp[ic+1,2]*fc)
                     if glow > 0:   # 内部火光照亮周围烟（用火焰模糊格子不划算，直接按遮蔽近似）
                         q2 = q*glow*(1-am); r += q2*1.0; gg += q2*0.36; b += q2*0.08
                     T *= tr
                     t += step
                 else:
-                    t += step*1.7
+                    t += step*1.7; a0 = t-0.5*step
             out[py,px,0]=r; out[py,px,1]=gg; out[py,px,2]=b; out[py,px,3]=1-T
     return out
 
