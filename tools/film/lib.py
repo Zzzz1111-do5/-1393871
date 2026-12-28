@@ -233,7 +233,12 @@ def props(name, off=(0, 0)):
     """Poly Haven 模型（石头、灌木）：返回对象列表"""
     p = f"{F}/assets/ph/model/{name}/{name}.blend"
     with bpy.data.libraries.load(p) as (a, b): b.objects = [o for o in a.objects]
-    return [o for o in b.objects if o and o.type == "MESH"]
+    # 这些模型都带着「加权法线」修改器：带修改器的物体每复制一份就各算一份网格（一百多丛灌木能吃掉 8 GB）。先算好存成普通网格，复制出来的才真正共用
+    ob = [o for o in b.objects if o and o.type == "MESH"]; col = bpy.context.scene.collection.objects; mo = [o for o in ob if len(o.modifiers)]
+    for o in mo: col.link(o)
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); me = {o.name: bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg) for o in mo}
+    for o in mo: o.modifiers.clear(); o.data = me[o.name]; col.unlink(o)
+    return ob
 def scatter(objs, pts, hf, smin=0.6, smax=1.5, seed=0, sink=0.03, tint=True):
     r = np.random.RandomState(seed); out = []
     for i, (x, y) in enumerate(pts):

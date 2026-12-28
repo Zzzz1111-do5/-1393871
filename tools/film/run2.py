@@ -73,9 +73,10 @@ while True:
     if os.path.exists(d) and not whole: os.remove(d)
     with lock: run.append((k, comp(k), t0))
     if not whole:
-        for a in range(3):
+        for a in range(4):
             r = render(k)
             if not r: break
-            say(f"{k} 渲染出错 {r}，第 {a+1} 次", True); time.sleep(8)
+            say(f"{k} 渲染出错 {r}，第 {a+1} 次", True); t1 = time.time()
+            while time.time()-t1 < 900 and [q for q in run if q[0] != k]: time.sleep(2)      # 多半是内存不够：等别的镜头合成完再来
     open(d, "w").write("x")
 room(0); say("这一批完了")
