@@ -5752,7 +5752,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-27 20:47 c34f46f"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-28 01:56 340c24a"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -5837,7 +5837,9 @@ Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraC
 --   12-27（用户「整个游戏各种细节跟观感全部拉满」）：11 点的太阳有 75° 高（太阳按 6 点升、18 点落走），几乎在头顶——沙丘迎光、背光两面
 --     只差一成多，整片沙子平平的一块亮黄，影子缩在脚底下。钟点换到上午八点半前后：太阳三十多度高，沙脊一面亮一面暗、石头和车拖出长影子。
 --     lockBy：各图自己的钟点（纬度不一样，同一个钟点太阳高度不同；都调到 34～38°）；训练场 rangeClock 太阳 43° 高
-Config.DayNight = { lockNight = false, lockDay = 8.6, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
+--   12-28（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」）：再早一点，7 点 45——太阳二十三度高：沙纹立起来、影子拖两三倍车长，
+--     沙丘一面亮一面暗（平地的直射少了三成，LightLooks 把亮度提上去补）。别的图照旧
+Config.DayNight = { lockNight = false, lockDay = 7.76, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
 Config.RallyBack = 200   -- 守方集结点：据点后面多远（格，150～250），守方在这里出生（用户：出生点跟着战线走）
 Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方向多远（格，200～300），第一波以后攻方在这里出生（Round.lua）
 
@@ -10534,17 +10536,19 @@ T.DT = DT
 T.MAXH = BASE + DT.RELIEF + 8
 
 -- 材质颜色：沙是撒哈拉的赭黄；别的几种只在弹坑、核爆的焦土、石头脚下用到（12-01 用户「你把这泛黑的地方也改成黄色吧」：都往黄里靠）
+-- 12-28 第一百零八包：整套压暗压灰一档（红 0.83、绿 0.875、蓝 0.946）——太阳压低以后靠光影出层次，沙子本身不再是亮金黄；
+--   交战区里外（体素 / 远处的网格、零件）都从这张表来，一起变，里外的比例不动（Settings 的「交战区沙色」、DuneTiles / HoggarFar 的 FAR_K 照旧）
 T.COLORS = {
-  Sand = { 238, 192, 112 },
-  Sandstone = { 216, 170, 104 },
-  Rock = { 190, 148, 94 },
-  Basalt = { 168, 136, 92 },
-  Slate = { 182, 146, 98 },
-  Ground = { 208, 164, 102 },
-  Mud = { 196, 156, 102 },
-  Limestone = { 224, 182, 116 },
-  Cobblestone = { 202, 160, 104 },
-  CrackedLava = { 150, 118, 82 },
+  Sand = { 198, 168, 106 },
+  Sandstone = { 180, 149, 98 },
+  Rock = { 158, 130, 89 },
+  Basalt = { 140, 119, 87 },
+  Slate = { 151, 128, 93 },
+  Ground = { 173, 144, 96 },
+  Mud = { 163, 136, 96 },
+  Limestone = { 186, 159, 110 },
+  Cobblestone = { 168, 140, 98 },
+  CrackedLava = { 125, 103, 78 },
 }
 
 return T
@@ -39780,7 +39784,8 @@ local L = {}
 
 -- 参与混合的字段（DayNight 每次更新都按这张表插值）
 L.KEYS = { "bright", "amb", "oamb", "top", "bot", "diff", "spec", "exp", "shadow", "dens", "off", "acol", "adec", "glare", "haze",
-  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge", "fogcA", "fogsA", "fogeA" }
+  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge", "fogcA", "fogsA", "fogeA",
+  "veil", "veilK", "bandUp", "bandK", "glow", "glowK", "cloud", "cloudCover", "cloudDens" }
 -- 字段 → 设到哪（文档、测试用）
 L.PROP = { bright = "Lighting.Brightness", amb = "Lighting.Ambient", oamb = "Lighting.OutdoorAmbient", top = "Lighting.ColorShift_Top",
   bot = "Lighting.ColorShift_Bottom", diff = "Lighting.EnvironmentDiffuseScale", spec = "Lighting.EnvironmentSpecularScale",
@@ -39845,22 +39850,33 @@ SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192
 -- 暖色留给日照和沙地反光。背光面吃灰蓝色天光，白色物体不再被日光和全屏滤色反复染黄。
 -- 沙子用哑光，降低高光溢出；远山靠距离雾分层，保留地平线和近处纹理。
 local HOGGAR = {}
--- 12-27：太阳从头顶挪到三十四度高、斜着扫过沙脊（Config.DayNight 的钟点 + 下面 LAT 的 hoggar）：平地受的光只剩原来的六成，亮度提到 4.1 补回来——
---   迎光坡和原来的平地一样亮，平地暗两成，背光坡暗一半：沙丘有了起伏，整片也不再发白；背光面、影子里靠偏冷的天光托着
-HOGGAR.day = { bright = 4.1, amb = RGB(32, 35, 43), oamb = RGB(98, 108, 126), top = RGB(255, 236, 206), bot = RGB(108, 86, 64),
-  diff = 0.52, spec = 0.32, exp = -0.16, shadow = 0.18, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
-  glare = 0.4, haze = 0.8, bloomI = 0.18, bloomS = 16, bloomT = 1.65, rays = 0.035, raysSpread = 0.48,
-  ccB = 0, ccC = 0.105, ccS = 0.035, ccTint = RGB(255, 253, 249) }
+-- 12-28 第一百零八包（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」「导入模型他整体画质观感也不够好 和3a差距很大」）：
+--   真机截图量过——沙地 (229,189,119)，向阳坡和背阴坡只差百分之四，天是 (121,189,220) 的假日蓝：一整片金黄顶着一整片天蓝，沙纹、坡、车身上的
+--   铆钉全被顶光抹平了。模型、贴图都不差，差在光。现在：
+--   · 太阳压到二十三度高（Config.DayNight.lockDay 7.76），斜着擦过沙面：Roblox 自带沙子贴图里的沙纹一道道立起来，车拖着长影子，沙丘向阳背阴差一倍
+--   · 平地受的直射少了，亮度提上去补；背光面靠灰蓝的天光、沙地反上来的暖光托着，看得清车
+--   · 沙色压暗压灰一档（HoggarTerrain.COLORS），整个画面去掉一点饱和、加一点反差：战场的土黄，不是度假的金黄
+--   · 天上罩一层尘（veil / band / glow，Client/HazeBand.lua）：天顶灰蓝、往下一点点化成土白，太阳周围一大片光
+HOGGAR.day = { bright = 5.5, amb = RGB(40, 41, 46), oamb = RGB(117, 121, 130), top = RGB(255, 228, 193), bot = RGB(124, 97, 70),
+  diff = 0.5, spec = 0.35, exp = 0, shadow = 0.13, dens = 0.1, off = 0.14, acol = RGB(206, 200, 188), adec = RGB(128, 146, 164),
+  glare = 0.4, haze = 0.8, bloomI = 0.26, bloomS = 22, bloomT = 1.55, rays = 0.055, raysSpread = 0.62,
+  ccB = 0, ccC = 0.13, ccS = -0.06, ccTint = RGB(255, 251, 245),
+  veil = RGB(132, 146, 160), veilK = 0.36, bandUp = 38, bandK = 0.93, glow = RGB(255, 240, 212), glowK = 1,
+  cloud = RGB(236, 228, 216), cloudCover = 0.42, cloudDens = 0.3 }
 HOGGAR.dusk = { bright = 2.45, amb = RGB(30, 28, 37), oamb = RGB(107, 94, 111), top = RGB(255, 158, 97), bot = RGB(106, 69, 52),
   diff = 0.46, spec = 0.34, exp = 0.04, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
   glare = 0.8, haze = 0.8, bloomI = 0.32, bloomS = 22, bloomT = 1.35, rays = 0.105, raysSpread = 0.75,
-  ccB = 0, ccC = 0.105, ccS = 0.055, ccTint = RGB(255, 244, 234) }
+  ccB = 0, ccC = 0.12, ccS = -0.02, ccTint = RGB(255, 244, 234),
+  veil = RGB(168, 132, 122), veilK = 0.3, bandUp = 34, bandK = 0.9, glow = RGB(255, 206, 150), glowK = 1.15,
+  cloud = RGB(250, 190, 150), cloudCover = 0.44, cloudDens = 0.34 }
 HOGGAR.night = { bright = 1.9, amb = RGB(13, 15, 22), oamb = RGB(43, 48, 63), top = RGB(176, 188, 216), bot = RGB(16, 15, 19),
   diff = 0.25, spec = 0.42, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
   glare = 0, haze = 0.45, bloomI = 0.46, bloomS = 24, bloomT = 1.16, rays = 0, raysSpread = 0.5,
-  ccB = 0, ccC = 0.09, ccS = -0.12, ccTint = RGB(237, 242, 255) }
+  ccB = 0, ccC = 0.09, ccS = -0.12, ccTint = RGB(237, 242, 255),
+  veil = RGB(20, 24, 34), veilK = 0.08, bandUp = 16, bandK = 0.8, glow = RGB(150, 166, 204), glowK = 0,
+  cloud = RGB(66, 72, 88), cloudCover = 0.38, cloudDens = 0.43 }
 HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 120), acol = RGB(230, 184, 150),
-  adec = RGB(138, 96, 86), glare = 0.7, rays = 0.08, ccS = 0.035, ccTint = RGB(255, 247, 244) })
+  adec = RGB(138, 96, 86), glare = 0.7, rays = 0.08, ccS = -0.03, ccTint = RGB(255, 247, 244), veil = RGB(158, 150, 158), glow = RGB(255, 222, 184), glowK = 0.95 })
 
 -- 阿哈加尔的距离雾（12-01 夜，用户截图「远处一片蓝」「在1600米 能够看到全部的景象」）：这张图 65 公里见方，飞机在几公里高往外看几十公里。
 --   Roblox 的大气（Atmosphere）没有「多远起雾、多远雾满」这种控制，而且是把远处的东西往「它背后那块天」上融——地平线以下背后是天空盒的
@@ -39874,11 +39890,12 @@ HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 
 --     两百来米起一点一点变淡，一公里 6%、三公里两成多、五公里三分之一，十三公里化进地平线；颜色偏冷的灰白，近处暖、远处冷，沙脊一层层分得开。
 --     （fogc / fogs / foge；地平线上再叠一层往上淡掉的薄霾：Client/HazeBand.lua）
 --     飞起来以后照旧看得远、颜色统一：镜头越高越接近原来那套（fogcA / fogsA / fogeA，DayNight 按高度掺）
-HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(203, 209, 212), 600, 36000
+--     12-28：霾换成风沙天的土白（原来偏冷的灰白接着天蓝），和沙、和压低的太阳是一个色调；雾满的地方挪近一点（三万四千格）
+HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(209, 200, 186), 500, 34000
 HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(226, 168, 130), 500, 32000
 HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(220, 190, 172), 400, 28000
 HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 900, 60000
-HOGGAR.day.fogcA, HOGGAR.day.fogsA, HOGGAR.day.fogeA = RGB(198, 211, 224), 8000, 88000
+HOGGAR.day.fogcA, HOGGAR.day.fogsA, HOGGAR.day.fogeA = RGB(202, 206, 208), 8000, 88000
 HOGGAR.dusk.fogcA, HOGGAR.dusk.fogsA, HOGGAR.dusk.fogeA = RGB(232, 170, 128), 1200, 88000
 HOGGAR.dawn.fogcA, HOGGAR.dawn.fogsA, HOGGAR.dawn.fogeA = RGB(226, 190, 170), 1200, 88000
 HOGGAR.night.fogcA, HOGGAR.night.fogsA, HOGGAR.night.fogeA = RGB(16, 18, 26), 1200, 88000
@@ -39925,6 +39942,7 @@ MISTFALL.dawn = with(MISTFALL.dusk, { top = RGB(255, 204, 170), acol = RGB(226, 
 --   · 主菜单：夜里，月光很弱，靠火堆的光；雾从二十格起、把废墟背后吞掉
 --   三处都用距离雾（同阿哈加尔）：大气会把远处的东西往天空盒深蓝的下半截上融
 local function still(v) return { day = v, dusk = v, dawn = v, night = v } end
+local CLEAR = { cloud = RGB(244, 242, 238), cloudCover = 0.38, cloudDens = 0.43 }   -- 机库、停机坪也是晴天：云少
 local HANGAR = still({ bright = 2.55, amb = RGB(82, 84, 90), oamb = RGB(120, 128, 140), top = RGB(255, 234, 204), bot = RGB(70, 65, 58),
   diff = 0.5, spec = 0.6, exp = 0.05, shadow = 0.2, dens = 0.1, off = 0.1, acol = RGB(206, 204, 196), adec = RGB(150, 140, 124),
   glare = 0, haze = 0.5, bloomI = 0.26, bloomS = 24, bloomT = 1.4, rays = 0.05, raysSpread = 0.6,
@@ -39938,6 +39956,7 @@ local MENU = still({ bright = 1.1, amb = RGB(20, 20, 25), oamb = RGB(34, 38, 50)
   glare = 0, haze = 0.4, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0, raysSpread = 0.5,
   ccB = 0, ccC = 0.14, ccS = -0.04, ccTint = RGB(255, 246, 236), fogc = RGB(34, 26, 24), fogs = 16, foge = 150 })
 
+for _, P in ipairs({ HANGAR, APRON }) do for k, v in pairs(CLEAR) do P.day[k] = v end end   -- 四份是同一张表
 L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION, mistfall = MISTFALL, hangar = HANGAR, apron = APRON, menu = MENU }
 L.LEGACY_FOG = { hoggar = true, hangar = true, apron = true, menu = true }   -- 这些不用 Atmosphere、用 Lighting 的距离雾
 L.CLOCK = { hangar = 7.72, apron = 8.05, menu = 21.4 }   -- 钉住的钟点（只是这三处画面用的，战场的钟点照走）
@@ -39950,6 +39969,12 @@ for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL, HANGAR, APR
     if v.fogs == nil then v.fogs = 900 end
     if v.foge == nil then v.foge = 100000 end
     if v.fogcA == nil then v.fogcA, v.fogsA, v.fogeA = v.fogc, v.fogs, v.foge end   -- 没写飞起来那一套的：和地面上一样
+    -- 天上的尘、太阳的光（HazeBand.lua，只有用距离雾的图画）、云：没写的照原来
+    if v.veil == nil then v.veil, v.veilK = v.fogc, 0 end
+    if v.bandUp == nil then v.bandUp, v.bandK = 11, 0.86 end
+    if v.glow == nil then v.glow, v.glowK = v.top, 0 end
+    if v.cloud == nil then v.cloud = (k == "night") and RGB(66, 72, 88) or ((k == "day") and RGB(244, 242, 238) or RGB(247, 209, 186)) end
+    if v.cloudCover == nil then v.cloudCover, v.cloudDens = 0.64, 0.56 end
   end
 end
 
@@ -40269,7 +40294,7 @@ local PLAIN = HT.PLAIN
 Map.PLAIN = PLAIN
 Map.ZONE = HT.ZONE     -- 交战区半边长（11200）：出了界读秒（Armor.lua），没有墙（12-06 以前 HoggarBuild.lua 在这里立了一圈看不见的墙）
 -- 客户端远处那圈平地（Scenery.lua）：沉在沙丘最低处的底下
-Map.FAR = { color = Color3.fromRGB(238, 192, 112), mat = "Sand", y = PLAIN - 16 }
+Map.FAR = { color = Color3.fromRGB(table.unpack(HT.COLORS.Sand)), mat = "Sand", y = PLAIN - 16 }
 Map.FAR_N = 14
 Map.BUILD = "HoggarBuild"   -- 开服时摆东西的模块（ServerScriptService.Main.HoggarBuild，World.build 调）
 
@@ -40675,6 +40700,76 @@ do
   end
 end
 Map.ROCK_N = #ROCKS
+
+---------------------------------------------------------------- 打过仗的地方（12-28 第一百零八包）
+--   用户「这个游戏的整体让没有震撼3a拟真大作的感觉 / 要那种震撼3a拟真坦克对战的感觉」：图上除了沙子、石头什么都没有，看不出这里在打仗。
+--   两边出生点到据点、据点到据点的路上（错开正路两百来格，不挡进攻的路线）各有一处先前打过的战场：一到三辆烧毁的坦克、一片弹坑、履带印；
+--   · Map.HULKS：烧毁的坦克 { id, x, y, z, k = "hulk", v 哪一型（VehDefs 的型号）, side, yaw, tur 炮塔朝哪（相对车身）, off 炮塔掀掉没有,
+--     r 占地半径, h 高, top 顶, gy 地面高 }——和石头登记在同一张格子表里：寻路绕开、挡视线、挡炮弹（服务器摆的碰撞体：HoggarBuild.lua），画面在客户端（Scars.lua）
+--   · Map.SCARS：一处处战场 { x, z, y, r 多大一片, smoke 还在冒烟（几公里外看得见的烟柱）, seed }
+--   摆的位置只用自己的随机数，不动上面石头、下面仙人掌的序列
+local HULKS, SCARS = {}, {}
+Map.HULKS, Map.SCARS = HULKS, SCARS
+do
+  local R = rng(55127)
+  local TAU = math.pi * 2
+  local node = { atk = Map.BASES.atk, def = Map.BASES.def, A = P_A, B = P_B, C = P_C, D = P_D, E = P_E }
+  local LEGS = { { "atk", "A", 0.56 }, { "atk", "D", 0.5 }, { "A", "B", 0.5 }, { "A", "C", 0.45 }, { "B", "C", 0.52 }, { "C", "D", 0.5 },
+    { "B", "E", 0.5 }, { "C", "E", 0.5 }, { "D", "E", 0.5 }, { "def", "E", 0.54 }, { "def", "B", 0.42 } }
+  local TYPES = { atk = { "t72b3", "type59", "bmp1", "ztz96", "t64b" }, def = { "m1a1", "m60a3", "leo1a5", "m2a3", "m1a1" } }
+  local function addHulk(x, z, v, side, yaw)
+    local gy = heightAt(x, z)
+    local q = { id = #HULKS + 1, x = x, y = gy, z = z, k = "hulk", v = v, side = side, yaw = yaw, r = 9.5, h = 8, gy = gy, top = gy + 8,
+      tur = (R() - 0.5) * 2.4, off = R() < 0.35, seed = floor(R() * 1e6) }
+    HULKS[q.id] = q
+    local key = qkey(floor(x / QCELL), floor(z / QCELL))
+    local l = qgrid[key]
+    if not l then l = {} qgrid[key] = l end
+    table.insert(l, q)
+    return q
+  end
+  for li, L in ipairs(LEGS) do
+    local a, b2 = node[L[1]], node[L[2]]
+    local dx, dz = b2.x - a.x, b2.z - a.z
+    local len = sqrt(dx * dx + dz * dz)
+    local bx, bz, bs = nil, nil, 1e9
+    for _ = 1, 14 do   -- 离正路 170～520 格，挑最平的一处
+      local t = L[3] + (R() - 0.5) * 0.16
+      local o = (170 + R() * 350) * ((R() < 0.5) and -1 or 1)
+      local x, z = a.x + dx * t - dz / len * o, a.z + dz * t + dx / len * o
+      local sl = slopeAt(x, z)
+      if sl < bs and not inBase(x, z, 500) and not nearPoint(x, z, 170) and not rockAt(x, z, 34) then bx, bz, bs = x, z, sl end
+    end
+    if bx and bs < 0.3 then
+      local S = { x = bx, z = bz, y = heightAt(bx, bz), r = 90 + R() * 70, smoke = li % 3 == 1, seed = floor(R() * 1e6), hulks = {} }
+      SCARS[#SCARS + 1] = S
+      local n = 1 + floor(R() * 2.4)
+      local a0 = R() * TAU
+      for i = 1, n do
+        for _ = 1, 6 do
+          local an = a0 + i * TAU / n + (R() - 0.5) * 0.9
+          local d = ((n == 1) and 0 or 34) + R() * S.r * 0.75
+          local x, z = bx + cos(an) * d, bz + sin(an) * d
+          if slopeAt(x, z) < 0.34 and not rockAt(x, z, 14) and not nearPoint(x, z, 60) then
+            local side = ((i + li) % 2 == 0) and "atk" or "def"
+            local list = TYPES[side]
+            S.hulks[#S.hulks + 1] = addHulk(x, z, list[1 + floor(R() * #list) % #list], side, R() * TAU).id
+            break
+          end
+        end
+      end
+    end
+  end
+end
+-- 残骸的底座（贴着坡、埋进沙里半格多）：服务器的碰撞体、客户端画的都照它摆
+function Map.hulkCF(q)
+  local e = 7
+  local gx = (heightAt(q.x + e, q.z) - heightAt(q.x - e, q.z)) / (2 * e)
+  local gz = (heightAt(q.x, q.z + e) - heightAt(q.x, q.z - e)) / (2 * e)
+  local up = Vector3.new(-gx, 1, -gz).Unit
+  local f0 = Vector3.new(-sin(q.yaw), 0, -cos(q.yaw))
+  return CFrame.fromMatrix(Vector3.new(q.x, q.gy - 0.6, q.z), f0:Cross(up).Unit, up)
+end
 -- 寻路、视线：石头挡路、挡视线（房子没有了）
 function Map.navBlocked(x, z) return rockAt(x, z, 10) ~= nil end
 function Map.segBlocked(ax, az, bx, bz, pad)
@@ -87567,7 +87662,8 @@ function HoggarBuild.build(World, root, G)
     return t
   end
   -- 近景的岩面与远处的简化形状共用同一底色，按编号固定，不影响地图随机数。
-  local tones = { RGB(176, 126, 86), RGB(188, 142, 96), RGB(166, 122, 91), RGB(155, 113, 82), RGB(181, 135, 99) }
+  --   12-28：整套压暗一档（太阳压低以后石头的侧面正对着太阳，原来那套晒得发白）
+  local tones = { RGB(150, 111, 80), RGB(160, 124, 89), RGB(142, 108, 83), RGB(133, 101, 77), RGB(155, 119, 91) }
   local nMesh, nBall = 0, 0
   for _, q in ipairs(Map.ROCKS or {}) do
     local m = RM[q.k]
@@ -87623,6 +87719,18 @@ function HoggarBuild.build(World, root, G)
   G.hoggarRocks = function() return { n = #(Map.ROCKS or {}), mesh = nMesh, ball = nBall } end   -- 测试用
   if nMesh == 0 and #(Map.ROCKS or {}) > 0 then
     warn("[阿哈加尔] 未导入 rocks.glb，使用简化岩石。可在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
+  end
+
+  ---------------------------------------------------------------- 烧毁的坦克（Map.HULKS，12-28）：看不见的碰撞体——车身一块、炮塔一块，按钢甲挡炮弹；画面在客户端（Scars.lua）
+  local hf = folder("Hulks", sf)
+  for _, q in ipairs(Map.HULKS or {}) do
+    local base = Map.hulkCF(q)
+    for i, b in ipairs({ { V(9.6, 4.6, 19), CF(0, 2.6, 0) }, q.off and { V(6.4, 1.2, 6.4), CF(0, 5.2, -1) } or { V(6.6, 2.6, 8), CF(0, 6.1, -1) } }) do
+      local p = part(hf, b[1], base * b[2], RGB(60, 52, 46), MAT.Metal, nil, true)
+      p.Name = "Hulk_" .. q.id .. "_" .. i
+      p.Transparency = 1
+      p.CastShadow = false
+    end
   end
 
   local n = 0
@@ -107637,7 +107745,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "HazeBand", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "VehSpec", "VehProfile", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "HazeBand", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "VehSpec", "VehProfile", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "Scars", "Opening", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -107700,6 +107808,7 @@ local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function
   { "daynight", function(dt) if G.stepDayNight then G.stepDayNight(dt) end end },   -- 昼夜更替（DayNight.lua）
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
   { "mslcam", function(dt) if G.stepMslCam then G.stepMslCam(dt) end end },   -- 导弹视角小窗
+  { "opening", function() if G.stepOpening then G.stepOpening() end end },   -- 开场镜头（Opening.lua）：跟车镜头这一帧摆好了再混
   { "mslmarks", function(dt) if G.stepMslMarks then G.stepMslMarks(dt) end end },   -- 开飞机时标敌方导弹（镜头这一帧都摆完了再投到画面上）
   { "vehsnd", function(dt) if G.stepVehSnd then G.stepVehSnd(dt) G.stepEngineSnd() end end },   -- 炮塔电机、履带吱呀、火、修车、憋气……（VehSnd.lua）；熄火的音调往下掉（EngineSnd.lua）
   { "uisnd", function(dt) if G.stepUiSnd then G.stepUiSnd(dt) end end },   -- 按钮、提示、环境声（UiSnd.lua）
@@ -116067,6 +116176,8 @@ return ArtyView
 --   · 12-06（用户「交战区有点小 衔接有点不自然」）：石头越过交战区慢慢变稀、整张图零星散着岩体（Map.ROCKS 七千来块）——
 --     交战区和界外 2600 格以内的（q.col）照旧一直画着；再远的按大小定多远以内画（占地半径 × 450 格：碎石四五千格、
 --     放大的方山两万五到四万二千格，远到在屏幕上不到四五个像素才收起来；收 / 摆有一成滞回）
+--   · 12-28（用户「导入模型他整体画质观感也不够好 和3a差距很大」）：七种石头各自的贴图深浅、颜色对不上，扫描来的那块明暗还烘死在贴图里
+--     （近看一块白一块黑）。都换成同一套官方的砂岩表面（颜色 + 法线 + 粗糙度，Surf.lua），颜色随编号差一点；建不成就照旧用原贴图
 local BigRocks = {}
 
 function BigRocks.init(G)
@@ -116078,6 +116189,9 @@ function BigRocks.init(G)
   local RM = require(RS:WaitForChild("RockMeta"))
   local stepFaces = require(script.Parent:WaitForChild("RockFaces")).init(G)
   local TURN = require(RS:WaitForChild("ImportTurn")).TURN
+  local Surf = require(script.Parent:WaitForChild("Surf"))
+  -- 砂岩的几种深浅：晒得发褐的、发灰的、底下埋着的浅一点
+  local TONES = { Color3.fromRGB(186, 146, 108), Color3.fromRGB(172, 134, 101), Color3.fromRGB(194, 156, 118), Color3.fromRGB(164, 132, 104) }
   local D_H, D_M = 700, 2600       -- 近档 / 中档画到多远（格）；换档有一成多的滞回
   local HYST = 1.14
   local PER_FRAME = 50
@@ -116143,6 +116257,12 @@ function BigRocks.init(G)
       p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
       pcall(function() p.Locked = true end)
       pcall(function() p.DoubleSided = true end)   -- 减过面的石头、削掉的底面：从哪边看都不透
+      p.Material = Enum.Material.Sandstone
+    end
+    local tone = 1 + (q.id * 7) % #TONES
+    if p:GetAttribute("Tone") ~= tone then   -- 池子里拿的：换一块石头深浅跟着换
+      p:SetAttribute("Tone", tone)
+      Surf.dress(p, "sandstone", TONES[tone])
     end
     local L = rec.lod
     local size = V(L.s[1], L.s[2], L.s[3]) * q.s
@@ -116220,6 +116340,7 @@ function BigRocks.init(G)
           rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil, sizeK = sizeK }
         end
       end
+      Surf.warm("sandstone")
       state.on = true
       print("[全面大战场] 已启用岩石模型，按岩体大小、分辨率和画质切换近 / 中 / 远三档")
       return
@@ -118879,6 +119000,9 @@ function DayNight.init(G)
   --   开镜把视场收到十来度，太阳那片光就糊满了镜子。平时改成 11°；眼睛贴在镜子上时按视场再缩，光束关掉、泛光和太阳周围的光压到三成
   local SUN_DEG = 11
   local optic = false
+  -- 眼睛适应亮处（12-28，只在用距离雾的沙漠图）：低太阳正对着镜头时整个画面压暗一点、背着太阳时提一点点，三分之一秒缓过去——
+  --   迎着太阳冲锋和背着太阳守，看着是两种光
+  local eyeEv = 0
   local function step(dt)
     acc += dt
     if acc < 0.1 then return end   -- 一秒十次就够顺
@@ -118949,6 +119073,17 @@ function DayNight.init(G)
         bright = bright + (NV_BRIGHT - bright) * nk
         diff = diff + (NV_DIFF - diff) * nk
       end
+      do
+        local want = 0
+        if LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not sc and cam and not optic and not nv and not ir and vk > 0.5 then
+          local d = G.sunDirNow and G.sunDirNow()
+          local c = d and d:Dot(cam.CFrame.LookVector) or 0
+          want = -0.2 * smooth(0.7, 0.985, c) + 0.05 * smooth(0.1, 0.9, -c)
+        end
+        eyeEv += (want - eyeEv) * (1 - math.exp(-h / 0.35))
+        if math.abs(want - eyeEv) < 0.004 then eyeEv = want end
+        exp += eyeEv
+      end
       put(Lighting, "Brightness", bright)
       -- 照明弹（Warfx.lua 的 G.illum）：附近有照明弹在烧，整片地亮起来——环境光往暖白抬、曝光加一点，跟着它一闪一闪
       local il = G.illum and G.illum.k or 0
@@ -118983,7 +119118,10 @@ function DayNight.init(G)
       local fog0, fog1 = v.fogs or 900, v.foge or 100000
       fog0, fog1 = fog0 + ((v.fogsA or fog0) - fog0) * fogA, fog1 + ((v.fogeA or fog1) - fog1) * fogA
       put(Lighting, "FogColor", ir and RGB(128, 128, 128) or fogC)
-      G.hazeNow = { col = fogC, k = (LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not LL.stageOf(Map, cam and cam.CFrame.Position) and not ir) and (1 - 0.45 * hk) * (1 - wk) or 0, day = vk }
+      --   天上那层尘、太阳的光（HazeBand.lua）跟它一起给：飞起来越高越淡，热像、机库布景里没有
+      G.hazeNow = { col = fogC, k = (LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not LL.stageOf(Map, cam and cam.CFrame.Position) and not ir) and (1 - 0.45 * hk) * (1 - wk) * (1 - 0.7 * podK) or 0, day = vk,
+        veil = v.veil, veilK = v.veilK * (1 - 0.7 * hk), bandUp = v.bandUp, bandK = v.bandK, glow = v.glow, glowK = v.glowK, optic = optic }
+      G.cloudNow = v   -- 云的颜色、盖多少（Warfx.lua）
       -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
       put(Lighting, "FogStart", fog0 * (1 + 3 * podK))
       put(Lighting, "FogEnd", fog1 * (1 - 0.7 * wk) * (1 + 1.5 * podK))
@@ -119055,6 +119193,26 @@ function DayNight.init(G)
   end)
   G.stepDayNight = step
   step(1)
+  -- 开主炮那一下（12-28）：炮口的火光把眼前打亮一瞬，七分之一秒退掉。单独一层调色，平时关着（不多画一遍后期）；连发的机炮不闪（Drive.lua 只给主炮叫）
+  do
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.Name, cc.Enabled = "FirePulse", false
+    cc.Parent = Lighting
+    local k0, t0 = 0, 0
+    function G.lightPulse(k)
+      if reducePostEffects() or (G.podIr or G.nvLight == true) then return end
+      k0, t0 = math.clamp(k or 1, 0, 1.4), os.clock()
+      cc.Enabled = true
+    end
+    G.frameConn("FirePulse", function()
+      if not cc.Enabled then return end
+      local u = (os.clock() - t0) / 0.15
+      if u >= 1 then cc.Enabled = false return end
+      local a = k0 * (1 - u) * (1 - u)
+      cc.Brightness, cc.Contrast, cc.TintColor = 0.11 * a, 0.08 * a, RGB(255, 255, 255):Lerp(RGB(255, 232, 200), math.min(1, a))
+    end)
+    G.firePulse = cc   -- 测试用
+  end
   -- 太阳现在在哪（世界方向）：红外导引头会咬太阳（Fly.lua）；隔一会儿报给服务器——飞行中的红外弹也会被它引走（Air.lua irDistract；
   --   服务器不渲染，自己的 Lighting 不跟钟点走）。每两秒看一眼，方向转了 0.3° 以上、或者隔了 30 秒才报
   function G.sunDirNow()
@@ -122567,7 +122725,9 @@ function Drive.init(G)
       st.fireT = t
     elseif (w.kind == "shell" or w.kind == "arty") and not w.rkt then
       if G.vehRecoil then G.vehRecoil(st.id, nil, wid) end
-      if G.shake then G.shake(0.35 * math.clamp(rel, 0.05, 1.3)) end
+      -- 12-28（用户「要那种震撼3a拟真坦克对战的感觉」）：车外看，主炮那一下震得更实（镜子里照旧，不然看不清落点）；炮口火光把眼前打亮一瞬
+      if G.shake then G.shake((st.sight and 0.35 or 0.55) * math.clamp(rel, 0.05, 1.3)) end
+      if G.lightPulse and rel > 0.3 then G.lightPulse((st.sight and 0.6 or 1) * math.min(rel, 1.2)) end
       -- 整车被后坐力推一下（用户 11-25 晚「那你做战雷手感吧」）：炮朝前时车头一扬、车身往后一坐，朝侧面时炮那一侧抬起来；
       --   按冲量 ÷ 车重（rel）：120 毫米打在 60 吨的坦克上约 2～3°，轻车打大炮晃得更厉害，悬挂弹簧再把它晃回来
       local S = st.sus
@@ -123360,7 +123520,7 @@ function DuneTiles.init(G)
 
   local sets = nil
   local folder = nil
-  local SANDC = Color3.fromRGB(238, 192, 112)
+  local SANDC = Color3.fromRGB(198, 168, 106)
   local SANDC0 = SANDC   -- 服务器设的原色
   -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
@@ -124184,7 +124344,7 @@ function EnvFx.init(G)
   end
 
   ---------------------------------------------------------------- 风沙
-  local SAND = { RGB(232, 206, 158), RGB(224, 196, 146) }
+  local SAND = { RGB(216, 194, 156), RGB(206, 184, 144) }
   VL.def("sandDrift", function()   -- 贴着沙面跑的一缕
     return { tex = TX.SMOKE, life = { 1.8, 3.2 }, spd = { 16, 30 }, dir = NID.Front, spread = { 9, 2 }, vp = true, sq = ns(0, 1.1, 1, 1.5), site = false,
       size = VL.nsE(0, 2.2, 0.6, 0.4, 4.6, 1.4, 1, 7, 2), tr = ns(0, 1, 0.22, 0.5, 0.65, 0.62, 1, 1), col = cs(SAND[1], SAND[2]), li = 1, prio = 3 }
@@ -132821,7 +132981,7 @@ function Fx.init(G)
   --   dustK 爆炸的尘量（11-27 审查 4：草地 0.9——榴弹、破甲弹、炸弹照样把草皮下面的土整块掀起来，钢城郊外、公园、训练场几乎全是草地，
   --   原来的 0.5 让最常见的地面上 125 毫米榴弹的土柱只剩一半）、spark 硬地（迸火星、跳弹）、snow 雪、ice 冰、grass 草
   local GPAL = {
-    n = { dust = RGB(206, 182, 134), dust2 = RGB(230, 214, 180), clod = RGB(176, 150, 108), life = 1.4, soot = RGB(96, 80, 60), scorch = 0.35, gk = 1.4, dustK = 1 },
+    n = { dust = RGB(190, 167, 130), dust2 = RGB(214, 198, 170), clod = RGB(152, 128, 96), life = 1.4, soot = RGB(96, 80, 60), scorch = 0.35, gk = 1.4, dustK = 1 },
     d = { dust = RGB(124, 104, 80), dust2 = RGB(160, 142, 116), clod = RGB(58, 46, 34), life = 1.0, soot = RGB(34, 28, 22), scorch = 0.25, gk = 1.0, dustK = 1 },
     v = { dust = RGB(120, 110, 86), dust2 = RGB(150, 140, 116), clod = RGB(74, 86, 50), life = 0.8, soot = RGB(34, 28, 22), scorch = 0.25, gk = 0.45, dustK = 0.9, grass = true },
     -- 雪（11-28 晚用户「炮弹和炸弹炸到地面没有战雷那种效果 包括机枪打到地面也没有」——现在只剩雪山图：原来全是白的，白雪地上看不出来）：
@@ -141418,87 +141578,160 @@ return Hatch
           <Properties>
             <string name="Name">HazeBand</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
--- 地平线上的一层薄霾（12-27 晚用户「远近景画面立体感」）
---   沙漠里远处的地和天不是一刀切开的：贴着地平线总有一层灰白的尘，往上七八度慢慢淡成蓝天。原来沙丘的黄直接顶着天的蓝，看着像贴上去的。
---   做法：镜头正前方、三万格外挂一块很宽的板（BillboardGui，永远平行于屏幕），正中压在地平线上，下沿的颜色 = 距离雾的颜色，往上按曲线淡掉。
---   它有深度：近处的沙丘、石头、车挡在它前面；三万格外的地本来就已经化进雾里，接得上。一帧只写一次位置
---   颜色、浓淡跟 DayNight 的距离雾走（G.hazeNow）；只有用距离雾的图（阿哈加尔）有，别的图是 Atmosphere 自己算
+-- 沙漠的天：一层尘 + 太阳周围的光
+--   12-27 晚（用户「远近景画面立体感」）：贴着地平线的一层薄霾，沙丘的黄不再直接顶着天的蓝。
+--   12-28 第一百零八包（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」）：真机截图量出来天是 (121,189,220) 的假日蓝，
+--     和战场不是一个世界。换成整片天：
+--     · veil 罩在整片天上的一层灰蓝，把默认天空盒的艳蓝压下去；
+--     · band 从地平线往上四十来度的一道尘：地平线上是霾的土白，越往上越淡、越灰；
+--     · glow 太阳周围两圈光：里面一圈亮、外面一大圈淡，朝着太阳看逆光的味道就出来了。
+--   都用光带（Beam）画，不用界面板：光带和烟、火、尘的粒子一起按远近排先后，挂在三万格外的一定先画——近处的烟、爆炸盖在天前面，
+--     不会被这层霾盖掉（原来那版是 BillboardGui，和粒子的先后 Roblox 不保证）。每条的零件就摆在它自己的正中间，按零件排也对。
+--   它们有深度：沙丘、石头、车、飞机挡在前面；三万格外的地本来就化进雾里，接得上。一帧只写三个零件的位置。
+--   颜色、浓淡、多高都在 LightLooks（veil / veilK / bandUp / bandK / glow / glowK），DayNight 每次更新放进 G.hazeNow；
+--   只有用距离雾的图（阿哈加尔）有，别的图是 Atmosphere 自己算。飞起来越高越淡（高空的天本来就蓝）。
 local HazeBand = {}
 
 function HazeBand.init(G)
-  local D = 30000                          -- 挂多远（格）
-  local UPDEG, DOWNDEG = 11, 2.2           -- 往上、往下各盖多少度
-  local up, down = D * math.tan(math.rad(UPDEG)), D * math.tan(math.rad(DOWNDEG))
-  local part = Instance.new("Part")
-  part.Name = "HazeBand"
-  part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-  part.Transparency, part.Size = 1, Vector3.new(1, 1, 1)
-  local bb = Instance.new("BillboardGui")
-  bb.Name = "HazeBand"
-  bb.AlwaysOnTop, bb.LightInfluence, bb.ResetOnSpawn = false, 0, false
-  local lastW = D * 5
-  bb.Size = UDim2.fromScale(lastW, up + down)   -- 单位是格
-  bb.Adornee = part
-  bb.Enabled = false
-  local f = Instance.new("Frame")
-  f.Name = "Haze"
-  f.AnchorPoint, f.Position, f.Size, f.BorderSizePixel = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 0
-  f.Parent = bb
-  local g = Instance.new("UIGradient")
-  g.Rotation = 90
-  g.Parent = f
-  -- 从上往下：没有 → 地平线最浓 → 地平线以下一样浓
-  local lastK = nil
-  local function setK(k)
-    if lastK and math.abs(lastK - k) < 0.02 then return end
-    lastK = k
-    local hz = up / (up + down)   -- 地平线在这块板从上往下的几成
-    local pts = {}
-    for i = 0, 8 do
-      local u = i / 8
-      pts[#pts + 1] = NumberSequenceKeypoint.new(hz * u, 1 - k * u ^ 1.7)
+  local V, CF = Vector3.new, CFrame.new
+  local clamp, rad, tan, abs = math.clamp, math.rad, math.tan, math.abs
+  local D = 30000            -- 尘挂多远（格）
+  local DVEIL = 31000        -- 罩着整片天的那层再远一点：先画
+  local DGLOW = 29000        -- 太阳的光在尘前面
+  local DOWNDEG = 2.2        -- 地平线以下再盖多少度
+  local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds"   -- 柔边的圆点
+
+  local folder = Instance.new("Folder")
+  folder.Name = "SkyDress"
+
+  -- 一条竖着的光带：零件在正中，两个挂点一上一下（H 高、W 宽，格）
+  local function ribbon(name, tex)
+    local p = Instance.new("Part")
+    p.Name = name
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.Transparency, p.Size = 1, V(1, 1, 1)
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Name, a1.Name = "Top", "Foot"
+    a0.Parent, a1.Parent = p, p
+    local b = Instance.new("Beam")
+    b.Name = name
+    b.Attachment0, b.Attachment1 = a0, a1
+    b.CurveSize0, b.CurveSize1, b.Segments = 0, 0, 1
+    b.FaceCamera = true
+    b.LightInfluence = 0
+    b.LightEmission = 0
+    b.TextureSpeed = 0
+    if tex then
+      b.Texture = tex
+      b.TextureMode = Enum.TextureMode.Stretch
+      b.TextureLength = 1
     end
-    pts[#pts + 1] = NumberSequenceKeypoint.new(1, 1 - k)
-    g.Transparency = NumberSequence.new(pts)
+    b.Enabled = false
+    b.Parent = p
+    p.Parent = folder
+    local R = { part = p, beam = b, a0 = a0, a1 = a1, w = 0, h = 0 }
+    function R.size(w, h)   -- 差一成才改
+      if abs(w - R.w) > R.w * 0.1 then
+        R.w = w
+        b.Width0, b.Width1 = w, w
+      end
+      if abs(h - R.h) > R.h * 0.02 then
+        R.h = h
+        a0.Position, a1.Position = V(0, h / 2, 0), V(0, -h / 2, 0)
+      end
+    end
+    function R.on(x) if b.Enabled ~= x then b.Enabled = x end end
+    return R
   end
-  part.Parent = workspace.CurrentCamera
-  bb.Parent = G.Players and G.Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-  local lastC, lastRoll = nil, 0
+  local veil, band = ribbon("SkyVeil"), ribbon("HazeBand")
+  local glowA, glowB = ribbon("SunGlowWide", GLOW), ribbon("SunGlow", GLOW)
+  glowA.beam.LightEmission, glowB.beam.LightEmission = 0.85, 1
+
+  -- 尘的浓淡：越靠地平线越浓（照参考图配的曲线），颜色从地平线的霾一路化到罩天的灰蓝
+  local lastKey = nil
+  local function dress(h, up)
+    local key = string.format("%.2f %.2f %.2f %.1f %s %s", h.k, h.bandK, h.veilK, up, tostring(h.col), tostring(h.veil))
+    if key == lastKey then return end
+    lastKey = key
+    local top, foot = D * tan(rad(up)), D * tan(rad(DOWNDEG))
+    local hz = top / (top + foot)   -- 地平线在这条带从上往下的几成
+    local pts = {}
+    local peak = clamp(h.bandK * h.k, 0, 1)
+    for i = 0, 10 do
+      local e = up * (1 - i / 10)   -- 仰角
+      local t = hz * (1 - tan(rad(e)) / tan(rad(up)))
+      pts[#pts + 1] = NumberSequenceKeypoint.new(clamp(t, 0, 1), 1 - peak * (1 - e / up) ^ 1.25)
+    end
+    pts[#pts + 1] = NumberSequenceKeypoint.new(1, 1 - peak)
+    band.beam.Transparency = NumberSequence.new(pts)
+    local mid = h.veil:Lerp(h.col, 0.55)
+    band.beam.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, h.veil:Lerp(h.col, 0.3)), ColorSequenceKeypoint.new(hz * 0.72, mid),
+      ColorSequenceKeypoint.new(hz * 0.93, mid:Lerp(h.col, 0.7)), ColorSequenceKeypoint.new(1, h.col) })
+    veil.beam.Color = ColorSequence.new(h.veil)
+    veil.beam.Transparency = NumberSequence.new(clamp(1 - h.veilK * h.k, 0, 1))
+  end
+  local lastGlow = nil
+  local function shine(h, k)
+    local key = string.format("%.2f %s", k, tostring(h.glow))
+    if key == lastGlow then return end
+    lastGlow = key
+    local c = ColorSequence.new(h.glow)
+    glowA.beam.Color, glowB.beam.Color = c, c
+    glowA.beam.Transparency = NumberSequence.new(clamp(1 - 0.34 * k, 0, 1))
+    glowB.beam.Transparency = NumberSequence.new(clamp(1 - 0.5 * k, 0, 1))
+  end
+
+  local sunDir, sunT, lastH = nil, -1, nil
   G.frameConn("HazeBand", function()
     local h, cam = G.hazeNow, workspace.CurrentCamera
     local on = h ~= nil and h.k > 0.02 and cam ~= nil
-    if on then
-      local cf = cam.CFrame
-      local lv = cf.LookVector
-      local flat = Vector3.new(lv.X, 0, lv.Z)
-      if flat.Magnitude < 0.12 then on = false   -- 几乎垂直看天 / 看地：没有地平线
-      else
-        if part.Parent ~= cam then part.Parent = cam end
-        part.CFrame = CFrame.new(cf.Position + flat.Unit * D + Vector3.new(0, (up - down) / 2, 0))
-        -- 飞机滚转：板跟着地平线歪（转轴在板的正中，离地平线差一点点，滚得多的时候把板压低一点不值当）
-        local roll = math.deg(math.atan2(cf.RightVector.Y, cf.UpVector.Y))
-        roll = math.floor(roll * 2 + 0.5) / 2
-        if roll ~= lastRoll then
-          lastRoll = roll
-          f.Rotation = roll
-        end
-        -- 开高倍镜时板在屏幕上会放大到十几万像素宽：按视场收窄，比屏幕宽一半就够
-        local vp = cam.ViewportSize
-        local w = math.clamp(D * 2 * math.tan(math.rad(cam.FieldOfView) / 2) * (vp.X / math.max(vp.Y, 1)) * 1.6, D * 0.1, D * 5)
-        if w > lastW or w < lastW * 0.6 then
-          lastW = w * 1.2
-          bb.Size = UDim2.fromScale(lastW, up + down)
-        end
-        setK(0.86 * h.k)
-        if h.col ~= lastC then
-          lastC = h.col
-          f.BackgroundColor3 = h.col
-        end
-      end
+    if not on then
+      veil.on(false) band.on(false) glowA.on(false) glowB.on(false)
+      if folder.Parent then folder.Parent = nil end
+      return
     end
-    if bb.Enabled ~= on then bb.Enabled = on end
+    if folder.Parent ~= workspace then folder.Parent = workspace end
+    local cf = cam.CFrame
+    local C, lv = cf.Position, cf.LookVector
+    local vp = cam.ViewportSize
+    local asp = clamp(vp.X / math.max(vp.Y, 1), 0.4, 4)
+    local th = tan(rad(cam.FieldOfView) / 2)
+    local up = h.bandUp or 11
+    if h ~= lastH then dress(h, up) end   -- DayNight 一秒更新十次，中间这些帧不用重算
+    -- 罩天的一层：跟着镜头，比屏幕大三成
+    if h.veilK * h.k > 0.01 then
+      veil.part.CFrame = cf * CF(0, 0, -DVEIL)
+      veil.size(2 * DVEIL * th * asp * 1.35, 2 * DVEIL * th * 1.35)
+      veil.on(true)
+    else veil.on(false) end
+    -- 地平线往上的尘：镜头朝哪边就竖在哪边（竖直的面，镜头俯仰、滚转不影响）
+    local flat = V(lv.X, 0, lv.Z)
+    if flat.Magnitude > 0.12 then
+      local top, foot = D * tan(rad(up)), D * tan(rad(DOWNDEG))
+      band.part.CFrame = CF(C + flat.Unit * D + V(0, (top - foot) / 2, 0))
+      -- 抬头 / 低头看时同样的横向视角盖得更宽：按俯仰放宽
+      band.size(clamp(2 * D * th * asp * 1.6 / math.max(flat.Magnitude, 0.3), D * 0.1, D * 8), top + foot)
+      band.on(true)
+    else band.on(false) end
+    -- 太阳
+    local t = os.clock()
+    if t - sunT > 0.5 and G.sunDirNow then
+      sunT = t
+      sunDir = G.sunDirNow()
+      lastH = nil
+    end
+    local gk = (h.glowK or 0) * h.k * (h.optic and 0.25 or 1)
+    if sunDir and gk > 0.02 and sunDir.Y > -0.06 and sunDir:Dot(lv) > -0.2 then
+      if h ~= lastH then shine(h, gk * clamp((sunDir.Y + 0.06) / 0.1, 0, 1)) end
+      local at = CF(C + sunDir * DGLOW)
+      glowA.part.CFrame, glowB.part.CFrame = at, at
+      glowA.size(DGLOW * 2.0, DGLOW * 2.0)
+      glowB.size(DGLOW * 0.62, DGLOW * 0.62)
+      glowA.on(true) glowB.on(true)
+    else glowA.on(false) glowB.on(false) end
+    lastH = h
   end)
-  G.hazeBand = { part = part, gui = bb, frame = f }   -- 测试用
+  G.hazeBand = { folder = folder, veil = veil, band = band, glow = glowB, glowWide = glowA }   -- 测试用
 end
 
 return HazeBand
@@ -165097,6 +165330,179 @@ return OobWarn
         </Item>
         <Item class="ModuleScript" referent="311">
           <Properties>
+            <string name="Name">Opening</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 开场镜头（12-28 第一百零八包，用户「要那种震撼3a拟真坦克对战的感觉」）
+--   加载画面一收，不直接贴在车屁股后面：镜头先在后上方几十米——前面整片战场、地平线上的烟柱和炮火都在画面里，自己的车在下三分之一，
+--   六秒里慢慢落下来，正好落进平时的跟车镜头，接着准备倒计时。上下两道黑边，界面收起来，落地时黑边退开、界面回来。
+--   · 只在准备阶段（G.wtHold：车还开不动）、剩的时间够、坐的是地面车时放，一局一次；按任意键 / 点一下就快进到跟车镜头
+--   · 系统设置「减少动态效果」：不放
+--   · 终点就是每一帧跟车镜头算出来的位置（Drive.lua 先摆，这里接着混），不会跳
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+
+local Opening = {}
+
+function Opening.init(G)
+  local me = Players.LocalPlayer
+  local V, CF = Vector3.new, CFrame.new
+  local DUR, OUT = 6.2, 1.1       -- 整段多长、最后多久黑边退开（秒）
+  local BAR = 0.115               -- 黑边各占屏高几成
+  local op, armed = nil, true
+  local stat = { played = 0, skipped = 0 }
+  G.openingState = function() return op, stat, armed end   -- 测试用
+  local reduced = false
+  pcall(function() reduced = GuiService.ReducedMotionEnabled == true end)
+
+  local gui = Instance.new("ScreenGui")
+  gui.Name = "Opening"
+  gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder, gui.Enabled = false, true, 60, false
+  gui:SetAttribute("Fx", true)
+  local bars = {}
+  for i = 1, 2 do
+    local f = Instance.new("Frame")
+    f.Name = "Bar" .. i
+    f.BackgroundColor3, f.BorderSizePixel = Color3.new(0, 0, 0), 0
+    f.AnchorPoint, f.Position, f.Size = Vector2.new(0, i - 1), UDim2.fromScale(0, i - 1), UDim2.fromScale(1, BAR)
+    f.Parent = gui
+    bars[i] = f
+  end
+  gui.Parent = me:WaitForChild("PlayerGui")
+
+  -- 界面收起来 / 放回来（同 Interior.lua 拍片那一套；带 Fx 属性的光学层照画）
+  local hidden = {}
+  local function hideUi(on)
+    G.uiHidden = on or nil
+    local pg = me:FindFirstChild("PlayerGui")
+    if on and pg then
+      for _, g in ipairs(pg:GetChildren()) do
+        -- 加载画面正在自己淡出（TestLoad）：不碰它——记下来的话落地时会把它又打开
+        if g:IsA("ScreenGui") and g.Enabled and not g:GetAttribute("Fx") and g.Name ~= "TestLoad" then
+          hidden[g] = true
+          g.Enabled = false
+        end
+      end
+    else
+      for g in pairs(hidden) do if g.Parent then g.Enabled = true end end
+      table.clear(hidden)
+    end
+  end
+  local function smooth(x)
+    x = math.clamp(x, 0, 1)
+    return x * x * x * (x * (x * 6 - 15) + 10)
+  end
+  local function finish()
+    if not op then return end
+    op = nil
+    gui.Enabled = false
+    hideUi(false)
+  end
+  local function start(cam, dr)
+    local M = G.Map
+    local want = cam.CFrame
+    local L = want.LookVector
+    local f = V(L.X, 0, L.Z)
+    if f.Magnitude < 0.1 then return end
+    f = f.Unit
+    local r = V(-f.Z, 0, f.X)
+    local at = dr.root.Position
+    local p0 = at - f * 235 + r * 64 + V(0, 88, 0)
+    local function ground(p) return M and M.height and M.height(p.X, p.Z) or 0 end
+    p0 = V(p0.X, math.max(p0.Y, ground(p0) + 34), p0.Z)
+    for _ = 1, 7 do   -- 后面有沙丘挡着：抬高到看得见自己的车
+      if not (M and M.lineClear) or M.lineClear(p0, at + V(0, 8, 0), 16) then break end
+      p0 += V(0, 28, 0)
+    end
+    local mid = at - f * 105 + r * 30 + V(0, 34, 0)
+    mid = V(mid.X, math.max(mid.Y, ground(mid) + 14), mid.Z)
+    op = { t0 = os.clock(), p0 = p0, mid = mid, look = CFrame.lookAt(p0, at + f * 420 + V(0, 26, 0)), fov = 44, last = nil }
+    stat.played += 1
+    hideUi(true)
+    gui.Enabled = true
+    for _, b in ipairs(bars) do b.Size = UDim2.fromScale(1, BAR) end
+    if G.rumbleNow then pcall(G.rumbleNow) end   -- 地平线上正好闪几下（Warfx / Scars）
+  end
+  local function skip()
+    if op and not op.fast then
+      op.fast = true
+      stat.skipped += 1
+      local u = math.clamp((os.clock() - op.t0) / DUR, 0, 1)
+      op.fu, op.ft = u, os.clock()
+    end
+  end
+  UIS.InputBegan:Connect(function(io)
+    if not op or os.clock() - op.t0 < 0.7 then return end
+    local k = io.UserInputType
+    if k == Enum.UserInputType.Keyboard or k == Enum.UserInputType.MouseButton1 or k == Enum.UserInputType.MouseButton2 or k == Enum.UserInputType.Touch then skip() end
+  end)
+
+  local function holding()
+    if not (G.wtHold and G.wtHold()) then return false end
+    local dr = G.drive
+    return dr ~= nil and dr.root ~= nil and not G.preload and not (G.deathFxOn and G.deathFxOn())
+  end
+  local function apply(cam)
+    local want, fov = cam.CFrame, op.wantFov or cam.FieldOfView
+    local now = os.clock()
+    local u = (now - op.t0) / DUR
+    if op.fast then u = op.fu + (1 - op.fu) * math.clamp((now - op.ft) / 0.45, 0, 1) end
+    if u >= 1 then
+      finish()
+      return
+    end
+    local e = smooth(u)
+    local a, b, c = op.p0, op.mid, want.Position
+    local pos = a * ((1 - e) * (1 - e)) + b * (2 * e * (1 - e)) + c * (e * e)
+    local rot = (op.look - op.look.Position):Lerp(want - want.Position, smooth(math.clamp(u * 1.05, 0, 1)))
+    local out = CF(pos) * rot
+    cam.CFrame = out
+    op.last = cam.CFrame
+    cam.FieldOfView = op.fov + (fov - op.fov) * e
+    local k = math.clamp((1 - u) * DUR / OUT, 0, 1)
+    k = k * k * (3 - 2 * k)
+    for _, f in ipairs(bars) do f.Size = UDim2.fromScale(1, BAR * k) end
+  end
+
+  -- 主循环里跟车镜头摆好以后叫一次（init.client.lua），渲染前最后再补一次（有别的又动过镜头的话）
+  local loadedAt = 0
+  function G.stepOpening()
+    local S = G.S
+    if not S or S.phase ~= "prep" then armed = true end
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    if op then
+      if not holding() and not op.fast then skip() end
+      if op then
+        op.wantFov = cam.FieldOfView
+        apply(cam)
+      end
+      return
+    end
+    local TL = G.testLoadState
+    if TL and TL.on then loadedAt = os.clock() return end
+    if armed and not reduced and holding() and G.drive.sight ~= true and (tonumber(S.left) or 0) > DUR + 3 and os.clock() - loadedAt > 0.05 then
+      armed = false
+      start(cam, G.drive)
+      if op then op.wantFov = cam.FieldOfView apply(cam) end
+    end
+  end
+  pcall(function()
+    RunService:BindToRenderStep("IAOpening", Enum.RenderPriority.Last.Value + 6, function()
+      -- 主循环以后又有别的模块把镜头摆回了车后面：再混一遍（震屏只抖一点点，不算）
+      local cam = workspace.CurrentCamera
+      if op and op.last and cam and (cam.CFrame.Position - op.last.Position).Magnitude > 4 then apply(cam) end
+    end)
+  end)
+end
+
+return Opening
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="312">
+          <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
 --!optimize 2
@@ -165404,7 +165810,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="312">
+        <Item class="ModuleScript" referent="313">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -165417,6 +165823,8 @@ return Optics
 --   · 疏密按地形：风把沙吹走、石头留在沙丘之间的洼地里——低的地方密，丘顶、陡坡上几乎没有（28 格一块查一次坡度和高低）
 --   · 每格有没有、几颗、多大、朝哪按格子号查随机数（同一个地方每次都一样，来回飞不会变）；路、基地、盐沼、菜园里没有
 --   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线，只给较大的投影
+--   12-28（用户「导入模型他整体画质观感也不够好 和3a差距很大」）：导入过 models/rocks/rocks.glb 的，大一点的那些（零点八格以上）换成真石头的网格——
+--     「圆石头」「大块的石头」自带的最远那一档（一百来个三角形）缩小了摆，表面用官方的砂岩（Surf.lua）；小的照旧零件。没导入照旧全用零件
 --   12-01 晚 用户「碎石子可以做流体优化」——照流式加载那一套做（同一天另一个对话给房子、本机摆的石头做了「平滑的 streaming」）：
 --   · 镜头走一两格只补走进圈的那几条、收走出圈的那几条（原来每过一格把三千来格整个重扫一遍、重排队）；一下子换了地方才整圈重扫
 --   · 新摆出来的那一格淡入（Client/Stream.lua 的 G.fadeIn），不一颗颗蹦出来；进场时身边那一圈一次摆满，不淡
@@ -165448,10 +165856,46 @@ function Pebbles.init(G)
   local function key(i, k) return (i + 65536) * 131072 + (k + 65536) end
 
   -- 颜色、材质：多数和沙子一个色相、暗两三档的沙岩；一成多是晒黑的（沙漆）
-  local TONE = { RGB(160, 122, 84), RGB(144, 110, 77), RGB(172, 134, 93), RGB(130, 101, 74), RGB(152, 118, 86), RGB(118, 94, 71) }
-  local VARN = { RGB(88, 71, 58), RGB(98, 78, 61), RGB(80, 67, 57) }
+  --   12-28：跟着沙色一起压暗一档
+  local TONE = { RGB(138, 109, 80), RGB(125, 99, 74), RGB(148, 119, 88), RGB(114, 91, 70), RGB(132, 106, 81), RGB(104, 85, 67) }
+  local VARN = { RGB(80, 67, 57), RGB(90, 74, 61), RGB(73, 63, 55) }
+  -- 真石头的网格（Imports.lua 收进 ReplicatedStorage.Imported.Rocks）：陆续传到，没齐之前先用零件
+  local RS = game:GetService("ReplicatedStorage")
+  local Surf = require(script.Parent:WaitForChild("Surf"))
+  local MESH = { { "rkround", "round" }, { "rkboulder", "boulder" } }
+  local meshes, meshTry = nil, -1e9
+  local function meshSet()
+    if meshes then return meshes end
+    if now() - meshTry < 3 then return nil end
+    meshTry = now()
+    local okM, RM = pcall(function() return require(RS:FindFirstChild("RockMeta")) end)
+    local f = RS:FindFirstChild("Imported")
+    f = f and f:FindFirstChild("Rocks")
+    if not okM or not f then return nil end
+    local out = {}
+    for _, m in ipairs(MESH) do
+      local kf = f:FindFirstChild(m[1])
+      local p = kf and kf:FindFirstChild("P_" .. m[1] .. "__L")
+      local L = RM[m[2]] and RM[m[2]].lods.L
+      if p and L and p:IsA("BasePart") then
+        local s0 = V(L.s[1], L.s[2], L.s[3])
+        out[#out + 1] = { part = p, size = s0 / math.max(s0.X, s0.Y, s0.Z) }
+      end
+    end
+    if #out == 0 then return nil end
+    Surf.warm("sandstone")
+    meshes = out
+    return out
+  end
+  local kindOf = setmetatable({}, { __mode = "k" })
   local function newPart(kind)
-    local p = Instance.new(kind)
+    local p
+    if type(kind) == "number" then
+      p = meshes[kind].part:Clone()
+      p.Name = "Stone"
+      p.Material = MAT.Sandstone
+    else p = Instance.new(kind) end
+    kindOf[p] = kind
     p.Anchored = true
     p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
     p.CastShadow = false
@@ -165474,7 +165918,7 @@ function Pebbles.init(G)
   local function park(p)
     moveL[#moveL + 1] = p
     moveCF[#moveCF + 1] = PARK
-    local kind = p.ClassName
+    local kind = kindOf[p] or p.ClassName
     free[kind] = free[kind] or {}
     table.insert(free[kind], p)
   end
@@ -165575,17 +166019,27 @@ function Pebbles.init(G)
     local u = rnd(i, k, 50 + q)
     local kind = (u < 0.42) and "CornerWedgePart" or ((u < 0.74) and "WedgePart" or "Part")
     if s > 0.7 then kind = (u < 0.7) and "Part" or "WedgePart" end   -- 大的不用角锥：单独一个尖角立着，看着像插在地里的黑三角
+    local ms = s > 0.8 and meshSet() or nil
+    if ms then kind = 1 + floor(rnd(i, k, 55 + q) * #ms) % #ms end
     local p = take(kind)
     if not p then return list end
     local sx, sy, sz = s * (0.82 + 0.45 * rnd(i, k, 60 + q)), s * (0.58 + 0.4 * rnd(i, k, 70 + q)), s * (0.78 + 0.45 * rnd(i, k, 80 + q))
+    if ms then   -- 真石头：照模型自己的长宽高，三个方向再各差一点；比零件的大三成（零件是实心方块，网格四角是空的）
+      local z = ms[kind].size * (s * 1.3)
+      sx, sy, sz = z.X * (0.85 + 0.35 * rnd(i, k, 60 + q)), z.Y * (0.75 + 0.35 * rnd(i, k, 70 + q)), z.Z * (0.85 + 0.35 * rnd(i, k, 80 + q))
+    end
     p.Size = V(sx, sy, sz)
-    p.CastShadow = not G.mobile and s >= 1.15
+    p.CastShadow = not G.mobile and s >= (ms and 0.8 or 1.0)
     local dark = rnd(i, k, 90 + q) < 0.14
     local pal = dark and VARN or TONE
-    p.Color = pal[1 + floor(rnd(i, k, 95 + q) * #pal) % #pal]
-    p.Material = (dark or rnd(i, k, 97 + q) < 0.45) and MAT.Slate or MAT.Sandstone
+    local col = pal[1 + floor(rnd(i, k, 95 + q) * #pal) % #pal]
+    if ms then Surf.dress(p, "sandstone", col:Lerp(RGB(190, 160, 126), 0.35))
+    else
+      p.Color = col
+      p.Material = (dark or rnd(i, k, 97 + q) < 0.45) and MAT.Slate or MAT.Sandstone
+    end
     moveL[#moveL + 1] = p
-    moveCF[#moveCF + 1] = CF(x, y - sy * 0.12, z)
+    moveCF[#moveCF + 1] = CF(x, y - sy * (ms and -0.06 or 0.12), z)
       * CFrame.Angles((rnd(i, k, 100 + q) - 0.5) * 0.9, rnd(i, k, 110 + q) * 6.283, (rnd(i, k, 120 + q) - 0.5) * 0.9)
     list = list or {}
     list[#list + 1] = p
@@ -165837,7 +166291,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="313">
+        <Item class="ModuleScript" referent="314">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166236,7 +166690,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="314">
+        <Item class="ModuleScript" referent="315">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166940,7 +167394,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="315">
+        <Item class="ModuleScript" referent="316">
           <Properties>
             <string name="Name">PodPanel</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167188,7 +167642,7 @@ return PodPanel
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="316">
+        <Item class="ModuleScript" referent="317">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -168363,7 +168817,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="317">
+        <Item class="ModuleScript" referent="318">
           <Properties>
             <string name="Name">RockFaces</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -168545,7 +168999,7 @@ return RockFaces
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="318">
+        <Item class="ModuleScript" referent="319">
           <Properties>
             <string name="Name">Rts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -168713,7 +169167,7 @@ end
 return Rts
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="319">
+          <Item class="ModuleScript" referent="320">
             <Properties>
               <string name="Name">BldArt</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170368,7 +170822,7 @@ return Art
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="320">
+          <Item class="ModuleScript" referent="321">
             <Properties>
               <string name="Name">Blds</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170788,7 +171242,7 @@ return Blds
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="321">
+          <Item class="ModuleScript" referent="322">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170954,7 +171408,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="322">
+          <Item class="ModuleScript" referent="323">
             <Properties>
               <string name="Name">Capital</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172387,7 +172841,7 @@ return Capital
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="323">
+          <Item class="ModuleScript" referent="324">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173047,7 +173501,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="324">
+          <Item class="ModuleScript" referent="325">
             <Properties>
               <string name="Name">Guide</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173327,7 +173781,7 @@ return Guide
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="325">
+          <Item class="ModuleScript" referent="326">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173922,7 +174376,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="326">
+          <Item class="ModuleScript" referent="327">
             <Properties>
               <string name="Name">Lobby</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174536,7 +174990,7 @@ return Lobby
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="327">
+          <Item class="ModuleScript" referent="328">
             <Properties>
               <string name="Name">Look</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174675,7 +175129,7 @@ return Look
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="328">
+          <Item class="ModuleScript" referent="329">
             <Properties>
               <string name="Name">Mini</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174964,7 +175418,7 @@ return Mini
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="329">
+          <Item class="ModuleScript" referent="330">
             <Properties>
               <string name="Name">Prefs</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175135,7 +175589,7 @@ return Prefs
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="330">
+          <Item class="ModuleScript" referent="331">
             <Properties>
               <string name="Name">Title</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175237,7 +175691,7 @@ return Title
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="331">
+          <Item class="ModuleScript" referent="332">
             <Properties>
               <string name="Name">Touch</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175510,7 +175964,7 @@ return Touch
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="332">
+          <Item class="ModuleScript" referent="333">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176453,7 +176907,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="333">
+          <Item class="ModuleScript" referent="334">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177258,7 +177712,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="334">
+          <Item class="ModuleScript" referent="335">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177657,7 +178111,559 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="335">
+        <Item class="ModuleScript" referent="336">
+          <Properties>
+            <string name="Name">Scars</string>
+            <ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- 打过仗的战场（12-28 第一百零八包）
+--   用户「这个游戏的整体让没有震撼3a拟真大作的感觉 / 要那种震撼3a拟真坦克对战的感觉」「整体画质做的不够好」：图上除了沙子和石头什么都没有，
+--   看不出这里在打仗。摆在哪由 MapHoggar 定（Map.HULKS / Map.SCARS，服务器按同一张表摆碰撞体），这里只管画（只在本机）：
+--   · 烧毁的坦克：用导入的原模型拼（没导入用零件拼的那套），烧成锈铁（Surf.lua 的官方锈铁表面），炮塔歪着、三成多的掀掉在旁边；
+--     近的画整车（一次最多几辆、分帧拼），远的换三块零件的影子；开镜放大了按放大后的远近算
+--   · 弹坑：熏黑的坑底、一圈翻起来的沙、崩出来的土块——太阳压得低，沙沿自己带明暗
+--   · 浓烟柱：还在烧的残骸、交战区外几公里的地方，一根根一两公里高的黑烟，往下风歪过去，几公里外看得见。光带（Beam）叠的：
+--     底下一截用爆炸芯那张贴图染黑（不透明），往上换成烟的贴图、越来越宽越淡；贴图慢慢往上走。先在预览里照这两张贴图调过。
+--     贴近了（五百格以内）光带看着是片，淡掉，换成真的粒子烟、火
+--   · 地平线上的炮火：Warfx 那一声远处的炮响之前，先闪几下、扬起尘柱（G.farFlash）；都在交战区外
+--   机器跟不上（自动画质低）：烟柱少叠几层、整车少画几辆
+local Scars = {}
+
+function Scars.init(G)
+  local RS = game:GetService("ReplicatedStorage")
+  local RunService = game:GetService("RunService")
+  local Map = G.Map
+  local V, CF, RGB, ANG = Vector3.new, CFrame.new, Color3.fromRGB, CFrame.Angles
+  local clamp, floor, sin, cos, rad, tan, max, min, abs = math.clamp, math.floor, math.sin, math.cos, math.rad, math.tan, math.max, math.min, math.abs
+  local MAT = Enum.Material
+  local VM = require(script.Parent:WaitForChild("VehModels"))
+  local VD = require(RS:WaitForChild("VehDefs"))
+  local Surf = require(script.Parent:WaitForChild("Surf"))
+  G.surf = Surf   -- View 的残骸也用（打爆的车烧成锈铁）
+  local DIR = "rbxasset://textures/particles/"
+  local T_SMOKE, T_CORE, T_GLOW = DIR .. "smoke_main.dds", DIR .. "explosion01_core_main.dds", DIR .. "explosion01_implosion_main.dds"
+
+  local root = nil
+  local stat = { hulkNear = 0, hulkFar = 0, craters = 0, columns = 0, flashes = 0, puffs = 0 }
+  G.scarStat = stat   -- 测试看
+
+  local function solid(p)
+    p.Anchored = true
+    p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+    p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+    return p
+  end
+  local function block(size, cf, col, mat, parent)
+    local p = solid(Instance.new("Part"))
+    p.Size, p.CFrame, p.Color, p.Material = size, cf, col, mat
+    p.Parent = parent
+    return p
+  end
+  local function rnd(seed, i)   -- 编号 → 0～1（每台机器一样）
+    local v = sin(seed * 12.9898 + i * 78.233) * 43758.5453
+    return v - floor(v)
+  end
+  -- 镜头放大了多少（开镜看两公里外 = 在跟前看）
+  local K70 = tan(rad(35))
+  local function zoomOf(cam) return tan(rad(cam.FieldOfView) / 2) / K70 end
+
+  ---------------------------------------------------------------- 烧毁的坦克
+  local BURN = { hull = RGB(158, 138, 122), turret = RGB(126, 110, 98), gun = RGB(120, 106, 95), wheel = RGB(112, 98, 87) }
+  local KILL = { ParticleEmitter = true, Beam = true, Trail = true, PointLight = true, SpotLight = true, SurfaceLight = true, Sound = true, Decal = true, Texture = true,
+    Highlight = true, BillboardGui = true, SurfaceGui = true }
+  local hulks = {}
+  -- 炮塔掀在旁边：离车身十来格，歪着扣在沙里
+  local function tossed(q, B)
+    local a = rnd(q.seed, 1) * math.pi * 2
+    local d = 12 + rnd(q.seed, 2) * 6
+    local x, z = q.x + cos(a) * d, q.z + sin(a) * d
+    return CF(x, Map.height(x, z) + 1.1, z) * ANG(0, rnd(q.seed, 3) * 6.28, 0) * ANG(rad(-14 + 40 * rnd(q.seed, 4)), 0, rad((rnd(q.seed, 5) < 0.4) and 165 or 24))
+  end
+  local function buildNear(h)
+    local q = h.q
+    local d = VD.get(q.v)
+    if not d then return nil end
+    local ok, M = pcall(VM.build, d, q.side)
+    if not ok or not M or not M.model then return nil end
+    local B = h.cf
+    local tp = M.tpiv or (d.turret and d.turret.pivot) or V()
+    local tF = q.off and tossed(q, B) or (B * CF(tp) * ANG(0, q.tur, 0))
+    local gF = tF * CF(M.gpiv or (d.gun and d.gun.pivot) or V()) * ANG(rad(-3 - 5 * rnd(q.seed, 6)), 0, 0)   -- 没了液压，炮管耷拉着
+    local rF = M.rpiv and (tF * CF(M.rpiv)) or tF
+    local kept = {}
+    for _, it in ipairs(M.parts) do
+      local p, grp, off, idx = it[1], it[2], it[3], it[4]
+      local s = p.Size
+      local a, b, c = s.X, s.Y, s.Z
+      local long = max(a, b, c)
+      local mid = max(min(a, b), min(max(a, b), c))
+      -- 看不见的、小零碎、天线、玻璃不要
+      if p.Transparency < 0.5 and long > 1.1 and not (long > 4 and mid < 0.3) then
+        local cf, col = nil, BURN.hull
+        if grp == "turret" or grp == "kit" or grp == "aps" then cf, col = tF * off, BURN.turret
+        elseif grp == "gun" then cf, col = gF * off, BURN.gun
+        elseif grp == "rws" then cf, col = rF * off, BURN.turret
+        elseif grp == "wheel" then
+          local w = M.wheels and M.wheels[idx]
+          cf, col = B * ((w and CF(w.x, w.r, w.z)) or CF()) * off, BURN.wheel
+        elseif grp ~= "rwg" then cf = B * off end
+        if cf then
+          solid(p)
+          p.CFrame = cf
+          p.CastShadow = long > 3
+          p.Transparency = 0
+          p.Color, p.Material = RGB(66, 55, 47), MAT.CorrodedMetal
+          if p:IsA("MeshPart") then
+            pcall(function() p.TextureID = "" end)
+            for _, x in ipairs(p:GetChildren()) do if x:IsA("SurfaceAppearance") then x:Destroy() end end
+            local k = 0.86 + 0.24 * rnd(q.seed, #kept)
+            Surf.dress(p, "rust", Color3.new(col.R * k, col.G * k, col.B * k))
+          end
+          kept[p] = true
+        end
+      end
+    end
+    for _, x in ipairs(M.model:GetDescendants()) do
+      if KILL[x.ClassName] or (x:IsA("BasePart") and not kept[x]) then x:Destroy() end
+    end
+    if q.off then   -- 掀了盖：座圈那里一个黑窟窿
+      local s = block(V(0.3, 5.2, 5.2), B * CF(tp) * ANG(0, 0, math.pi / 2), RGB(16, 14, 13), MAT.Slate, M.model)
+      s.Shape = Enum.PartType.Cylinder
+      s.CastShadow = false
+    end
+    M.model.Name = "Hulk_" .. q.id
+    M.model.Parent = root
+    return M.model
+  end
+  local function buildFar(h)
+    local q, B = h.q, h.cf
+    local m = Instance.new("Model")
+    m.Name = "HulkFar_" .. q.id
+    local col = RGB(58, 49, 43)
+    block(V(9.4, 3.6, 19), B * CF(0, 3, 0), col, MAT.CorrodedMetal, m)
+    local tF = q.off and tossed(q, B) or (B * CF(0, 5.8, -1) * ANG(0, q.tur, 0))
+    block(V(6.4, 2.3, 7.4), tF, col, MAT.CorrodedMetal, m)
+    block(V(0.7, 0.7, 12), tF * CF(0, 0.2, -9) * ANG(rad(-4), 0, 0), col, MAT.CorrodedMetal, m)
+    for _, p in ipairs(m:GetChildren()) do p.CastShadow = false end
+    m.Parent = root
+    return m
+  end
+  local function setHulk(h, want)
+    if h.lod == want then return end
+    if h.model then h.model:Destroy() h.model = nil end
+    if h.lod then stat[h.lod == "near" and "hulkNear" or "hulkFar"] -= 1 end
+    h.lod = nil
+    if want == "near" then
+      h.model = buildNear(h)
+      if not h.model then want = "far" end   -- 这一型拼不出来：用影子顶
+    end
+    if want == "far" then h.model = buildFar(h) end
+    if want then
+      h.lod = want
+      stat[want == "near" and "hulkNear" or "hulkFar"] += 1
+    end
+  end
+  local function stepHulks(C, zm, k)
+    local maxNear = (k < 0.7) and 2 or ((G.mobile and 2) or 6)
+    for _, h in ipairs(hulks) do
+      local dx, dy, dz = h.q.x - C.X, h.q.gy - C.Y, h.q.z - C.Z
+      h.d = math.sqrt(dx * dx + dy * dy + dz * dz)
+    end
+    table.sort(hulks, function(a, b) return a.d < b.d end)
+    local built, now = false, os.clock()
+    for i, h in ipairs(hulks) do
+      local e = h.d * zm
+      local want = nil
+      local need = i <= maxNear and (e < 620 or h.d < 420 or (h.lod == "near" and e < 760)) and h.d < 4200
+      if need then h.t = now end
+      -- 开镜、收镜来回切：拼好的整车留二十秒，不反复拆了又拼
+      if need or (h.lod == "near" and i <= maxNear + 2 and h.d < 4200 and now - (h.t or 0) < 20) then want = "near"
+      elseif h.d < 9000 and e < 5200 then want = "far" end
+      if want ~= h.lod then
+        if want == "near" then   -- 一次只拼一辆整车
+          if not built then
+            built = true
+            setHulk(h, want)
+          elseif not h.lod then setHulk(h, "far") end
+        else setHulk(h, want) end
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 弹坑
+  local sites = {}
+  local function sandCol()   -- 同 DuneTiles / HoggarFar：零件画的沙要乘这一组才和体素对得上
+    local c = (Map.COLORS and Map.COLORS.Sand) or RGB(198, 168, 106)
+    return Color3.new(c.R * 0.85, c.G * 0.745, c.B * 0.545)
+  end
+  local function normalAt(x, z)
+    local e = 3
+    return V(Map.height(x - e, z) - Map.height(x + e, z), 2 * e, Map.height(x, z - e) - Map.height(x, z + e)).Unit
+  end
+  local function flatCF(x, z, lift, yaw)
+    local n = normalAt(x, z)
+    local r = n:Cross(V(sin(yaw), 0, cos(yaw))).Unit
+    return CFrame.fromMatrix(V(x, Map.height(x, z), z) + n * lift, r, n)
+  end
+  local function crater(f, x, z, rc, seed)
+    local sand = sandCol()
+    local lip, dirt = sand:Lerp(RGB(96, 78, 58), 0.22), RGB(88, 72, 56)
+    -- 坑底：两层烟的贴图染黑，软边
+    local p = block(V(rc * 3.1, 0.05, rc * 3.1), flatCF(x, z, 0.14, rnd(seed, 1) * 6.28), RGB(0, 0, 0), MAT.SmoothPlastic, f)
+    p.Transparency, p.CastShadow = 1, false
+    for i = 1, 3 do
+      local d = Instance.new("Decal")
+      d.Face, d.Texture = Enum.NormalId.Top, T_SMOKE
+      d.Color3, d.Transparency = (i == 3) and RGB(46, 38, 30) or RGB(34, 27, 22), 0
+      d.Parent = p
+    end
+    -- 一圈翻起来的沙：压扁的椭球，一半埋着，高低宽窄各不一样，留一两处缺口
+    local n = 8
+    for i = 1, n do
+      if rnd(seed, 10 + i) > 0.12 then
+        local a = (i + (rnd(seed, 20 + i) - 0.5) * 0.5) * math.pi * 2 / n
+        local R = rc * (0.98 + 0.16 * rnd(seed, 30 + i))
+        local px, pz = x + cos(a) * R, z + sin(a) * R
+        local s = block(V(rc * (0.8 + 0.35 * rnd(seed, 40 + i)), rc * (0.26 + 0.16 * rnd(seed, 50 + i)), rc * (0.5 + 0.2 * rnd(seed, 60 + i))),
+          flatCF(px, pz, rc * 0.02, 0) * ANG(0, -a + math.pi / 2, 0) * ANG(rad(-8), 0, 0), lip:Lerp(sand, rnd(seed, 70 + i) * 0.7), MAT.Sand, f)
+        local m = Instance.new("SpecialMesh")
+        m.MeshType = Enum.MeshType.Sphere
+        m.Parent = s
+        s.CastShadow = false
+      end
+    end
+    for i = 1, 4 do   -- 崩出来的土块
+      local a, R = rnd(seed, 80 + i) * 6.28, rc * (1.3 + 1.6 * rnd(seed, 90 + i))
+      local s = 0.3 + 0.55 * rnd(seed, 100 + i)
+      block(V(s, s * 0.7, s * 0.85), flatCF(x + cos(a) * R, z + sin(a) * R, s * 0.12, rnd(seed, 110 + i) * 6.28) * ANG(0.4, 0, 0.3), dirt, MAT.Slate, f).CastShadow = false
+    end
+  end
+  local function buildSite(S)
+    local f = Instance.new("Folder")
+    f.Name = "Craters"
+    local q = S.s
+    local n = 7 + floor(q.r / 16)
+    for i = 1, n do
+      local a, d = rnd(q.seed, i) * 6.28, q.r * 1.1 * math.sqrt(rnd(q.seed, 40 + i))
+      local x, z = q.x + cos(a) * d, q.z + sin(a) * d
+      local rc = 2.4 + 3.6 * rnd(q.seed, 80 + i) ^ 1.6
+      local clear = not (Map.rockAt and Map.rockAt(x, z, rc * 1.4))
+      if clear then
+        crater(f, x, z, rc, q.seed + i * 17)
+        S.n += 1
+      end
+    end
+    for _, id in ipairs(q.hulks or {}) do   -- 残骸底下烧黑的一片
+      local h = Map.HULKS[id]
+      if h then
+        local p = block(V(30, 0.05, 30), flatCF(h.x, h.z, 0.12, rnd(h.seed, 9) * 6.28), RGB(0, 0, 0), MAT.SmoothPlastic, f)
+        p.Transparency, p.CastShadow = 1, false
+        for i = 1, 3 do
+          local d = Instance.new("Decal")
+          d.Face, d.Texture, d.Color3, d.Transparency = Enum.NormalId.Top, T_SMOKE, RGB(30, 25, 21), (i == 3) and 0.35 or 0.05
+          d.Parent = p
+        end
+      end
+    end
+    stat.craters += S.n
+    f.Parent = root
+    S.f = f
+  end
+  local function stepSites(C)
+    for _, S in ipairs(sites) do
+      local dx, dz = S.s.x - C.X, S.s.z - C.Z
+      local d = math.sqrt(dx * dx + dz * dz)
+      if not S.f and d < 900 and C.Y - S.s.y < 700 then
+        S.n = 0
+        buildSite(S)
+        return   -- 一次一处
+      elseif S.f and (d > 1150 or C.Y - S.s.y > 900) then
+        S.f:Destroy()
+        S.f = nil
+        stat.craters -= S.n
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 浓烟柱
+  -- 每条光带：从多高到多高（占全高）、两头多宽（占顶宽）、贴图多长一段（占顶宽）、错开几成、横着偏多少（占顶宽）、多透、颜色 0 底 ～ 1 顶、贴图 k 爆炸芯 / s 烟
+  local STRANDS = {
+    { 0, 0.34, 0.14, 0.46, 0.34, 0, -0.1, 0, 0, "k" }, { 0.02, 0.38, 0.161, 0.396, 0.411, 0.333, 0, 0, 0, "k" }, { 0.04, 0.42, 0.182, 0.331, 0.483, 0.667, 0.1, 0, 0, "k" },
+    { 0, 0.36, 0.184, 0.43, 0.436, 0.123, 0, 0, 0.1, "s" }, { 0.02, 0.4, 0.208, 0.36, 0.511, 0.457, 0.1, 0, 0.1, "s" }, { 0.04, 0.44, 0.16, 0.5, 0.587, 0.79, -0.05, 0, 0.1, "s" },
+    { 0.16, 0.66, 0.39, 0.547, 0.852, 0.37, 0.18, 0.2, 0.2, "k" }, { 0.18, 0.7, 0.3, 0.76, 0.978, 0.87, -0.09, 0.2, 0.2, "k" },
+    { 0.14, 0.64, 0.345, 0.688, 0.75, 0.092, 0, 0, 0.4, "s" }, { 0.16, 0.68, 0.39, 0.576, 0.88, 0.343, 0.18, 0, 0.4, "s" },
+    { 0.18, 0.72, 0.3, 0.8, 1.011, 0.593, -0.09, 0, 0.4, "s" }, { 0.2, 0.76, 0.345, 0.688, 0.62, 0.843, 0.09, 0, 0.4, "s" },
+    { 0.42, 0.9, 0.55, 1.1, 0.95, 0, -0.26, 0, 0.8, "s" }, { 0.44, 0.94, 0.632, 0.946, 1.149, 0.2, 0, 0, 0.8, "s" }, { 0.46, 0.98, 0.715, 0.792, 1.349, 0.4, 0.26, 0, 0.8, "s" },
+    { 0.48, 1.02, 0.55, 1.1, 1.548, 0.6, -0.13, 0, 0.8, "s" }, { 0.5, 1.06, 0.632, 0.946, 0.95, 0.8, 0.13, 0, 0.8, "s" },
+  }
+  local SM0, SM1 = RGB(30, 26, 23), RGB(104, 95, 86)
+  local columns = {}
+  local wind = V(-0.87, 0, 0.48)
+  local function mul(c, k) return Color3.new(min(1, c.R * k), min(1, c.G * k), min(1, c.B * k)) end
+  local function newColumn(x, y, z, H, W, lean, seed, live)
+    local p = solid(Instance.new("Part"))
+    p.Name, p.Size, p.Transparency, p.CastShadow = "SmokeColumn", V(1, 1, 1), 1, false
+    p.CFrame = CF(x, y, z)
+    local side = V(-wind.Z, 0, wind.X)
+    -- 中线：底下直着上去，越高越往下风歪
+    local function at(h) return V(0, h * H, 0) + wind * (lean * H * clamp(h, 0, 1.1) ^ 1.6) end
+    local beams = {}
+    for i, S in ipairs(STRANDS) do
+      local h0, h1 = S[1], S[2]
+      local p0, p1 = at(h0) + side * (S[7] * W * max(h0, 0.1)), at(h1) + side * (S[7] * W * h1)
+      local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+      -- 挂点的 X 轴顺着中线：光带照它弯
+      local function dir(h) return (at(h + 0.02) - at(h - 0.02)).Unit end
+      local function face(pos, d) return CFrame.fromMatrix(pos, d, (abs(d.X) < 0.9 and V(1, 0, 0) or V(0, 0, 1)):Cross(d).Unit) end
+      a0.CFrame, a1.CFrame = face(p0, dir(max(h0, 0.02))), face(p1, dir(h1))
+      a0.Parent, a1.Parent = p, p
+      local len = (p1 - p0).Magnitude
+      local b = Instance.new("Beam")
+      b.Attachment0, b.Attachment1 = a0, a1
+      b.CurveSize0, b.CurveSize1, b.Segments = len / 3, len / 3, 9
+      b.Width0, b.Width1 = S[3] * W, S[4] * W
+      b.FaceCamera, b.LightInfluence, b.LightEmission = true, 0, 0
+      b.Texture = (S[10] == "k") and T_CORE or T_SMOKE
+      b.TextureMode, b.TextureLength = Enum.TextureMode.Wrap, S[5] * W
+      b.TextureSpeed = (13 + 5 * rnd(seed, i)) / (S[5] * W)   -- 一秒往上十几格
+      pcall(function() b:SetTextureOffset((S[6] + rnd(seed, 50 + i)) % 1) end)
+      b.ZOffset = -i * 0.01
+      b.Enabled = false
+      b.Parent = p
+      beams[i] = { b = b, s = S }
+    end
+    p.Parent = root
+    local col = { p = p, beams = beams, x = x, y = y, z = z, H = H, W = W, live = live, on = false }
+    columns[#columns + 1] = col
+    stat.columns += 1
+    return col
+  end
+  -- 上色、浓淡：a 整根多浓（贴近了、太远了淡），hz 掺多少霾，light 天多亮
+  local function paint(c, a, hz, haze, light, thin)
+    for i, e in ipairs(c.beams) do
+      local S, b = e.s, e.b
+      local use = a > 0.02 and not (thin and i % 2 == 0 and i > 3)
+      if b.Enabled ~= use then b.Enabled = use end
+      if use then
+        local k = (S[10] == "k")
+        local function shade(t)
+          local base = SM0:Lerp(SM1, clamp(S[9] + t, 0, 1))
+          local q = mul(mul(base, light), k and 2.2 or 1.49)   -- 贴图自己是灰的（171）、爆炸芯是暗橙的：乘回来
+          return q:Lerp(mul(haze, k and 1 or 1.49), hz)
+        end
+        b.Color = ColorSequence.new(shade(-0.17), shade(0.17))
+        local tr = 1 - (1 - S[8]) * a * (k and (1 - 0.5 * hz) or 1)
+        b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, tr), NumberSequenceKeypoint.new(0.7, tr + (1 - tr) * 0.1),
+          NumberSequenceKeypoint.new(1, 1) })
+      end
+    end
+  end
+  local function stepColumns(C, k)
+    local hz = G.hazeNow
+    local haze = hz and hz.col or RGB(209, 200, 186)
+    local day = G.dayK and G.dayK() or 1
+    local show = not (G.podIr or G.nvLight == true)   -- 热像、夜视里不画（烟柱在那里不是这个样子）
+    for _, c in ipairs(columns) do
+      local dx, dz = c.x - C.X, c.z - C.Z
+      local d = math.sqrt(dx * dx + dz * dz)
+      local a = show and clamp((d - 380) / 520, 0, 1) or 0
+      local f = clamp((d - 500) / 33500, 0, 1)
+      if d > 34000 then a = 0 end
+      local key = string.format("%d %d %d %s", floor(a * 20 + 0.5), floor(f * 14 + 0.5), floor(day * 12 + 0.5), k < 0.75 and "t" or "")
+      if key ~= c.key then
+        c.key = key
+        paint(c, a, f * 0.55, haze, 0.16 + 0.84 * day, k < 0.75)
+      end
+      c.d = d
+    end
+  end
+  -- 贴近了：真的粒子烟和火（WreckFx 里残骸用的那两层）
+  local fireT = 0
+  local function stepFire(t)
+    if t < fireT then return end
+    fireT = t + 0.32
+    local VL = G.vfx
+    if not (VL and VL.has and VL.has("wfFire")) then return end
+    for i, c in ipairs(columns) do
+      if c.live and c.d and c.d < 1500 then
+        local at = V(c.x, c.y + 1, c.z)
+        VL.emit("wfFire", 0.8, VL.upCF(at, V(0, 1, 0)), 2)
+        if floor(t / 0.32 + i) % 2 == 0 then VL.emit("wfSmoke", 0.8, VL.upCF(at + V(0, 5, 0), V(0, 1, 0)), 1) end
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 地平线上的炮火
+  local fx = {}   -- 正在演的：{ kind, part, beam…, t0, life }
+  local idle = { flash = {}, puff = {} }
+  local function sprite(kind)
+    local e = table.remove(idle[kind])
+    if e then return e end
+    local p = solid(Instance.new("Part"))
+    p.Name, p.Size, p.Transparency, p.CastShadow = "FarFx", V(1, 1, 1), 1, false
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Parent, a1.Parent = p, p
+    local b = Instance.new("Beam")
+    b.Attachment0, b.Attachment1 = a1, a0
+    b.CurveSize0, b.CurveSize1, b.Segments, b.FaceCamera, b.LightInfluence = 0, 0, 1, true, 0
+    b.TextureMode, b.TextureLength, b.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
+    b.Texture = (kind == "flash") and T_GLOW or T_SMOKE
+    b.LightEmission = (kind == "flash") and 1 or 0
+    b.Enabled = false
+    b.Parent = p
+    p.Parent = root
+    return { kind = kind, p = p, a0 = a0, a1 = a1, b = b }
+  end
+  local function size(e, w, h, lift)
+    e.b.Width0, e.b.Width1 = w, w
+    e.a0.Position, e.a1.Position = V(0, lift + h, 0), V(0, lift, 0)
+  end
+  -- n 发一轮：返回往哪边、晚几秒听见
+  function G.farFlash(n)
+    if not root or not root.Parent then return nil end
+    local cam = workspace.CurrentCamera
+    if not cam then return nil end
+    local C, L = cam.CFrame.Position, cam.CFrame.LookVector
+    local a = (math.random() < 0.7) and (math.atan2(L.X, L.Z) + (math.random() - 0.5) * 1.9) or math.random() * 6.28
+    local dir = V(sin(a), 0, cos(a))
+    local D = 8500 + math.random() * 5000
+    local Z = (Map.ZONE or 11200) + 900
+    for _ = 1, 14 do   -- 推到交战区外面去
+      local q = C + dir * D
+      if abs(q.X) > Z or abs(q.Z) > Z then break end
+      D += 1200
+    end
+    local now = os.clock()
+    for i = 1, n or 1 do
+      local off = V(-dir.Z, 0, dir.X) * ((math.random() - 0.5) * 1600 * ((i > 1) and 1 or 0.2))
+      local q = C + dir * (D + (math.random() - 0.5) * 900) + off
+      q = V(q.X, Map.height(q.X, q.Z), q.Z)
+      local t0 = now + (i - 1) * (0.45 + math.random() * 0.5)
+      local w = 520 + math.random() * 420
+      fx[#fx + 1] = { kind = "flash", pos = q, t0 = t0, life = 0.34, w = w, seed = math.random() * 9 }
+      for j = 1, 2 do
+        fx[#fx + 1] = { kind = "puff", pos = q + V((math.random() - 0.5) * 90, -8, (math.random() - 0.5) * 90), t0 = t0 + 0.05 + (j - 1) * 0.3, life = 13 + math.random() * 6,
+          w = (150 + math.random() * 110) * ((j == 1) and 1 or 0.75), h = (260 + math.random() * 180) * ((j == 1) and 1 or 0.6) }
+      end
+      stat.flashes += 1
+    end
+    return { dir = dir, delay = clamp(D / 960, 4, 11) }   -- 声速 343 米 / 秒（一米 2.8 格），最多晚十来秒
+  end
+  local function stepFx(now)
+    if #fx == 0 then return end
+    local hz = G.hazeNow
+    local haze = hz and hz.col or RGB(209, 200, 186)
+    for i = #fx, 1, -1 do
+      local e = fx[i]
+      local u = (now - e.t0) / e.life
+      if u >= 1 then
+        if e.s then
+          e.s.b.Enabled = false
+          table.insert(idle[e.kind], e.s)
+        end
+        fx[i] = fx[#fx]
+        fx[#fx] = nil
+      elseif u >= 0 then
+        if not e.s then
+          e.s = sprite(e.kind)
+          e.s.p.CFrame = CF(e.pos)
+          if e.kind == "flash" then
+            size(e.s, e.w, e.w, -e.w * 0.42)
+            e.s.b.Color = ColorSequence.new(RGB(255, 214, 156))
+          else e.s.b.Color = ColorSequence.new(mul(RGB(150, 130, 106):Lerp(haze, 0.35), 1.4)) end
+          e.s.b.Enabled = true
+        end
+        if e.kind == "flash" then   -- 闪两三下就灭
+          local k = max(0, 1 - u) * (0.55 + 0.45 * sin(now * 70 + e.seed))
+          e.s.b.Transparency = NumberSequence.new(clamp(1 - 0.95 * k, 0, 1))
+        elseif now >= (e.nt or 0) then   -- 尘柱：先窜起来，再慢慢鼓开、淡掉
+          e.nt = now + 0.1
+          local g = 1 - (1 - u) ^ 3
+          size(e.s, e.w * (0.35 + 0.85 * g + 0.5 * u), e.h * (0.25 + 0.75 * g), 0)
+          e.s.b.Transparency = NumberSequence.new(clamp(0.05 + 0.95 * u ^ 1.4, 0, 1))
+        end
+      end
+    end
+    stat.puffs = #fx
+  end
+
+  ---------------------------------------------------------------- 开关
+  local running, built = false, false
+  local function clear()
+    for _, h in ipairs(hulks) do setHulk(h, nil) end
+    for _, S in ipairs(sites) do
+      if S.f then S.f:Destroy() S.f = nil end
+    end
+    table.clear(hulks) table.clear(sites) table.clear(columns) table.clear(fx) table.clear(idle.flash) table.clear(idle.puff)
+    if root then root:Destroy() root = nil end
+    stat.hulkNear, stat.hulkFar, stat.craters, stat.columns = 0, 0, 0, 0
+    built = false
+  end
+  local function setup()
+    root = Instance.new("Folder")
+    root.Name = "Scars"
+    Surf.warm("rust")
+    pcall(function()
+      local w = require(RS:WaitForChild("LightLooks", 5)).WIND[Map.NAME]
+      if w and w.Magnitude > 0.5 then wind = V(w.X, 0, w.Z).Unit end
+    end)
+    for _, q in ipairs(Map.HULKS) do hulks[#hulks + 1] = { q = q, cf = Map.hulkCF(q) } end
+    for _, s in ipairs(Map.SCARS) do sites[#sites + 1] = { s = s, n = 0 } end
+    -- 还在烧的残骸
+    for _, s in ipairs(Map.SCARS) do
+      local h = s.smoke and s.hulks[1] and Map.HULKS[s.hulks[1]]
+      if h then newColumn(h.x, h.gy + 3, h.z, 820 + 420 * rnd(s.seed, 3), 170 + 60 * rnd(s.seed, 4), 0.2 + 0.08 * rnd(s.seed, 5), s.seed % 997, true) end
+    end
+    -- 交战区外一圈：四面八方都看得见远处在打
+    for i = 1, 6 do
+      local a = (i + (rnd(77, i) - 0.5) * 0.6) * math.pi / 3
+      local d = 15500 + 7500 * rnd(78, i)
+      local x, z = sin(a) * d, cos(a) * d
+      newColumn(x, Map.height(x, z) - 6, z, 2300 + 1700 * rnd(79, i), 520 + 380 * rnd(80, i), 0.19 + 0.09 * rnd(81, i), 100 + i, false)
+    end
+    built = true
+  end
+  local acc, slow = 0, 0
+  RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("scars", function(dt)
+    acc += dt
+    if running and acc >= 0.03 then stepFx(os.clock()) end
+    if acc < 0.03 then return end
+    slow += acc
+    acc = 0
+    if slow < 0.25 then return end
+    slow = 0
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local C = cam.CFrame.Position
+    local s0 = C.X + C.Y + C.Z
+    if s0 - s0 ~= 0 then return end   -- 镜头的位置不是正常的数：这一拍不动
+    local want = Map.NAME == "hoggar" and Map.HULKS ~= nil and (not Map.Zones or Map.Zones.of(C.X, C.Z) == "battle")
+    if want and not built then setup() end
+    if want ~= running then
+      running = want
+      if root then root.Parent = want and workspace or nil end
+    end
+    if not running then return end
+    local k = G.perfK or 1
+    stepHulks(C, zoomOf(cam), k)
+    stepSites(C)
+    stepColumns(C, k)
+    stepFire(os.clock())
+  end))
+  if G.onMap then
+    G.onMap(function()
+      clear()
+      running = false
+    end)
+  end
+  G.scars = { hulks = hulks, sites = sites, columns = columns, fx = fx }   -- 测试用
+end
+
+return Scars
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="337">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -177697,6 +178703,9 @@ function Scenery.init(G)
   META.deadtree1 = META.deadtree1 or { kind = "deadtree", h = 22, r = 9, parts = {} }
   META.deadtree2 = META.deadtree2 or { kind = "deadtree", h = 16, r = 7, parts = {} }
   META.deadbush = META.deadbush or { kind = "deadtree", h = 6, r = 4, parts = {} }
+  -- 12-28 第一百零八包（用户「整体画质做的不够好…和3a差距很大」）：近处的仙人掌一根根都带棱（真的巨人柱那样：一圈竖棱、棱沟里暗），
+  --   颜色是蒙着沙的灰橄榄绿；棱离远了看不出来，三百来格以外换原来那种光面的（_m，零件少十倍）
+  for _, k in ipairs({ "cactus1", "cactus2", "cactus3" }) do META[k .. "_m"] = META[k] end
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -177765,6 +178774,7 @@ function Scenery.init(G)
       if d < D.broad then return k end
       return (d < D.far) and "palm_p" or nil
     elseif kind == "cactus" or kind == "deadtree" then
+      if kind == "cactus" and d > D.near * 2.4 and d < D.broad then return k .. "_m" end
       if d < D.broad then return k end
       if k == "deadbush" then return nil end
       return (d < D.far) and (k .. "_p") or nil
@@ -177876,49 +178886,67 @@ function Scenery.init(G)
       end
       ball(list, 2.8, top + V(0, 0.4, 0), RGB(74, 86, 44), Enum.Material.Grass)
     elseif kind == "cactus" then
-      local GREEN, GREEN2 = RGB(92, 124, 72), RGB(80, 112, 66)
-      -- 一根竖着的柱子（圆柱 + 顶上一个球）：底在 base、往 dir（单位向量）长 len
-      local function col(base, dir, len, dia, color)
+      -- 蒙着沙的灰橄榄绿；棱沟里暗。底下那一截发黄发灰（老皮）
+      local GREEN, GREEN2, GROOVE, OLD = RGB(108, 112, 80), RGB(98, 103, 74), RGB(70, 76, 52), RGB(118, 106, 80)
+      local ribs = string.sub(k, -2) ~= "_m"   -- 近处带棱
+      local UPV = V(0, 1, 0)
+      local function rod(mid, dir, len, dia, color, mat)
         local p = Instance.new("Part")
         p.Shape = Enum.PartType.Cylinder
         p.Size = V(len, dia, dia)
-        p.Color, p.Material = color or GREEN, Enum.Material.Grass
+        p.Color, p.Material = color, mat or Enum.Material.Concrete
         p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-        local mid = base + dir * (len / 2)
         table.insert(list, { p = p, rel = alongX(mid, dir) })
-        ball(list, dia, base + dir * len, color or GREEN, Enum.Material.Grass)
       end
-      local UPV = V(0, 1, 0)
-      if k == "cactus1" then
-        col(V(0, 0, 0), UPV, h - 1.5, 3.2)
-        -- 臂：从主干横着伸出去一小截，拐个弯（一个球）往上长
-        for i, a in ipairs({ { 0.4, 0.42, 0.34 }, { 3.4, 0.55, 0.28 }, { 1.9, 0.3, 0.2 } }) do
-          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
-          local y0 = h * a[2]
-          local reach = 4.2 + i * 0.5
-          local p = Instance.new("Part")
-          p.Shape = Enum.PartType.Cylinder
-          p.Size = V(reach, 2.3, 2.3)
-          p.Color, p.Material = GREEN2, Enum.Material.Grass
-          local mid = V(0, y0, 0) + out * (reach / 2)
-          table.insert(list, { p = p, rel = alongX(mid, out) })
-          ball(list, 2.3, V(0, y0, 0) + out * reach, GREEN2, Enum.Material.Grass)
-          col(V(0, y0, 0) + out * reach, UPV, h * a[3], 2.3, GREEN2)
+      -- 一根柱子：底在 base、往 dir（单位向量）长 len，粗 dia；n 道棱
+      local function col(base, dir, len, dia, color, n)
+        color = color or GREEN
+        local mid = base + dir * (len / 2)
+        if not ribs then
+          rod(mid, dir, len, dia, color)
+          ball(list, dia, base + dir * len, color, Enum.Material.Concrete)
+          return
         end
-      elseif k == "cactus2" then
+        rod(mid, dir, len, dia * 0.86, GROOVE)
+        local side = (math.abs(dir.Y) > 0.9) and V(1, 0, 0) or UPV
+        local u = dir:Cross(side).Unit
+        local w = u:Cross(dir)
+        n = n or 9
+        for i = 1, n do
+          local a = i / n * math.pi * 2
+          local out = u * math.cos(a) + w * math.sin(a)
+          rod(mid + out * (dia * 0.4), dir, len, dia * 0.21, (i % 3 == 0) and GREEN2 or color)
+        end
+        ball(list, dia * 0.95, base + dir * len, color, Enum.Material.Concrete)
+      end
+      local kk = string.gsub(k, "_m$", "")
+      if kk == "cactus1" then
+        col(V(0, 0, 0), UPV, h - 1.5, 3.2, GREEN, 11)
+        rod(V(0, h * 0.045, 0), UPV, h * 0.09, 3.35, OLD)
+        -- 臂：从主干斜着伸出去一小截，拐个弯往上长；长短、高低各不一样
+        for i, a in ipairs({ { 0.4, 0.42, 0.36 }, { 3.4, 0.55, 0.27 }, { 1.9, 0.3, 0.2 } }) do
+          local out = V(math.cos(a[1]), 0.22, math.sin(a[1])).Unit
+          local y0 = h * a[2]
+          local reach = 3.9 + i * 0.4
+          local tip = V(0, y0, 0) + out * reach
+          rod(V(0, y0, 0) + out * (reach / 2), out, reach, 2.05, GREEN2)
+          ball(list, 2.2, tip, GREEN2, Enum.Material.Concrete)
+          col(tip, (UPV + V(out.X, 0, out.Z) * 0.07).Unit, h * a[3], 2.25, GREEN2, 8)
+        end
+      elseif kk == "cactus2" then
         for i, a in ipairs({ { 0, 0, 1.0 }, { 0.9, 2.6, 0.78 }, { 2.7, 2.9, 0.62 }, { 4.3, 2.4, 0.86 }, { 5.4, 3.2, 0.5 } }) do
           local out = V(math.cos(a[1]), 0, math.sin(a[1]))
           local dir = (UPV + out * ((i == 1) and 0 or 0.16)).Unit
-          col(out * a[2] * ((i == 1) and 0 or 1), dir, h * a[3] - 1.2, 2.5, (i % 2 == 0) and GREEN2 or GREEN)
+          col(out * a[2] * ((i == 1) and 0 or 1), dir, h * a[3] - 1.2, 2.5, (i % 2 == 0) and GREEN2 or GREEN, 8)
         end
       else
         for i, a in ipairs({ { 0, 0, 1.0, 5.2 }, { 1.2, 4.6, 0.7, 4.4 }, { 3.3, 4.2, 0.82, 4.8 }, { 4.9, 5.0, 0.55, 4.0 } }) do
           local out = V(math.cos(a[1]), 0, math.sin(a[1]))
-          col(out * a[2] * ((i == 1) and 0 or 1), UPV, math.max(1.5, h * a[3] - a[4] / 2), a[4], (i % 2 == 0) and GREEN2 or GREEN)
+          col(out * a[2] * ((i == 1) and 0 or 1), UPV, math.max(1.5, h * a[3] - a[4] / 2), a[4], (i % 2 == 0) and GREEN2 or GREEN, 12)
         end
       end
     elseif kind == "deadtree" then
-      local BARK, BARK2 = RGB(118, 100, 82), RGB(100, 86, 72)
+      local BARK, BARK2 = RGB(128, 113, 96), RGB(104, 91, 78)   -- 晒得发灰的枯木
       -- 一截枝：从 base 往 dir 长 len，粗 dia
       local function limb(base, dir, len, dia, color)
         local p = Instance.new("Part")
@@ -178031,10 +179059,10 @@ function Scenery.init(G)
         local m = META[string.match(k, "^(.-)_p$")]
         t = {}
         if m.kind == "cactus" then
-          if m.h < 12 then ball(t, m.h * 1.1, V(0, m.h * 0.4, 0), RGB(88, 118, 70), Enum.Material.Grass)
-          else trunk(t, m.h, 3.4, RGB(88, 118, 70)) end
+          if m.h < 12 then ball(t, m.h * 1.1, V(0, m.h * 0.4, 0), RGB(98, 103, 74), Enum.Material.Concrete)
+          else trunk(t, m.h, 3.4, RGB(98, 103, 74)) end
         else
-          trunk(t, m.h * 0.8, math.max(1.2, m.h * 0.07), RGB(112, 96, 80))
+          trunk(t, m.h * 0.8, math.max(1.2, m.h * 0.07), RGB(120, 106, 90))
           local p = Instance.new("Part")
           p.Shape = Enum.PartType.Cylinder
           p.Size = V(m.h * 0.45, 0.8, 0.8)
@@ -178071,7 +179099,8 @@ function Scenery.init(G)
     if not t then return nil end
     local s = 0.45 + b * 0.1
     local kind = META[k] and META[k].kind or ""
-    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop" or kind == "cactus" or kind == "deadtree") and quality >= 7
+    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop" or kind == "palm") and quality >= 7
+      or ((kind == "cactus" or kind == "deadtree") and quality >= 4)   -- 太阳压低以后影子拖得老长：沙漠上就这么几棵，没影子像贴上去的
     local inst = { k = k, b = b, parts = {}, rels = {} }
     for i, it in ipairs(t) do
       local p = Tint.fix(it.p:Clone(), it.p)
@@ -179010,7 +180039,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="336">
+        <Item class="ModuleScript" referent="338">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179940,7 +180969,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="337">
+        <Item class="ModuleScript" referent="339">
           <Properties>
             <string name="Name">SfxMix</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -180181,7 +181210,7 @@ return SfxMix
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="338">
+        <Item class="ModuleScript" referent="340">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -180784,7 +181813,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="339">
+        <Item class="ModuleScript" referent="341">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -180873,7 +181902,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="340">
+        <Item class="ModuleScript" referent="342">
           <Properties>
             <string name="Name">SightArt</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -181900,7 +182929,7 @@ return SightArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="341">
+        <Item class="ModuleScript" referent="343">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -182085,7 +183114,97 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="342">
+        <Item class="ModuleScript" referent="344">
+          <Properties>
+            <string name="Name">Surf</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 写实的表面（12-28 第一百零八包，用户「不是积木的问题 导入模型他整体画质观感也不够好 和3a差距很大」）
+--   导入的模型大多只带一张颜色贴图，没有法线、粗糙度：近看石头是一块白一块黑，烧毁的车是一整块平的黑。
+--   Roblox 官方文档「Materials」页列着全部内置材质的贴图编号（颜色 / 法线 / 金属 / 粗糙度，Roblox 自己传的，任何游戏都能用）——
+--   这里运行时用 AssetService:CreateSurfaceAppearanceAsync 拼成一套套表面，给导入的石头、残骸换上。不上传、不用重新导入。
+--   · Surf.dress(零件, 哪一套, 颜色)：这一套还没建好就先记着，建好了自动补上；建不成（老版本、没网）就照旧用模型自己的贴图
+--   · 一套只建一次，到处用同一套（省显存：七种石头原来各一张贴图，现在共用一套）
+--   别给会改颜色的车身（换涂装、伪装）用：那些照原来的贴图
+local Surf = {}
+
+-- 官方文档 Materials → Asset and property reference 那张表（2026-12-18 版）
+Surf.SETS = {
+  sandstone = { c = 9920628274, n = 9439605275, r = 9439605506 },                    -- 砂岩（侧面：一层层的岩层）
+  rust = { c = 9920589327, n = 9439548484, m = 9439548749, r = 9439556441 },         -- 锈蚀的铁
+  rock = { c = 9920587470, n = 9439538417, r = 9439545859 },
+}
+
+local made = {}      -- [哪一套] = SurfaceAppearance / false（建不成）
+local waiting = {}   -- [哪一套] = { { 零件, 颜色 } … }
+Surf.stat = { made = 0, fail = 0, dressed = 0 }
+
+local function put(p, sa, tint, key)
+  local cur = p:FindFirstChild("Surf")
+  if cur and cur:GetAttribute("K") == key then   -- 已经是这一套（池子里拿出来的）：只换颜色
+    if tint then pcall(function() cur.Color = tint end) end
+    return
+  end
+  for _, x in ipairs(p:GetChildren()) do
+    if x:IsA("SurfaceAppearance") then x:Destroy() end
+  end
+  local s = sa:Clone()
+  s.Name = "Surf"
+  s:SetAttribute("K", key)
+  if tint then pcall(function() s.Color = tint end) end
+  s.Parent = p
+  Surf.stat.dressed += 1
+end
+
+local function make(key)
+  local T = Surf.SETS[key]
+  waiting[key] = waiting[key] or {}
+  task.spawn(function()
+    local ok, sa = pcall(function()
+      local function id(n) return n and Content.fromUri("rbxassetid://" .. string.format("%d", n)) or nil end
+      return game:GetService("AssetService"):CreateSurfaceAppearanceAsync({ ColorMap = id(T.c), NormalMap = id(T.n), RoughnessMap = id(T.r), MetalnessMap = id(T.m) })
+    end)
+    if ok and typeof(sa) == "Instance" then
+      made[key] = sa
+      Surf.stat.made += 1
+      for _, w in ipairs(waiting[key]) do
+        if w[1] and w[1].Parent then put(w[1], sa, w[2], key) end
+      end
+    else
+      made[key] = false
+      Surf.stat.fail += 1
+    end
+    waiting[key] = nil
+  end)
+end
+
+-- 先建着（进图前叫一声，摆出来的时候就有了）
+function Surf.warm(key)
+  if made[key] == nil and not waiting[key] and Surf.SETS[key] then make(key) end
+end
+function Surf.ready(key) return made[key] and true or false end
+-- 给一块导入的零件换上这一套（返回换上了没有）
+function Surf.dress(p, key, tint)
+  local sa = made[key]
+  if sa then
+    put(p, sa, tint, key)
+    return true
+  end
+  if sa == false or not Surf.SETS[key] then return false end
+  Surf.warm(key)
+  if waiting[key] then
+    table.insert(waiting[key], { p, tint })
+  elseif made[key] then   -- 建的时候没有等（同一帧就好了）
+    put(p, made[key], tint, key)
+    return true
+  end
+  return false
+end
+
+return Surf
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="345">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -182541,7 +183660,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="343">
+        <Item class="ModuleScript" referent="346">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -183182,7 +184301,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="344">
+        <Item class="ModuleScript" referent="347">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -185404,7 +186523,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="345">
+        <Item class="ModuleScript" referent="348">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -185862,7 +186981,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="346">
+        <Item class="ModuleScript" referent="349">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -185982,7 +187101,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="347">
+        <Item class="ModuleScript" referent="350">
           <Properties>
             <string name="Name">TopLine</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -186136,7 +187255,7 @@ return TopLine
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="348">
+        <Item class="ModuleScript" referent="351">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -186458,7 +187577,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="349">
+        <Item class="ModuleScript" referent="352">
           <Properties>
             <string name="Name">TrianglePair</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -186494,7 +187613,7 @@ return tri
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="350">
+        <Item class="ModuleScript" referent="353">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -187960,7 +189079,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="351">
+        <Item class="ModuleScript" referent="354">
           <Properties>
             <string name="Name">UiSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -188232,7 +189351,7 @@ return UiSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="352">
+        <Item class="ModuleScript" referent="355">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -188338,7 +189457,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="353">
+        <Item class="ModuleScript" referent="356">
           <Properties>
             <string name="Name">VehFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -188435,7 +189554,7 @@ function VehFx.init(G)
   ---------------------------------------------------------------- 脚下的地面 → 尘的颜色、浓淡
   --   k 浓淡（× 车尾大尘的喷量）、soft 软地（履带带得起土块：几成）、clod 土块颜色、snow 雪（土块换成白雪粒）
   local BASE = {
-    Ground = { 1, RGB(168, 142, 104), 1, RGB(96, 78, 56) }, Sand = { 1, RGB(206, 190, 150), 1, RGB(176, 150, 108) },
+    Ground = { 1, RGB(168, 142, 104), 1, RGB(96, 78, 56) }, Sand = { 1, RGB(192, 175, 142), 1, RGB(152, 128, 96) },
     Sandstone = { 0.5, RGB(196, 176, 138), 0.3, RGB(150, 124, 92) }, Salt = { 0.9, RGB(214, 204, 176), 0.8, RGB(180, 164, 130) },
     Mud = { 0.32, RGB(128, 106, 82), 1.2, RGB(66, 50, 36) },
     Grass = { 0.45, RGB(150, 140, 112), 0.6, RGB(82, 74, 46) }, LeafyGrass = { 0.42, RGB(146, 138, 112), 0.6, RGB(74, 70, 44) },
@@ -189040,7 +190159,7 @@ return VehFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="354">
+        <Item class="ModuleScript" referent="357">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -190339,7 +191458,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="355">
+        <Item class="ModuleScript" referent="358">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -191676,7 +192795,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="356">
+        <Item class="ModuleScript" referent="359">
           <Properties>
             <string name="Name">VehProfile</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -191877,7 +192996,7 @@ return VehProfile
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="357">
+        <Item class="ModuleScript" referent="360">
           <Properties>
             <string name="Name">VehSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -192184,7 +193303,7 @@ return VehSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="358">
+        <Item class="ModuleScript" referent="361">
           <Properties>
             <string name="Name">VehSpec</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -192353,7 +193472,7 @@ return VehSpec
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="359">
+        <Item class="ModuleScript" referent="362">
           <Properties>
             <string name="Name">VermilionView</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -193617,7 +194736,7 @@ return VermilionView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="360">
+        <Item class="ModuleScript" referent="363">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -194649,7 +195768,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="361">
+        <Item class="ModuleScript" referent="364">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -196225,6 +197344,8 @@ function View.init(G)
           for _, sa in ipairs(part:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
           pcall(function() part.TextureID = "" end)
           part.Color = Color3.fromRGB(40, 38, 36)
+          -- 12-28：不是一整块平的黑——烧过的钢甲（官方的锈铁表面染黑，Surf.lua）：起皮、发白的灰、锈斑都有
+          if G.surf then G.surf.dress(part, "rust", (it[2] == "hull" or it[2] == "wheel") and Color3.fromRGB(116, 102, 92) or Color3.fromRGB(98, 87, 79)) end
         elseif part:IsA("BasePart") then part.Color = part.Color:Lerp(Color3.new(0.05, 0.05, 0.05), 0.65) end
       end
       for _, pe in ipairs(M.dust) do pe.Enabled = false end
@@ -196612,7 +197733,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="362">
+        <Item class="ModuleScript" referent="365">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -196929,9 +198050,10 @@ function Warfx.init(G)
   -- 上色：钟点的颜色再按暴风雨压暗（原来暴风雨按开局那一刻的夜色插，白天下过一场雨云就一直是深灰蓝的）
   local function paintClouds()
     if not clouds then return end
-    -- 沙漠晴天下留出蓝天，云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
-    local desert = G.lightKey == "hoggar" or G.lightKey == "hangar" or G.lightKey == "apron"   -- 机库、停机坪也是晴天
-    local cover, density = desert and 0.38 or 0.64, desert and 0.43 or 0.56
+    -- 盖多少、多厚按各图的光照表（LightLooks 的 cloud / cloudCover / cloudDens，DayNight 混好放在 G.cloudNow）；
+    --   云和天气共用这一层，切回训练场 / 雨停都恢复本区基础云量
+    local L = G.cloudNow
+    local cover, density = L and L.cloudCover or 0.64, L and L.cloudDens or 0.56
     clouds.Cover = cover + (0.9 - cover) * cloudStorm
     clouds.Density = density + (0.82 - density) * cloudStorm
     clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm)
@@ -196945,7 +198067,7 @@ function Warfx.init(G)
     local key = dk + tw * 3
     if tintLook == G.lightKey and math.abs(key - tintK) < 0.02 then return end
     tintK, tintLook = key, G.lightKey
-    cloudCol = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
+    cloudCol = (G.cloudNow and G.cloudNow.cloud) or RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
     paintClouds()
   end
   pcall(stepCloudTint)   -- 进来就按现在的钟点上色
@@ -197025,10 +198147,12 @@ function Warfx.init(G)
 
   ---------------------------------------------------------------- 远处的炮声
   -- 战地那种「远处还在打」的底噪：每隔 7～16 秒，镜头外三四千格（作战区外、海那边）随机一个方向一声低沉的闷响（放慢、只留低音、长回声），
-  --   有时候连着两三声（一轮齐射）。只有声音：不画东西（画了会让人以为那边有人）
+  --   有时候连着两三声（一轮齐射）。12-28 起地平线上跟着看得见（Scars.lua 的 G.farFlash：几下闪光、扬起来的尘柱）——先看见闪、
+  --   过几秒才听见响；都在交战区外面，不会让人以为那边有人
   local rumbleAt = os.clock() + 8
   local rumbles = 0
   G.rumbleCount = function() return rumbles end   -- 测试用
+  G.rumbleNow = function() rumbleAt = os.clock() + 0.6 end   -- 开场镜头（Opening.lua）：这一下就来一轮
   local function stepRumble()
     local t = os.clock()
     if t < rumbleAt then return end
@@ -197037,13 +198161,16 @@ function Warfx.init(G)
     local a = math.random() * 2 * math.pi
     local p = camPos() + V(math.cos(a), 0, math.sin(a)) * (3200 + math.random() * 1800)
     local n = (math.random() < 0.35) and math.random(2, 3) or 1
+    local d0 = 0
+    local far = G.farFlash and G.farFlash(n)   -- 往哪边（单位向量）、晚几秒响
+    if far then p, d0 = camPos() + far.dir * 3600, far.delay end
     for i = 1, n do
       local FB = G.realCut and G.realCut("farBoom", 0.95, 1)   -- 真的远处炮声（SoundLib farBoom）；没载上照旧放慢的爆炸
       if FB then
-        FB.delay = (i - 1) * (0.5 + math.random() * 0.6)
+        FB.delay = d0 + (i - 1) * (0.5 + math.random() * 0.6)
         FB.echo = { 0.42, 0.3, -12 }
         G.sfx({ FB }, p, { rmin = 2500, rmax = 9000 })
-      else G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = (i - 1) * (0.5 + math.random() * 0.6) } },
+      else G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = d0 + (i - 1) * (0.5 + math.random() * 0.6) } },
         p, { rmin = 2500, rmax = 9000 }) end
     end
     rumbles += 1
@@ -197542,7 +198669,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="363">
+        <Item class="ModuleScript" referent="366">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -198183,7 +199310,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="364">
+        <Item class="ModuleScript" referent="367">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -199541,7 +200668,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="365">
+        <Item class="ModuleScript" referent="368">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -201507,7 +202634,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="366">
+        <Item class="ModuleScript" referent="369">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -202689,7 +203816,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="367">
+        <Item class="ModuleScript" referent="370">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -203356,7 +204483,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="368">
+        <Item class="ModuleScript" referent="371">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -203628,7 +204755,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="369">
+        <Item class="ModuleScript" referent="372">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -204267,7 +205394,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="370">
+        <Item class="ModuleScript" referent="373">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -204396,7 +205523,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="371">
+        <Item class="ModuleScript" referent="374">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -204696,7 +205823,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="372">
+        <Item class="ModuleScript" referent="375">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -205992,7 +207119,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="373">
+        <Item class="ModuleScript" referent="376">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -207901,7 +209028,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="374">
+        <Item class="ModuleScript" referent="377">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -208106,7 +209233,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="375">
+        <Item class="ModuleScript" referent="378">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -208404,7 +209531,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="376">
+        <Item class="ModuleScript" referent="379">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -208556,7 +209683,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="377">
+        <Item class="ModuleScript" referent="380">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -209153,7 +210280,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="378">
+        <Item class="ModuleScript" referent="381">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -210771,7 +211898,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="379">
+        <Item class="ModuleScript" referent="382">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -211148,7 +212275,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="380">
+        <Item class="ModuleScript" referent="383">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -211255,7 +212382,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="381">
+        <Item class="ModuleScript" referent="384">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -211500,7 +212627,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="382">
+        <Item class="ModuleScript" referent="385">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -213310,7 +214437,7 @@ return XrayOwn
         </Item>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="383">
+    <Item class="ModuleScript" referent="386">
       <Properties>
         <string name="Name">PluginTasks</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场 / 沙盘建国：更新包（ScriptsUpdate.rbxmx，两个游戏共用）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -213638,7 +214765,7 @@ end
       </Properties>
     </Item>
   </Item>
-  <Item class="Script" referent="384">
+  <Item class="Script" referent="387">
     <Properties>
       <string name="Name">全面大战场插件_右键存成本地插件</string>
       <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
