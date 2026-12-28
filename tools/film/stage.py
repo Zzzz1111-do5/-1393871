@@ -126,12 +126,7 @@ class Rig:
         if not u.dead or T < u.dead[0]: return
         k = min(1.0, (T-u.dead[0])/{"cook": 2.5, "blast": 1.1}.get(u.dead[1], 9.0)); c = [a*(1-k)+b*k for a, b in zip(u.tint[:3], (0.16, 0.13, 0.115))]
         for o in s.o.values(): o.color = (*c, u.tint[3]*(1-k))
-_toss = {}
-def toss(u, T):
-    """炮塔掀飞：抛出去、翻个身、扣在旁边地上"""
-    if u.uid not in _toss:
-        T0 = u.dead[0]; M0 = u.pose(T0)["turret"].copy(); r = np.random.RandomState(u.seed); a = r.uniform(0, 6.28); v = np.array([2.2*math.cos(a), 2.2*math.sin(a), 12.6]); p0 = M0[:3, 3]; q = p0+v*2.6; zf = float(B.land()(q[0], q[1]))+1.02; tl = (v[2]+math.sqrt(v[2]**2+2*9.8*(p0[2]-zf)))/9.8; _toss[u.uid] = (T0, M0, v, zf, tl, a+1.2)
-    T0, M0, v, zf, tl, a = _toss[u.uid]; t = min(T-T0, tl); q = M0[:3, 3]+v*t+np.array([0, 0, -4.9*t*t]); g = math.pi*0.94*(t/tl)+0.05*math.sin(max(0, T-T0-tl)*18)*math.exp(-max(0, T-T0-tl)*6); ax = np.array([math.cos(a), math.sin(a), 0]); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); R = np.eye(3)+math.sin(g)*K+(1-math.cos(g))*K@K; M = np.eye(4); M[:3, :3] = R@M0[:3, :3]; M[:3, 3] = q; return M
+toss = B.toss      # 炮塔掀飞
 
 class Air:
     """飞机：fn(T)→机体矩阵；rot={部件: (轴, 每秒弧度)}"""
@@ -199,7 +194,7 @@ def keys(o, m0, m1, shutter, fr=10):
 class Scene:
     """一个镜头的场景。S：shots2.Shot"""
     def __init__(s, S, w, h, spp, bounces=3, only=None):
-        s.S = S; s.w, s.h, s.spp = w, h, spp; lib.new(); _pr.clear(); _toss.clear(); Rig.TRK.clear(); ld = B.land(); sc = bpy.context.scene; T0, T1 = S.T(0), S.T(S.dur); s.sky = lib.sky(S.sky, SUN_AZ if S.sun is None else S.sun[0], strength=S.sky_k, sun=S.sun_c, sun_e=S.sun_e, sun_el=SUN_EL if S.sun is None else S.sun[1], sun_ang=0.55); C0 = np.array(S.cam(S.dur/2)[0].translation); s.rigs = []; P = []; fr = []
+        s.S = S; s.w, s.h, s.spp = w, h, spp; lib.new(); _pr.clear(); B._toss.clear(); Rig.TRK.clear(); ld = B.land(); sc = bpy.context.scene; T0, T1 = S.T(0), S.T(S.dur); s.sky = lib.sky(S.sky, SUN_AZ if S.sun is None else S.sun[0], strength=S.sky_k, sun=S.sun_c, sun_e=S.sun_e, sun_el=SUN_EL if S.sun is None else S.sun[1], sun_ang=0.55); C0 = np.array(S.cam(S.dur/2)[0].translation); s.rigs = []; P = []; fr = []
         for uid in S.units: u = B.UN[uid]; d = min(np.linalg.norm(u.pos(S.T(t))-np.array(S.cam(t)[0].translation)) for t in np.linspace(0, S.dur, 7)); s.rigs.append(Rig(u, near=d < S.nearr, cits=S.cits if uid == S.units[0] else None))
         for uid in S.tracks if S.tracks is not None else S.units:      # 车辙：近处走过的路
             u = B.UN[uid]

@@ -64,8 +64,8 @@ def at(x, d, h=1.7): y = float(yc(x))+d; return np.array([x, y, gz(x, y)+h])
 
 # ================================================================ 一　等
 def s01(t):
-    """侦察机从镜头旁边飞过去；底下依次是沙海、我方沙脊、盐湖、山口"""
-    T = -150+t; d = UN["DRONE"].pose(T); p0 = UN["DRONE"].p(-147.1); v = UN["DRONE"].p(-146.6)-UN["DRONE"].p(-147.6); k = v/np.linalg.norm(v); p = p0+k*(46.0*0.80*(t-2.9))+np.array([-4.0, -31.0, 5.5]); q = np.array([-330.0, 1400.0, 0.0]); a = q-p; a /= np.linalg.norm(a); return look(p+shake(t, 0.05, 3, 0.5), p+a*100+np.array([0, 0, 13.0]), rad(-1.5)), 27.0
+    """侦察机从镜头右边超过去，平直朝山口飞远；底下依次是沙海、我方沙脊、盐湖、山口。镜头只慢慢往前，不跟着它走（跟着走它在画面里就成了横着漂）"""
+    g = UN["DRONE"]; p0 = g.p(-149.15); v = g.p(-148.65)-g.p(-149.65); k = v/np.linalg.norm(v); n = np.array([-k[1], k[0], 0]); p = p0+k*(30.0*(t-0.85))+n*12.5+np.array([0, 0, 6.6]); q = np.array([-330.0, 1400.0, 0.0]); a = q-p; a /= np.linalg.norm(a); return look(p+shake(t, 0.05+0.10*math.exp(-((t-1.05)/0.35)**2), 3, 0.5), p+a*100+np.array([0, 0, 13.0]), rad(-1.5)), 27.0
 add("s01", -150, 5.0, s01, BLUE+BL2+COL+OV, step=6, spp=16, extra=lambda st: [st.gj2(UN["DRONE"].pose)], trackr=0, nearr=0, _mesh=dict(nr=1500, na=1700, near=350.0), far=9000)
 def k01(t):
     """整辆车都藏着，只有车长周视镜刚好高出沙沿。对面三辆侦察车从六百多米外开过去，没人开火"""
@@ -117,7 +117,7 @@ def s08(t):
     """贴着沙沿横着看：只有炮塔和炮管露在外面；四辆几乎同时开火"""
     x = -59.0; p = np.array([x, float(yc(x))+0.9, float(hc(x))+0.95]); a = rad(-9.0); return look(p, p+np.array([math.cos(a), math.sin(a), 0])*40+np.array([0, 0, -0.9])+shake(t, 0.05, 2, 0.8)+burst(t, 1.50, 0.80, 0.4, 9, 3)), 58.0
 add("s08", -1.25, 2.5, s08, BLUE, plate=True, ripgeo=0.5, nearr=400, _mesh=dict(near=0.7, nr=1300))
-sight("s09", -0.2, 3.5, "101", lambda t: 10.0, lambda t: UN["R1"].pos(min(SH_[0].T(t), 1.24), 1.4) if SH_[0].T(t) < 1.24 else L3(UN["R1"].pos(1.24, 1.4), UN["R1"].pos(3.2, 11.0), 0.75*sm(SH_[0].T(t), 1.5, 2.7)), COL, "film", push=(-1.5, 2.2, 1.70), dense=(1800, 2400, 900), _mesh=dict(near=8, nr=1500))
+sight("s09", -0.2, 3.5, "101", lambda t: 10.0, lambda t: UN["R1"].pos(min(SH_[0].T(t), 1.24), 1.4) if SH_[0].T(t) < 1.24 else L3(UN["R1"].pos(1.24, 1.4), UN["R1"].pos(3.2, 5.5), 0.62*sm(SH_[0].T(t), 1.7, 3.0)), COL, "film", push=(-1.5, 2.2, 1.70), dense=(1800, 2400, 900), _mesh=dict(near=8, nr=1500))
 def p01(t):
     """先打防空车：铠甲夹在纵队中间，穿甲弹从沙脊那边过来，箱里的导弹跟着炸"""
     T = 0.30+t; q = UN["P2"].pos(1.4, 2.6); c = np.array([q[0]+9.0, q[1]+24.0, 0]); c[2] = gz(c[0], c[1])+1.35; a = UN["P2"].pos(T, 2.6); return look(c, a+np.array([-1.0, 0, 0.9])+shake(t, 0.05, 6, 1.0)+burst(T, 1.34, 0.75, 0.4, 9, 2)), 30.0

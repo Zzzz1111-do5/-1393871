@@ -89,11 +89,15 @@ class Unit:
             if 0 < t < 2.2 and e["w"] == "ap": yaw = s.aim(e["T"])[0]; o += rad(1.15)*math.cos(yaw)*math.exp(-t/0.42)*math.sin(t*9.5)
         for e in s.hits:
             t = T-e["Th"]
-            if 0 < t < 1.6: o += rad(-0.8)*math.exp(-t/0.22)*math.sin(t*21)
+            if 0 < t < 2.4: o += rad(-2.1)*math.exp(-t/0.42)*math.sin(t*12.5)
         return o
     def hull(s, T):
         G = [s.gnd(T-d) for d in (0, 0.07, 0.15, 0.24)]; w = np.array([0.36, 0.29, 0.21, 0.14]); g = np.array([q[3:] for q in G]); z0, py, r_ = (g*w[:, None]).sum(0); z0 = G[0][3]*0.6+z0*0.4; v = s.v(T); ac = (s.v(T+0.12)-s.v(T-0.12))/0.24; f = min(1.0, abs(v)/8); t = T % 1000
         pitch = math.atan(py)+rad(np.clip(ac*0.55, -2.4, 2.4))+rad(0.55*f*wob(t, s.seed+1, 1.3))+s.kick(T); roll = math.atan(r_)+rad(0.45*f*wob(t, s.seed+2, 1.1)); z = z0+0.02*f*wob(t, s.seed+3, 1.7)-0.03; x, y, a = G[0][:3]
+        for e in s.hits:
+            t = T-e["Th"]
+            if 0 < t < 2.4: z -= 0.055*math.exp(-t/0.36)*math.sin(t*12.5); roll += rad(1.3)*math.exp(-t/0.40)*math.sin(t*11)*(1 if s.seed % 2 else -1)
+        if s.dead and s.dead[1] == "cook" and 0 < T-s.dead[0] < 2.0: t = T-s.dead[0]; z -= 0.16*math.exp(-t/0.30)*math.sin(t*14); pitch += rad(1.6)*math.exp(-t/0.45)*math.sin(t*11)      # 弹药一炸，车体先被压下去再弹起来
         if s.dead and T > s.dead[0]: k = 1-math.exp(-(T-s.dead[0])/0.5); z -= 0.10*k; roll += rad(1.6)*k*(1 if s.seed % 2 else -1)
         return tr(x, y, z)@rz(a-math.pi/2)@tr(0, 0, 0.55)@rx(pitch)@ry(-roll)@tr(0, 0, -0.55)
     def _want(s, tgt, T, M):
@@ -283,16 +287,35 @@ class Heli:
     def pose(s, T):
         d = 0.25; a, b, c = s.p(T-d), s.p(T), s.p(T+d); v = (c-a)/(2*d); ac = (c-2*b+a)/(d*d); f = math.hypot(v[0], v[1]); h = math.atan2(v[1], v[0]) if f > 6 else None; tgt = math.atan2(2724-b[1], -197-b[0]); k = sm(f, 4, 26); h0 = math.atan2(1.0, 0.22); hh = tgt*(1-k)+h0*k; pit = rad(-9)*sm(f, 5, 45)-math.atan2(ac[1], 9.8)*0.9; return tr(*b)@rz(hh-math.pi/2+rad(1.2)*wob(T, 21+s.i, 0.3))@rx(max(-0.35, min(0.35, pit))+rad(0.8)*wob(T, 31+s.i, 0.4))@ry(rad(1.5)*wob(T, 41+s.i, 0.35))@tr(0, 0, -2.0)
     def hull(s, T): return s.pose(T)
+_toss = {}
+def tossdata(u):
+    """炮塔怎么飞出去的：带着坦克当时的速度，被弹药的气浪顶起来，绕重心翻，落地弹一下、滑一段"""
+    if u.uid not in _toss:
+        T0 = u.dead[0]; P0 = u.pose(T0); M0 = P0["turret"].copy(); H = P0["hull"]; r = np.random.RandomState(u.seed*7+3); small = u.kind in ("bmp2", "zbd04g", "brdm2"); a = r.uniform(0, 2*math.pi); sd = r.uniform(1.0, 2.4); up = r.uniform(15.5, 18.5) if small else r.uniform(14.2, 17.4)
+        v = H[:3, 1]*u.v(T0)*0.95+np.array([sd*math.cos(a), sd*math.sin(a), 0]); v[2] = up; c = np.array([0.0, 0.25, 0.45]); q0 = M0[:3, :3]@c+M0[:3, 3]; tl = 3.0
+        for _ in range(4): zf = float(land()(q0[0]+v[0]*tl, q0[1]+v[1]*tl))+0.52; tl = (up+math.sqrt(up*up+2*9.8*(q0[2]-zf)))/9.8
+        b = r.uniform(-0.5, 0.5); ax = M0[:3, 0]*math.cos(b)+M0[:3, 1]*math.sin(b); ax[2] = 0; ax /= np.linalg.norm(ax); _toss[u.uid] = dict(T0=T0, M0=M0, v=v, c=c, q0=q0, zf=zf, tl=tl, ax=ax, turn=(4.94 if small else 2.94)*math.pi*r.choice((-1, 1)), yaw=r.uniform(-0.5, 0.5), at=np.array([q0[0]+v[0]*tl, q0[1]+v[1]*tl, zf-0.52]))
+    return _toss[u.uid]
+def toss(u, T):
+    d = tossdata(u); t = max(0.0, T-d["T0"]); tl = d["tl"]; f = min(t, tl); q = d["q0"]+d["v"]*f-np.array([0, 0, 4.9*f*f]); g = d["turn"]*f/tl
+    if t > tl: e = t-tl; q = q+np.array([*d["v"][:2], 0])*0.26*(1-math.exp(-e/0.26)); q[2] = max(float(land()(q[0], q[1]))+0.52, 0)+max(0.0, 1.9*e-4.9*e*e)*(e < 0.39); g += 0.11*math.exp(-3.0*e)*math.sin(12*e)
+    x, y, z = d["ax"]; K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); A = np.eye(3)+math.sin(g)*K+(1-math.cos(g))*K@K; M = np.eye(4); M[:3, :3] = A@rz(d["yaw"]*f)[:3, :3]@d["M0"][:3, :3]; M[:3, 3] = q-M[:3, :3]@d["c"]; return M
+
 class Drone:
-    """侦察机：开头在我方沙海上空绕圈，远远看着山口；对面走进河谷以后要往北靠近才看得见谷底，进了防空车的射程"""
-    def __init__(s): s.dead = None; s.K = dict(half=(8.8, 5.5, 3)); from scipy.interpolate import CubicSpline; R = 700.0; w = 46.0/R; T = list(np.arange(-220, 61, 6.0)); P = [(-150+R*math.cos(rad(205)-w*(t+150)), -2300+R*math.sin(rad(205)-w*(t+150)), 1300.0) for t in T]; Q = [(100.0, (-560, -1500, 1270)), (120.0, (-760, -720, 1250)), (136.0, (-900, -20, 1250)), (150.0, (-985, 610, 1250)), (166.0, (-960, 1330, 1250)), (180.0, (-640, 1800, 1250)), (200.0, (-60, 2300, 1250))]; x = T[-1]; p1 = np.array(P[-1]); T += [t for t, _ in Q]; P += [q for _, q in Q]; s.c = CubicSpline(T, np.array(P, float))
-    def p(s, T): return s.c(T)
+    """侦察机：平直飞过来，到了我方沙海上空再绕圈，远远看着山口；对面走进河谷以后要往北靠近才看得见谷底，进了防空车的射程"""
+    def __init__(s): s.dead = None; s.K = dict(half=(8.8, 5.5, 3)); from scipy.interpolate import CubicSpline; R = 700.0; w = 46.0/R; T = list(np.arange(-220, 61, 6.0)); cir = lambda t: np.array([-150+R*math.cos(rad(205)-w*(t+150)), -2300+R*math.sin(rad(205)-w*(t+150)), 1300.0]); v0 = (cir(-141.9)-cir(-142.1))/0.2; P = [tuple(cir(t) if t >= -142 else cir(-142)+v0*(t+142)) for t in T]; Q = [(100.0, (-560, -1500, 1270)), (120.0, (-760, -720, 1250)), (136.0, (-900, -20, 1250)), (150.0, (-985, 610, 1250)), (166.0, (-960, 1330, 1250)), (180.0, (-640, 1800, 1250)), (200.0, (-60, 2300, 1250))]; x = T[-1]; p1 = np.array(P[-1]); T += [t for t, _ in Q]; P += [q for _, q in Q]; s.c = CubicSpline(T, np.array(P, float))
+    def ev(s, T):
+        """发现导弹急转：坡度压多少就真的转出去多少（光歪身子不拐弯，看着就假）。返回 位移、速度、侧向加速度"""
+        t = T-177.4
+        if t <= 0: return np.zeros(3), np.zeros(3), 0.0
+        if not hasattr(s, "_e"): q = np.linspace(0, 2.4, 481); f = np.array([rad(52)*sm(x, 0, 0.95) for x in q]); al = 9.8*np.tan(f); v = np.cumsum(al)*0.005; s._e = (q, al, v, np.cumsum(v)*0.005, s.c(177.4, 1))
+        q, al, v, y, v0 = s._e; n = np.array([-v0[1], v0[0], 0])/np.hypot(*v0[:2]); k = v0/np.linalg.norm(v0); vy = np.interp(t, q, v); sp = np.linalg.norm(v0); return n*np.interp(t, q, y)-k*(vy*vy/(2*sp))*t*0.33, n*vy-k*vy*vy/(2*sp), float(np.interp(t, q, al))
+    def p(s, T): return s.c(T)+s.ev(T)[0]
     def pose(s, T):
         if T > DRHIT: return s.fall(T)
-        v = s.c(T, 1); a = s.c(T, 2); h = math.atan2(v[1], v[0]); sp = np.linalg.norm(v); lat = (-v[1]*a[0]+v[0]*a[1])/max(sp, 1); bank = -math.atan2(lat, 9.8); 
-        if T > 177.4: bank += rad(-46)*sm(T, 177.4, 178.8)      # 发现导弹，压坡度急转
-        return tr(*s.c(T))@rz(h-math.pi/2)@ry(bank)@rx(math.atan2(v[2], sp)+rad(1.0))
-    def fall(s, T): t = T-DRHIT; M = s.pose(DRHIT-1e-4); v = s.c(DRHIT, 1)*0.75; k = 0.22; q = (1-math.exp(-k*t))/k; p = M[:3, 3]+v*q+np.array([0, 0, -4.9*t*t/(1+0.10*t)]); return tr(*p)@M_rot(M)@ry(-1.9*t)@rx(-0.55*t)
+        e = s.ev(T); v = s.c(T, 1)+e[1]; a = s.c(T, 2); h = math.atan2(v[1], v[0]); sp = np.linalg.norm(v); lat = (-v[1]*a[0]+v[0]*a[1])/max(sp, 1)+e[2]; bank = -math.atan2(lat, 9.8)
+        return tr(*s.p(T))@rz(h-math.pi/2)@ry(bank)@rx(math.atan2(v[2], sp)+rad(1.0+2.5*min(1.0, e[2]/12.0)))
+    def fall(s, T): t = T-DRHIT; M = s.pose(DRHIT-1e-4); v = (s.c(DRHIT, 1)+s.ev(DRHIT)[1])*0.75; k = 0.22; q = (1-math.exp(-k*t))/k; p = M[:3, 3]+v*q+np.array([0, 0, -4.9*t*t/(1+0.10*t)]); return tr(*p)@M_rot(M)@ry(-1.9*t)@rx(-0.55*t)
     def hull(s, T): return s.pose(T)
 def radar(u, T):
     """搜索雷达转到哪：P2 行军时一直开着；P1 藏着不开，要打侦察机才开；红旗-17 直升机升起来才开，打完就关"""

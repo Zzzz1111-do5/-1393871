@@ -44,7 +44,9 @@ def armor(s, T, P, seed, res):
     if s["sight"] and d > 1200: return
     if k < .45: put("fx", crack(.12, seed+80, 1600, .005), t, -4-14*k, p, .4); clank(t, -6-14*k, p, 2, .60, 9000); clank(t+.012, -7-14*k, p, 8, .5, 5000); put("fx", thump(130, 45, .6, .12, .04), t, -5-10*k, p); put("fx", fade(grains(.7, 420, seed+81, 3000, 14000, [(0, 1), (.7, 0)]), .001, .2), t+.01, -12-14*k, p, 1)
     if res == "era": boom(t+.004, .8, max(k, .08), p, seed, .5)
-    else: boom(t+.03, .7, k, p, seed, -4)
+    else:
+        boom(t+.03, .7, k, p, seed, -4)
+        if k < .45: put("fx", fade(grains(1.9, 520, seed+82, 2600, 13000, [(0, 1), (.5, .55), (1.9, 0)]), .002, .5), t+.05, -17-14*k, p, .9); rush(t+.22, 2.6, p, p, -11-12*k, seed+7, 1.25, 1.5)      # 火花落一地、舱口往外喷火
 def cook(s, T, P, seed):
     d, p = where(s, T, P); t = s["t0"]+(T-s["T0"])/s["rate"]+d/C; k = D01(d); boom(t, 1.55, k, p, seed, 2.0-3*k); put("fx", fade(shape(nz(rec("R09-60", 1, 4.6, .68, 34, 5200-4200*k)), [(0, 0), (.12, 1), (.9, .85), (2.6, .4), (5.0, 0)]), .02, .6), t+.05, -9-9*k, p, .9, seed)
 def tubefire(d, seed, f0=60, f1=1500, a=.02, tau=.7):
@@ -122,6 +124,10 @@ def battle():
         for s in shots_at(e["Th"], 0.05): (sandhit(s, e["Th"], e["hit"], i+5) if e["res"] == "sand" else armor(s, e["Th"], e["hit"], i+5, e["res"]))
     for k, (T0, how, P) in Q["dead"].items():
         if how == "cook":
+            if k in Q.get("land", {}):      # 炮塔砸回地上
+                T1, P1 = Q["land"][k]
+                for s in shots_at(T1, .05):
+                    if not s["sight"]: d, p = where(s, T1, P1); t = s["t0"]+T1-s["T0"]+d/C; q = D01(d); put("fx", thump(58, 24, 1.0, .20, .05), t, -4-16*q, p); clank(t, -11-16*q, p, 9, .42, 3800); clank(t+.39, -17-16*q, p, 4, .5, 4200)
             for s in shots_at(T0, .05):
                 if not s["sight"]: cook(s, T0, P, len(k)*3+int(T0) % 7)
                 else: d, p = where(s, T0, P); t = s["t0"]+T0-s["T0"]+d/C; inside(lambda: boom(t, 1.5, 1.0, p, 3, -1)) if d < 1200 else None
