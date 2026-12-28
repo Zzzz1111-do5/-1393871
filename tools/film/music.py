@@ -9,6 +9,11 @@ CUE = {      # 名字: (描述, BPM, 调, 秒)
  "fight": ("Hybrid orchestral war film score, relentless combat tension, driving low string ostinato, deep taiko drums, metallic percussion hits, dark low brass stabs, pulsing analog bass, aggressive, dark, suspenseful, urgent, powerful, wide cinematic mix, instrumental", 120, "D minor", 44),
  "hero": ("Epic heroic orchestral trailer music, reinforcements arrive, soaring french horns and trumpets theme, massive taiko drums, fast staccato strings, wordless choir swell, triumphant, emotional, powerful climax, big cinematic mix, instrumental", 120, "D minor", 36),
  "dusk": ("Emotional film score finale at sunset after battle, warm legato strings, gentle felt piano, solo cello melody, soft horn, relief, bittersweet, hopeful, tender, slow, ends on a long resolved final chord, orchestral, instrumental, no drums", 60, "D major", 30),
+ # 第二部片子：不要英雄旋律，只要压着的低音和脉冲
+ "wait2": ("Minimal dark war film underscore, deep sustained sub bass drone, slow bowed cello harmonics, distant metallic scrapes, very sparse low pulse, dread, cold, dry, restrained, no melody, no choir, no drums, instrumental", 60, "C minor", 48),
+ "fight2": ("Minimal modern war film score, slow pounding distant timpani and distorted low brass descending glissando, relentless dread, dry ticking pulse, muted low string ostinato, industrial texture, realistic, cold, no heroic melody, no choir, instrumental", 90, "C minor", 48),
+ "stalk2": ("Dark suspense underscore, quiet ticking pulse, low plucked double bass pattern, breathing sub bass swells, tense tremolo strings very soft, hunting, patient, minimal, dry, no melody, no choir, instrumental", 75, "C minor", 44),
+ "after2": ("Desolate ambient aftermath score, single sustained string tone, faint felt piano notes far apart, soft low drone, wind-like texture, empty desert at dusk, unresolved, quiet, no drums, no melody, instrumental", 60, "C minor", 26),
 }
 def gen(names, n, s0):
     import torch, torch.nn.functional as F; from transformers import AutoTokenizer, AutoModel; torch.set_num_threads(int(os.environ.get("TH", "2"))); torch.set_grad_enabled(False)

@@ -30,14 +30,15 @@ def ribbon(frames=240, pre=420):
         if i >= 0: s.save("ribbon", i)
         if i % 60 == 0: log("ribbon", i, s)
 
-def column(frames=330, pre=420):
-    s = Sim((-18, -34, 0), (158, 34, 128), 0.98, wind=(4.4, 0, 0)); X, Y_, Z = s.XX, s.YY, s.ZZ; sh = (0.50+0.50*np.clip(Z/45, 0, 1)); s.q[..., U] = 4.4*sh; e = np.exp(-((X**2+Y_**2)/2.3**2)**2)*(Z < 3.0)
+def column(frames=330, pre=430):
+    """风小一点、火旺一点：烟先直着往上冲，五六十米以上才被风带歪"""
+    s = Sim((-20, -36, 0), (108, 36, 172), 1.06, wind=(2.2, 0, 0)); X, Y_, Z = s.XX, s.YY, s.ZZ; sh = (0.45+0.75*np.clip(Z/90, 0, 1)); s.q[..., U] = 2.2*sh; e = np.exp(-((X**2+Y_**2)/2.7**2)**2)*(Z < 3.4)
     def src(s, dt):
-        g = 0.9+0.25*math.sin(s.t*0.9)+0.2*math.sin(s.t*2.3+1); n = np.clip(g+0.6*s.noise(0.45, s.t*1.8), 0.2, 1.9); k = np.clip(e*dt*8*n, 0, 1); q = s.q; q[..., H] += k*(1.0-q[..., H]); q[..., W] += k*(6.0-q[..., W]); q[..., D] += dt*3.0*e*n
+        g = 0.95+0.25*math.sin(s.t*0.9)+0.2*math.sin(s.t*2.3+1); n = np.clip(g+0.6*s.noise(0.45, s.t*1.8), 0.25, 1.9); k = np.clip(e*dt*9*n, 0, 1); q = s.q; q[..., H] += k*(1.25-q[..., H]); q[..., W] += k*(8.0-q[..., W]); q[..., D] += dt*4.6*e*n
     def force(s, dt):
-        q = s.q; q[..., U] += (4.4*sh-q[..., U])*min(1, dt*0.10); g = dt*np.clip(q[..., D]*2.5, 0, 1); q[..., U] += g*(s.noise(0.085, s.t*0.35, 4)*3.2+s.noise(0.24, s.t*0.9, 7)*2.6); q[..., V] += g*(s.noise(0.085, s.t*0.35, 5)*3.2+s.noise(0.24, s.t*0.9, 8)*2.6); q[..., W] += g*(s.noise(0.085, s.t*0.35, 6)*2.4+s.noise(0.24, s.t*0.9, 9)*2.4)
+        q = s.q; q[..., U] += (2.2*sh-q[..., U])*min(1, dt*0.08); g = dt*np.clip(q[..., D]*3.0, 0, 1); q[..., U] += g*(s.noise(0.075, s.t*0.35, 4)*3.4+s.noise(0.21, s.t*0.9, 7)*3.0); q[..., V] += g*(s.noise(0.075, s.t*0.35, 5)*3.4+s.noise(0.21, s.t*0.9, 8)*3.0); q[..., W] += g*(s.noise(0.075, s.t*0.35, 6)*2.6+s.noise(0.21, s.t*0.9, 9)*2.8)
     for i in range(-pre, frames):
-        s.step(1/12, buoy=13.0, eps=0.38, cool=0.115, diss=0.022, burn=0, soot=0, src=src, force=force)
+        s.step(1/12, buoy=17.0, eps=0.36, cool=0.050, diss=0.010, burn=0, soot=0, src=src, force=force)
         if i >= 0: s.save("column", i)
         if i % 60 == 0: log("column", i, s, D)
 

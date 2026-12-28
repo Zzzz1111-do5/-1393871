@@ -130,7 +130,7 @@ def finish():
 # ================================================================ 部署与时间表
 TV = 0.0                                             # 齐射
 def posn(k, d): x = POS[k]; return np.array([x, float(yc(x))+d])
-FLANK = {"F1": (-548.0, -27.0), "F2": (-604.0, -30.0)}; EXIT = np.array([-1392.0, 372.0])      # 侧翼阵地（相对脊线）；河谷出口
+FLANK = {"F1": (-548.0, -27.0), "F2": (-604.0, -30.0)}; EXIT = np.array([-1336.0, 570.0])      # 侧翼阵地（相对脊线）；河谷出口
 def fpos(k): x, d = FLANK[k]; return np.array([x, float(yc(x))+d])
 def fdir(k): p = fpos(k); return math.atan2(EXIT[1]-p[1], EXIT[0]-p[0])
 def flank_pads(ld):
@@ -157,10 +157,10 @@ EARTH += [flank_pads, exit_ramp]
 
 HIT102 = 54.72
 def build():
-    UN.clear(); EV.clear(); road = Path(ROAD.p[::3]); u1 = road.near(188, 2012)
+    UN.clear(); EV.clear(); road = Path(ROAD.p[::3]); nn_ = ROAD.n[::3]; road2 = Path(ROAD.p[::3]+np.stack([nn_[:, 1], -nn_[:, 0]], 1)*(11.0*ss(ROAD.t[::3], 760, 1000))[:, None]); u1 = road.near(188, 2012); lane_ = lambda uid: road2 if uid in ("R2", "R4", "V6") else road
     # ---- 我方四辆 99A：主阵地 A，预备阵地 B，侧翼 F。101 在最东，103 在最西
     def blue(num, A, B, seed, stay=False, F=None, up2=38.0):
-        a = Path([posn(A, d) for d in np.linspace(-66, 4, 24)]); ui = 66-28; uf = 66-9.6; k1, t1 = goto(-24.0+(seed % 4)*0.45, ui, uf, 3.0, 0.8, 1.1); k2, t2 = goto(TV+1.9+0.15*(seed % 3), uf, 6.0, 5.0, 2.2, 1.6); legs = [(-1e9, a, Drive(-24, ui, k1[:-1]+[k1[-1]]+k2))]; aims = [(-1e9, (0, 0.6), 1)]
+        a = Path([posn(A, d) for d in np.linspace(-66, 4, 24)]); ui = 66-24; uf = 66-9.6; k1, t1 = goto(-24.0+(seed % 4)*0.45, ui, uf, 3.0, 0.8, 1.1); k2, t2 = goto(TV+1.9+0.15*(seed % 3), uf, 6.0, 5.0, 2.2, 1.6); legs = [(-1e9, a, Drive(-24, ui, k1[:-1]+[k1[-1]]+k2))]; aims = [(-1e9, (0, 0.6), 1)]
         return a, legs, aims, t1, t2
     tgt = {"101": "R1", "102": "R3", "104": "R5", "103": "V6"}
     for num, A, B, sd in (("103", "A1", "B1", 1), ("104", "A2", "B2", 5), ("102", "A3", None, 9), ("101", "A4", "B4", 14)):
@@ -173,13 +173,13 @@ def build():
     # ---- 行军纵队：R1 打头，间隔五十来米，每小时 30 公里往东
     V = 8.5; gaps = {"R1": 0, "R2": 54, "R3": 106, "R4": 162, "R5": 214, "V6": 270}
     def col(uid, kind, keys, seed, leg2=None, aims=(), **k):
-        d = Drive(0.0, u1-gaps[uid], [(-400, V)]+keys); legs = [(-1e9, road, d)]
-        if leg2: legs.append(leg2(d))
+        rd = lane_(uid); d = Drive(0.0, u1-gaps[uid], [(-400, V)]+keys); legs = [(-1e9, rd, d)]
+        if leg2: legs.append(leg2(d, rd))
         UN[uid] = Unit(uid, kind, "red", legs, [(-1e9, (((-1)**seed)*28, 1.0), 1)]+list(aims), seed=seed*3+20, tint=TINT[seed % 5], **k)
     def swing(T2, side=-1, turn=78, R=15, tail=26, keys=None):
         """从路上拐下来，车头转向我方沙脊"""
-        def f(d):
-            u = d(T2); (x, y), a = road.at(u); pts = [(x-2.0*math.cos(a), y-2.0*math.sin(a)), (x, y)]; A = a; n = 12
+        def f(d, rd):
+            u = d(T2); (x, y), a = rd.at(u); pts = [(x-2.0*math.cos(a), y-2.0*math.sin(a)), (x, y)]; A = a; n = 12
             for i in range(n): A += side*rad(turn)/n; pts.append((pts[-1][0]+math.cos(A)*R*rad(turn)/n, pts[-1][1]+math.sin(A)*R*rad(turn)/n))
             for i in range(1, 5): pts.append((pts[13][0]+math.cos(A)*tail*i/4, pts[13][1]+math.sin(A)*tail*i/4))
             return (T2, Path(pts), Drive(T2, 2.0, keys(T2, d.vel(T2))))
@@ -205,9 +205,9 @@ def build():
     # ---- 防空车：跟在后面，停在山口里
     P = Path([(-628, 2960), (-640, 2880), (-636, 2800), (-622, 2735), (-600, 2690), (-585, 2660), (-560, 2610), (-545, 2560)]); us = P.near(-600, 2690); k, t = goto(48, us-120, us, 6.0, 0.9, 1.0); k2, _ = goto(224.0, us, us+70, 6.0, 0.9, 1.6); UN["P1"] = Unit("P1", "pantsir", "red", [(-1e9, P, Drive(48, us-120, k+k2))], [(-1e9, (0, 0), 1), (150.0, "DRONE", 5.0)], seed=61, tint=(1, 0.98, 0.94, 0.2), dead=(233.0, "burn"))
     # ---- 第二梯队三辆：沿干河谷绕西
-    w = Path(np.vstack([WADI.p[::6][(WADI.t[::6] > 120) & (WADI.t[::6] < WADI.near_u(-1300, 660))], RAMP])); uE = w.near(-1392, 372); TE = 321.0
+    w = Path(np.vstack([WADI.p[::6][(WADI.t[::6] > 120) & (WADI.t[::6] < WADI.near_u(-1300, 660))], RAMP])); uE = w.near(*Path(RAMP).at(69.0)[0]); TE = 317.6        # 第一辆爬到坡顶的时刻
     for i, uid in enumerate(("F9", "F10", "F11")):
-        v = 10.0; k = [(-50, v), (290, v), (300, 4.5)] if i == 0 else [(-50, v), (290, v), (300, 4.5)]; d = Drive(TE-(-i*0.0), uE-i*27.0, [(-50, v), (292, v), (300, 4.2), (324.2 if i < 2 else 318, 4.2), (327 if i < 2 else 321, 0)]); UN[uid] = Unit(uid, "t90m", "red", [(-1e9, w, d)], [(-1e9, (((-1)**i)*20, 0.5), 1), (285, (18-10*i, 1.0), 3)], seed=70+i*3, tint=TINT[(i*2+1) % 5], dead={0: (324.6, "burn"), 1: (324.9, "cook")}.get(i))
+        v = 10.0; k = [(-50, v), (290, v), (300, 4.5)] if i == 0 else [(-50, v), (290, v), (300, 4.5)]; d = Drive(TE-(-i*0.0), uE-i*27.0, [(-50, v), (292, v), (300, 4.2), (324.3 if i < 2 else 319.0, 4.2), (326.6 if i < 2 else 321.5, 0)]+([(326.5, 0), (328.5, -1.3), (345, -1.3), (346, 0)] if i == 2 else [])); UN[uid] = Unit(uid, "t90m", "red", [(-1e9, w, d)], [(-1e9, (((-1)**i)*20, 0.5), 1), (285, (18-10*i, 1.0), 3)], seed=70+i*3, tint=TINT[(i*2+1) % 5], dead={0: (324.6, "burn"), 1: (324.9, "cook")}.get(i))
     # ---- 我方两辆去西头：退出预备阵地，沿沙脊背面往西
     for num, B, Fk, T0 in (("104", "B2", "F1", 163.0), ("103", "B1", "F2", 161.0)):
         u = UN[num]; p = posn(B, -38); f = fpos(Fk); a = fdir(Fk); c, sn = math.cos(a), math.sin(a); xb = POS[B]; cur = u.legs[-1]; ub = cur[1].L-2-9.6; kb, tb = goto(T0, ub, ub-22, 4.6, 2.0, 1.6); cur[2].__init__(cur[2].T[0], cur[2](cur[2].T[0]), [(a_, b_) for a_, b_ in zip(cur[2].T, cur[2].v)]+kb); (x0, y0), h0 = cur[1].at(ub-22); lane = lambda x, d: (x, float(yc(x))+d)
@@ -228,13 +228,16 @@ class Heli:
     """直-10：贴着沙海从南边来，躲在沙脊后面悬停发射。i=0 长机"""
     def __init__(s, i): s.i = i; s.K = dict(half=(3.2, 7.4, 4.0)); s.dead = None
     def p(s, T):
-        i = s.i; t = T-(343.5+i*1.1); X = (392.0, 470.0)[i]; y1 = (-96.0, -118.0)[i]; D = 46.0*max(0.0, -t-3.5)+(23.0*(min(max(-t, 0), 3.5))**2/3.5 if t < 0 else 0.0); y = y1-D; g = 7.0; z0 = 25.5+1.6*i; far = sm(D, 20, 260); z = z0*(1-far)+far*(float(land()(X-0.25*D, y))*0.55+19.0) if False else z0+far*7.0; return np.array([X-0.22*D, y, z+0.35*wob(T, 11+i, 0.35)])
+        i = s.i; t = T-(343.5+i*1.1); X = (392.0, 470.0)[i]; y1 = (-96.0, -118.0)[i]; D = 46.0*max(0.0, -t-3.5)+(23.0*(min(max(-t, 0), 3.5))**2/3.5 if t < 0 else 0.0); y = y1-D; g = 7.0; z0 = 25.5+1.6*i; far = sm(D, 20, 260); z = z0+far*(s.gh(X-0.22*D, y)+11.0+2.0*i-z0); return np.array([X-0.22*D, y, z+0.35*wob(T, 11+i, 0.35)])
+    def gh(s, x, y):
+        """前后一百米里最高的地面：平滑地跟着沙丘起伏，不会忽上忽下"""
+        k = np.arange(-120, 121, 12.0); h = land()(x+0.22*k, y+k); w = np.exp(-(k/70.0)**2); return float((h*w).sum()/w.sum())*0.6+float(h.max())*0.4
     def pose(s, T):
         d = 0.25; a, b, c = s.p(T-d), s.p(T), s.p(T+d); v = (c-a)/(2*d); ac = (c-2*b+a)/(d*d); f = math.hypot(v[0], v[1]); h = math.atan2(v[1], v[0]) if f > 6 else None; tgt = math.atan2(2560-b[1], -430-b[0]); k = sm(f, 4, 26); h0 = math.atan2(1.0, 0.22); hh = tgt*(1-k)+h0*k; pit = rad(-9)*sm(f, 5, 45)-math.atan2(ac[1], 9.8)*0.9; return tr(*b)@rz(hh-math.pi/2+rad(1.2)*wob(T, 21+s.i, 0.3))@rx(max(-0.35, min(0.35, pit))+rad(0.8)*wob(T, 31+s.i, 0.4))@ry(rad(1.5)*wob(T, 41+s.i, 0.35))@tr(0, 0, -2.0)
     def hull(s, T): return s.pose(T)
 class Drone:
     """侦察机：开头在我方沙海上空绕圈，远远看着山口；对面走进河谷以后要往北靠近才看得见谷底，进了防空车的射程"""
-    def __init__(s): s.dead = None; s.K = dict(half=(8.8, 5.5, 3)); from scipy.interpolate import CubicSpline; R = 700.0; w = 46.0/R; T = list(np.arange(-220, 61, 6.0)); P = [(-150+R*math.cos(rad(205)-w*(t+150)), -2300+R*math.sin(rad(205)-w*(t+150)), 1300.0) for t in T]; Q = [(100.0, (-760, -330, 1330)), (130.0, (-860, 700, 1380)), (150.0, (-900, 1330, 1400)), (166.0, (-840, 1800, 1400)), (180.0, (-560, 2130, 1400)), (200.0, (-100, 2300, 1400))]; x = T[-1]; p1 = np.array(P[-1]); T += [t for t, _ in Q]; P += [q for _, q in Q]; s.c = CubicSpline(T, np.array(P, float))
+    def __init__(s): s.dead = None; s.K = dict(half=(8.8, 5.5, 3)); from scipy.interpolate import CubicSpline; R = 700.0; w = 46.0/R; T = list(np.arange(-220, 61, 6.0)); P = [(-150+R*math.cos(rad(205)-w*(t+150)), -2300+R*math.sin(rad(205)-w*(t+150)), 1300.0) for t in T]; Q = [(100.0, (-560, -1500, 1270)), (120.0, (-760, -720, 1250)), (136.0, (-900, -20, 1250)), (150.0, (-985, 610, 1250)), (166.0, (-960, 1330, 1250)), (180.0, (-640, 1800, 1250)), (200.0, (-60, 2300, 1250))]; x = T[-1]; p1 = np.array(P[-1]); T += [t for t, _ in Q]; P += [q for _, q in Q]; s.c = CubicSpline(T, np.array(P, float))
     def p(s, T): return s.c(T)
     def pose(s, T):
         if T > DRHIT: return s.fall(T)

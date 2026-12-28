@@ -85,7 +85,7 @@ def info(k):
 class Rig:
     """一辆车在 Blender 里的样子；near：离镜头近，履带一节一节走、天线会晃"""
     TRK = {}
-    def __init__(s, u, near=True, char=False):
+    def __init__(s, u, near=True, char=False, cits=None):
         s.u = u; s.near = near; s.tos = None; k = u.kind; p = append({"99a": "99a", "t90m": "t90m2", "bmpt": "bmpt2", "pantsir": "pantsir2"}[k]); s.o = {}; s.tr = {}
         for n, o in p.items():
             if n.startswith("turret") and k == "99a":
@@ -93,6 +93,12 @@ class Rig:
                 n = "turret"
                 if u.num == "104": o.data = o.data.copy(); renumber(o, "101", "104")
             s.o[n] = o; o.color = (*u.tint[:3], u.tint[3])
+        s.cits = None
+        if k == "99a" and cits:      # 车长周视镜从炮塔上拆下来，单独转
+            import bmesh; o = s.o["turret"]; o.data = o.data.copy(); q = o.copy(); q.data = o.data.copy(); bpy.context.scene.collection.objects.link(q)
+            for ob, keep in ((o, False), (q, True)):
+                bm = bmesh.new(); bm.from_mesh(ob.data); f = [f for f in bm.faces if all(-0.78 < v.co.x < -0.12 and -1.10 < v.co.y < -0.58 and v.co.z > 0.90 for v in f.verts) != keep]; bmesh.ops.delete(bm, geom=f, context="FACES"); bm.to_mesh(ob.data); bm.free()
+            s.o["cits"] = q; s.cits = cits
         if k == "99a": s.w = {n: (np.array(o.location), o.get("r", 0.36)) for n, o in s.o.items() if n[0] == "w" and n[1:].isdigit()}; s.ant = {n: np.array(s.o[n].location) for n in ("antL", "antR")}
         else: j = info(k); s.w = {n: (np.array(q["c"]), q["r"]) for n, q in j["wheels"].items()}; s.ant = {}
         if "trackL" in s.o and near:
@@ -104,6 +110,7 @@ class Rig:
         for i, (k, c) in enumerate(s.ant.items()): t = T % 1000; r[k] = P["turret"]@B.tr(*c)@B.rx(rad(-3-7*f+(1.0+4*f)*B.wob(t, u.seed+9+i, 2.3)))@B.ry(rad((0.8+3*f)*B.wob(t, u.seed+19+i, 2.0)))@np.diag([1.7, 1.7, 1, 1.0])
         for k in ("trackL", "trackR"):
             if k in s.o: r[k] = M
+        if s.cits: r["cits"] = P["turret"]@B.tr(-0.44, -0.85, 0)@B.rz(s.cits(T))@B.tr(0.44, 0.85, 0)
         if "radar" in s.o: j = info("pantsir"); r["radar"] = P["turret"]@B.tr(*(np.array(j["radar"])-np.array(j["tur"])))@B.rz(T*2*math.pi*0.55 if not (u.dead and T > u.dead[0]) else 1.0)
         if u.dead and u.dead[1] == "cook" and T > u.dead[0]: Tt = toss(u, T); r["gun"] = Tt@np.linalg.inv(P["turret"])@P["gun"]; r["turret"] = Tt
         return r
@@ -141,10 +148,18 @@ def z10(fn): return Air("z10", fn, {"rotor": ("z", 2*math.pi*5.4), "trotor": ("x
 
 # ================================================================ 地面零碎
 _pr = {}
+def mute(obs, sat=0.55, val=0.82):
+    """扫描来的石头偏红：压一压，和这里的地面一个调子"""
+    for m in {m for o in obs for m in o.data.materials if m and m.node_tree}:
+        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if b is None or not b.inputs["Base Color"].links: continue
+        l = b.inputs["Base Color"].links[0]; h = m.node_tree.nodes.new("ShaderNodeHueSaturation"); h.inputs["Saturation"].default_value = sat; h.inputs["Value"].default_value = val; m.node_tree.links.new(l.from_socket, h.inputs["Color"]); m.node_tree.links.new(h.outputs[0], b.inputs["Base Color"])
 def prop(n, lod):
-    if n not in _pr: _pr[n] = props(n)
+    if n not in _pr:
+        _pr[n] = props(n)
+        if "namaqualand" in n: mute(_pr[n])
     return [o for o in _pr[n] if o.name.split(".")[0].endswith(lod)] or _pr[n]
-def litter(c, az, spread, r0, r1, n, seed=0, bush=0.12, smin=0.5, smax=1.4, avoid=(), clear=3.2, big=0.04, lod="LOD2"):
+def litter(c, az, spread, r0, r1, n, seed=0, bush=0.12, smin=0.5, smax=1.4, avoid=(), clear=3.2, big=0.04, br0=11.0):
     """镜头前面撒石子、石块、灌木，躲开车走的路"""
     ld = B.land(); R = np.random.RandomState(seed); st = prop("namaqualand_stones_01", "LOD2")+prop("namaqualand_rocks_01", "LOD3"); bo = prop("namaqualand_boulders_01", "LOD2")+prop("namaqualand_boulder_04", "LOD3"); bu = prop("wild_rooibos_bush", "LOD1")+prop("shrub_04", "LOD1"); k = 0; pts = {0: [], 1: [], 2: []}
     a = az+R.uniform(-spread, spread, n); r = r0*(r1/r0)**R.rand(n); x = c[0]+r*np.cos(a); y = c[1]+r*np.sin(a); ok = np.ones(n, bool)
@@ -153,11 +168,19 @@ def litter(c, az, spread, r0, r1, n, seed=0, bush=0.12, smin=0.5, smax=1.4, avoi
     for i in np.flatnonzero(ok):
         dn = 0.35+0.65*(1-s[i]);
         if R.rand() > dn*(0.35+1.1*g[i]): continue
-        k = 1 if t[i] < bush else 2 if t[i] < bush+big and r[i] > 6 else 0; ob = (st, bu, bo)[k]; o = ob[R.randint(len(ob))].copy(); q = R.lognormal(0, 0.55)*(R.uniform(smin, smax) if k < 2 else R.uniform(0.25, 0.8)); q *= (1.0, 1.15, 0.55)[k]*(1+0.02*r[i]); o.matrix_world = T3(x[i], y[i], z[i]-(0.012, 0.02, 0.06)[k]*q) @ Rz(R.rand()*6.28) @ Rx(R.uniform(-0.2, 0.2) if k == 0 else 0) @ Matrix.Scale(q, 4); bpy.context.scene.collection.objects.link(o)
+        k = 1 if t[i] < bush else 2 if t[i] < bush+big and r[i] > 9 else 0
+        if k == 1 and r[i] < br0: continue
+        ob = (st, bu, bo)[k]; o = ob[R.randint(len(ob))].copy(); q = R.lognormal(0, 0.55)*(R.uniform(smin, smax) if k < 2 else R.uniform(0.25, 0.8)); q *= (1.0, 1.15, 0.55)[k]*(1+0.02*r[i])*(min(1.0, 0.26+0.10*r[i]) if k == 0 else 1.0); o.matrix_world = T3(x[i], y[i], z[i]-(0.012, 0.02, 0.06)[k]*q) @ Rz(R.rand()*6.28) @ Rx(R.uniform(-0.2, 0.2) if k == 0 else 0) @ Matrix.Scale(q, 4); bpy.context.scene.collection.objects.link(o)
 def bushes(pts, seed=0, s0=0.8, s1=1.5, lod="LOD2", kind="searsia_burchellii"):
     """河谷边的大灌木"""
     ld = B.land(); R = np.random.RandomState(seed); ob = prop(kind, lod)
     for x, y in pts: o = ob[R.randint(len(ob))].copy(); k = R.uniform(s0, s1); o.matrix_world = T3(x, y, float(ld(x, y))-0.05) @ Rz(R.rand()*6.28) @ Matrix.Scale(k, 4); bpy.context.scene.collection.objects.link(o)
+
+def wadibank(u0, u1, n, seed=3):
+    """河谷两岸灌木的位置"""
+    R = np.random.RandomState(seed); W = WADI; o = []
+    for i in range(n): u = R.uniform(u0, u1); sg = R.choice((-1, 1)); v = sg*(17+abs(R.normal(0, 7))); k = int(np.argmin(np.abs(W.t-u))); o.append((W.p[k, 0]-W.n[k, 1]*v, W.p[k, 1]+W.n[k, 0]*v))
+    return o
 
 # ================================================================ 渲染
 def setup(w, h, spp, bounces, shutter):
@@ -173,14 +196,17 @@ class Scene:
     """一个镜头的场景。S：shots2.Shot"""
     def __init__(s, S, w, h, spp, bounces=3, only=None):
         s.S = S; s.w, s.h, s.spp = w, h, spp; lib.new(); _pr.clear(); _toss.clear(); Rig.TRK.clear(); ld = B.land(); sc = bpy.context.scene; T0, T1 = S.T(0), S.T(S.dur); s.sky = lib.sky(S.sky, SUN_AZ if S.sun is None else S.sun[0], strength=S.sky_k, sun=S.sun_c, sun_e=S.sun_e, sun_el=SUN_EL if S.sun is None else S.sun[1], sun_ang=0.55); C0 = np.array(S.cam(S.dur/2)[0].translation); s.rigs = []; P = []; fr = []
-        for uid in S.units: u = B.UN[uid]; d = min(np.linalg.norm(u.pos(S.T(t))-np.array(S.cam(t)[0].translation)) for t in np.linspace(0, S.dur, 7)); s.rigs.append(Rig(u, near=d < S.nearr))
+        for uid in S.units: u = B.UN[uid]; d = min(np.linalg.norm(u.pos(S.T(t))-np.array(S.cam(t)[0].translation)) for t in np.linspace(0, S.dur, 7)); s.rigs.append(Rig(u, near=d < S.nearr, cits=S.cits if uid == S.units[0] else None))
         for uid in S.tracks if S.tracks is not None else S.units:      # 车辙：近处走过的路
             u = B.UN[uid]
             for l0, l1 in zip(u.legs, u.legs[1:]+[(1e9,)]):
                 if l0[0] > T1: continue
                 q = l0[1].p[::20]; dd = min(np.hypot(q[:, 0]-c[0], q[:, 1]-c[1]).min() for c in [np.array(S.cam(t)[0].translation) for t in (0, S.dur)])
                 if dd < S.trackr: P.append(l0[1]); fr.append((u, l0, l1[0]))
-        P, fr = P[:10], fr[:10]; s.trk = fr; mat = ground(len(P), S.rip); c, az, fov, near, nr, na = S.mesh(); terrain(ld, c, az, fov, mat, near=near, far=S.far, nr=nr, na=na, paths=P, rip_geo=S.ripgeo, dense=S.dense); s.rigs += [r for r in (S.extra(sys.modules[__name__]) or [])] if S.extra else []
+        P, fr = P[:10], fr[:10]; s.trk = fr; mat = ground(len(P), S.rip); c, az, fov, near, nr, na = S.mesh(); terrain(ld, c, az, fov, mat, near=near, far=S.far, nr=nr, na=na, paths=P, rip_geo=S.ripgeo, dense=S.dense)
+        if S.lit: q = dict(S.lit); n_ = q.pop('n'); litter(np.array(q.pop('c', c)), q.pop('az', az), q.pop('spread', fov/2*0.95), q.pop('r0', 2.5), q.pop('r1', 60.0), n_, seed=q.pop('seed', len(S.name)*7+int(abs(S.T0))), avoid=[l[1] for u in s.S.units for l in B.UN[u].legs if l[0] <= T1], **q)
+        if S.bsh: bushes([q for q in wadibank(*S.bsh) if min(np.hypot(q[0]-np.array(S.cam(t)[0].translation)[0], q[1]-np.array(S.cam(t)[0].translation)[1]) for t in (0, S.dur)) > 24], seed=5)
+        s.rigs += [r for r in (S.extra(sys.modules[__name__]) or [])] if S.extra else []
         cd = bpy.data.cameras.new("Cam"); s.cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(s.cam); sc.camera = s.cam; cd.sensor_width = 36.0; cd.clip_start = 0.02; cd.clip_end = 30000; sc.world.mist_settings.start = 0; sc.world.mist_settings.depth = MIST; sc.world.mist_settings.falloff = "LINEAR"; nodes.cheapen(); s.bounces = bounces
     def frame(s, t, path, M=None, lens=None, w=None, h=None, spp=None, border=None, shutter=None, hide=()):
         """渲一张。border=(x0,y0,x1,y1) 像素（左上原点）：只渲这一块"""
