@@ -5931,7 +5931,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-28 07:59 7dfc0d3a"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-28 08:42 a7999669"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -118510,6 +118510,8 @@ function CmFx.init(G)
       VL.emit("smkFrag", 1, upCF(p + V(0, r * 0.3, 0), UP), (tl == 1) and 26 or 10)
       VL.emit("smkJet", r / 20, upCF(p + V(0, r * 0.2, 0), UP), (tl == 1) and 16 or 7)
     end
+    -- 12-28 第一百一十三包：烟墙用流体模拟渲的连续帧（SimFx.lua smoke）；镜头钻进烟里那张广告牌淡掉，换成下面的粒子
+    local sim = G.simFx and G.simFx.smoke and G.simFx.smoke(p, r, life)
     local h = VL.holder("SmokeCloud", V(r * 1.1, r * 0.5, r * 1.1))
     h.CFrame = CF(p + V(0, r * 0.22, 0))
     -- 亮的一层（顶上、被太阳照着的）、暗的一层（底下、背光的）：叠出一团团的明暗，不是一整块白
@@ -118517,12 +118519,33 @@ function CmFx.init(G)
       size = VL.nsE(0, r * 0.34, r * 0.08, 0.25, r * 0.66, r * 0.16, 1, r * 0.98, r * 0.22), tr = ns(0, 0.5, 0.05, 0.06, 0.65, 0.28, 1, 1), col = cs(RGB(236, 238, 236), RGB(222, 225, 224)), li = 0.85 })
     local B = em(h, { tex = TX.SMOKE, life = { 6, 9 }, spd = { 0.8, 2.6 }, spread = 180, drag = 1.2, acc = V(0, -0.15, 0), rot = 7, wup = true,
       size = VL.nsE(0, r * 0.4, r * 0.1, 0.25, r * 0.72, r * 0.16, 1, r * 1.05, r * 0.22), tr = ns(0, 0.5, 0.05, 0.1, 0.65, 0.32, 1, 1), col = cs(RGB(192, 197, 196), RGB(178, 183, 183)), li = 0.95, z = -1.5 })
-    A:Emit(24)
-    B:Emit(16)
-    A.Rate, B.Rate = 9, 5.5
-    task.delay(math.max(1, life - 8), function()
-      if A.Parent then A.Rate, B.Rate = 0, 0 end
-    end)
+    local t1 = os.clock() + math.max(1, life - 8)
+    if sim then
+      A.Rate, B.Rate = 0, 0
+      task.spawn(function()
+        local near = false
+        while h.Parent and os.clock() < t1 do
+          local on = (workspace.CurrentCamera.CFrame.Position - p).Magnitude < r * 1.75
+          if on ~= near then
+            near = on
+            A.Rate, B.Rate = on and 9 or 0, on and 5.5 or 0
+            if on then
+              A:Emit(12)
+              B:Emit(8)
+            end
+          end
+          task.wait(0.2)
+        end
+        if h.Parent then A.Rate, B.Rate = 0, 0 end
+      end)
+    else
+      A:Emit(24)
+      B:Emit(16)
+      A.Rate, B.Rate = 9, 5.5
+      task.delay(math.max(1, life - 8), function()
+        if A.Parent then A.Rate, B.Rate = 0, 0 end
+      end)
+    end
     Debris:AddItem(h, life + 11)
   end
 
@@ -126463,6 +126486,8 @@ function EnvFx.init(G)
   end
   function G.washFx(W, r, k, water, dist, x, z)
     local R = W.ring
+    -- 12-28 第一百一十三包：隔着一段距离看的用流体模拟渲的连续帧（SimFx.lua wash），粒子只留一点；自己开的、贴近了照旧粒子
+    W.simOn = G.simFx and G.simFx.wash and G.simFx.wash(W, (not water and k > 0.03 and dist > 110 and dist < 2600) and math.min(1, k * 1.25) or 0, V(W.part.Position.X, W.part.Position.Y - 0.56, W.part.Position.Z), r) or nil
     if k <= 0.03 or dist > 900 then
       if R and R.on then
         R.on = false
@@ -126496,7 +126521,7 @@ function EnvFx.init(G)
         end
       end
     end
-    local q = VL.perfK() * ((dist > 420) and 0.5 or 1)
+    local q = VL.perfK() * ((dist > 420) and 0.5 or 1) * (W.simOn and 0.3 or 1)
     for _, pe in ipairs(R.dust) do rate(pe, (2 + 9 * k) * R.k * q) end
     for _, pe in ipairs(R.grit) do rate(pe, (dist < 260) and 14 * k * R.soft * q or 0) end
   end
@@ -127920,7 +127945,7 @@ function Fly.init(G)
                 W.level = level
                 W.pe.Speed = NumberRange.new(12 + level * 0.69, 20 + level * 1.56)
               end
-              local rate = (k > 0.025) and (6 + 85 * k) * math.clamp(G.perfK or 1, 0.4, 1) * (tandem and 0.66 or 1) or 0
+              local rate = (k > 0.025) and (6 + 85 * k) * math.clamp(G.perfK or 1, 0.4, 1) * (tandem and 0.66 or 1) * (W.simOn and 0.3 or 1) or 0
               if math.abs(W.pe.Rate - rate) > 1 or (rate == 0) ~= (W.pe.Rate == 0) then W.pe.Rate = rate end
               if W.pe.Enabled ~= (rate > 0) then W.pe.Enabled = rate > 0 end
               if G.washFx then G.washFx(W, rotor.r, k, water, dist, center.X, center.Z) end   -- 贴着地滚出去的一圈（EnvFx.lua）
@@ -137815,7 +137840,14 @@ function Fx.init(G)
     local k = math.clamp((((aw and aw.wt and aw.wt.kg) or 60) / 75) ^ (1 / 3), 0.8, 2.2)
     FL.samK = k   -- 测试用：这一发按多大画的
     VL.emit("samPuff", k, lookCF(M + dir * 1.5 * k, dir), math.floor(10 * n * k + 0.5))
-    VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor(8 * n * k + 0.5))
+    -- 12-28 第一百一十三包：箱尾燃气打在地上滚起来的灰烟、沙尘用流体模拟的（SimFx.lua launch）；竖着发射的、贴着脸的照旧粒子
+    local simL = nil
+    if tl <= 3 and math.abs(dir.Y) <= 0.8 and G.simFx and G.simFx.launch and (M - cam.CFrame.Position).Magnitude > 45 then
+      local rp = M - dir * ((aw and aw.wt and (aw.wt.kg or 0) >= 400) and (((aw.shape and aw.shape.L) or 14) + 1.8) or 5)
+      local _, g0 = groundUnder(rp, 24)
+      if g0 then simL = G.simFx.launch(g0, -dir, math.clamp(0.42 * k, 0.4, 1)) end
+    end
+    VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor((simL and 4 or 8) * n * k + 0.5))
     -- 大弹（爱国者 GEM-T 900 公斤，12-09 第七十四包）：封闭的发射箱——弹头冲碎前盖（碎片往前崩）、燃气从箱尾喷出来顶到地上，
     --   四面掀起一大片尘，整辆发射车罩在白烟里好几秒（真车发射的录像就是这样）。箱尾在箱口往后一个弹长
     local heavy = aw and aw.wt and (aw.wt.kg or 0) >= 400
@@ -137842,7 +137874,7 @@ function Fx.init(G)
           muzzleDust(M, V(math.cos(a), 0, math.sin(a)), 0.7 * k, false, tl, false, false, 0.5 * k)
         end
       else
-        muzzleDust(M - dir * 2, -dir, 0.9 * k, false, tl, false, false, 0.8 * k)   -- 后喷那一边
+        if not simL then muzzleDust(M - dir * 2, -dir, 0.9 * k, false, tl, false, false, 0.8 * k) end   -- 后喷那一边
         muzzleDust(M, dir, 0.6 * k, false, tl, false, false, 0.4 * k)              -- 往前也带起一点
       end
     end
@@ -180469,7 +180501,14 @@ function Scars.init(G)
     local VL = G.vfx
     if not (VL and VL.has and VL.has("wfFire")) then return end
     for i, c in ipairs(columns) do
-      if c.live and c.d and c.d < 1500 then
+      -- 12-28 第一百一十三包：火和黑烟换成流体模拟的连续帧（SimFx.lua），没装好的时候照旧粒子
+      if c.live and c.d and c.d < 2600 and G.simFx and G.simFx.hulk and not (c.sim and c.sim.o) then
+        c.sim = G.simFx.hulk(V(c.x, c.y - 3, c.z), 1.35, function() return clamp((2500 - (c.d or 0)) / 700, 0, 1) end)
+      elseif c.sim and c.d and c.d > 2800 then
+        G.simFx.stop(c.sim)
+        c.sim = nil
+      end
+      if c.live and c.d and c.d < 1500 and not (c.sim and c.sim.o) then
         local at = V(c.x, c.y + 1, c.z)
         VL.emit("wfFire", 0.8, VL.upCF(at, V(0, 1, 0)), 2)
         if floor(t / 0.32 + i) % 2 == 0 then VL.emit("wfSmoke", 0.8, VL.upCF(at + V(0, 5, 0), V(0, 1, 0)), 1) end
@@ -185043,7 +185082,9 @@ return SightArt
 --   · 两张图交叉淡化着换帧：前一张 1 − k，后一张按「叠起来不透明度不变」配，不会一明一暗地跳
 --   数据和真模型一样放在 ServerStorage.Art（fx_<名>），RemoteFunction ArtGet 要；只在能现场烘焙时用，没有的话照旧全是粒子
 --   · 坦克开炮（muzzle）：按炮管和视线的夹角渲了三套（炮后面、斜着、正侧面），朝左的翻过来，炮管有仰角就跟着转
---   G.simFx.ready(名) / .muzzle(炮口, 方向, 倍数) / .boom(地面点, 火球半径) / .cook(点, 倍数) / .burn(M) / .thermal(开没开热像)
+--   · 烟幕弹（smoke，第一百一十三包）：炸开、堆成一堵墙的头五秒放一遍，后面那一圈一直翻滚到散；渲了两个模样，几团挨着不会一模一样；镜头钻进烟里换回粒子
+--   · 别的坦克身后那条扬尘（trail，第一百一十三包）：跟着车走，按行进方向和视线的夹角挑一套、顺着坡转，车快就长就浓
+--   G.simFx.ready(名) / .muzzle(炮口, 方向, 倍数) / .boom(地面点, 火球半径) / .cook(点, 倍数) / .burn(M) / .smoke(点, 半径, 秒) / .trail(视图, 浓淡) / .thermal(开没开热像)
 local SimFx = {}
 
 function SimFx.init(G)
@@ -185056,6 +185097,8 @@ function SimFx.init(G)
   local M2S = 2.8          -- 1 米 = 2.8 格
   local A0 = 0.7           -- 交叉淡化按这么浓的烟配
   local MAXN = 26          -- 同时最多放几处（多了返回 nil，照旧用粒子）
+  local CAP = { smoke = 24, trail = 14, wash = 6 }   -- 这几样单算
+  local cnt = {}
   local GLOW = { boom = { 0.9, 0.2 }, muzzle = { 1.4, 0.08 }, cookoff = { 0.4, 1.5 } }   -- 火刚出来那一下比白还亮（带泛光）：多亮、几秒暗下来
   local sets, live, free = {}, {}, {}
   local S = { why = "没开", live = live }
@@ -185101,8 +185144,8 @@ function SimFx.init(G)
 
   ---------------------------------------------------------------- 放
   local function newGui()
-    local e = table.remove(free)
-    if e then return e end
+    local e = table.remove(free)      -- 广告牌重用，外面拿着的那张表每次都是新的（不然收走以后又被别的特效用上，拿着旧的以为还在）
+    if e then return { p = e.p, g = e.g, im = e.im } end
     local p = Instance.new("Part")
     p.Name = "Sim"
     p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
@@ -185143,6 +185186,13 @@ function SimFx.init(G)
     if m < 1e-3 then return 1, false end
     fx, fz = fx / m, fz / m
     local a = math.deg(math.atan2(-sunX * fz + sunZ * fx, -(sunX * fx + sunZ * fz)))   -- 0 太阳在镜头背后，90 在右边，180 在对面
+    if J.name == "wreck" then   -- 黑烟一律顺着风倒（模拟里往右倒，风往左吹就翻过来）；太阳不在那一边的时候用逆光那套，亮面不会画反
+      local w = workspace.GlobalWind
+      local wx, wz = w.X, w.Z
+      if wx * wx + wz * wz < 0.25 then wx, wz = -0.87, 0.48 end
+      local flip = (-fz * wx + fx * wz) < 0
+      return ((a < 0) == flip and math.abs(a) < 135) and 1 or 2, flip
+    end
     local best, bd = 1, 1e9
     for i, q in ipairs(J.az) do
       local d = math.abs(math.abs(a) - q)
@@ -185174,12 +185224,16 @@ function SimFx.init(G)
   -- 放一处：pos 贴地那个点；k 比原来的米制大几倍；o = { speed 快慢, alpha 浓淡, loop 一直放, fadeIn, fadeOut 秒, delay, model 跟着谁没, at() 位置, str() 浓淡 }
   local function play(name, pos, k, o)
     local J = sets[name]
-    if not J or #live >= MAXN then return nil end
+    local grp = CAP[name] and name or ""
+    if not J or (cnt[grp] or 0) >= (CAP[name] or MAXN) then return nil end
+    cnt[grp] = (cnt[grp] or 0) + 1
     o = o or {}
     local e = newGui()
-    e.J, e.name, e.o, e.t0, e.k = J, name, o, os.clock() + (o.delay or 0), k
+    e.J, e.name, e.grp, e.o, e.t0, e.k = J, name, grp, o, os.clock() + (o.delay or 0) - (o.skip or 0), k
     e.speed, e.alpha, e.i, e.stopT = o.speed or 1, o.alpha or 1, 0, nil
-    if o.row then e.row, e.flip = o.row, o.flip == true else e.row, e.flip = side(J, pos.X, pos.Z) end
+    e.vofs = 0
+    if J.var then e.vofs = (math.random(J.var) - 1) * #J.az end   -- 几个模样里随便挑一个
+    if o.row then e.row, e.flip = o.row, o.flip == true else e.row, e.flip = side(J, pos.X, pos.Z) e.row += e.vofs end
     e.sideT = os.clock()
     local W, H = J.box[1] * M2S * k, J.box[2] * M2S * k
     e.g.Size = UDim2.fromScale(W, H)
@@ -185199,10 +185253,11 @@ function SimFx.init(G)
     local e = live[n]
     live[n] = live[#live]
     live[#live] = nil
+    cnt[e.grp] -= 1
     e.g.Enabled = false
     e.p.Parent = nil
     e.o, e.J = nil, nil
-    if #free < 12 then free[#free + 1] = e else e.p:Destroy() end
+    if #free < 12 then free[#free + 1] = { p = e.p, g = e.g, im = e.im } else e.p:Destroy() end
   end
   S.stop = function(e) if e and e.o and not e.stopT then e.stopT = os.clock() end end
 
@@ -185212,20 +185267,28 @@ function SimFx.init(G)
     for n = #live, 1, -1 do
       local e = live[n]
       local J, o = e.J, e.o
-      local t = (now - e.t0) * e.speed
+      local t = o.clock and o.clock() or (now - e.t0) * e.speed
       if o.model and not o.model.Parent then drop(n)
       elseif t < 0 then   -- 还没到
-      elseif not J.loop and t >= J.T then drop(n)
+      elseif not J.loop and not J.lf and t >= J.T then drop(n)
       elseif e.stopT and now - e.stopT > (o.fadeOut or 1.5) then drop(n)
       else
-        local i, k
-        if J.loop then
+        if o.life and not e.stopT and now - e.t0 > o.life - (o.fadeOut or 1.5) then e.stopT = now end
+        local i, k, j
+        if J.lf and t >= J.t[J.lf + 1] then   -- 头一段放完了：后面那一圈转着放（慢一点）
+          local t0 = J.t[J.lf + 1]
+          local f = ((t - t0) * (o.rate or 0.55) + (o.ph or 0)) % (J.T - t0) / (J.T - t0) * (J.n - J.lf)
+          i = f // 1
+          k = f - i
+          i += J.lf
+          j = (i + 1 < J.n) and i + 1 or J.lf
+        elseif J.loop then
           local f = (t % J.T) / J.T * J.n
           i = f // 1
           k = f - i
         else
           i = e.i
-          while i < J.n - 2 and J.t[i + 2] <= t do i += 1 end
+          while i < (J.lf or J.n - 1) - 1 and J.t[i + 2] <= t do i += 1 end
           e.i = i
           k = math.clamp((t - J.t[i + 1]) / (J.t[i + 2] - J.t[i + 1]), 0, 1)
         end
@@ -185233,10 +185296,12 @@ function SimFx.init(G)
           local p = o.at()
           if p then e.p.CFrame = CFrame.new(p) end
         end
-        if J.loop and now - e.sideT > 0.7 then   -- 一直烧着的：镜头绕过去了换一套光
+        if o.upd then o.upd(e, now)
+        elseif (J.loop or J.lf) and now - e.sideT > 0.7 then   -- 一直烧着的：镜头绕过去了换一套光
           e.sideT = now
           local p = e.p.Position
           e.row, e.flip = side(J, p.X, p.Z)
+          e.row += e.vofs
           e.g.StudsOffset = V((e.flip and -1 or 1) * (J.cx or 0) * M2S * e.k, 0, 0)
         end
         local gl = e.glow
@@ -185248,11 +185313,11 @@ function SimFx.init(G)
         -- 两张图轮着当前一帧、后一帧：换帧只换淡完了的那张
         local s0 = i % 2 + 1
         setFrame(e, s0, i)
-        setFrame(e, 3 - s0, (i + 1) % J.n)
+        setFrame(e, 3 - s0, j or (i + 1) % J.n)
         local a = e.alpha * (o.str and o.str() or 1)
         if o.fadeIn then a *= math.clamp((now - e.t0) / o.fadeIn, 0, 1) end
         if e.stopT then a *= 1 - (now - e.stopT) / (o.fadeOut or 1.5)
-        elseif not J.loop then a *= math.clamp((J.T - t) / (J.T * (o.tail or 0.22)), 0, 1) end   -- 最后两成淡掉
+        elseif not J.loop and not J.lf then a *= math.clamp((J.T - t) / (J.T * (o.tail or 0.22)), 0, 1) end   -- 最后两成淡掉
         if thermal and o.hideHot then a = 0 end
         local x = 1 - k
         local A = math.max(A0 * a, 0.01)
@@ -185273,40 +185338,137 @@ function SimFx.init(G)
     o.speed = o.speed or math.clamp(1 / math.sqrt(math.max(k, 0.2)), 0.55, 1.5)   -- 大的慢、小的快
     return play("boom", p, k, o)
   end
-  -- 坦克开炮：M 炮口、dir 炮管朝哪、k 大小（120 毫米 = 1）
-  function S.muzzle(M, dir, k)
-    if not S.ready("muzzle") then return nil end
-    local J = sets.muzzle
+  -- 按「方向和视线的夹角」渲的（炮口焰、扬尘）：P 原点、dir 朝哪 → 第几套、翻不翻、画面里斜多少（弧度，逆时针）、方向在画面里占几成
+  local function aim(J, P, dir)
     local cam = workspace.CurrentCamera.CFrame
-    local f = M - cam.Position
+    local f = P - cam.Position
     if f.Magnitude < 0.5 then return nil end
     f = f.Unit
-    local r, u = cam.RightVector, cam.UpVector
-    local c = math.clamp(dir:Dot(f), -1, 1)
-    local a = math.deg(math.acos(math.abs(c)))       -- 炮管和视线的夹角（迎着镜头打过来的按从后面看的那套）
+    local a = math.deg(math.acos(math.abs(math.clamp(dir:Dot(f), -1, 1))))
     local best, bd = 1, 1e9
     for i, q in ipairs(J.az) do
       local d = math.abs(a - q)
       if d < bd then best, bd = i, d end
     end
     local sv = math.sin(math.rad(J.az[best]))
-    local dx, dy = dir:Dot(r), dir:Dot(u)
+    local dx, dy = dir:Dot(cam.RightVector), dir:Dot(cam.UpVector)
     local flip = dx < 0
-    local e = play("muzzle", M, k, { row = best, flip = flip, fadeIn = 0.02, tail = 0.35 })
-    if not e then return nil end
     local s = flip and -1 or 1
-    local rho = math.atan2(dy, math.max(math.abs(dx), 0.05)) * sv * s       -- 画面里炮管斜多少（逆时针）
-    rho = math.clamp(rho, -0.7, 0.7)
-    local ox, oy = J.cx * sv * s, J.lo + J.box[2] / 2 - 2.15                -- 画面正中离炮口多远（米；模拟里炮口离地 2.15 米）
+    return best, flip, math.clamp(math.atan2(dy, math.max(math.abs(dx), 0.05)) * sv * s, -0.7, 0.7), sv * s
+  end
+  -- 坦克开炮：M 炮口、dir 炮管朝哪、k 大小（120 毫米 = 1）
+  function S.muzzle(M, dir, k, o)
+    if not S.ready("muzzle") then return nil end
+    local J = sets.muzzle
+    local row, flip, rho, sv = aim(J, M, dir)
+    if not row then return nil end
+    o = o or {}
+    o.row, o.flip, o.fadeIn, o.tail = row, flip, o.fadeIn or 0.02, 0.35
+    local e = play("muzzle", M, k, o)
+    if not e then return nil end
+    local ox, oy = J.cx * sv, J.lo + J.box[2] / 2 - 2.15                -- 画面正中离炮口多远（米；模拟里炮口离地 2.15 米）
     local cr, sr = math.cos(rho), math.sin(rho)
     e.g.StudsOffsetWorldSpace = Vector3.zero
     e.g.StudsOffset = V((ox * cr - oy * sr) * M2S * k, (ox * sr + oy * cr) * M2S * k, 0)
     for _, q in ipairs(e.im) do q.l.Rotation = -math.deg(rho) end
     return e
   end
+  -- 导弹、火箭弹发射：箱尾喷出来的燃气打在地上，灰烟和沙尘往车后滚（炮口焰那套跳过前面的火）。p 箱尾下面的地面、back 往后的方向
+  function S.launch(p, back, k)
+    local b = V(back.X, 0, back.Z)
+    if b.Magnitude < 0.2 then return nil end
+    return S.muzzle(p + V(0, 2.15 * M2S * k, 0), b.Unit, k, { skip = 0.2, fadeIn = 0.3, speed = 0.8 })
+  end
+  -- 布景里一直烧着的残骸（Scars.lua）：str() 浓淡
+  function S.hulk(p, k, str)
+    if not S.ready("wreck") then return nil end
+    return play("wreck", p, k, { loop = true, fadeIn = 1, fadeOut = 1, hideHot = true, str = str })
+  end
   function S.cook(p, k, o)
     if not S.ready("cookoff") then return nil end
     return play("cookoff", p, k, o or { fadeIn = 0.15 })
+  end
+  -- 烟幕弹的一团：r 半径（格）、life 秒。模拟里那团约 14 米宽
+  function S.smoke(p, r, life)
+    if not S.ready("smoke") then return nil end
+    local k = r * 2 / (14 * M2S) * (0.94 + math.random() * 0.12)
+    local e
+    e = play("smoke", p, k, { life = life, rate = 0.5 + math.random() * 0.12, ph = math.random() * 4, fadeOut = 7, str = function()   -- 镜头钻进烟里：这一张淡掉（CmFx.lua 那边粒子顶上）
+      local d = (workspace.CurrentCamera.CFrame.Position - p).Magnitude
+      return math.clamp((d / r - 1) / 0.6, 0, 1)
+    end })
+    return e
+  end
+  -- 别的坦克身后那条扬尘：want 浓淡（0～1，VehFx.lua 每秒给十次）
+  local tr = setmetatable({}, { __mode = "k" })
+  function S.trail(v, want)
+    local q = tr[v]
+    if want <= 0.02 or not v.hullF then
+      if q then q.want = 0 end
+      return q ~= nil and q.e.o ~= nil
+    end
+    if q and q.e.o then q.want = want return true end
+    if not S.ready("trail") then return false end
+    local J = sets.trail
+    q = { want = want, a = 0, ph = math.random() * 2 }
+    local last = os.clock()
+    local e = play("trail", v.hullF.Position, 1, { row = 1, hideHot = true, clock = function() return q.ph end, model = v.M and v.M.model or nil, str = function() return q.a end, upd = function(e, now)
+      local dt = math.min(now - last, 0.1)
+      last = now
+      q.a += math.clamp(q.want - q.a, -dt * 0.6, dt * 0.6)
+      if q.want <= 0 and q.a <= 0.01 and not e.stopT then e.stopT = now - 1.5 return end
+      local cf, d = v.hullF, v.def
+      if not cf or not d then return end
+      local sp = v.speed or 0
+      local dir = cf.LookVector * ((sp < 0) and -1 or 1)
+      q.ph += dt * math.clamp(math.abs(sp) / (9 * M2S), 0.5, 2.2)      -- 车快，尘往后跑得也快
+      local base = cf.Position - cf.UpVector * (d.H * 0.5)
+      local row, flip, rho, sv = aim(J, base, dir)
+      if not row then return end
+      e.row, e.flip = row, flip
+      local P = base - dir * (6 * M2S)       -- 广告牌往车后挪一点：迎面来的车挡在尘前面，背过去的尘挡在车前面
+      e.p.CFrame = CFrame.new(P)
+      local W = d.W / (3.4 * M2S)            -- 99A 宽 3.4 米
+      local kk = math.clamp(W, 0.6, 1.3) * (0.75 + 0.35 * math.clamp(math.abs(sp) / 40, 0, 1))
+      if math.abs(kk - e.k) > 0.03 then
+        e.k = kk
+        e.g.Size = UDim2.fromScale(J.box[1] * M2S * kk, J.box[2] * M2S * kk)
+      end
+      local ox, oy = (J.cx * kk + 6) * sv, (J.lo + J.box[2] / 2) * kk
+      local cr, sr = math.cos(rho), math.sin(rho)
+      e.g.StudsOffsetWorldSpace = Vector3.zero
+      e.g.StudsOffset = V((ox * cr - oy * sr) * M2S, (ox * sr + oy * cr) * M2S, 0)
+      local deg = -math.deg(rho)
+      for _, l in ipairs(e.im) do if math.abs(l.l.Rotation - deg) > 0.15 then l.l.Rotation = deg end end
+    end })
+    if not e then return false end
+    q.e = e
+    tr[v] = q
+    return true
+  end
+  -- 直升机贴着沙地悬停吹起来的一圈：W 那副旋翼的表（Fly.lua），want 浓淡，p 桨盘正下方的地面，r 桨盘半径（格）
+  function S.wash(W, want, p, r)
+    local q = tr[W]
+    if want <= 0.02 then
+      if q then q.want = 0 end
+      return q ~= nil and q.e.o ~= nil
+    end
+    if q and q.e.o then q.want, q.p = want, p return true end
+    if not S.ready("wash") then return false end
+    q = { want = want, a = 0, p = p }
+    local last = os.clock()
+    local e = play("wash", p, math.clamp(r / (5.6 * M2S), 0.6, 1.4), { hideHot = true, model = W.part, at = function() return q.p end, str = function()
+      local now = os.clock()
+      local dt = math.min(now - last, 0.1)
+      last = now
+      q.a += math.clamp(q.want - q.a, -dt * 0.7, dt * 0.7)
+      if q.want <= 0 and q.a <= 0.01 and not q.e.stopT then q.e.stopT = now - 1.5 end
+      return q.a
+    end })
+    if not e then return false end
+    q.e = e
+    tr[W] = q
+    return true
   end
   -- 烧着的残骸：顶替车模上那几个火、烟的发射器（它们的 Rate 照旧由 View.lua 按烧了多久调，这里拿来当浓淡）
   function S.burn(M, k)
@@ -185354,7 +185516,7 @@ function SimFx.init(G)
       -- 天空、沙丘、石头先（BakeArt.lua），这里最后
       local t0 = os.clock()
       while G.bakeArt and G.bakeArt.busy and os.clock() - t0 < 60 do task.wait(0.5) end
-      for _, nm in ipairs({ "muzzle", "boom", "wreck", "cookoff" }) do
+      for _, nm in ipairs({ "muzzle", "boom", "wreck", "cookoff", "smoke", "trail", "wash" }) do
         local ok, why = pcall(load, nm)
         if not ok or why then
           S.why = nm .. "：" .. tostring(why)
@@ -192512,6 +192674,16 @@ function VehFx.init(G)
     local F = fx[v]
     local sp = math.abs(v.speed or 0)
     local turn = (d.arch == "tracked") and math.abs(v.steer or 0) or 0
+    -- 12-28 第一百一十三包：别的车身后那条扬尘用体积渲的连续帧（SimFx.lua），隔着一段距离才放（近了就在尘里面，照旧粒子）
+    if G.simFx and G.simFx.trail then
+      local want = 0
+      local d0 = v.simDust and 60 or 75
+      if not v.wrecked and not v.farPut and dd > d0 and sp > 9 and not (G.drive ~= nil and G.drive.id ~= nil and G.drive.id == v.id)
+        and not (v.em ~= nil and v.em:GetAttribute("Flip") ~= nil) and (d.arch == "tracked" or d.arch == "wheeled") and Map.height(pos.X, pos.Z) > -0.4 then
+        want = math.clamp((sp - 8) / 24, 0, 1) * math.min(1, (v.dustK or 0.5) * 1.1)
+      end
+      v.simDust = G.simFx.trail(v, want) or nil
+    end
     local moving = not v.wrecked and not v.farPut and tl <= 2 and (sp > 2.5 or turn > 0.15)
     if not moving or not (v.anchor and v.anchor.Parent) then
       if F then quiet(F) end
@@ -192552,6 +192724,7 @@ function VehFx.init(G)
     local cr = math.clamp((sp - 5) * 0.34, 0, 9) * (1 + slip)
     if sp < 14 then cr = cr + 5 * turn * (1 - sp / 14) end
     cr = cr * D.k * pk * ((tl == 2) and 0.55 or 1)
+    if v.simDust then cr *= 0.4 end
     for _, pe in ipairs(F.curt) do setRate(pe, cr) end
     -- 土块：近处才看得清
     local sr = (de < 280 and D.soft > 0) and math.clamp((sp - 8) * 0.9, 0, 20) * D.soft * pk or 0
@@ -192560,7 +192733,7 @@ function VehFx.init(G)
       setRate(p[2], D.snow and sr * 1.8 or 0)
     end
     -- 身后一长条淡尘：只给隔着一段距离看的车（镜头就在车后面时那几团贴着镜头，糊一层还费显卡）
-    local hr = (not own and dd > 150 and D.k >= 0.7 and sp > 11) and 2.6 * D.k * math.min(1, sp / 30) * pk or 0
+    local hr = (not v.simDust and not own and dd > 150 and D.k >= 0.7 and sp > 11) and 2.6 * D.k * math.min(1, sp / 30) * pk or 0
     setRate(F.haze, hr)
   end
 
@@ -200045,6 +200218,7 @@ function View.init(G)
     if own and own.slipA then rate *= 1 + math.clamp(math.abs(math.sin(own.slipA)) * 4, 0, 2) end
     -- 急刹：履带搓着地往前顶，尘一下子浓起来
     if rate > 0 and (v.speed or 0) > 8 and (v.accel or 0) < -9 then rate *= 1 + math.clamp((-9 - v.accel) * 0.05, 0, 0.7) end
+    if v.simDust then rate *= 0.3 end   -- 身后那条换成体积扬尘了（SimFx.lua trail，VehFx.lua 管）：这里只留贴着履带的一点
     for _, pe in ipairs(M.dust) do if math.abs(pe.Rate - rate) > 0.5 then pe.Rate = rate end end
     -- 排气（VehModels）：怠速淡淡一缕；往前加速（踩油门、换挡后那一下）喷浓的；远了不放
     if M.exhaust and #M.exhaust > 0 then
