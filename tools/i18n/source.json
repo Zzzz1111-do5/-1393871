@@ -7981,6 +7981,31 @@
 "en": "Estimating…"
 },
 {
+"key": "sgs.emer",
+"zh": "应急",
+"en": "EMER"
+},
+{
+"key": "sgs.man",
+"zh": "手动",
+"en": "MANUAL"
+},
+{
+"key": "sgs.safe",
+"zh": "测距保险",
+"en": "LRF SAFE"
+},
+{
+"key": "sgs.track",
+"zh": "跟踪",
+"en": "TRACK"
+},
+{
+"key": "sgs.multi",
+"zh": "多个回波",
+"en": "MULTI"
+},
+{
 "key": "wtm.mission",
 "zh": "{1}",
 "en": "{1}"
@@ -8102,8 +8127,8 @@
 },
 {
 "key": "wsk.title",
-"zh": "涂装 · 贴花",
-"en": "Camouflage · Decals"
+"zh": "涂装",
+"en": "Camouflage"
 },
 {
 "key": "wsk.no",
@@ -8207,8 +8232,8 @@
 },
 {
 "key": "wta2.title",
-"zh": "配弹",
-"en": "Ammo loadout"
+"zh": "弹药",
+"en": "Ammo"
 },
 {
 "key": "wta2.sum",
@@ -8227,13 +8252,13 @@
 },
 {
 "key": "wta2.locked",
-"zh": "没研究",
-"en": "not researched"
+"zh": "未研究",
+"en": "Not researched"
 },
 {
-"key": "wta2.penHead",
-"zh": "穿深  0 / 500 / 1000 / 2000 米",
-"en": "Pen.  0 / 500 / 1000 / 2000 m"
+"key": "wta2.penM",
+"zh": "穿深  毫米",
+"en": "Penetration  mm"
 },
 {
 "key": "wta.pen",
@@ -13474,6 +13499,7 @@
 "en": "Aircraft",
 "files": [
 "ReplicatedStorage/TechTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua",
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
@@ -13513,8 +13539,8 @@
 ]
 },
 {
-"zh": "重型 / 主战坦克 · 第二条线",
-"en": "Heavy / MBT II",
+"zh": "重型 / 主战坦克",
+"en": "Heavy / MBT",
 "files": [
 "ReplicatedStorage/TechTree.lua"
 ]
@@ -13950,7 +13976,8 @@
 "zh": "火力",
 "en": "Firepower",
 "files": [
-"ReplicatedStorage/WtMods.lua"
+"ReplicatedStorage/WtMods.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -14077,7 +14104,8 @@
 "en": "Mobility",
 "files": [
 "ReplicatedStorage/WtMods.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -14133,7 +14161,8 @@
 "zh": "防护",
 "en": "Protection",
 "files": [
-"ReplicatedStorage/WtMods.lua"
+"ReplicatedStorage/WtMods.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -14252,7 +14281,8 @@
 "zh": "履带",
 "en": "Tracks",
 "files": [
-"ReplicatedStorage/WtMods.lua"
+"ReplicatedStorage/WtMods.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -14734,22 +14764,6 @@
 ]
 },
 {
-"zh": " 金币",
-"en": " coins",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua",
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "现有 ",
-"en": "Balance ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua"
-]
-},
-{
 "zh": "赠送 +",
 "en": "Bonus +",
 "files": [
@@ -14778,8 +14792,8 @@
 ]
 },
 {
-"zh": "用 Roblox 的 R 币支付。付款成功后金币马上到账，可以买科技树里研究好的载具。",
-"en": "Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree.",
+"zh": "用 Robux 支付，付款后金币马上到账",
+"en": "Paid with Robux, coins arrive right after the purchase",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua"
 ]
@@ -14788,8 +14802,99 @@
 "zh": "金币",
 "en": "coins",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua",
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua"
+]
+},
+{
+"zh": "乘员",
+"en": "Crew",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "乘员技能在地面载具里生效",
+"en": "Crew skills take effect in ground vehicles",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "经验",
+"en": "Experience",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "接一条履带  秒",
+"en": "Fix one track  s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "每人血量",
+"en": "Health per member",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "车体转向  °/s",
+"en": "Hull turn rate  °/s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "等级",
+"en": "Level",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "满级",
+"en": "Max",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "射速  发/分",
+"en": "Rate of fire  rds/min",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "装填时间  秒",
+"en": "Reload  s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "技能点",
+"en": "Skill points",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "提升",
+"en": "Train",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
+]
+},
+{
+"zh": "炮塔转速  °/s",
+"en": "Turret traverse  °/s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CrewUi.lua"
 ]
 },
 {
@@ -14926,7 +15031,8 @@
 "zh": "破",
 "en": "HEAT",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/GunSight.lua"
+"StarterPlayer/StarterPlayerScripts/Client/GunSight.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -15417,7 +15523,8 @@
 "zh": "返回",
 "en": "Back",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua",
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
@@ -15459,7 +15566,8 @@
 "zh": "爬升速率",
 "en": "Climb rate",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -15626,17 +15734,21 @@
 ]
 },
 {
-"zh": "挂载 - ",
-"en": "Loadout - ",
+"zh": "挂载",
+"en": "Loadout",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua",
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
 {
 "zh": "最大速度",
 "en": "Max speed",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -15682,15 +15794,15 @@
 ]
 },
 {
-"zh": "雷达反射截面（迎头）",
-"en": "Radar cross-section (front)",
+"zh": "雷达反射截面",
+"en": "Radar cross-section",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "雷达反射截面 · 俯视",
-"en": "Radar cross-section · top view",
+"zh": "迎头雷达反射截面",
+"en": "Radar cross-section, front",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -15745,6 +15857,13 @@
 ]
 },
 {
+"zh": "俯视",
+"en": "Top view",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
 "zh": "回转时间",
 "en": "Turn time",
 "files": [
@@ -15780,14 +15899,7 @@
 ]
 },
 {
-"zh": "    改装",
-"en": "    Modifications",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
-]
-},
-{
-"zh": "    研究中：",
+"zh": "    正在研究：",
 "en": "    Researching: ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
@@ -15822,15 +15934,16 @@
 ]
 },
 {
-"zh": "口径",
-"en": "Caliber",
+"zh": "购买  ",
+"en": "Buy  ",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "金币 ",
-"en": "Coins ",
+"zh": "口径",
+"en": "Caliber",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
@@ -15874,14 +15987,8 @@
 "zh": "已安装",
 "en": "Installed",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
-]
-},
-{
-"zh": "已安装 ",
-"en": "Installed ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -15892,10 +15999,12 @@
 ]
 },
 {
-"zh": "未解锁  ",
-"en": "Locked  ",
+"zh": "未解锁",
+"en": "Locked",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -15913,6 +16022,14 @@
 ]
 },
 {
+"zh": "改装  ",
+"en": "Modifications  ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "初速",
 "en": "Muzzle velocity",
 "files": [
@@ -15920,10 +16037,19 @@
 ]
 },
 {
+"zh": "金币不足",
+"en": "Not enough coins",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "穿深  毫米",
 "en": "Penetration  mm",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -15934,44 +16060,23 @@
 ]
 },
 {
-"zh": "购买价 ",
-"en": "Purchase ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
-]
-},
-{
-"zh": "购买  ",
-"en": "Purchase  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
-]
-},
-{
-"zh": "需购买 ",
+"zh": "需安装 ",
 "en": "Requires tier ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
 },
 {
-"zh": "研究  ",
-"en": "Research  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
-]
-},
-{
-"zh": "研究完成",
-"en": "Researched",
+"zh": "研究",
+"en": "Research",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "研究中 ",
-"en": "Researching ",
+"zh": "正在研究  ",
+"en": "Researching  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
@@ -16023,13 +16128,6 @@
 {
 "zh": "敌方",
 "en": "Enemy",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
-]
-},
-{
-"zh": "未开放",
-"en": "Locked",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
 ]
@@ -16102,14 +16200,6 @@
 "en": "FPS %d · worst %d ms · quality %.2f",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
-]
-},
-{
-"zh": "地形载入",
-"en": "Loading terrain",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Perf.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -16533,35 +16623,14 @@
 ]
 },
 {
-"zh": "%d FPS  ·  最慢一帧 %d ms",
-"en": "%d FPS  ·  Slowest frame %d ms",
+"zh": "按帧率自动调整",
+"en": "Adjusts to the frame rate",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "跟三成",
-"en": "30%",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "调整交战区沙地的色调",
-"en": "Adjusts the sand tone of the battle area",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "开镜灵敏度",
-"en": "Aim sensitivity",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "空战设置",
+"zh": "空战",
 "en": "Air battles",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
@@ -16575,22 +16644,15 @@
 ]
 },
 {
-"zh": "开飞机的鼠标灵敏度",
-"en": "Aircraft mouse sensitivity",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "环境音量",
+"zh": "环境",
 "en": "Ambience volume",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "自动（按帧率调）",
-"en": "Auto (follows frame rate)",
+"zh": "自动",
+"en": "Auto",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16603,6 +16665,27 @@
 ]
 },
 {
+"zh": "悬停时向左倾斜",
+"en": "Banks left while hovering",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "悬停时向右倾斜",
+"en": "Banks right while hovering",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "所有鼠标操作的基础速度",
+"en": "Base speed of all mouse input",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "交战区沙色",
 "en": "Battle-zone sand tone",
 "files": [
@@ -16610,15 +16693,36 @@
 ]
 },
 {
-"zh": "灰度校正",
+"zh": "最暗的两格刚好能分开时最合适",
+"en": "Best when the two darkest steps can just be told apart",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "亮度",
 "en": "Brightness",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "纯键盘时镜头跟着滚转",
-"en": "Camera roll (keyboard)",
+"zh": "装填、发现目标和中弹的播报",
+"en": "Calls for loading, spotted targets and hits",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "镜头",
+"en": "Camera",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "键盘操纵时镜头滚转",
+"en": "Camera roll with keyboard controls",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16631,53 +16735,53 @@
 ]
 },
 {
-"zh": "第三人称视野（飞机、直升机）",
-"en": "Chase camera FOV (aircraft)",
+"zh": "单击后按下新的按键，Esc 取消",
+"en": "Click, then press the new key. Esc cancels",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "第三人称视野（载具）",
-"en": "Chase camera FOV (vehicles)",
+"zh": "上升",
+"en": "Climb",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "关闭",
-"en": "Close",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "平时：降（总距）",
+"zh": "减小总距",
 "en": "Collective down",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "平时：升（总距）",
+"zh": "增大总距",
 "en": "Collective up",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "紧凑（85%）",
-"en": "Compact (85%)",
+"zh": "交战区沙地的颜色，向左更深，向右更浅",
+"en": "Colour of the battle-zone sand. Left is darker, right is lighter",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "操作设置",
-"en": "Controls",
+"zh": "紧凑",
+"en": "Compact",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "操纵",
+"en": "Controls",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -16688,8 +16792,43 @@
 ]
 },
 {
-"zh": "鼠标瞄准时准星的移动速度",
-"en": "Cursor speed in mouse aim",
+"zh": "准星移动的速度，乘在基础速度上",
+"en": "Cursor speed, multiplied by the base speed",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "默认",
+"en": "Default",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "下降",
+"en": "Descend",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "方向",
+"en": "Direction",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "画面与界面",
+"en": "Display",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "完成",
+"en": "Done",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16702,6 +16841,13 @@
 ]
 },
 {
+"zh": "绘制更远，细节更多",
+"en": "Draws farther with more detail",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "发射前自动开启激光照射器",
 "en": "Enable laser designator before launch",
 "files": [
@@ -16709,22 +16855,15 @@
 ]
 },
 {
-"zh": "发动机音量",
+"zh": "发动机",
 "en": "Engine volume",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "先输入兑换码",
+"zh": "请先输入兑换码",
 "en": "Enter a code first",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "在此输入兑换码（不区分大小写）",
-"en": "Enter a redeem code here (not case-sensitive)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16737,22 +16876,15 @@
 ]
 },
 {
-"zh": "爆炸、开炮、路面颠簸",
-"en": "Explosions, gunfire, rough ground",
+"zh": "爆炸、开炮和路面颠簸",
+"en": "Explosions, gunfire and rough ground",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "瞄准镜、光电吊舱里再乘一次",
-"en": "Extra factor in sights and pods",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "特大（130%）",
-"en": "Extra large (130%)",
+"zh": "特大",
+"en": "Extra large",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16765,15 +16897,29 @@
 ]
 },
 {
-"zh": "完全跟着机身",
+"zh": "飞行",
+"en": "Flight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "完全跟随",
 "en": "Full",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "游戏设置",
-"en": "Game settings",
+"zh": "完整的粒子和绘制距离",
+"en": "Full particles and draw distance",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "画面",
+"en": "Graphics",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16786,15 +16932,22 @@
 ]
 },
 {
-"zh": "陆战设置",
+"zh": "陆战",
 "en": "Ground battles",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "机库",
-"en": "Hangar",
+"zh": "地面载具",
+"en": "Ground vehicles",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "瞄准镜",
+"en": "Gun sight",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16814,36 +16967,22 @@
 ]
 },
 {
-"zh": "悬停（开 / 关）",
-"en": "Hover (toggle)",
+"zh": "悬停",
+"en": "Hover",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "悬停时：往后",
-"en": "Hover: back",
+"zh": "悬停开关",
+"en": "Hover on / off",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "悬停时：上升",
-"en": "Hover: climb",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "悬停时：下降",
-"en": "Hover: descend",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "悬停时：往前",
-"en": "Hover: forward",
+"zh": "界面",
+"en": "Interface",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16856,7 +16995,7 @@
 ]
 },
 {
-"zh": "界面音量",
+"zh": "界面音效",
 "en": "Interface volume",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
@@ -16884,22 +17023,29 @@
 ]
 },
 {
-"zh": "语言（Language）",
+"zh": "按键直接操纵舵面",
+"en": "Keys move the control surfaces directly",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "语言",
 "en": "Language",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "大（115%）",
-"en": "Large (115%)",
+"zh": "大",
+"en": "Large",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "装填完毕、发现敌人、被击中……",
-"en": "Loaded, enemy spotted, hit…",
+"zh": "地平线水平",
+"en": "Level horizon",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16907,20 +17053,6 @@
 {
 "zh": "低",
 "en": "Low",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "低：关阴影、景深、太阳光束，烟火粒子少一半，树和石头画得近；极高：画得更远、更细",
-"en": "Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "主要参数",
-"en": "Main",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16940,8 +17072,8 @@
 ]
 },
 {
-"zh": "多数界面重新进入游戏后才换",
-"en": "Most screens switch after rejoining",
+"zh": "鼠标",
+"en": "Mouse",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16954,13 +17086,6 @@
 ]
 },
 {
-"zh": "鼠标瞄准：飞机跟随准星；键盘：直接操纵",
-"en": "Mouse aim: the aircraft follows the cursor; keyboard: direct control",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
 "zh": "鼠标灵敏度",
 "en": "Mouse sensitivity",
 "files": [
@@ -16968,8 +17093,15 @@
 ]
 },
 {
-"zh": "导航",
-"en": "Navigation",
+"zh": "后移",
+"en": "Move back",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "前移",
+"en": "Move forward",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -16982,43 +17114,64 @@
 ]
 },
 {
-"zh": "不跟（地平线水平）",
-"en": "None (level horizon)",
+"zh": "关闭阴影、景深和太阳光束，烟火粒子减半，树和石头绘制更近",
+"en": "No shadows, depth of field or sun rays, half the particles, shorter scenery range",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "机头往左",
+"zh": "机头向左",
 "en": "Nose left",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "机头往右",
+"zh": "机头向右",
 "en": "Nose right",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "否",
+"zh": "不区分大小写",
+"en": "Not case-sensitive",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "关",
 "en": "Off",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "是",
+"zh": "开",
 "en": "On",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "按一个键……",
-"en": "Press a key…",
+"zh": "部分跟随",
+"en": "Partial",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "粒子和绘制距离减少两成",
+"en": "Particles and draw distance reduced by a fifth",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "按下新按键",
+"en": "Press a key",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -17038,43 +17191,78 @@
 ]
 },
 {
-"zh": "兑换中……",
-"en": "Redeeming…",
+"zh": "兑换成功，解锁 %d 辆载具",
+"en": "Redeemed, %d vehicles unlocked",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "恢复默认",
-"en": "Reset to default",
+"zh": "正在兑换",
+"en": "Redeeming",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "往左滚 / 悬停时往左倾斜",
-"en": "Roll left / hover: bank left",
+"zh": "恢复本页默认",
+"en": "Reset this page",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "往右滚 / 悬停时往右倾斜",
-"en": "Roll right / hover: bank right",
+"zh": "向左滚转",
+"en": "Roll left",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "机库、科技树、设置整体放大，字更清楚",
+"zh": "向右滚转",
+"en": "Roll right",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "机库、科技树和设置整体缩放",
 "en": "Scales the hangar, tech tree and settings",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "搜索设置……",
-"en": "Search settings…",
+"zh": "搜索",
+"en": "Search",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "灵敏度",
+"en": "Sensitivity",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "设置",
+"en": "Settings",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "最慢一帧 %d 毫秒",
+"en": "Slowest frame %d ms",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "部分界面在重新进入游戏后更新",
+"en": "Some screens update after rejoining",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -17094,15 +17282,15 @@
 ]
 },
 {
-"zh": "标准",
-"en": "Standard",
+"zh": "使用瞄准镜时的速度，乘在基础速度上",
+"en": "Speed while using a sight, multiplied by the base speed",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "标准（100%）",
-"en": "Standard (100%)",
+"zh": "标准",
+"en": "Standard",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -17115,29 +17303,43 @@
 ]
 },
 {
-"zh": "短按切换；长按返回机库",
-"en": "Tap to toggle; hold to return to hangar",
+"zh": "短按切换，长按返回机库",
+"en": "Tap to toggle, hold to return to the hangar",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "激光照射器（开 / 关）",
+"zh": "飞机跟随准星",
+"en": "The aircraft follows the cursor",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "第三人称视野",
+"en": "Third-person field of view",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "激光照射器",
 "en": "Toggle laser designator",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "太快了，等两秒再试",
-"en": "Too fast — wait two seconds",
+"zh": "请稍后再试",
+"en": "Try again in a moment",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "转动炮塔与环视的速度",
-"en": "Turret traverse and look speed",
+"zh": "转动炮塔和环视的速度，乘在基础速度上",
+"en": "Turret traverse and look speed, multiplied by the base speed",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -17145,13 +17347,6 @@
 {
 "zh": "极高",
 "en": "Ultra",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "开车的鼠标灵敏度",
-"en": "Vehicle mouse sensitivity",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -17171,45 +17366,31 @@
 ]
 },
 {
-"zh": "鼠标瞄准时地平线一直是平的",
+"zh": "语音",
+"en": "Voice",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "音量",
+"en": "Volume",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "鼠标瞄准时地平线始终水平",
 "en": "With mouse aim the horizon always stays level",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "这个兑换码的东西你都已经有了",
-"en": "You already have everything from this code",
+"zh": "兑换内容已全部拥有",
+"en": "You already own everything from this code",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": " 位",
-"en": "",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "    本局",
-"en": "    current",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "    外挂 ",
-"en": "    stores ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "    已投",
-"en": "    voted",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -17241,8 +17422,8 @@
 ]
 },
 {
-"zh": " 人   倒计时结束后人机补位",
-"en": " players   Bots fill gaps",
+"zh": " 人，倒计时结束由人机补位",
+"en": " players, bots fill the rest",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17262,22 +17443,8 @@
 ]
 },
 {
-"zh": " 的模型和性能",
-"en": "'s model & stats",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": " 位：",
 "en": ": ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "；炮、弹、装甲、机动按本车",
-"en": "; gun, ammo, armour and mobility are its own",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17304,29 +17471,22 @@
 ]
 },
 {
-"zh": "飞机没有分区装甲：这里只看外形",
-"en": "Aircraft: no armor zones, shape only",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "弹药",
-"en": "Ammo",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "弹药",
-"en": "Ammo loadout",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "入射角 ",
 "en": "Angle ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "天线",
+"en": "Antenna",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "自行防空",
+"en": "Anti-air vehicle",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17346,8 +17506,15 @@
 ]
 },
 {
-"zh": "装甲  动能 / 破甲  毫米",
-"en": "Armor  KE / HEAT  mm",
+"zh": "装甲  毫米",
+"en": "Armor  mm",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "装甲厚度  毫米",
+"en": "Armor thickness  mm",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17355,6 +17522,20 @@
 {
 "zh": "出击阵容里最多带两个飞行单位",
 "en": "At most two aircraft in the lineup",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "攻击机",
+"en": "Attack aircraft",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "攻击直升机",
+"en": "Attack helicopter",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17374,36 +17555,16 @@
 ]
 },
 {
-"zh": "战斗等级 ",
-"en": "BR ",
+"zh": "扫描方位",
+"en": "Azimuth",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "购买  ",
-"en": "Buy  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
 "zh": "取消匹配",
 "en": "CANCEL",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "乘员",
-"en": "CREW",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "技能树",
-"en": "CREW SKILLS",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17430,29 +17591,22 @@
 ]
 },
 {
+"zh": "点「加入战斗」下面的地图名投票。",
+"en": "Click the map name under To Battle to vote.",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "点这里选择地图",
+"en": "Click to select a map",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "金币 +",
 "en": "Coins +",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "颜色表示装甲厚度",
-"en": "Colour shows armour thickness",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "价钱 ",
-"en": "Cost ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "乘员",
-"en": "Crew",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17465,39 +17619,40 @@
 ]
 },
 {
-"zh": "乘员等级 ",
-"en": "Crew level ",
+"zh": "本局",
+"en": "Current",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "拖动旋转，滚轮缩放。车内按 F1 查看按键。",
-"en": "Drag to rotate, wheel to zoom. Press F1 in a vehicle for controls.",
+"zh": "按住拖动旋转，滚轮缩放。上车后按 F1 看按键。",
+"en": "Drag to rotate, wheel to zoom. Press F1 in a vehicle for its keys.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "俯仰 ",
-"en": "Elevation ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "空位",
-"en": "Empty",
+"zh": "俯仰",
+"en": "Elevation",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "战斗机",
+"en": "Fighter",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
 "zh": "飞行性能",
 "en": "Flight performance",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -17515,36 +17670,22 @@
 ]
 },
 {
-"zh": "正面装甲  ",
-"en": "Front armor  ",
+"zh": "迎头",
+"en": "Front",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "主炮  ",
-"en": "Gun  ",
+"zh": "带挂载迎头",
+"en": "Front, loaded",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
 "zh": "怎么玩",
-"en": "HOW TO PLAY",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "帮助",
-"en": "Help",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "只看车",
-"en": "Hide UI",
+"en": "How to play",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17553,7 +17694,8 @@
 "zh": "车体正面",
 "en": "Hull front",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -17567,19 +17709,43 @@
 "zh": "车体侧面",
 "en": "Hull side",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
-"zh": "瞬时转弯  ",
-"en": "Instant turn  ",
+"zh": "敌我识别",
+"en": "IFF",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "内油 ",
-"en": "Internal fuel ",
+"zh": "步兵战车",
+"en": "Infantry fighting vehicle",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "瞬时转弯",
+"en": "Instant turn",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "内油",
+"en": "Internal fuel",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "动能弹",
+"en": "KE",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17592,16 +17758,8 @@
 ]
 },
 {
-"zh": "退出战斗",
-"en": "Leave battle",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "等级 ",
-"en": "Level ",
+"zh": "轻型坦克",
+"en": "Light tank",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17614,23 +17772,8 @@
 ]
 },
 {
-"zh": "出击阵容是空的",
-"en": "Lineup is empty",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
 "zh": "出击阵容已满",
 "en": "Lineup is full",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "挂载",
-"en": "Load",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17643,23 +17786,30 @@
 ]
 },
 {
-"zh": "挂载 / 武器",
-"en": "Loadout",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "未解锁：先研究前置载具",
-"en": "Locked: research the previous vehicle first",
+"zh": "地形载入",
+"en": "Loading terrain",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "主菜单",
-"en": "MAIN MENU",
+"zh": "锁定距离",
+"en": "Lock range",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "主战坦克",
+"en": "Main battle tank",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "地图",
+"en": "Map",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17672,78 +17822,31 @@
 ]
 },
 {
-"zh": "满级",
-"en": "Max",
+"zh": "最大过载",
+"en": "Max G",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "中型坦克",
+"en": "Medium tank",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "最大过载  ",
-"en": "Max G  ",
+"zh": "军推速度",
+"en": "Military thrust",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "最大穿深  ",
-"en": "Max pen.  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "最大速度  ",
-"en": "Max speed  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "最大速度（加力）",
-"en": "Max speed (AB) ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "最大速度（军推）",
-"en": "Max speed (mil) ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "军推速度  ",
-"en": "Military  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "模型暂用同族的 ",
-"en": "Model from ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
 "zh": "改装",
 "en": "Modifications",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "改装 ",
-"en": "Modifications ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "改装  ",
-"en": "Modifications  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17756,8 +17859,8 @@
 ]
 },
 {
-"zh": "还没有自己的模型：暂用 ",
-"en": "No model yet: uses ",
+"zh": "无",
+"en": "No",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17770,29 +17873,15 @@
 ]
 },
 {
-"zh": "这棵树还没有找到能用的原模型，找到了再加上",
-"en": "No vehicles with original models in this tree yet",
+"zh": "这一系还没有这类载具",
+"en": "No vehicles of this type yet",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "金币不足",
-"en": "Not enough coins",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "可加入  ·  ",
-"en": "Open  ·  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "点「研究」，买下的车放进阵容",
-"en": "Open RESEARCH and add owned vehicles",
+"zh": "可加入  ",
+"en": "Open  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17805,13 +17894,6 @@
 ]
 },
 {
-"zh": "穿深  10 / 500 / 1000 / 2000 米",
-"en": "Pen.  10 / 500 / 1000 / 2000 m",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "性能",
 "en": "Performance",
 "files": [
@@ -17819,8 +17901,8 @@
 ]
 },
 {
-"zh": "技能点 ",
-"en": "Points ",
+"zh": "选中一辆，点「加入战斗」。被击毁后可以换一辆再出。",
+"en": "Pick a vehicle and press To Battle. When it is destroyed you can take another one.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17828,13 +17910,6 @@
 {
 "zh": "准备阶段 ",
 "en": "Preparing ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "挂点  ",
-"en": "Pylons  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17854,13 +17929,6 @@
 ]
 },
 {
-"zh": "研究点 ",
-"en": "RP ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "研究点 +",
 "en": "RP +",
 "files": [
@@ -17868,8 +17936,16 @@
 ]
 },
 {
-"zh": "等级 ",
-"en": "Rank ",
+"zh": "雷达",
+"en": "Radar",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "雷达反射截面  m²",
+"en": "Radar cross-section  m²",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17882,16 +17958,15 @@
 ]
 },
 {
-"zh": "历史",
-"en": "Realistic",
+"zh": "尾后",
+"en": "Rear",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "移出出击阵容",
-"en": "Remove from lineup",
+"zh": "移出阵容",
+"en": "Remove",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17904,15 +17979,15 @@
 ]
 },
 {
-"zh": "研究这一辆",
-"en": "Research",
+"zh": "先研究 ",
+"en": "Research first: ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "研究：用研究点解锁载具，购买后可编入出击阵容（最多 5 辆）。",
-"en": "Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
+"zh": "已研究",
+"en": "Researched",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17925,10 +18000,11 @@
 ]
 },
 {
-"zh": "最大滚转  ",
-"en": "Roll rate  ",
+"zh": "最大滚转",
+"en": "Roll rate",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -17939,8 +18015,8 @@
 ]
 },
 {
-"zh": "显示界面",
-"en": "SHOW INTERFACE",
+"zh": "弹种",
+"en": "Round",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17953,17 +18029,11 @@
 ]
 },
 {
-"zh": "观战",
-"en": "SPECTATE",
+"zh": "搜索距离",
+"en": "Search range",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "点上方选择地图",
-"en": "Select a map above",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -17974,52 +18044,62 @@
 ]
 },
 {
-"zh": "选中阵容里的载具，点「战斗」出击；载具被毁后返回机库。",
-"en": "Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed.",
+"zh": "整备",
+"en": "Setup",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "设置",
-"en": "Settings",
+"zh": "侧面",
+"en": "Side",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "第 ",
-"en": "Slot ",
+"zh": "出击",
+"en": "Sortie",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "失速速度 ",
-"en": "Stall speed ",
+"zh": "重生点",
+"en": "Spawn points",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "失速速度  ",
-"en": "Stall speed  ",
+"zh": "失速速度",
+"en": "Stall speed",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
 "zh": "资料卡",
-"en": "Stats",
+"en": "Stats card",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "持续转弯  ",
-"en": "Sustained turn  ",
+"zh": "外挂重量",
+"en": "Stores weight",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "持续转弯",
+"en": "Sustained turn",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -18037,8 +18117,8 @@
 ]
 },
 {
-"zh": "科技树",
-"en": "Tech tree",
+"zh": "坦克歼击车",
+"en": "Tank destroyer",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -18051,15 +18131,22 @@
 ]
 },
 {
-"zh": "准备阶段首次出击免费；开战后出击消耗重生点数（SP）。每辆载具有一次备用。",
-"en": "The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup.",
+"zh": "第一辆地面车免费，之后每一辆都要花重生点。",
+"en": "The first ground vehicle is free; every later one costs spawn points.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "推重比  ",
-"en": "Thrust-to-weight  ",
+"zh": "右边一列可以换弹药、挂载，研究改装，训练乘员。",
+"en": "The list on the right sets ammunition and loadout, modifications and crew.",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "推重比",
+"en": "Thrust-to-weight",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -18072,38 +18159,34 @@
 ]
 },
 {
-"zh": "换别的位置：在下面的阵容里先选中那一辆",
-"en": "To swap another slot, select it in the lineup below",
+"zh": "公路极速",
+"en": "Top speed",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "同时跟踪 / 攻击",
+"en": "Tracks / engages",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "公路极速 ",
-"en": "Top speed ",
+"zh": "方向射界",
+"en": "Traverse",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "公路极速  ",
-"en": "Top speed  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "方向射界 ",
-"en": "Traverse ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
 "zh": "炮塔正面",
 "en": "Turret front",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
 ]
 },
 {
@@ -18117,12 +18200,28 @@
 "zh": "炮塔侧面",
 "en": "Turret side",
 "files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "炮塔转速",
+"en": "Turret traverse",
+"files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "炮塔转速 ",
-"en": "Turret traverse ",
+"zh": "型号",
+"en": "Type",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "用研究点解锁载具，买下后放进出击阵容，最多 5 辆。",
+"en": "Unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -18135,8 +18234,22 @@
 ]
 },
 {
-"zh": "右下角投票选择地图。点左上角国旗打开科技树并切换国家。观战：观看队友。",
-"en": "Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates.",
+"zh": "多用途直升机",
+"en": "Utility helicopter",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "初速",
+"en": "Velocity",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "已投",
+"en": "Voted",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -18149,22 +18262,8 @@
 ]
 },
 {
-"zh": "武器",
-"en": "Weapons",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "扳手：改装    炮弹：弹药    i：资料卡    试驾：试用载具",
-"en": "Wrench: modifications    Shell: ammunition    i: stats    Test drive",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "经验 ",
-"en": "XP ",
+"zh": "有",
+"en": "Yes",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -18172,48 +18271,6 @@
 {
 "zh": "等效 ",
 "en": "effective ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "同族模型",
-"en": "family model",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "数字 / 模拟电传",
-"en": "fly-by-wire",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "机械操纵",
-"en": "mechanical",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "机械 + 控制增强",
-"en": "mechanical + CAS",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "穿深 ",
-"en": "pen ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "暂用模型",
-"en": "stand-in",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -18233,17 +18290,150 @@
 ]
 },
 {
+"zh": " 发/分",
+"en": " rpm",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "方向射界",
+"en": "Gun arc",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "动能 / 破甲  mm",
+"en": "KE / HEAT  mm",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "主武器",
+"en": "Main weapon",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "最大重量",
+"en": "Max weight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "夜视",
+"en": "Night sight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "无",
+"en": "None",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "穿深",
+"en": "Penetration",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "功率",
+"en": "Power",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "单位功率",
+"en": "Power / weight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "挂点",
+"en": "Pylons",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "射速",
+"en": "Rate of fire",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "装填",
+"en": "Reload",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "倒车",
+"en": "Reverse",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "旋翼直径",
+"en": "Rotor diameter",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "备弹",
+"en": "Rounds",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "外挂",
+"en": "Stores",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "起飞重量",
+"en": "Take-off weight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "推重比",
+"en": "Thrust / weight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
+"zh": "全重",
+"en": "Weight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/VehSpec.lua"
+]
+},
+{
 "zh": "准备",
 "en": "Prep",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "（还能出 %d 次）",
-"en": "  (%d left)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
 {
@@ -18254,8 +18444,15 @@
 ]
 },
 {
-"zh": "弹药：按机库里配的出击",
-"en": "Ammo: as loaded in the hangar",
+"zh": "还能出 %d 次",
+"en": "%d left",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "战斗等级 ",
+"en": "BR ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18263,6 +18460,13 @@
 {
 "zh": "正在部署…",
 "en": "Deploying…",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "空位",
+"en": "Empty",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18317,8 +18521,22 @@
 ]
 },
 {
-"zh": "挂载方案…",
-"en": "Loadout presets…",
+"zh": "退出战斗",
+"en": "Leave battle",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "出击阵容是空的",
+"en": "Lineup is empty",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "挂载方案",
+"en": "Loadout presets",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18359,6 +18577,20 @@
 ]
 },
 {
+"zh": "历史",
+"en": "Realistic",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "战况",
+"en": "Scores",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
 "zh": "请选择其他载具，或进入观战模式",
 "en": "Select another vehicle or spectate.",
 "files": [
@@ -18380,15 +18612,8 @@
 ]
 },
 {
-"zh": "观战模式",
+"zh": "观战",
 "en": "Spectate",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "数据统计",
-"en": "Statistics",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18396,13 +18621,6 @@
 {
 "zh": "剩余时间",
 "en": "Time left",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "[回车] 加入战斗    [Tab] 战况",
-"en": "[Enter] Join    [Tab] Scores",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -19861,6 +20079,11 @@
 "Repairing — main gun unavailable",
 "Crew {1} / {2}",
 "Estimating…",
+"EMER",
+"MANUAL",
+"LRF SAFE",
+"TRACK",
+"MULTI",
 "Breakthrough",
 "Domination",
 "Conquest",
@@ -19884,7 +20107,6 @@
 "Hangar in {1}s",
 "{1} ran out of tickets",
 "{1} ran out of vehicles",
-"Camouflage · Decals",
 "Tactical number",
 "Emblem: on",
 "Emblem: off",
@@ -19905,12 +20127,12 @@
 "Defend point {1}!",
 "[Radio] {1}: {2}",
 "{1} marked {2}",
-"Ammo loadout",
+"Ammo",
 "{1} / {2} rounds",
 "ready rack {1}",
 "fewer rounds: less ammo detonation",
-"not researched",
-"Pen.  0 / 500 / 1000 / 2000 m",
+"Not researched",
+"Penetration  mm",
 "Pen {1} mm",
 "Half",
 "OK",
@@ -19923,7 +20145,6 @@
 "No backup for {1}",
 "Not enough SP  {2} / {1}",
 "Crew",
-"Ammo",
 "Traverse / elevation drives",
 "ERA",
 "Other",
@@ -20221,7 +20442,6 @@
 "{1} rkts",
 "Fixed",
 "FLARES",
-"Not researched",
 "Research in Mods",
 "Automatic",
 "Symmetric",
@@ -20720,7 +20940,7 @@
 "China",
 "Fighters",
 "Germany",
-"Heavy / MBT II",
+"Heavy / MBT",
 "Heavy / Multirole",
 "IFV",
 "Japan",
@@ -20871,21 +21091,30 @@
 "SEARCH",
 "SEL",
 "SELF-TEST",
-"TRACK",
 "Terrain masked",
 "Too close",
 "Track jumped",
 "Track jumped to FRIENDLY",
 "Reloading %.1f s",
 "[LMB] Fire    [Shift] Exit",
-" coins",
-"Balance ",
 "Bonus +",
 "Buy coins",
 "Not available yet",
 "Not on sale",
-"Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree.",
+"Paid with Robux, coins arrive right after the purchase",
 "coins",
+"Crew skills take effect in ground vehicles",
+"Experience",
+"Fix one track  s",
+"Health per member",
+"Hull turn rate  °/s",
+"Level",
+"Max",
+"Rate of fire  rds/min",
+"Reload  s",
+"Skill points",
+"Train",
+"Turret traverse  °/s",
 "%s    in action %d:%02d",
 "Air kills",
 "Ground kills",
@@ -20986,51 +21215,47 @@
 "Gun pod",
 "Helicopter",
 "Helicopter: weight and drag only",
-"Loadout - ",
 "Max speed",
 "No hardpoints on this aircraft",
 "No presets match the filter",
 "Nose",
 "Parasitic drag",
 "Preset",
-"Radar cross-section (front)",
-"Radar cross-section · top view",
+"Radar cross-section",
+"Radar cross-section, front",
 "Radar detection range",
 "Relative to clean, full internal fuel, 1000 m",
 "Remove favorite mark",
 "Select",
 "Side ",
 "This loadout",
+"Top view",
 "Turn time",
 "kg",
 "kgf",
-"    Modifications",
 "    Researching: ",
 " modifications  ",
 "Armor penetration",
+"Buy  ",
 "Caliber",
-"Coins ",
 "Explosive",
 "HE penetration",
 "IR + IOG + DL",
 "Installed",
-"Installed ",
-"Locked  ",
+"Locked",
 "MCLOS",
+"Modifications  ",
 "Muzzle velocity",
-"Penetration  mm",
+"Not enough coins",
 "Projectile mass",
-"Purchase ",
-"Purchase  ",
 "Requires tier ",
-"Research  ",
-"Researching ",
+"Research",
+"Researching  ",
 "SACLOS",
 "EVADE MISSILE",
 "Capture",
 "Defend",
 "Enemy",
-"Locked",
 "Neutral",
 "Ours",
 " ms",
@@ -21038,7 +21263,6 @@
 " · writing terrain (not baked",
 ", %d/frame",
 "FPS %d · worst %d ms · quality %.2f",
-"Loading terrain",
 "Sandstone detail %d / %d",
 "airfx",
 "bad coords %d · first %s",
@@ -21095,225 +21319,231 @@
 "CHFF",
 "FLR",
 "THR",
-"%d FPS  ·  Slowest frame %d ms",
-"Adjusts the sand tone of the battle area",
-"Aim sensitivity",
+"Adjusts to the frame rate",
 "Air battles",
 "Aircraft controls",
-"Aircraft mouse sensitivity",
 "Ambience volume",
-"Auto (follows frame rate)",
+"Auto",
 "Auto-retract landing gear after takeoff",
+"Banks left while hovering",
+"Banks right while hovering",
+"Base speed of all mouse input",
 "Battle-zone sand tone",
+"Best when the two darkest steps can just be told apart",
 "Brightness",
-"Camera roll (keyboard)",
+"Calls for loading, spotted targets and hits",
+"Camera",
+"Camera roll with keyboard controls",
 "Camera shake",
-"Chase camera FOV (aircraft)",
-"Chase camera FOV (vehicles)",
+"Click, then press the new key. Esc cancels",
+"Climb",
 "Collective down",
 "Collective up",
-"Compact (85%)",
+"Colour of the battle-zone sand. Left is darker, right is lighter",
+"Compact",
 "Controls",
 "Crew voice",
-"Cursor speed in mouse aim",
+"Cursor speed, multiplied by the base speed",
+"Descend",
+"Display",
+"Done",
 "Draw distance of distant forests",
+"Draws farther with more detail",
 "Enable laser designator before launch",
 "Engine volume",
 "Enter a code first",
-"Enter a redeem code here (not case-sensitive)",
 "Enter code",
-"Explosions, gunfire, rough ground",
-"Extra factor in sights and pods",
-"Extra large (130%)",
+"Explosions, gunfire and rough ground",
+"Extra large",
 "Far",
+"Flight",
 "Full",
-"Game settings",
+"Full particles and draw distance",
+"Graphics",
 "Graphics quality",
 "Ground battles",
+"Ground vehicles",
+"Gun sight",
 "Helicopter keys",
 "High",
-"Hover (toggle)",
-"Hover: back",
-"Hover: climb",
-"Hover: descend",
-"Hover: forward",
+"Hover on / off",
+"Interface",
 "Interface scale",
 "Interface volume",
 "Invert mouse Y",
 "Keyboard",
+"Keys move the control surfaces directly",
 "Language",
-"Large (115%)",
-"Loaded, enemy spotted, hit…",
+"Large",
+"Level horizon",
 "Low",
-"Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer",
-"Main",
 "Master volume",
 "Medium",
-"Most screens switch after rejoining",
 "Mouse aim",
-"Mouse aim: the aircraft follows the cursor; keyboard: direct control",
 "Mouse sensitivity",
-"Navigation",
+"Move back",
+"Move forward",
 "No matches",
-"None (level horizon)",
+"No shadows, depth of field or sun rays, half the particles, shorter scenery range",
 "Nose left",
 "Nose right",
+"Not case-sensitive",
 "Off",
 "On",
-"Press a key…",
+"Partial",
+"Particles and draw distance reduced by a fifth",
+"Press a key",
 "Redeem",
 "Redeem code",
-"Redeeming…",
-"Reset to default",
-"Roll left / hover: bank left",
-"Roll right / hover: bank right",
+"Redeemed, %d vehicles unlocked",
+"Redeeming",
+"Reset this page",
+"Roll left",
+"Roll right",
 "Scales the hangar, tech tree and settings",
-"Search settings…",
+"Search",
+"Sensitivity",
+"Settings",
+"Slowest frame %d ms",
+"Some screens update after rejoining",
 "Sound",
-"Standard (100%)",
+"Speed while using a sight, multiplied by the base speed",
 "System",
-"Tap to toggle; hold to return to hangar",
+"Tap to toggle, hold to return to the hangar",
+"The aircraft follows the cursor",
+"Third-person field of view",
 "Toggle laser designator",
-"Too fast — wait two seconds",
-"Turret traverse and look speed",
+"Try again in a moment",
+"Turret traverse and look speed, multiplied by the base speed",
 "Ultra",
-"Vehicle mouse sensitivity",
 "Very far",
 "View distance",
+"Voice",
+"Volume",
 "With mouse aim the horizon always stays level",
-"You already have everything from this code",
-"    current",
-"    stores ",
-"    voted",
+"You already own everything from this code",
 "  backup",
 " XP",
 " mm",
 " mods +",
-" players   Bots fill gaps",
+" players, bots fill the rest",
 " vehicles  ",
 " votes",
-"'s model & stats",
-"; gun, ammo, armour and mobility are its own",
 "Above battle BR",
 "Add to lineup",
 "Aircraft ",
-"Aircraft: no armor zones, shape only",
 "Angle ",
+"Antenna",
+"Anti-air vehicle",
 "Arcade",
 "Armor ",
-"Armor  KE / HEAT  mm",
+"Armor  mm",
+"Armor thickness  mm",
 "At most two aircraft in the lineup",
 "Auto-queue after vote",
 "Auto-queue when ready",
-"BR ",
-"Buy  ",
-"CREW",
-"CREW SKILLS",
+"Azimuth",
 "Can research",
 "Cancel matchmaking before a test drive",
 "Choose a map",
+"Click the map name under To Battle to vote.",
+"Click to select a map",
 "Coins +",
-"Colour shows armour thickness",
-"Cost ",
 "Crew XP +",
-"Crew level ",
-"Drag to rotate, wheel to zoom. Press F1 in a vehicle for controls.",
-"Elevation ",
+"Current",
+"Drag to rotate, wheel to zoom. Press F1 in a vehicle for its keys.",
+"Elevation",
 "Flight performance",
 "Free RP ",
-"Front armor  ",
-"Gun  ",
-"Help",
-"Hide UI",
+"Front",
+"Front, loaded",
+"How to play",
 "Hull front",
-"Instant turn  ",
-"Internal fuel ",
-"Leave battle",
-"Level ",
-"Lineup is empty",
-"Load",
+"IFF",
+"Infantry fighting vehicle",
+"Instant turn",
+"Internal fuel",
+"KE",
+"Light tank",
 "Loading ",
-"Locked: research the previous vehicle first",
-"MAIN MENU",
+"Loading terrain",
+"Main battle tank",
 "Matching",
-"Max",
-"Max G  ",
-"Max pen.  ",
-"Max speed  ",
-"Max speed (AB) ",
-"Max speed (mil) ",
-"Military  ",
-"Model from ",
+"Max G",
+"Medium tank",
+"Military thrust",
 "Modifications",
-"Modifications ",
-"Modifications  ",
 "Next round ",
-"No model yet: uses ",
+"No",
 "No vehicle",
-"No vehicles with original models in this tree yet",
-"Not enough coins",
-"Open  ·  ",
-"Open RESEARCH and add owned vehicles",
+"No vehicles of this type yet",
+"Open  ",
 "Owned",
-"Pen.  10 / 500 / 1000 / 2000 m",
 "Performance",
-"Points ",
+"Pick a vehicle and press To Battle. When it is destroyed you can take another one.",
 "Preparing ",
-"Pylons  ",
 "Queue opens next round",
 "RESULTS",
-"RP ",
 "RP +",
-"Rank ",
+"Radar cross-section  m²",
 "Ready",
-"Realistic",
-"Remove from lineup",
+"Rear",
+"Remove",
 "Requires rank ",
-"Research",
-"Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
+"Research first: ",
 "Researching",
-"Roll rate  ",
+"Roll rate",
 "Roof",
-"SHOW INTERFACE",
-"SPECTATE",
-"Select a map above",
+"Round",
+"Search range",
 "Select a vehicle for details",
-"Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed.",
-"Settings",
-"Slot ",
-"Stall speed ",
-"Stall speed  ",
-"Sustained turn  ",
+"Setup",
+"Side",
+"Sortie",
+"Spawn points",
+"Stall speed",
+"Stats card",
+"Sustained turn",
 "Swap out #",
 "TO BATTLE",
-"Tech tree",
+"Tank destroyer",
 "Test drive",
-"The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup.",
-"Thrust-to-weight  ",
+"The first ground vehicle is free; every later one costs spawn points.",
+"The list on the right sets ammunition and loadout, modifications and crew.",
+"Thrust-to-weight",
 "Time left ",
-"To swap another slot, select it in the lineup below",
-"Top speed ",
-"Top speed  ",
-"Traverse ",
-"Turret traverse ",
+"Tracks / engages",
+"Traverse",
+"Turret traverse",
+"Type",
+"Unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
 "Used up",
-"Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates.",
+"Velocity",
+"Voted",
 "Voting",
-"Wrench: modifications    Shell: ammunition    i: stats    Test drive",
-"XP ",
 "effective ",
-"family model",
-"fly-by-wire",
-"mechanical",
-"mechanical + CAS",
-"pen ",
-"stand-in",
 "vs HEAT",
 "vs KE",
+" rpm",
+"Gun arc",
+"KE / HEAT  mm",
+"Main weapon",
+"Max weight",
+"Night sight",
+"Penetration",
+"Power",
+"Power / weight",
+"Pylons",
+"Rate of fire",
+"Reverse",
+"Rotor diameter",
+"Rounds",
+"Stores",
+"Take-off weight",
 "Prep",
-"  (%d left)",
 " min",
-"Ammo: as loaded in the hangar",
+"%d left",
+"BR ",
 "Deploying…",
 "Enemy tickets",
 "Enemy zones",
@@ -21321,19 +21551,21 @@
 "Hold more zones to drain enemy tickets.",
 "Hold zone",
 "Join battle",
-"Loadout presets…",
+"Leave battle",
+"Lineup is empty",
+"Loadout presets",
 "Mission objective",
 "North",
 "Our tickets",
 "Our zones",
 "Preparation",
+"Realistic",
+"Scores",
 "Select another vehicle or spectate.",
 "South",
 "Spawn zone",
 "Spectate",
-"Statistics",
 "Time left",
-"[Enter] Join    [Tab] Scores",
 "Connection to the server timed out"
 ]
 }

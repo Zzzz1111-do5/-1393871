@@ -1231,7 +1231,7 @@ function UI.init(G)
   boardGui.IgnoreGuiInset = gui.IgnoreGuiInset
   boardGui.DisplayOrder = 30
   boardGui.Parent = player:WaitForChild("PlayerGui")
-  local board = frame(boardGui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(12, 14, 16), 0.03, Vector2.new(0.5, 0.5))
+  local board = frame(boardGui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(26, 28, 24), 0.02, Vector2.new(0.5, 0.5))   -- 12-27：底色同机库的面板
   board.Visible = false
   board.ZIndex = 20
   local boardTitle = label(board, "", UDim2.new(1, -48, 0, 40), UDim2.fromOffset(24, 8), 16, TEXT, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left)
@@ -1274,7 +1274,7 @@ function UI.init(G)
       hdr.LayoutOrder = 0
       hdr.ZIndex = 22
       for k, txt in ipairs({ "", T("ui.kills"), T("ui.deaths"), T("ui.captures"), T("ui.score") }) do
-        local l = label(hdr, txt, UDim2.new(k == 1 and 0.44 or 0.14, 0, 1, 0), UDim2.new(k == 1 and 0 or (0.44 + (k - 2) * 0.14), 0, 0, 0), 10, MUTE, Enum.Font.Roboto)
+        local l = label(hdr, txt, UDim2.new(k == 1 and 0.44 or 0.14, 0, 1, 0), UDim2.new(k == 1 and 0 or (0.44 + (k - 2) * 0.14), 0, 0, 0), 12, MUTE, Enum.Font.Roboto)
         l.ZIndex = 23
       end
       for i, e in ipairs(rows) do
@@ -1284,8 +1284,8 @@ function UI.init(G)
         r.ZIndex = 22
         local nm = e.n .. (e.bot and (" " .. T("ui.bot")) or "")
         for k, txt in ipairs({ nm, tostring(e.k or 0), tostring(e.d or 0), tostring(e.c or 0), tostring(e.s or 0) }) do
-          local l = label(r, txt, UDim2.new(k == 1 and 0.44 or 0.14, 0, 1, 0), UDim2.new(k == 1 and 0 or (0.44 + (k - 2) * 0.14), 0, 0, 0), 12, TEXT,
-            Enum.Font.Roboto, nil, k == 1 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
+          local l = label(r, txt, UDim2.new(k == 1 and 0.44 or 0.14, 0, 1, 0), UDim2.new(k == 1 and 0 or (0.44 + (k - 2) * 0.14), 0, 0, 0), 13, TEXT,
+            (k == 1) and Enum.Font.Roboto or Enum.Font.RobotoCondensed, nil, k == 1 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
           l.ZIndex = 23
           l.TextTruncate = Enum.TextTruncate.AtEnd
         end

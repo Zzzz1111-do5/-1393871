@@ -209,7 +209,6 @@ function WtHud.init(G)
   --   上面正中一个结果字（命中 / 击穿 / 已击毁），窗口下面右对齐「车组 存活 / 总数」、红字一行行写打坏了什么，左边一排模块小牌
   local XW, XH = mobile and 270 or 400, mobile and 152 or 225
   local xr = frame(gui, UDim2.fromOffset(XW, XH + 132), mobile and UD2(1, -12, 0, 120) or UD2(1, -20, 0, 18), RGB(0, 0, 0), 1, V2(1, 0))
-  G.wtHitWin = xr   -- 瞄准镜的读数让开它（FilmSight.lua）
   xr.Name = "WtXray"
   xr.Visible = false
   local vp = Instance.new("ViewportFrame")

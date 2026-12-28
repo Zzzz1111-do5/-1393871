@@ -215,6 +215,7 @@ function World.lighting()
     sky.MoonAngularSize = 13
     sky.SunAngularSize = 11   -- 默认 21：太大、像卡通；开镜时客户端再缩（DayNight.lua）
     sky.CelestialBodiesShown = true
+    if LL and LL.setSky then LL.setSky(sky, key) end
     sky.Parent = Lighting
   end)
   pcall(function()   -- 后期：亮的东西（火球、闪光、灯、曳光）泛光；调色（DayNight 跟着钟点改）

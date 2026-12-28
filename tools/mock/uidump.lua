@@ -17,10 +17,55 @@ local function cut(a, x, y, w, h, r)   -- 裁剪框（ClipsDescendants、CanvasG
   if not a then return b end
   return { math.max(a[1], b[1]), math.max(a[2], b[2]), math.min(a[3], b[3]), math.min(a[4], b[4]), (r and r > 0) and r or a[5] }
 end
+-- 3D 小窗（ViewportFrame）里的零件：镜头、光、每块的形状 / 大小 / 位置 / 颜色 / 透明度（hud_render.py 的 vp_layer 照着画，12-27）
+local vpDump
+local function cfN(cf) return { cf:GetComponents() } end
+function vpDump(c, rec)
+  local cam = c.CurrentCamera
+  if not cam then return end
+  local L = {}
+  for _, p in ipairs(c:GetDescendants()) do
+    if R.base.IsA(p, "BasePart") and (p.Transparency or 0) < 0.995 and #L < 6000 then
+      local k = p._cls
+      if k == "Part" then
+        local sh = p.Shape
+        k = sh and (sh.Name or tostring(sh)) or "Block"
+      end
+      local q = cfN(p.CFrame)
+      local col = c3(p.Color) or { 160, 160, 160 }
+      local r = { k, p.Size.X, p.Size.Y, p.Size.Z }
+      for i = 1, 12 do r[4 + i] = string.format("%.5f", q[i]) + 0 end
+      r[17], r[18], r[19], r[20] = col[1], col[2], col[3], p.Transparency or 0
+      r[21] = p.Material and p.Material.Name or ""
+      L[#L + 1] = r
+    end
+  end
+  local q = cfN(cam.CFrame)
+  local cq = {}
+  for i = 1, 12 do cq[i] = q[i] end
+  local ld = c.LightDirection
+  rec.vpd = { cam = cq, fov = cam.FieldOfView or 70, amb = c3(c.Ambient) or { 200, 200, 200 }, lc = c3(c.LightColor) or { 140, 140, 140 },
+    ld = ld and { ld.X, ld.Y, ld.Z } or { -1, -1, -1 }, ic = c3(c.ImageColor3), iT = c.ImageTransparency or 0, parts = L }
+end
 -- 排版（同 Roblox）：每个元素在父元素「没缩放」的坐标里按 Size / Position / AnchorPoint 排，再乘上祖先的 UIScale；
 --   元素自己的 UIScale 以它的锚点为中心放大它自己和子孙（ScreenGui 底下的 UIScale 当成每个顶层元素自己的）
 --   walk(o, ax, ay, uw, uh, s)：o 的框左上角在屏幕的 (ax, ay)，没缩放的大小 uw × uh，o 里面的坐标乘 s 才是屏幕像素
-local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
+--   xf：祖先转过的角度合起来的变换 { deg, c, s, tx, ty }（Roblox 里子元素跟着父框绕父框的中心一起转）；cg：只算 CanvasGroup 的裁剪——
+--   转过角度的元素 ClipsDescendants 裁不到（CanvasGroup 照裁）
+local function xfAt(xf, x, y)
+  if not xf then return x, y end
+  return xf.c * x - xf.s * y + xf.tx, xf.s * x + xf.c * y + xf.ty
+end
+local function xfRot(xf, deg, cx, cy)   -- 先绕 (cx, cy) 转 deg，再过祖先的变换
+  if not deg or math.abs(deg) < 1e-4 then return xf end
+  local a = math.rad(deg)
+  local c, s = math.cos(a), math.sin(a)
+  local tx, ty = cx - (c * cx - s * cy), cy - (s * cx + c * cy)
+  if not xf then return { deg = deg, c = c, s = s, tx = tx, ty = ty } end
+  local nx, ny = xfAt(xf, tx, ty)
+  return { deg = xf.deg + deg, c = xf.c * c - xf.s * s, s = xf.s * c + xf.c * s, tx = nx, ty = ny }
+end
+local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, xf, cg)
   ga = ga or 1
   -- 子元素：有 UIListLayout 的按顺序排
   local layout = o:FindFirstChildOfClass("UIListLayout")
@@ -116,7 +161,9 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       rec.tsT = c.TextStrokeTransparency   -- 字的黑描边（战场上的字）：小于 1 才画   -- 字体（hud_render.py 照它挑字：等宽、窄体、粗细；中文退到文泉驿，粗的描一圈模拟）
       rec.rich = c.RichText or nil
       rec.trunc = (c.TextTruncate == Enum.TextTruncate.AtEnd) or nil
+      rec.wrap = (c.TextWrapped == true) or nil
       rec.ya = tostring(c.TextYAlignment)
+      if c.FontFace then rec.ff, rec.fw = c.FontFace.Family, c.FontFace.Weight.Name end   -- 用 FontFace 设的（图标字体）
     end
     if c._cls == "ImageLabel" or c._cls == "ImageButton" then
       rec.img = c.Image rec.ic = c3(c.ImageColor3) rec.iT = c.ImageTransparency
@@ -124,12 +171,32 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       rec.pic = c:GetAttribute("PicName")   -- 写实车图（VehPics 里的名字；模拟器解不出 EditableImage，渲染时照游戏的解法还原）
       rec.apic = c:GetAttribute("AmmoPic")   -- 写实弹种图（AmmoPics 里的名字，「#g」结尾的是去色的）
       rec.apicK = c:GetAttribute("AmmoPicK")   -- 用的哪一套（1 倍 / 2 倍）
+      rec.spic = c:GetAttribute("StorePic")   -- 挂载表的写实挂弹图（StorePics 里的图名）
       rec.actpic = c:GetAttribute("ActionPic")   -- 立体图标（ActionPics 里的名字：动作栏的弹、功能格、改装树的图标；「#g」结尾的是去色的）
       rec.atop = c:GetAttribute("AirTop")   -- 飞机俯视图（AirTop 里的名字：<模型键>/<层>、<模型键>/self、cls/<兵种><16 | 32>；12-06）
       rec.fit = (c.ScaleType == Enum.ScaleType.Fit) or nil
+      if type(c.Image) == "string" and c.Image:match("^rbxasset://textures/") then   -- Roblox 自带的贴图：hud_render.py 按 RBXTEX 那个文件夹里的原图画
+        rec.tex, rec.sty = c.Image:sub(12), c.ScaleType.Name
+        if c.ScaleType == Enum.ScaleType.Tile then
+          local t = c.TileSize
+          rec.tile = { (t.XS * cuw + t.XO) * sc, (t.YS * cuh + t.YO) * sc }
+        elseif c.ScaleType == Enum.ScaleType.Slice and c.SliceCenter then
+          local q = c.SliceCenter
+          rec.slice = { q.Min.X, q.Min.Y, q.Max.X, q.Max.Y, (c.SliceScale or 1) * sc }
+        end
+        if c.ImageRectSize.X > 0 and c.ImageRectSize.Y > 0 then rec.irect = { c.ImageRectOffset.X, c.ImageRectOffset.Y, c.ImageRectSize.X, c.ImageRectSize.Y } end
+      end
     end
     rec.clip, rec.ga = clip, ga
-    if c._cls == "ViewportFrame" then rec.vp = c._p.Name end
+    -- 转：自己的中心过祖先的变换，角度加起来
+    local xf2 = xfRot(xf, rec.rot, x + w / 2, y + h / 2)
+    if xf then
+      local nx, ny = xfAt(xf, x + w / 2, y + h / 2)
+      rec.x, rec.y = nx - w / 2, ny - h / 2
+      rec.rot = xf.deg + (rec.rot or 0)
+    end
+    if xf2 and math.abs(((xf2.deg + 180) % 360) - 180) > 0.01 then rec.clip = cg end
+    if c._cls == "ViewportFrame" then rec.vp = c._p.Name pcall(vpDump, c, rec) end
     local grad = c:FindFirstChildOfClass("UIGradient")
     if grad then
       pcall(function()
@@ -140,22 +207,21 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
           for _, k in ipairs(grad.Color.Keypoints) do ck[#ck + 1] = { k.Time, c3(k.Value) } end
         end
         rec.grad = { rot = grad.Rotation or 0, kp = kp, ck = (#ck > 0) and ck or nil, en = grad.Enabled ~= false }
+        local of = grad.Offset
+        if of and (of.X ~= 0 or of.Y ~= 0) then rec.grad.ox, rec.grad.oy = of.X, of.Y end
       end)
     end
     items[#items + 1] = rec
     perGui[guiName] = (perGui[guiName] or 0) + 1
-    local kidClip, kidGa = clip, ga
+    local kidClip, kidGa, kidCg = clip, ga, cg
     if c._cls == "CanvasGroup" then
       kidGa = ga * (1 - (c.GroupTransparency or 0))
       kidClip = cut(clip, x, y, w, h, rec.corner)
+      kidCg = cut(cg, x, y, w, h, rec.corner)
     elseif c.ClipsDescendants then
       kidClip = cut(clip, x, y, w, h, nil)
     end
-    -- 转过的框里、居中摆着的子元素（小地图上按航向转的飞机图标：框转、里面一张图铺满）：Roblox 里子元素跟着父框一起转——这里把父框的角度加给它
-    if prot and prot ~= 0 and math.abs((x + w / 2) - (ax + uw * s / 2)) < 1.5 and math.abs((y + h / 2) - (ay + uh * s / 2)) < 1.5 then
-      rec.rot = (rec.rot or 0) + prot
-    end
-    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa, nil, rec.rot) end
+    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa, nil, xf2, kidCg) end
   end
 end
 local pg = me:FindFirstChildOfClass("PlayerGui")
@@ -238,10 +304,18 @@ do
     print("机头全息标记：没显示")
   end
 end
+-- 瞄准镜的调色（Drive.lua 的 SightCC）：只作用在 3D 画面上，hud_render.py 先调背景再画界面
+do
+  local cc = R.services.Lighting and R.services.Lighting:FindFirstChild("SightCC")
+  if cc and cc.Enabled then
+    local t = cc.TintColor
+    table.insert(items, 1, { cc = { t.R, t.G, t.B, cc.Saturation, cc.Contrast, cc.Brightness }, order = -200, x = 0, y = 0, w = 1, h = 1, gui = "SightCC", name = "SightCC" })
+  end
+end
 if out then
   local function enc(v)
     local t = type(v)
-    if t == "number" then return (v ~= v or v == math.huge or v == -math.huge) and "0" or string.format("%.2f", v) end
+    if t == "number" then return (v ~= v or v == math.huge or v == -math.huge) and "0" or ((v == math.floor(v) and string.format("%d", v)) or string.format(math.abs(v) < 2 and "%.5f" or "%.2f", v)) end
     if t == "string" then return '"' .. v:gsub('[%c"\\]', function(ch) return string.format("\\u%04x", ch:byte()) end) .. '"' end
     if t == "boolean" then return tostring(v) end
     if t == "table" then

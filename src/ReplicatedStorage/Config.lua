@@ -86,8 +86,13 @@ Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraC
 --   训练场服务器整个钉住（DayClock）；别的服务器上试驾（雪山图上、老训练场区块）客户端 DayNight 也换成这个钟点
 --   用户 12-02「把昼夜更替关掉先」：lockDay = 钟点——所有地图一直停在这个白天钟点（上午 11 点，同训练场：太阳高、影子不长不短），
 --   昼夜那一套留着（lockDay = nil 就又走起来）；DayFix（PvE 夜战关卡、测试钉的钟点）照旧优先
---   12-27 lockDayMap：按图各定一个钟点（没写的图照 lockDay）——阿哈加尔照微电影的光：太阳压到 21°（16.6 点，还算白天，没到黄昏那一套）；训练场同一个钟点
-Config.DayNight = { lockNight = false, lockDay = 11, lockDayMap = { hoggar = 16.6 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 16.6 }
+--   12-27（用户「整个游戏各种细节跟观感全部拉满」）：11 点的太阳有 75° 高（太阳按 6 点升、18 点落走），几乎在头顶——沙丘迎光、背光两面
+--     只差一成多，整片沙子平平的一块亮黄，影子缩在脚底下。钟点换到上午八点半前后：太阳三十多度高，沙脊一面亮一面暗、石头和车拖出长影子。
+--     lockBy：各图自己的钟点（纬度不一样，同一个钟点太阳高度不同；都调到 34～38°）；训练场 rangeClock 太阳 43° 高
+--   12-28（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」）：再早一点，7 点 45——太阳二十三度高：沙纹立起来、影子拖两三倍车长，
+--     沙丘一面亮一面暗（平地的直射少了三成，LightLooks 把亮度提上去补）。别的图照旧
+--   12-28 第一百零九包（真机截图量过）：八点整，三十度高——再低，体素地形一圈圈的棱全被照出来，坡上像梯田；影子还有一倍七车长
+Config.DayNight = { lockNight = false, lockDay = 8.0, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
 Config.RallyBack = 200   -- 守方集结点：据点后面多远（格，150～250），守方在这里出生（用户：出生点跟着战线走）
 Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方向多远（格，200～300），第一波以后攻方在这里出生（Round.lua）
 
@@ -275,7 +280,7 @@ Config.Vehicles = {
     tank = { "m1a1", "m1a2", "leo2a6", "leclerc" },   -- M10 布克 11-24 删掉了（车内粗糙）；豹 2A6、勒克莱尔 11-24 夜 C 从 Sketchfab 找的（不做车内）
     apc = { "hmmwv", "jltv", "m2a3" },   -- M1117、斯特赖克、M1150 11-24 删掉了（车内粗糙）
     aa = { "m163", "m42", "mshorad", "cram", "patriot", "adats", "nasams" },   -- 12-02：M42、ADATS、NASAMS（用户发的模型）
-    arty = { "m109a7", "m270" },   -- M777 是地图自带的炮位（Forts），走过去就能用
+    arty = { "m109a7" },   -- M777 是地图自带的炮位（Forts），走过去就能用
     heli = { "ah64e", "uh60", "ch47" },
     jet = { "a10c", "f35", "f22", "f16", "f15", "f14", "mq9", "b2" },   -- F-16C、F-15C、F-14A 11-23 加的
     ship = { "ddg125", "cg47", "lcs2", "pbr" },
@@ -321,7 +326,7 @@ Config.Economy = {
     pgz07 = 0, m163 = 0, pgl625 = 1200, mshorad = 1500, ld2000 = 1800, cram = 1800, pantsir = 2600, patriot = 3500,
     m42 = 0, pgz95 = 800, adats = 2000, hq17 = 2400, fk2000 = 2800, nasams = 3000,   -- 12-02
     -- 火炮
-    plz07 = 0, m109a7 = 0, m270 = 2500,
+    plz07 = 0, m109a7 = 0,
     -- 直升机
     z20 = 0, uh60 = 0, ch47 = 600, ah64e = 2800,
     -- 飞机
@@ -380,7 +385,7 @@ Config.VehicleMod = {
   ztz96 = { hp = 0.9 }, m1a1 = { hp = 0.95 }, ztz99a = { hp = 1.1, gun = 1.1 }, m1a2 = { hp = 1.1, gun = 1.1 }, t90m = { hp = 1.05, gun = 1.05 },
   leo2a6 = { hp = 1.1, gun = 1.1 }, leclerc = { hp = 1.0, gun = 1.05, speed = 1.05 }, t72b3 = { hp = 0.95 }, t80u = { hp = 1.0, speed = 1.08 },
   hmmwv = { hp = 0.5, speed = 1.25 }, jltv = { hp = 0.65, speed = 1.2 },
-  m270 = { rocket = true }, patriot = { sam = true }, cram = { ciws = true },
+  patriot = { sam = true }, cram = { ciws = true },
   z20 = { transport = true }, uh60 = { transport = true }, ch47 = { transport = true, hp = 1.3 },
   h6k = { bomber = true, hp = 1.6, speed = 0.75 }, b2 = { bomber = true, hp = 1.5, speed = 0.8 }, a10c = { hp = 1.4, speed = 0.7 },
   gj11 = { drone = true, hp = 0.6 }, gj2 = { drone = true, hp = 0.6 }, mq9 = { drone = true, hp = 0.6, speed = 0.55 },

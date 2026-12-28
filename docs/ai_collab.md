@@ -1575,6 +1575,48 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **G 第一百零九包（12-28）**：接 B 的第一百零八包（整包合进来）。构建标记 `@@TAG@@`。用户在电脑前边玩边发的实拍和原话：「m270删了」「然后这个太卡通」（弹药窗口）
+  「景观效果和宣传片差距很大」「我需要一款各方面细节顶级的游戏」「烟雾和pod做的也不真实」。
+  - **真机曝光对出来了**（以后调光照这个算，`LightLooks.HOGGAR.day` 上面写着）：两张实拍（B 第一百零六包的光、第一百零八包的光）逐点量，
+    输出 = 夹到 1 的（材质色线性 × 响应 (0.55, 0.65, 1.05) × 光），**没有胶片曲线**；两边原来都按有曲线算，迎光的沙全顶到 (255,229,140)。
+    照微电影成片里沙地的颜色重配：直射降、天光提，太阳 30°（再低，体素的棱像梯田），沙 `(222,189,138)`。B 的 5.5 / 23° / `(198,168,106)` 被这一组替掉。
+  - **天**：B 的 HazeBand（罩天的光带）在真机上没画出来（实拍里天是 (102,194,232) 的纯蓝，地平线上也没有霾）——三万格外的 Beam / BillboardGui 都不画。
+    换成 Roblox 官方的渐变天空盒（`LightLooks.SKY`，新建地点默认那套，公开素材）+ 大气的尘霾；阿哈加尔从 `LEGACY_FOG` 里拿掉（原来不用大气是因为老天空盒下半截深蓝，
+    新的下半截是中性灰）。`G.hazeNow` 照旧给烟柱用颜色；热像、吊舱里大气收淡。HazeBand 只剩大厅几处会走到，k = 0，不画。
+  - **弹药窗口**：二战十门炮的 30 种弹一直没有图，窗口退回线条图标、动作栏整排退回剪影——`ammopics_blender.py` 按实物建模补齐，全游戏的弹都有实物图。
+    UiKit 去掉螺钉、颗粒、军绿、鼓起来的渐变（平的石墨灰），拖动条换成细游标，关闭键不再变红；窗口里的弹图放大到 113 × 49。
+  - **吊舱画面**（只动样子，瞄准、制导一行没碰）：`PodPanel.lua` 重写——左边那张青色卡片（图标、标题、底栏）换成直接叠在画面上的等宽字，航向带去掉底色。
+  - **烟**：`MslSmoke` 的烟绳顺着弹道看会散成扇形的纸片——记下弹道，整条里正对镜头的占得多就把带子淡掉、只留烟团（`viewStep`）；
+    热像里残骸的黑烟换成「刚出来是热的、往上凉成淡灰」（`WreckFx` 的 `G.thermalSmoke`）。
+  - **M270 删掉**：型号表、弹、图标、履带、内饰、装甲、译文、模型文件、测试；建国模式北约的火箭炮换成 BM-21（那边自己拼的车）。火箭炮那套飞行 / 开火的通用代码留着没人用。
+  - **99A 的炮长镜**换成微电影那一只（`SightArt` 的 `ART.film`、`SightDefs.REAL.film`）；别的车照 B 第一百零七包各用各的真镜子。我第一百零七包里单独的 `FilmSight.lua` 不要了。
+  - 坦克热像的地面压平（第一百零七包）按新的曝光重算，接回 B 的 DayNight。
+- **B 第一百零八包（12-28）**：整体画质（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」「不是积木的问题 导入模型他整体画质观感也不够好 和3a差距很大」）。构建标记 `12-28 01:56 340c24a`。
+  - **先弄清的事**：拿 12-19 的真机截图（带模型那版）量颜色——沙 (229,189,119)、向阳背阴只差 4%，天 (121,189,220)。模型和贴图不差，差在顶光把沙纹、坡、车身细节全抹平了。
+    按「真的沙丘高度 + 导入的 GLB + Roblox 自带沙子贴图」在 Blender 里搭过预览，照那个定的光。
+  - **光**：`Config.DayNight.lockDay = 7.76`（太阳 23°）；`LightLooks` 的 `HOGGAR.day`；多了 `veil / veilK / bandUp / bandK / glow / glowK`（天上的尘、太阳的光）和 `cloud / cloudCover / cloudDens`（云，`Warfx` 用）。
+    沙色只有一张表 `HoggarTerrain.COLORS`，体素、远处网格、零件都从它来；要调沙色改这里，里外的比例（`FAR_K`、设置里的「交战区沙色」）不要动。
+  - **天**：`Client/HazeBand.lua` 重写，用 Beam 不用 BillboardGui（BillboardGui 和粒子谁先画 Roblox 不保证，霾会盖掉近处的烟）。
+  - **`Client/Surf.lua`**：运行时拼 SurfaceAppearance。贴图编号来自官方文档 Materials 页「Asset and property reference」那张表（全部内置材质的颜色 / 法线 / 金属 / 粗糙度，公开的）。
+    `Surf.dress(零件, "sandstone" | "rust" | "rock", 颜色)`，没建好先排队，建不成照旧。以后想给什么东西换写实表面就加一项 `SETS`，不用导模型。
+    MaterialVariant 的贴图脚本改不了（PluginSecurity），只能写进地点文件；Decal 现在也能带法线 / 粗糙度，脚本能设。
+  - **`Client/Scars.lua`** + `MapHoggar` 的 `Map.HULKS / Map.SCARS / Map.hulkCF` + `HoggarBuild`（碰撞体）：旧战场。残骸登记在石头那张格子表里，寻路、视线、炮弹都认。
+    烟柱 = 17 条 Beam 叠的（`STRANDS`），贴近 380～900 格淡掉换成粒子；`G.farFlash` 给 `Warfx` 的远处炮声配闪光。
+  - **`Client/Opening.lua`**：开场镜头，主循环里跟在 `mslcam` 后面混镜头。测试里按一下键快进。
+  - 模拟器 `rbx.lua` 加了 `Content.fromUri`、`CreateSurfaceAppearanceAsync`（`R.surfaceOk = true` 才成）；`match.lua` 查电脑车那一项改成「只让出车位」（原来只在刚摆出来那一瞬间对，第一百零七包上也一样）。
+  - 没在真 Roblox 里看过。要看的：Beam 三万格外画不画得出、最宽能到多少；`CreateSurfaceAppearanceAsync` 线上能不能用公开贴图；低太阳下手机的阴影。
+- **B 第一百零七包（12-27）**：细节和观感第二包（用户「瞄准镜不够拟真硬核感」「不要抢戏 游戏的重点在对局上」「远近景画面立体感」「整套ui 增强代入感」）。构建标记 `12-27 20:47 c34f46f`。
+  - **炮长镜**：分划、读数全在 `Client/SightArt.lua`（`ART[样子](c)`，坐标单位像素、原点屏幕正中）；哪辆车哪种镜子、镜片颜色、弹种代号在 `SightDefs.lua`（`S.REAL / S.REAL_TREE / S.REAL_VEH / S.GLASS / S.LETTER / S.PLATE`，`S.look = "real"` 总开关）。
+    `GunSight.lua` 只剩遮罩（`Mask` 层 + `Stop` 光阑）、对焦、跟踪框。要加一种镜子：`S.REAL` 加一项、`ART` 加一个函数、`S.PLATE` 写型号。
+    会动的整块动：`SC` 距离表往下滑、`BC` 下降表尺往上滑、`DL` 距离盘转；不要每帧重画。防空镜（`fam.aa`）、望远镜没动。
+  - **战斗画面**：规矩是平时几乎看不见、要紧的时候亮几秒。`Client/TopLine.lua` 顶上那一行（`Hud.lua` 用）；`UiKit.K.point / K.hudTag` 没有底牌；`GunSight.tape3` 车外方位刻度转视角才出来；`WtTank.lua` 的 `Disc / Ring / Rpm / PlateBg` 没有了。
+    战斗画面上不要再加底牌、方框、条；没有底牌的字用米白 `TH.C.TEXT` 加描边。
+  - **远近层次**：`LightLooks` 每套光多了 `fogcA / fogsA / fogeA`（飞起来用的空气），`fogc / fogs / foge` 是贴地的；`DayNight.lua` 按高度混，吊舱和热像用飞起来那套。`Client/HazeBand.lua` 天边一圈；开镜时 `FarBlur` 对焦 200、只虚近处。
+  - **界面底子**：`ReplicatedStorage/UiKit.lua`（`G.Kit`：`K.button / K.dialog / K.frameUp / K.section / K.icon …`），颜色在 `Theme.lua`。按钮的字在里面的 `Label` 上，不在按钮自己的 `Text`；测试读字用 `T.say(控件)`。
+    页面：`HangarUi`（机库主页）、`WtSpawn`（重生选车页）、`WtMap`（大地图）、`WtBattle`（结算）、`CrewUi`（乘员透视图）、`VehSpec`（参数表，数都从实战用的表里读）、`VehProfile`（剪影图）、`WtAmmo / WtSkin / ModTree / LoadoutWin / Settings / CoinShop`。
+  - **地图**：`ReplicatedStorage/MapRelief.lua` 照高度算明暗，`MapUI.lua` 拿带渐变的色条拼；不建 `EditableImage`（正式服里画不出来）。`mapSatState / mapTilePx` 没有了，`minitiles.lua` 删了，`minimap.lua` 重写。
+  - `Hud.lua` 顶栏重做时删掉了 `local t`，第一次出生的任务提示那几行还在用——会让战斗画面停止刷新，已修；改这个文件以后一定跑 `syntax.lua`。
+  - 还没换新样子的：步兵用的主菜单（`Menu`）、旧的结算卡（`UI.lua` 的 `results`，只有非战雷模式用）。
 - **G 第一百零七包（12-27）**：微电影的画质、开镜准心、车漆。构建标记 `12-27 10:13 8a999f7b`。
   - **光**：`LightLooks` 的 `HOGGAR.day`、`RANGE.day` 照微电影重配（注释里写着受光 / 背阴落到什么颜色）；`Config.DayNight.lockDayMap` 按图各定钟点（阿哈加尔 16.6），`rangeClock` 16.6。
     `lockDay` 照旧是别的图的 11 点。大厅三处的光（B 第一百零六包）没动。

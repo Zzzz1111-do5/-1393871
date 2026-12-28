@@ -503,7 +503,12 @@ function Drive.init(G)
     cc.Enabled = true
     local retCol = st.retNight and RET_DIM or RET   -- 红分划（钢铁猛兽那样）：分划照明旋钮白天亮红、夜间暗红
     if m == "day" then
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = (SDm.style == "film") and -0.16 or -0.1, 0.08, 0, Color3.new(1, 1, 1)   -- 微电影的镜子里颜色淡一点
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -0.1, 0.08, 0, Color3.new(1, 1, 1)
+      local gl = GS.cur.fam   -- 真镜子：镜片的颜色、透光（SightDefs.S.GLASS）
+      if gl and gl.real then
+        local t, sa, co, br = SDm.glass(gl, G.isNight and G.isNight() or false)
+        cc.TintColor, cc.Saturation, cc.Contrast, cc.Brightness = Color3.new(t[1], t[2], t[3]), sa, co, br
+      end
       clearHl()
     elseif m == "nv" then
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.35, 0.06, RGB(236, 238, 240)   -- 微光：黑白（12-02 用户「不要有绿光夜视仪 统一成黑白那种」）
@@ -2525,14 +2530,11 @@ function Drive.init(G)
     if est and m then m = m * (1 + (math.random() * 2 - 1) * (errK or 0.08)) end   -- 车长估的：上下差 8% 以内（火控好的少）
     local ry, rp = f.ry or 0, f.rp or 0
     -- 自动目标跟踪（猎歼式火控）：激光打在一辆车上就锁住它
-    local hitM, boxM = nil, nil
-    if laseHit then
+    local hitM = nil
+    if st.fcsP and st.fcsP.track and laseHit then
       local inst = laseHit
       while inst and inst.Parent and inst.Parent ~= workspace and not inst:GetAttribute("EntId") do inst = inst.Parent end
-      if inst and inst:IsA("Model") and inst:GetAttribute("EntId") and inst ~= st.em then
-        boxM = inst   -- 刚量过距离的这辆：镜里框它两秒多（微电影炮长镜，FilmSight.lua）
-        if st.fcsP and st.fcsP.track then hitM = inst end
-      end
+      if inst and inst:IsA("Model") and inst:GetAttribute("EntId") and inst ~= st.em then hitM = inst end
     end
     local function apply()
       f.laseT = os.clock()
@@ -2543,7 +2545,6 @@ function Drive.init(G)
       f.man = nil
       f.leadY, f.leadP = ry, rp   -- 测距那一刻跟踪的角速度（弧度 / 秒）：提前量
       f.trk = hitM
-      f.box = boxM and { m = boxM, t = os.clock() } or nil
       st.trkMove = 0
       -- 第一次锁上：提示一句（不知道有这个功能的，会以为镜子自己在转）
       if hitM and not st.trkTold and G.toast then
@@ -2944,7 +2945,9 @@ function Drive.init(G)
       st.fireT = t
     elseif (w.kind == "shell" or w.kind == "arty") and not w.rkt then
       if G.vehRecoil then G.vehRecoil(st.id, nil, wid) end
-      if G.shake then G.shake(0.35 * math.clamp(rel, 0.05, 1.3)) end
+      -- 12-28（用户「要那种震撼3a拟真坦克对战的感觉」）：车外看，主炮那一下震得更实（镜子里照旧，不然看不清落点）；炮口火光把眼前打亮一瞬
+      if G.shake then G.shake((st.sight and 0.35 or 0.55) * math.clamp(rel, 0.05, 1.3)) end
+      if G.lightPulse and rel > 0.3 then G.lightPulse((st.sight and 0.6 or 1) * math.min(rel, 1.2)) end
       -- 整车被后坐力推一下（用户 11-25 晚「那你做战雷手感吧」）：炮朝前时车头一扬、车身往后一坐，朝侧面时炮那一侧抬起来；
       --   按冲量 ÷ 车重（rel）：120 毫米打在 60 吨的坦克上约 2～3°，轻车打大炮晃得更厉害，悬挂弹簧再把它晃回来
       local S = st.sus
@@ -3316,7 +3319,7 @@ function Drive.init(G)
       local tcf = VD.turretCF(d, base, st.ty)
       local eye = (tcf * CF(d.sight)).Position
       local zi = (G.opticsDead and G.opticsDead()) and 1 or st.zoom   -- 观瞄打坏了：只剩最低倍率
-      cam.FieldOfView = cam.FieldOfView + (ZOOMS[zi] - cam.FieldOfView) * math.min(1, dt * ((SDm.style == "film") and 28 or 10))   -- 微电影那只镜子：换倍率一下就到（GunSight 同时糊一下）
+      cam.FieldOfView = cam.FieldOfView + (ZOOMS[zi] - cam.FieldOfView) * math.min(1, dt * 10)
       local am = fcsAmmo()
       -- 防空车（12-04：机炮有了战雷的弹带以后也在 Ballistics.GUN 里）不走坦克那套火控：镜里就是炮的指向，提前量归防空火控（AaFcs.lua）
       if am and d.cat ~= "aa" then
@@ -3556,10 +3559,9 @@ function Drive.init(G)
     local wid = weaponId()
     local ammo = vs.ammo and wid and vs.ammo[wid]
     local kmh = math.floor(math.abs(st.speed) / 2.8 * 3.6 + 0.5)
-    local rel, relLeft = 1, 0
+    local rel = 1
     if wid and w then
       local left = (st.next[wid] or 0) - os.clock()
-      relLeft = math.max(left, 0)
       local full = G.driveRelFull(wid) or ((ammo and ammo[1] == w.mag and left > w.rate) and (w.reload or w.rate) or w.rate)
       rel = 1 - math.clamp(left / math.max(full, 0.01), 0, 1)
     end
@@ -3572,8 +3574,7 @@ function Drive.init(G)
       local f = st.fcs
       local lv = cam.CFrame.LookVector
       local info = { am = am, wid = gwid, amKey = f.am, fcs = f, yaw = math.atan2(-lv.X, -lv.Z), lrf = st.d.lrf ~= false,
-        ready = rel >= 0.999, trk = f.trk, est = f.est, relLeft = relLeft, empty = ammo ~= nil and ammo[1] ~= nil and ammo[2] ~= nil and ammo[1] + ammo[2] <= 0,
-        pitch = math.asin(math.clamp(lv.Y, -1, 1)), stab = st.stab, fovT = ZOOMS[(G.opticsDead and G.opticsDead()) and 1 or st.zoom] }
+        ready = rel >= 0.999, trk = f.trk, est = f.est }
       if am then
         info.R0 = f.R or bsRange(am)
         info.bs = bsRange(am)
@@ -3586,19 +3587,24 @@ function Drive.init(G)
           info.markPt = cam.CFrame.Position + st.sightWant * 2000
           info.markMouse = true
         end
+        -- 火控状态：只写反常的（12-27：原来一串英文缩写一直挂着；稳定器关了车旁有提示，手动装定看读数就知道）
         local parts = {}
-        if f.mode == 2 then table.insert(parts, "EMER") elseif f.mode == 3 then table.insert(parts, "MAN") end
-        if st.stab == false then table.insert(parts, "STAB OFF") end
-        if f.arm == false then table.insert(parts, "LRF SAFE") end
-        -- 「MRS」（炮口校正该做了）不再写在镜里（12-02 晚用户嫌镜里的字乱）
-        if f.man then table.insert(parts, "MAN RNG") end
-        if f.estimating then table.insert(parts, (st.d.lrf == false) and "RANGING" or "CALC") end   -- 测距 / 弹道计算机解算中
-        if f.trk then table.insert(parts, "TRACK") end   -- 自动目标跟踪锁着
-        if f.R ~= nil and f.multi == true then table.insert(parts, "MULTI") end   -- 多回波
+        if f.mode == 2 then table.insert(parts, T("sgs.emer")) elseif f.mode == 3 then table.insert(parts, T("sgs.man")) end
+        if f.arm == false then table.insert(parts, T("sgs.safe")) end
+        if f.trk then table.insert(parts, T("sgs.track")) end   -- 自动目标跟踪锁着
+        if f.R ~= nil and f.multi == true then table.insert(parts, T("sgs.multi")) end   -- 多回波
+        info.man = (f.mode or 1) >= 2
         info.status = table.concat(parts, "   ")
       else
         -- 不是坦克炮（机炮、机枪）：镜头顺着炮管看，中心就是炮的指向；小十字画鼠标想去的地方（炮塔正往那转）
         info.markPt = st.aimPt
+      end
+      do   -- 真镜子（SightArt）：目标倍率（分划先按它画好，跟着变倍一起放大）、主炮和它带的弹（距离表）、选着机枪时那挺枪的弹道
+        info.fovT = ZOOMS[(G.opticsDead and G.opticsDead()) and 1 or st.zoom] or ZOOMS[1]
+        info.main = mainBal()
+        info.list = info.main and ammoList(info.main) or nil
+        info.wsel = wid
+        if not am and w and w.kind ~= "sam" then info.mg = BAL.mgSpec(wid, w) end
       end
       info.fov1 = ZOOMS[1]   -- 这一档光电通道最低倍率的视场：战雷的分划按「当前倍率 ÷ 最低倍率」放大（GunSight drawWt）
       do local wsel = VD.W[st.d.weapons[st.wi] or ""] info.sam = wsel ~= nil and wsel.kind == "sam" end   -- 选着防空导弹：镜里正中那个细圈是导引头（GunSight）

@@ -847,6 +847,43 @@ function WreckFx.init(G)
     if bn and bn.Rate ~= (useN and rr or 0) then bn.Rate = useN and rr or 0 end
   end
   G.wreckBlackRate = blackRate
+  -- 热像里的烟（12-28 第一百零九包，用户吊舱里实拍「烟雾…做的也不真实」：白热画面里残骸上面一大团死黑）：
+  --   热像看的是温度，烟里那点碳挡不住长波红外——刚从火里出来的一截是热的（白热里亮、黑热里暗），往上几米就凉成和背景差不多的一层淡灰，看得见后面。
+  --   离开热像原样换回来；开着的时候隔半秒再过一遍，新建的发射器也换
+  local COOL = { whot = { RGB(236, 236, 236), RGB(120, 120, 120) }, bhot = { RGB(24, 24, 24), RGB(120, 120, 120) } }
+  local kept, heatT = setmetatable({}, { __mode = "k" }), 0
+  local function heat(pe, mode)
+    local k = kept[pe]
+    if not mode then
+      if k then pe.Texture, pe.Color, pe.Transparency, pe.LightInfluence = k[1], k[2], k[3], k[4] end
+      return
+    end
+    if k and k.mode == mode then return end
+    k = k or { pe.Texture, pe.Color, pe.Transparency, pe.LightInfluence }
+    k.mode = mode
+    kept[pe] = k
+    local kp = {}
+    for i, q in ipairs(k[3].Keypoints) do kp[i] = NumberSequenceKeypoint.new(q.Time, 1 - (1 - q.Value) * ((q.Time < 0.12) and 0.8 or 0.34)) end
+    pe.Texture, pe.LightInfluence = TX.SMOKE, 0
+    pe.Color = cs(0, COOL[mode][1], 0.16, COOL[mode][2], 1, COOL[mode][2])
+    pe.Transparency = NumberSequence.new(kp)
+  end
+  function G.thermalSmoke(mode)
+    local now = os.clock()
+    if mode and now < heatT then return end
+    heatT = now + 0.5
+    if not mode then
+      for pe in pairs(kept) do heat(pe, nil) end
+      table.clear(kept)
+      return
+    end
+    for _, v in pairs(G.views or {}) do
+      local M = v.M
+      if M and M.black then heat(M.black, mode) end
+      if M and M.blackN then heat(M.blackN, mode) end
+    end
+    VL.each(function(pe, o) if o.tex == TX.SMOKE or o.tex == TX.SOOT then heat(pe, mode) end end)
+  end
   local function prepBurn(M)
     local f, b = M.fire, M.black
     if f and not M.burnPrep then

@@ -282,7 +282,7 @@ local VEH = {
   m42 = { "M42「清道夫」自行高炮", "M42 Duster SPAAG" }, adats = { "ADATS 防空反坦克导弹车", "ADATS SAM" }, nasams = { "NASAMS 防空导弹发射车", "NASAMS Launcher" },
   pgl625 = { "PGL-625 弹炮结合防空车", "PGL-625 Gun-Missile AA" }, ld2000 = { "LD-2000 近防炮", "LD-2000 CIWS" },
   m163 = { "M163 火神高炮", "M163 VADS" }, mshorad = { "M-SHORAD", "M-SHORAD" }, cram = { "C-RAM 陆基密集阵", "C-RAM" }, patriot = { "爱国者", "Patriot" },
-  plz07 = { "PLZ-07 自行榴弹炮", "PLZ-07 SPH" }, m109a7 = { "M109A7 帕拉丁", "M109A7 Paladin" }, m270 = { "M270 火箭炮", "M270 MLRS" }, m777 = { "M777 榴弹炮", "M777 Howitzer" },
+  plz07 = { "PLZ-07 自行榴弹炮", "PLZ-07 SPH" }, m109a7 = { "M109A7 帕拉丁", "M109A7 Paladin" }, m777 = { "M777 榴弹炮", "M777 Howitzer" },
   z20 = { "直-20 运输直升机", "Z-20 Transport Helicopter" },
   ah64e = { "AH-64E 阿帕奇", "AH-64E Apache" }, uh60 = { "UH-60 黑鹰", "UH-60 Black Hawk" }, ch47 = { "CH-47 支奴干", "CH-47 Chinook" },
   mi24 = { "米-24V 雌鹿", "Mi-24V Hind" }, mi28 = { "米-28N 浩劫", "Mi-28N Havoc" }, ka52 = { "卡-52 短吻鳄", "Ka-52 Alligator" }, mi8 = { "米-8MT", "Mi-8MT" },
@@ -1417,8 +1417,6 @@ add("vw.vulcan", "20 毫米加特林", "20 mm Gatling")
 add("vw.coax", "并列机枪", "Coaxial MG")
 add("vw.hmg", "12.7 毫米机枪", "12.7 mm HMG")
 add("vw.how155", "155 毫米榴弹炮", "155 mm howitzer")
-add("vw.mlrs", "M31A1 GMLRS 制导火箭弹", "M31A1 GMLRS guided rocket")   -- 12-11 第七十五包：M270 打看得见的 GMLRS（原来叫「火箭炮」）
-add("aw.mlrs", "GMLRS 火箭弹", "GMLRS rocket")
 add("ui.credits", "致谢", "Credits")
 add("ui.close", "关闭", "Close")
 add("ui.map", "地图", "Map")
@@ -1938,6 +1936,12 @@ add("wt.noGun", "主炮无法射击", "Main gun inoperable")
 add("wt.fixing", "正在维修，暂时不能开炮", "Repairing — main gun unavailable")
 add("wtt.crew", "车组 {1} / {2}", "Crew {1} / {2}")
 add("wtt.est", "车长估距…", "Estimating…")
+-- 炮长镜读数旁边的火控状态（12-27）
+add("sgs.emer", "应急", "EMER")
+add("sgs.man", "手动", "MANUAL")
+add("sgs.safe", "测距保险", "LRF SAFE")
+add("sgs.track", "跟踪", "TRACK")
+add("sgs.multi", "多个回波", "MULTI")
 add("wtm.mission", "{1}", "{1}")
 add("wtm.mi.break", "突破", "Breakthrough")
 add("wtm.mi.dom", "统治", "Domination")
@@ -1962,7 +1966,7 @@ add("result.away", "对方", "Opponents")
 add("result.queue", "{1} 秒后返回机库", "Hangar in {1}s")
 add("result.lostTickets", "{1}兵力耗尽", "{1} ran out of tickets")
 add("result.noVehicles", "{1}已无可出击载具", "{1} ran out of vehicles")
-add("wsk.title", "涂装 · 贴花", "Camouflage · Decals")
+add("wsk.title", "涂装", "Camouflage")
 add("wsk.no", "战术号码", "Tactical number")
 add("wsk.embOn", "国徽：贴", "Emblem: on")
 add("wsk.embOff", "国徽：不贴", "Emblem: off")
@@ -1983,13 +1987,13 @@ add("wtr.attack", "进攻据点 {1}！", "Attack point {1}!")
 add("wtr.defend", "守住据点 {1}！", "Defend point {1}!")
 add("wtr.line", "【无线电】{1}：{2}", "[Radio] {1}: {2}")
 add("wtr.pinged", "{1} 标记了 {2}", "{1} marked {2}")
-add("wta2.title", "配弹", "Ammo loadout")
+add("wta2.title", "弹药", "Ammo")
 add("wta2.sum", "带 {1} / {2} 发", "{1} / {2} rounds")
 add("wta2.rack", "待发弹架 {1} 发", "ready rack {1}")
 add("wta2.less", "少带弹：弹架不容易殉爆", "fewer rounds: less ammo detonation")
-add("wta2.locked", "没研究", "not researched")
+add("wta2.locked", "未研究", "Not researched")
 -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：配弹窗口的表头、战斗里弹药名牌上
-add("wta2.penHead", "穿深  0 / 500 / 1000 / 2000 米", "Pen.  0 / 500 / 1000 / 2000 m")
+add("wta2.penM", "穿深  毫米", "Penetration  mm")
 add("wta.pen", "穿深 {1} 毫米", "Pen {1} mm")
 -- 装甲查看器（资料卡）：鼠标指着的那一块（用户 11-28 夜「载具各个面也要鼠标光标点哪显示那一块的厚度 根据公开资料做」）
 add("wta2.def", "默认", "Default")

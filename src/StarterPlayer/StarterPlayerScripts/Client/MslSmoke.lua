@@ -281,6 +281,7 @@ function MslSmoke.new(G, FXF, VL)
   -- 建一条烟绳：cls 档、d 弹径（格：粗细跟着弹的大小）、lifeK 留多久的倍数（发动机烧得短的散得快）、thin 续航段（细三成、淡两成）
   --   返回 { h 跟着弹走的小零件, trails, nBody 前几条是烟身, life 最长的那层留几秒, wMax 最宽多少格 }；
   --   开关用 M.ropeOn，不要了用 M.ropeEnd（带子留在原地自己淡完）
+  local ropes = {}   -- 天上还在的烟绳
   function M.rope(cls, d, lifeK, thin)
     local R = ROPE[cls] or ROPE.med
     local k = R.k * math.clamp((d or 0.6) / 0.6, 0.6, 2) * (thin and 0.7 or 1)
@@ -296,7 +297,7 @@ function MslSmoke.new(G, FXF, VL)
     local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
     a0.Position, a1.Position = V(0, wMax / 2, 0), V(0, -wMax / 2, 0)
     a0.Parent, a1.Parent = h, h
-    local out = { h = h, trails = {}, nBody = #B.nest, life = 0, on = false, cls = cls, thin = thin == true, wMax = wMax }
+    local out = { h = h, trails = {}, base = {}, view = 1, nBody = #B.nest, life = 0, on = false, cls = cls, thin = thin == true, wMax = wMax, ps = {}, gap = 60 }
     local function add(name, life, ws, tr, col, tex, tl)
       local t = Instance.new("Trail")
       t.Name = name
@@ -314,6 +315,7 @@ function MslSmoke.new(G, FXF, VL)
       t.Enabled = false
       t.Parent = h
       out.trails[#out.trails + 1] = t
+      out.base[t] = tr
       out.life = math.max(out.life, t.Lifetime)
       M.stat.trails += 1
     end
@@ -324,7 +326,74 @@ function MslSmoke.new(G, FXF, VL)
       add("RopeLump", L.life, seqK(L.w, k / wMax), seqK(L.tr, 1, thin and 0.1 or 0), ColorSequence.new(L.c), SMOKE_TEX, L.tl * k)
     end
     M.stat.ropes = (M.stat.ropes or 0) + 1
+    ropes[#ropes + 1] = out
     return out
+  end
+  -- 顺着弹道看过去（12-28 第一百零九包，用户吊舱里实拍「烟雾…做的也不真实」：自己打出去的那条烟是一把扇子）：带子是一段段对着镜头的平片，
+  --   视线和弹道快平行时每一段朝向乱转，叠出来就是扇形的纸片。整条里正对着镜头的那几段占得多了就把带子淡掉，留下撒在弹道上的烟团——
+  --   烟团从哪边看都是一团团软的，顺着看正好叠成一朵；侧过来再淡回来
+  local function paint(R)
+    local v = R.view
+    for t, seq in pairs(R.base) do
+      if v >= 0.999 then t.Transparency = seq
+      else
+        local kp = {}
+        for i, k in ipairs(seq.Keypoints) do kp[i] = NSK(k.Time, 1 - (1 - k.Value) * v) end
+        t.Transparency = NumberSequence.new(kp)
+      end
+    end
+  end
+  local function endOn(R, C)   -- 0 侧着看 ～ 1 整条正对着镜头
+    local sum, bad = 0, 0
+    for i = 1, #R.ps - 1 do
+      local a, d = R.ps[i], R.ps[i + 1] - R.ps[i]
+      local L = d.Magnitude
+      if L > 1 then
+        local to = a + d * 0.5 - C
+        local c = math.abs(to:Dot(d)) / math.max(L * to.Magnitude, 1e-3)
+        sum += L
+        bad += L * math.clamp((c - 0.93) / 0.055, 0, 1)
+      end
+    end
+    return (sum > 0) and bad / sum or 0
+  end
+  M.endOn = endOn   -- 测试用
+  local viewT = 0
+  function M.viewStep(now, C)
+    if now < viewT or #ropes == 0 then return end
+    viewT = now + 0.08
+    for i = #ropes, 1, -1 do
+      local R = ropes[i]
+      if not R.h.Parent then table.remove(ropes, i)
+      else
+        if R.on then   -- 记下弹道：隔一段一个点，多了隔一个丢一个
+          local p, ps = R.h.Position, R.ps
+          if #ps < 2 then ps[#ps + 1] = p
+          else
+            ps[#ps] = p
+            if (p - ps[#ps - 1]).Magnitude > R.gap then ps[#ps + 1] = p end
+            if #ps > 12 then
+              local q = {}
+              for j = 1, #ps, 2 do q[#q + 1] = ps[j] end
+              if q[#q] ~= p then q[#q + 1] = p end
+              R.ps, R.gap = q, R.gap * 2
+            end
+          end
+        end
+        local want = 1 - math.clamp((endOn(R, C) - 0.3) / 0.45, 0, 1)
+        local v = math.floor((R.view + math.clamp(want - R.view, -0.25, 0.125)) * 8 + 0.5) / 8
+        if v ~= R.view then
+          R.view = v
+          paint(R)
+        end
+      end
+    end
+  end
+  if G.frameConn then   -- 单独挂起来测的时候没有
+    G.frameConn("SmokeRopes", function()
+      local c = workspace.CurrentCamera
+      if c then M.viewStep(os.clock(), c.CFrame.Position) end
+    end)
   end
   function M.ropeOn(R, on)
     if not R or R.on == on then return end
@@ -363,15 +432,11 @@ function MslSmoke.new(G, FXF, VL)
   function M.ropeFollow(R, on, sec)
     if not R or (R.follow == true) == (on == true) then return end
     R.follow = on == true
-    R.tr0 = R.tr0 or {}
+    R.tr0 = R.tr0 or table.clone(R.base)
     for _, t in ipairs(R.trails) do
-      if on then
-        R.tr0[t] = R.tr0[t] or t.Transparency
-        t.Transparency = hideHead(R.tr0[t], t.Lifetime, sec or 0.35)
-      elseif R.tr0[t] then
-        t.Transparency = R.tr0[t]
-      end
+      R.base[t] = on and hideHead(R.tr0[t], t.Lifetime, sec or 0.35) or R.tr0[t]
     end
+    paint(R)
   end
 
   -- 弹没了（打中、自毁、出了范围）：不再冒烟，烟团留到散完再收（发射器的小零件按烟团寿命收）

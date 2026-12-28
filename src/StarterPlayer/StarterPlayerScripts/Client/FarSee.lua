@@ -42,15 +42,8 @@ function FarSee.init(G)
   vpf.Name = "FarView"
   vpf.Size = UDim2.fromScale(1, 1)
   vpf.BackgroundTransparency = 1
-  -- 这一层不吃场景的曝光和调色，明暗要自己配得和近处的真车一样。12-27 阿哈加尔、训练场换成微电影的低太阳：受光面、背光面各落在
-  --   场景里算出来的那个数上（绿漆受光 96,98,70、背光 43,49,38）；别的图照原来
-  local function litNow()
-    if (G.lightKey == "hoggar" or G.lightKey == "range") and (G.dayK == nil or G.dayK() > 0.5) then
-      return RGB(130, 127, 142), RGB(170, 138, 128)
-    end
-    return RGB(150, 150, 150), RGB(230, 226, 218)
-  end
-  vpf.Ambient, vpf.LightColor = litNow()
+  vpf.Ambient = RGB(150, 150, 150)
+  vpf.LightColor = RGB(230, 226, 218)
   vpf.Parent = gui
   local vcam = Instance.new("Camera")
   vcam.Parent = vpf
@@ -217,10 +210,6 @@ function FarSee.init(G)
       sunT = 1
       local okS, sun = pcall(function() return Lighting:GetSunDirection() end)
       if okS and typeof(sun) == "Vector3" and sun.Magnitude > 0.1 then vpf.LightDirection = -sun end
-      if not flatLit then   -- 换图、换区块：明暗跟着换
-        local a, l = litNow()
-        if vpf.Ambient ~= a then vpf.Ambient, vpf.LightColor = a, l end
-      end
     end
     local camPos, look = camCF.Position, camCF.LookVector
     local zoomed = fov <= 45
@@ -257,8 +246,8 @@ function FarSee.init(G)
     -- 热像：视口满环境光、不打方向光（替身整辆一个颜色，不分向阳背光）；彩色、黑白照太阳打光
     if th ~= flatLit then
       flatLit = th
-      if th then vpf.Ambient, vpf.LightColor = RGB(255, 255, 255), RGB(0, 0, 0)
-      else vpf.Ambient, vpf.LightColor = litNow() end
+      vpf.Ambient = th and RGB(255, 255, 255) or RGB(150, 150, 150)
+      vpf.LightColor = th and RGB(0, 0, 0) or RGB(230, 226, 218)
     end
     local built = false
     for i = 1, math.min(#want, MAXN) do

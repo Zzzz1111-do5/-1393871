@@ -48,17 +48,13 @@ function WtComms.init(G)
       for _, vert in ipairs({ true, false }) do
         local l = Instance.new("Frame")
         l.BorderSizePixel = 0
-        l.BackgroundColor3 = RGB(255, 255, 255)
-        l.BackgroundTransparency = 0.82
+        l.BackgroundColor3 = RGB(12, 14, 15)   -- 印在地形图上的细黑线（原来是白线，在浮雕上太抢眼）
+        l.BackgroundTransparency = 0.76
         l.Size = vert and UD2(0, 1, 1, 0) or UD2(1, 0, 0, 1)
         l.Position = vert and UD2(i / 10, 0, 0, 0) or UD2(0, 0, i / 10, 0)
         l.ZIndex = 3
         l.Parent = layer
       end
-    end
-    -- MapUI 自己那套 8 × 8 的细网格和这里的 10 × 10 对不上：收起
-    for _, g in ipairs(root:GetChildren()) do
-      if g.Name == "Grid" and g:IsA("GuiObject") then g.Visible = false end
     end
   end)
 

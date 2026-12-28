@@ -44,13 +44,15 @@ function LoadoutWin.init(G)
     return TH.tween(o, props, t, ease, delay)
   end
 
-  -- 画布：按 1280 × 720 排版，整块按屏幕缩放（UIScale）。面板在下面，上半屏留给背后的飞机
+  -- 画布：1280 × 720 是 1 倍，铺满窗口；窗口矮了不跟着缩字（最小 0.82 倍），宽出来的给表和雷达反射截面图（layout）。
+  --   面板在下面，上半屏留给背后的飞机。12-27：窗口框、钢板、图标、按钮换成 UiKit（G.Kit）那一套
+  local K = G.Kit
   local W, H = 1280, 720
-  local P = { x = 24, y = 334, w = 1232, h = 362 }        -- 面板
-  local GR = { x = 14, y = 46, w = 876, h = 262 }          -- 左边的表（面板里）
-  local RI = { x = 908, y = 46, w = 308, h = 262 }         -- 右边的资料
-  local NAMEW, ROWH, GROUPH, HEADH = 204, 52, 26, 22
-  local HERO = { x = 260, y = 34, w = 760, h = 290 }      -- 不在机库时自己画的 3D
+  local P = { x = 24, y = 342, w = 1232, h = 360 }        -- 面板
+  local GR = { x = 14, y = 54, w = 884, h = 252 }          -- 左边的表（面板里）
+  local RI = { x = 916, y = 54, w = 302, h = 252 }         -- 右边的资料
+  local NAMEW, ROWH, GROUPH, HEADH = 204, 52, 28, 22
+  local HERO = { x = 260, y = 62, w = 760, h = 272 }      -- 不在机库时自己画的 3D
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "LoadoutWin"
@@ -171,14 +173,14 @@ function LoadoutWin.init(G)
   -- 12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」（Rcs.lua）：俯视、平视一圈的雷达反射截面（对数刻度，圈是 0.001 / 0.1 / 10 / 1000 m²）——
   --   灰线不挂、琥珀色选中的这一套；机头朝上。隐身机挂了外挂整圈胀出去一大块（侧面最明显：圆柱形的弹侧面是镜面），
   --   前缘的尖峰、斜垂尾的侧闪、尾后的喷口在图上都看得见；底下两行写迎头、侧面（不挂 → 这一套）
-  local RCP = { x = 20, y = 54, w = 232, h = 274, cx = 116, cy = 156, R = 86, db0 = -40, db1 = 30, n = 120, clean = {}, load = {}, key = nil }
-  -- 底板同下面的面板（深色、细边）：出击页打开时背后的机库界面不收，不垫底板就叠在一起看不清
-  RCP.box = frame(win, U2.fromOffset(RCP.w, RCP.h), U2.fromOffset(RCP.x, RCP.y), PANEL, 0.04, "RcsPlot")
-  round(RCP.box, UDim.new(0, 4))
-  stroke(RCP.box, WHITE, 0.86)
-  text(RCP.box, L("雷达反射截面 · 俯视", "Radar cross-section · top view"), U2.fromOffset(RCP.w - 20, 16), U2.fromOffset(10, 8), TH.S.small, TEXT, TH.F.bold, nil, "RcsTitle")   -- 别叫 Title：窗口标题叫 Title（测试按名字找）
+  local RCP = { x = 24, y = 74, w = 226, h = 240, cx = 113, cy = 130, R = 72, db0 = -40, db1 = 30, n = 120, clean = {}, load = {}, key = nil }
+  -- 窗口窄的时候浮在左上角（自己一块钢板）；窗口够宽就摆进面板里、表和性能参数中间（layout）
+  RCP.box = frame(win, U2.fromOffset(RCP.w, RCP.h), U2.fromOffset(RCP.x, RCP.y), PANEL, 1, "RcsPlot")
+  RCP.plate = K.back(RCP.box, "panel", { t = 0.03, spread = 20, r = 3 })
+  text(RCP.box, L("雷达反射截面", "Radar cross-section"), U2.fromOffset(RCP.w - 60, 16), U2.fromOffset(10, 7), TH.S.small, TEXT, TH.F.body, nil, "RcsTitle")   -- 别叫 Title：窗口标题叫 Title（测试按名字找）
+  text(RCP.box, L("俯视", "Top view"), U2.fromOffset(80, 16), U2.fromOffset(RCP.w - 90, 7), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Right, "RcsView")
   do
-    local lg = frame(RCP.box, U2.fromOffset(RCP.w - 20, 14), U2.fromOffset(10, 27), INK, 1, "Legend")
+    local lg = frame(RCP.box, U2.fromOffset(RCP.w - 20, 14), U2.fromOffset(10, 25), INK, 1, "Legend")
     line(lg, 0, 6, 16, 1, 0.05, MUTE, "SwClean")
     text(lg, L("不挂", "Clean"), U2.fromOffset(60, 14), U2.fromOffset(20, 0), TH.S.tiny, MUTE, TH.F.body, nil, "Clean")
     line(lg, 70, 6, 16, 2, 0, AMBER, "SwLoad")
@@ -191,11 +193,11 @@ function LoadoutWin.init(G)
       round(c, UDim.new(1, 0))
       stroke(c, WHITE, 0.86)
       local lab = (v == -30) and "0.001" or ((v == -10) and "0.1" or ((v == 10) and "10" or "1000"))
-      text(RCP.box, lab, U2.fromOffset(40, 12), U2.fromOffset(RCP.cx + 3, RCP.cy + r - 13), TH.S.tiny, FAINT, TH.F.mono, nil, "RingLab" .. v)   -- 竖轴下半截、每圈里面
+      text(RCP.box, lab, U2.fromOffset(40, 12), U2.fromOffset(RCP.cx + 3, RCP.cy + r - 13), TH.S.tiny, FAINT, TH.F.num, nil, "RingLab" .. v)   -- 竖轴下半截、每圈里面
     end
     line(RCP.box, RCP.cx, RCP.cy - RCP.R, 1, RCP.R * 2, 0.9, WHITE, "AxisV")
     line(RCP.box, RCP.cx - RCP.R, RCP.cy, RCP.R * 2, 1, 0.9, WHITE, "AxisH")
-    text(RCP.box, L("机头", "Nose"), U2.fromOffset(60, 12), U2.fromOffset(RCP.cx - 30, RCP.cy - RCP.R - 14), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Center, "Nose")
+    text(RCP.box, L("机头", "Nose"), U2.fromOffset(60, 12), U2.fromOffset(RCP.cx - 30, RCP.cy - RCP.R - 13), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Center, "Nose")
     for i = 1, RCP.n do
       for _, k in ipairs({ "clean", "load" }) do
         local f = frame(RCP.box, U2.fromOffset(2, (k == "load") and 2 or 1), U2.new(), (k == "load") and AMBER or MUTE, (k == "load") and 0 or 0.05, "Seg_" .. k .. "_" .. i)
@@ -204,7 +206,7 @@ function LoadoutWin.init(G)
         RCP[k][i] = f
       end
     end
-    RCP.nums = text(RCP.box, "", U2.fromOffset(RCP.w - 20, 30), U2.fromOffset(10, RCP.cy + RCP.R + 6), TH.S.tiny, MUTE, TH.F.mono, nil, "Nums")
+    RCP.nums = text(RCP.box, "", U2.fromOffset(RCP.w - 20, 30), U2.fromOffset(10, RCP.cy + RCP.R + 5), TH.S.tiny, MUTE, TH.F.num, nil, "Nums")
     RCP.nums.TextWrapped = true
     RCP.nums.TextYAlignment = Enum.TextYAlignment.Top
   end
@@ -238,7 +240,7 @@ function LoadoutWin.init(G)
   function RCP.show(a, key, load)
     local RCm = AD.Rcs
     if not (RCm and a) then RCP.box.Visible = false return nil end
-    RCP.box.Visible = true
+    RCP.box.Visible = RCP.fits ~= false
     local ks = {}
     for i = 1, #(a.st or {}) do ks[i] = (load and load[i]) or "" end
     local sig = (a.id or "") .. "|" .. tostring(key) .. "|" .. table.concat(ks, ",")
@@ -261,19 +263,10 @@ function LoadoutWin.init(G)
 
   ---------------------------------------------------------------- 面板
 
-  local panel = frame(win, U2.fromOffset(P.w, P.h), U2.fromOffset(P.x, P.y), PANEL, 0.06, "Panel")
-  round(panel, UDim.new(0, 4))
-  stroke(panel, WHITE, 0.86)
-  vgrad(panel, { { 0, 0 }, { 1, 0.12 } })
-  local title = text(panel, "", U2.fromOffset(700, 24), U2.fromOffset(16, 10), TH.S.sub, TEXT, TH.F.title, nil, "Title")
-  title.RichText = true
-  local close = btn(panel, "✕", U2.fromOffset(30, 26), U2.fromOffset(P.w - 42, 9), "Close")
-  close.TextSize = TH.S.body
-  local esc = text(panel, "ESC", U2.fromOffset(34, 18), U2.fromOffset(P.w - 84, 13), TH.S.tiny, MUTE, TH.F.mono, Enum.TextXAlignment.Center, "Esc")
-  stroke(esc, WHITE, 0.8)
-  round(esc)
-  line(panel, 14, 40, P.w - 28, 1, 0.88, WHITE, "TopLine")
-  line(panel, RI.x - 10, GR.y, 1, GR.h, 0.88, WHITE, "MidLine")
+  local panel = frame(win, U2.fromOffset(P.w, P.h), U2.fromOffset(P.x, P.y), PANEL, 1, "Panel")
+  local fu = K.frameUp(panel, { icon = "loadout", title = "", sub = "", close = function() G.closeLoadout() end })
+  local title, subT = fu.title, fu.sub
+  local midLine = K.line(panel, U2.fromOffset(1, GR.h), U2.fromOffset(RI.x - 12, GR.y), 0.86, WHITE, 1)
 
   -- 左边的表：表头（挂点编号）+ 滚动的行
   local head = frame(panel, U2.fromOffset(GR.w, HEADH), U2.fromOffset(GR.x, GR.y), INK, 1, "GridHead")
@@ -282,21 +275,21 @@ function LoadoutWin.init(G)
   tableF.Size, tableF.Position = U2.fromOffset(GR.w, GR.h - HEADH - 4), U2.fromOffset(GR.x, GR.y + HEADH + 4)
   tableF.BackgroundTransparency, tableF.BorderSizePixel = 1, 0
   tableF.ScrollBarThickness = 4
-  tableF.ScrollBarImageColor3 = WHITE
-  tableF.ScrollBarImageTransparency = 0.6
+  tableF.ScrollBarImageColor3 = MUTE
+  tableF.ScrollBarImageTransparency = 0.35
   tableF.ScrollingDirection = Enum.ScrollingDirection.Y
   tableF.CanvasSize = U2.new()
   tableF.Parent = panel
 
   -- 右边：选中那一套的名字、挂了什么、性能参数变化、小注
   local info = frame(panel, U2.fromOffset(RI.w, RI.h), U2.fromOffset(RI.x, RI.y), INK, 1, "Info")
-  local selName = text(info, "", U2.fromOffset(RI.w, 24), U2.fromOffset(0, 0), TH.S.title, TEXT, TH.F.title, nil, "SelName")
-  local selSub = text(info, "", U2.fromOffset(RI.w, 34), U2.fromOffset(0, 27), TH.S.small, MUTE, TH.F.body, nil, "SelSub")
+  local selName = text(info, "", U2.fromOffset(RI.w, 24), U2.fromOffset(0, -2), TH.S.title, TEXT, TH.F.title, nil, "SelName")
+  local selSub = text(info, "", U2.fromOffset(RI.w, 32), U2.fromOffset(0, 24), TH.S.small, MUTE, TH.F.body, nil, "SelSub")
   selSub.TextWrapped = true
   selSub.TextYAlignment = Enum.TextYAlignment.Top
   selSub.TextTruncate = Enum.TextTruncate.AtEnd
-  local perfHead = text(info, L("性能参数变化", "Changes in flight performance"), U2.fromOffset(RI.w, 16), U2.fromOffset(0, 70), TH.S.small, TEXT, TH.F.bold, nil, "PerfHead")
-  line(info, 0, 90, RI.w, 1, 0.84)
+  local _, perfHead = K.section(info, "speed", L("性能参数变化", "Changes in flight performance"), U2.fromOffset(0, 60), U2.new(1, 0, 0, 20))
+  perfHead.Name = "PerfHead"
   local PERF = {
     { id = "m", label = L("空重", "Empty weight"), unit = L("千克", "kg"), worseUp = true, fmt = "%+.1f" },
     { id = "d", label = L("寄生阻力", "Parasitic drag"), unit = L("千克力", "kgf"), worseUp = true, fmt = "%+.5f" },
@@ -304,51 +297,54 @@ function LoadoutWin.init(G)
     { id = "c", label = L("爬升速率", "Climb rate"), unit = L("米 / 秒", "m/s"), worseUp = false, fmt = "%+.1f" },
     { id = "t", label = L("回转时间", "Turn time"), unit = L("秒", "s"), worseUp = true, fmt = "%+.1f" },
     -- 12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」（Rcs.lua）：迎头的雷达反射截面多了多少、被雷达发现的距离远了几成（比不挂）
-    { id = "r", label = L("雷达反射截面（迎头）", "Radar cross-section (front)"), unit = "m²", worseUp = true, fmt = "%+.3g" },
+    { id = "r", label = L("迎头雷达反射截面", "Radar cross-section, front"), unit = "m²", worseUp = true, fmt = "%+.3g" },
     { id = "k", label = L("被雷达发现的距离", "Radar detection range"), unit = "%", worseUp = true, fmt = "%+.0f" },
   }
-  for i, m in ipairs(PERF) do
-    local y = 96 + (i - 1) * 22
-    local row = frame(info, U2.fromOffset(RI.w, 22), U2.fromOffset(0, y), INK, 1, "PerfRow_" .. m.id)
+  for i, m in ipairs(PERF) do   -- 名字在左、数在右；变差的一个朝下的红三角、变好的绿三角，数本身不上色
+    local y = 84 + (i - 1) * 21
+    local row = frame(info, U2.fromOffset(RI.w, 21), U2.fromOffset(0, y), RAISE, (i % 2 == 0) and 0.82 or 1, "PerfRow_" .. m.id)
     m.row = row
-    m.val = text(row, "", U2.fromOffset(150, 22), U2.fromOffset(0, 0), TH.S.body, TEXT, TH.F.mono, nil, "Val")
-    m.lab = text(row, m.label, U2.fromOffset(RI.w - 156, 22), U2.fromOffset(156, 0), TH.S.body, MUTE, TH.F.body, nil, "Label")
+    m.lab = text(row, m.label, U2.new(1, -140, 1, 0), U2.fromOffset(6, 0), TH.S.small, MUTE, TH.F.body, nil, "Label")
+    m.val = text(row, "", U2.fromOffset(150, 21), U2.new(1, -172, 0, 0), TH.S.body, TEXT, TH.F.num, Enum.TextXAlignment.Right, "Val")
+    m.mark = text(row, "", U2.fromOffset(14, 21), U2.new(1, -18, 0, 0), 9, FAINT, TH.F.body, Enum.TextXAlignment.Center, "Mark")
   end
-  local note = text(info, "", U2.fromOffset(RI.w, 14), U2.fromOffset(0, 250), TH.S.tiny, FAINT, TH.F.body, nil, "Note")
-  note.TextWrapped = true
-  note.TextYAlignment = Enum.TextYAlignment.Top
+  local note = text(info, "", U2.fromOffset(RI.w, 14), U2.fromOffset(6, 234), TH.S.tiny, FAINT, TH.F.body, nil, "Note")
 
   -- 底下一排键
-  local BY = P.h - 46
-  line(panel, 14, BY - 8, P.w - 28, 1, 0.88, WHITE, "FootLine")
-  local bBack = btn(panel, L("返回", "Back"), U2.fromOffset(96, 34), U2.fromOffset(16, BY), "Back")
-  local bFilter = btn(panel, L("筛选", "Filter"), U2.fromOffset(150, 34), U2.fromOffset(122, BY), "Filter")
-  local bCopy = btn(panel, L("复制", "Copy"), U2.fromOffset(96, 34), U2.fromOffset(282, BY), "Copy")
-  local bCreate = btn(panel, L("创建", "Create"), U2.fromOffset(96, 34), U2.fromOffset(388, BY), "Create")
-  local bFav = btn(panel, L("添加收藏标记", "Add favorite mark"), U2.fromOffset(176, 34), U2.fromOffset(P.w - 16 - 150 - 10 - 176, BY), "Fav")
-  local bSel = btn(panel, L("选择", "Select"), U2.fromOffset(150, 34), U2.fromOffset(P.w - 16 - 150, BY), "Select", true)
-  local hint = text(panel, L("双击一行直接换上", "Double-click a row to equip it"), U2.fromOffset(260, 18), U2.fromOffset(496, BY + 8), TH.S.tiny, FAINT, TH.F.body, nil, "Hint")
+  local foot = frame(panel, U2.new(1, -28, 0, 34), U2.new(0, 14, 1, -44), INK, 1, "Foot")
+  local footLine = K.line(panel, U2.new(1, -28, 0, 1), U2.new(0, 14, 1, -52), 0.88, WHITE, 1)
+  local _ = footLine
+  local function fbtn(name, icon, s, w, x, right, kind)
+    return K.button(foot, { name = name, icon = icon, iconSize = 15, text = s, align = "center", mark = false, kind = kind or "btn",
+      size = U2.fromOffset(w, 34), pos = right and U2.new(1, x, 0, 0) or U2.fromOffset(x, 0), anchor = right and V2(1, 0) or nil })
+  end
+  local bBack = fbtn("Back", "back", L("返回", "Back"), 100, 0)
+  local bFilter, pFilter = fbtn("Filter", "three-sliders-horizontal", L("筛选", "Filter"), 168, 108)
+  local bCopy, pCopy = fbtn("Copy", "two-stacked-squares", L("复制", "Copy"), 104, 284)
+  local bCreate = fbtn("Create", "add", L("创建", "Create"), 104, 396)
+  local bSel, pSel = fbtn("Select", "ok", L("选择", "Select"), 160, 0, true, "main")
+  local bFav, pFav = fbtn("Fav", "fav", L("添加收藏标记", "Add favorite mark"), 190, -168, true)
+  local hint = text(foot, L("双击一行直接换上", "Double-click a row to equip it"), U2.fromOffset(260, 34), U2.fromOffset(514, 0), TH.S.tiny, FAINT, TH.F.body, nil, "Hint")
 
   -- 筛选的小窗（「筛选」键上面）
-  local fPop = frame(panel, U2.fromOffset(236, 10), U2.fromOffset(122, BY - 8), PANEL, 0.02, "FilterPop")
+  local fPop = frame(panel, U2.fromOffset(236, 10), U2.new(0, 122, 1, -52), PANEL, 1, "FilterPop")
   fPop.AnchorPoint = V2(0, 1)
   fPop.Visible = false
   fPop.ZIndex = 5
-  round(fPop, UDim.new(0, 3))
-  stroke(fPop, WHITE, 0.7)
+  K.back(fPop, "panel", { t = 0, spread = 18, r = 3 })
   -- 格子上的说明（悬停一格：型号 × 枚数 · 类别 · 导引）
-  local tip = text(win, "", U2.fromOffset(0, 22), U2.fromOffset(0, 0), TH.S.small, TEXT, TH.F.body, Enum.TextXAlignment.Center, "Tip")
-  tip.BackgroundColor3, tip.BackgroundTransparency = BG, 0.08
+  local tip = text(win, "", U2.fromOffset(0, 24), U2.fromOffset(0, 0), TH.S.small, TEXT, TH.F.body, Enum.TextXAlignment.Center, "Tip")
+  tip.BackgroundColor3, tip.BackgroundTransparency = RGB(16, 18, 19), 0.04
   tip.AutomaticSize = Enum.AutomaticSize.X   -- 宽度跟着字
   tip.TextTruncate = Enum.TextTruncate.None
   tip.AnchorPoint = V2(0.5, 1)
   tip.ZIndex = 8
   tip.Visible = false
   round(tip)
-  stroke(tip, WHITE, 0.75)
+  stroke(tip, WHITE, 0.78)
   do
     local pd = Instance.new("UIPadding")
-    pd.PaddingLeft, pd.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+    pd.PaddingLeft, pd.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
     pd.Parent = tip
   end
 
@@ -391,8 +387,8 @@ function LoadoutWin.init(G)
     tank = { "副油箱", "Drop tank" }, gun = { "机炮吊舱", "Gun pod" }, sam = { "导弹", "Missile" }, arm = { "反辐射导弹", "Anti-radiation" },
   }
   -- 圆底的颜色（战雷的格子：对空灰绿、对地橙褐；规范不用蓝色，副油箱用中性灰）
-  local TINT = { aam = RGB(70, 88, 78), agm = RGB(132, 82, 44), arm = RGB(132, 82, 44), bomb = RGB(118, 60, 44), gbomb = RGB(118, 60, 44),
-    rkt = RGB(128, 94, 46), tank = RGB(74, 80, 80), gun = RGB(80, 80, 76), sam = RGB(70, 88, 78) }
+  local TINT = { aam = RGB(72, 86, 76), agm = RGB(116, 82, 52), arm = RGB(116, 82, 52), bomb = RGB(104, 66, 54), gbomb = RGB(104, 66, 54),
+    rkt = RGB(112, 92, 56), tank = RGB(76, 80, 80), gun = RGB(80, 80, 76), sam = RGB(72, 86, 76) }
   -- 一套挂载：挂了什么（型号 × 枚数，按出现的顺序）、一共几枚（副油箱不算；火箭巢按巢算）
   local function summary(a, load)
     local order, n, total = {}, {}, 0
@@ -472,10 +468,10 @@ function LoadoutWin.init(G)
     disc.AnchorPoint = V2(0.5, 0.5)
     round(disc, UDim.new(0.5, 0))
     local g = Instance.new("UIGradient")   -- 上亮下暗一点（像战雷那块圆底的光）
-    g.Color = ColorSequence.new(RGB(255, 255, 255), RGB(150, 150, 150))
+    g.Color = ColorSequence.new(RGB(120, 120, 120), RGB(255, 255, 255))   -- 上暗下亮：凹下去的一个圆窝
     g.Rotation = 90
     g.Parent = disc
-    stroke(disc, WHITE, 0.82)
+    stroke(disc, RGB(6, 7, 8), 0.2)
     local img = Instance.new("ImageLabel")
     img.Name = "Pic"
     img.BackgroundTransparency = 1
@@ -596,13 +592,15 @@ function LoadoutWin.init(G)
     for _, m in ipairs(PERF) do
       local v = vals[m.id]
       if v == nil then
-        m.val.Text = "—"
+        m.val.Text, m.mark.Text = "—", ""
         m.val.TextColor3 = FAINT
       else
         local zero = math.abs(v) < (((m.id == "d") and 5e-6) or ((m.id == "r") and 5e-5) or ((m.id == "k") and 0.5) or 0.05)
         local worse = (v > 0) == m.worseUp
         m.val.Text = (zero and string.format(m.fmt, 0):gsub("^[%+%-]", "") or string.format(m.fmt, v)) .. " " .. m.unit
-        m.val.TextColor3 = zero and MUTE or (worse and BAD or GOOD)
+        m.val.TextColor3 = zero and MUTE or TEXT
+        m.mark.Text = zero and "" or (worse and "▼" or "▲")
+        m.mark.TextColor3 = worse and BAD or GOOD
       end
       m.row:SetAttribute("Value", v)
     end
@@ -622,16 +620,17 @@ function LoadoutWin.init(G)
   local function refreshButtons()
     local k = favKey(sel)
     local on = k ~= nil and isFav(sel)
-    bFav.Text = on and L("取消收藏标记", "Remove favorite mark") or L("添加收藏标记", "Add favorite mark")
-    bFav.TextColor3 = (k ~= nil) and TEXT or FAINT
-    bFav:SetAttribute("Off", k == nil)
-    bCopy.TextColor3 = (sel and sel.load) and TEXT or FAINT
-    bSel.BackgroundTransparency = (sel and sel.load) and 0 or 0.6
+    pFav.label.Text = on and L("取消收藏标记", "Remove favorite mark") or L("添加收藏标记", "Add favorite mark")
+    pFav.iconCol = on and AMBER or nil
+    K.setIcon(pFav.icon, nil, on)
+    pFav.off(k == nil)
+    pCopy.off(not (sel and sel.load))
+    pSel.off(not (sel and sel.load))
     local fn = {
       all = nil, aam = L("空空导弹", "Air-to-air missiles"), agm = L("空地导弹", "Air-to-ground missiles"), bomb = L("炸弹", "Bombs"),
       rkt = L("火箭弹", "Rockets"), tank = L("副油箱", "Drop tanks"), fav = L("收藏", "Favorites"),
     }
-    bFilter.Text = fn[filter] and (L("筛选", "Filter") .. "    " .. fn[filter]) or L("筛选", "Filter")
+    pFilter.label.Text = fn[filter] and (L("筛选", "Filter") .. "    " .. fn[filter]) or L("筛选", "Filter")
   end
 
   ---------------------------------------------------------------- 表
@@ -639,10 +638,9 @@ function LoadoutWin.init(G)
   local buildRows   -- 下面定义
   local function paintRow(r)
     local on = sel == r
-    r.r.BackgroundColor3 = on and RGB(54, 58, 60) or RAISE
-    r.r.BackgroundTransparency = on and 0.05 or (r.hover and 0.35 or 0.7)
+    TH.tween(r.r, { BackgroundColor3 = on and RGB(74, 80, 83) or (r.hover and RGB(62, 67, 70) or RGB(48, 52, 54)), BackgroundTransparency = on and 0 or (r.hover and 0.05 or 0.35) }, "hover", "hover")
     if r.selBar then r.selBar.Visible = on end
-    if r.st then r.st.Transparency = on and 0.35 or 1 end
+    if r.st then r.st.Color, r.st.Transparency = on and AMBER or RGB(6, 7, 8), on and 0.3 or 0.5 end
     if r.star then r.star.Visible = isFav(r) end
   end
   local function choose(r, quiet)
@@ -672,16 +670,16 @@ function LoadoutWin.init(G)
 
   local function buildHead(cols, cw)
     for _, c in ipairs(head:GetChildren()) do c:Destroy() end
-    text(head, L("方案", "Preset"), U2.fromOffset(NAMEW - 16, HEADH), U2.fromOffset(12, 0), TH.S.tiny, MUTE, TH.F.bold, nil, "HeadName")
+    text(head, L("方案", "Preset"), U2.fromOffset(NAMEW - 16, HEADH), U2.fromOffset(12, 0), TH.S.tiny, MUTE, TH.F.body, nil, "HeadName")
     -- 挂点编号：战雷的数法（从左翼尖数起）；中线那一列写「中」
     for ci, si in ipairs(cols) do
       local x = NAMEW + (ci - 1) * cw
       local s = cur.a.st[si]
       local mid = math.abs(s.pos.X) < 0.3
-      text(head, mid and L("中", "C") or tostring(ci), U2.fromOffset(cw, HEADH), U2.fromOffset(x, 0), TH.S.tiny, mid and AMBER or MUTE, TH.F.mono,
+      text(head, mid and L("中", "C") or tostring(ci), U2.fromOffset(cw, HEADH), U2.fromOffset(x, 0), TH.S.small, mid and AMBER or MUTE, TH.F.num,
         Enum.TextXAlignment.Center, "Num_" .. ci)
     end
-    line(head, 0, HEADH - 1, GR.w - 8, 1, 0.86)
+    K.line(head, U2.fromOffset(GR.w - 8, 1), U2.fromOffset(0, HEADH - 1), 0.84, WHITE, 1, true)
   end
 
   buildRows = function(keepSel)
@@ -693,16 +691,18 @@ function LoadoutWin.init(G)
     local a = cur.a
     local cols = cur.cols
     local nCols = #cols
-    local cw = math.clamp(math.floor((GR.w - NAMEW - 10) / math.max(nCols, 1)), 44, 64)
+    local cw = math.clamp(math.floor((GR.w - NAMEW - 10) / math.max(nCols, 1)), 44, 78)
     buildHead(cols, cw)
     local D = math.min(cw - 10, ROWH - 12)
     local y = 0
     local curL = G.treeAirLoad(cur.it)
     local idx = 0
+    local GICON = { GroupAir = "arrow-large-up", GroupGnd = "arrow-large-down", GroupCustom = "pencil", GroupCur = "ok" }
     local function header(s, name)
-      local h = text(tableF, s, U2.fromOffset(GR.w - 20, GROUPH), U2.fromOffset(8, y), TH.S.small, TEXT, TH.F.bold, nil, name or "Group")
-      local ln = line(tableF, 0, y + GROUPH - 2, GR.w - 12, 1, 0.86)
-      ln.Name = "GroupLine"
+      local sec, h = K.section(tableF, GICON[name or ""], s, U2.fromOffset(2, y + 3), U2.fromOffset(GR.w - 20, GROUPH - 6))
+      sec.Name, h.Name = "Sec_" .. (name or "Group"), "T"
+      sec:SetAttribute("Text", s)
+      sec.Name = name or "Group"
       y += GROUPH
       return h
     end
@@ -715,26 +715,28 @@ function LoadoutWin.init(G)
       r.Size, r.Position = U2.fromOffset(NAMEW + nCols * cw, ROWH - 4), U2.fromOffset(0, y)
       r.BorderSizePixel = 0
       r.Parent = tableF
-      round(r)
+      K.skin(r, "card", { grain = false })
       e.r = r
-      e.st = stroke(r, AMBER, 1)
-      e.selBar = frame(r, U2.new(0, 3, 1, -8), U2.fromOffset(0, 4), AMBER, 0, "SelBar")
+      e.st = r:FindFirstChild("SkinS")
+      e.selBar = frame(r, U2.new(0, 3, 1, 0), U2.fromOffset(0, 0), AMBER, 0, "SelBar")
       e.selBar.Visible = false
       -- 名字、下面一行：一共几枚（×N）+ 挂了什么
       local parts, total = summary(a, e.load)
-      local nm = text(r, e.title, U2.fromOffset(NAMEW - 36, 20), U2.fromOffset(12, 5), TH.S.body, e.load and TEXT or FAINT, TH.F.bold, nil, "Name")
+      local nm = text(r, e.title, U2.fromOffset(NAMEW - 36, 20), U2.fromOffset(12, 5), TH.S.body, e.load and TEXT or MUTE, TH.F.body, nil, "Name")
       local sub = text(r, "", U2.fromOffset(NAMEW - 20, 16), U2.fromOffset(12, 27), TH.S.tiny, MUTE, TH.F.body, nil, "Sub")
       sub.RichText = true
       if e.load then
-        sub.Text = string.format('<font face="RobotoMono" color="%s">×%d</font>  %s', hex(AMBER), total,
+        sub.Text = string.format('<font face="RobotoCondensed" color="%s">×%d</font>  %s', hex(AMBER), total,
           (#parts > 0) and table.concat(parts, "，") or L("不挂", "Clean"))
       else
         sub.Text = e.subText or ""
       end
-      e.star = text(r, "★", U2.fromOffset(18, 18), U2.fromOffset(NAMEW - 26, 5), TH.S.body, AMBER, TH.F.bold, Enum.TextXAlignment.Center, "Star")
+      e.star = K.icon(r, "fav", 13, AMBER, true, 2)
+      e.star.Name, e.star.Position = "Star", U2.fromOffset(NAMEW - 24, 8)
       e.star.Visible = false
       if e.load and same(e.load, curL) then   -- 现在装着的这一套
-        local tg = text(r, "✓", U2.fromOffset(16, 16), U2.fromOffset(NAMEW - 26, 27), TH.S.small, GOOD, TH.F.bold, Enum.TextXAlignment.Center, "CurTag")
+        local tg = K.icon(r, "ok", 14, GOOD, true, 2)
+        tg.Name, tg.Position = "CurTag", U2.fromOffset(NAMEW - 24, 27)
         tg:SetAttribute("Current", true)
         e.isCur = true
       end
@@ -750,7 +752,7 @@ function LoadoutWin.init(G)
           storeIcon(cell, wid, D)
           local n = countOf(a, si, wid)
           if n > 1 then
-            local nb = text(cell, "×" .. n, U2.fromOffset(28, 14), U2.new(1, -29, 1, -15), 11, TEXT, TH.F.mono, Enum.TextXAlignment.Right, "Count")
+            local nb = text(cell, "×" .. n, U2.fromOffset(28, 14), U2.new(1, -30, 1, -15), TH.S.tiny, TEXT, TH.F.num, Enum.TextXAlignment.Right, "Count")
             nb.TextStrokeTransparency, nb.TextStrokeColor3 = 0.3, INK
           end
           cell.MouseEnter:Connect(function()
@@ -870,25 +872,14 @@ function LoadoutWin.init(G)
     for _, c in ipairs(fPop:GetChildren()) do if c:IsA("GuiButton") then c:Destroy() end end
     local yy = 6
     for _, f in ipairs(FILTERS) do
-      local b = Instance.new("TextButton")
-      b.Name = "F_" .. f[1]
-      b.AutoButtonColor = false
-      b.Text = "  " .. L(f[2], f[3])
-      b.TextXAlignment = Enum.TextXAlignment.Left
-      b.Font, b.TextSize = TH.F.body, TH.S.small
-      b.TextColor3 = (filter == f[1]) and BG or TEXT
-      b.BackgroundColor3 = (filter == f[1]) and TEXT or RAISE
-      b.BackgroundTransparency = (filter == f[1]) and 0 or 1
-      b.Size, b.Position = U2.fromOffset(224, 26), U2.fromOffset(6, yy)
-      b.ZIndex = 6
-      b.Parent = fPop
-      round(b)
-      b.MouseButton1Click:Connect(function()
+      local b, bp = K.button(fPop, { name = "F_" .. f[1], text = L(f[2], f[3]), ts = TH.S.small, kind = "tab", size = U2.fromOffset(224, 26), pos = U2.fromOffset(6, yy), z = 6, onClick = function()
         filter = f[1]
         fPop.Visible = false
         buildRows(true)
         refreshButtons()
-      end)
+      end })
+      if filter == f[1] then bp.set(true) end
+      local _ = b
       yy += 28
     end
     fPop.Size = U2.fromOffset(236, yy + 4)
@@ -898,7 +889,37 @@ function LoadoutWin.init(G)
 
   local function fitScale()
     local vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or V2(1280, 720)
-    fit.Scale = math.clamp(math.min(vs.X / W, vs.Y / H), 0.5, 1.6)
+    local s = math.clamp(math.min(vs.X / 1280, vs.Y / 720), 0.82, 2.2)
+    s = math.max(math.min(s, vs.X / 1240, vs.Y / 470), 0.4)
+    fit.Scale = s
+    W, H = vs.X / s, vs.Y / s
+    box.Size = U2.fromOffset(W, H)
+    P.w = math.min(W - 48, 1560)
+    P.h = math.clamp(math.floor(H * 0.5), 352, 470)
+    P.x, P.y = math.floor((W - P.w) / 2), math.floor(H - P.h - 18)
+    panel.Size = U2.fromOffset(P.w, P.h)
+    K.rebase(panel, U2.fromOffset(P.x, P.y))
+    local bodyH = P.h - GR.y - 58
+    local wide = P.w >= 1232 + RCP.w + 16   -- 够宽：雷达反射截面图摆进面板
+    RI.x, RI.h = P.w - RI.w - 14, bodyH
+    info.Position, info.Size = U2.fromOffset(RI.x, RI.y), U2.fromOffset(RI.w, RI.h)
+    midLine.Position, midLine.Size = U2.fromOffset(RI.x - 12, GR.y), U2.fromOffset(1, bodyH)
+    GR.w, GR.h = RI.x - 24 - GR.x - (wide and (RCP.w + 14) or 0), bodyH
+    head.Size = U2.fromOffset(GR.w, HEADH)
+    tableF.Size = U2.fromOffset(GR.w, GR.h - HEADH - 4)
+    RCP.fits = wide or (P.y - 74 >= RCP.h)
+    RCP.box.Parent = wide and panel or win
+    RCP.box.Position = wide and U2.fromOffset(RI.x - 18 - RCP.w, GR.y - 4) or U2.fromOffset(P.x, 74)
+    RCP.plate.Visible = not wide
+    RCP.box.Shadow.Visible = not wide
+    RCP.box.Visible = RCP.fits and cur ~= nil
+    drag.Size = U2.fromOffset(W, P.y - 8)
+    dragHint.Position = U2.fromOffset(P.x + P.w - 206, P.y - 26)
+    HERO.w, HERO.h = math.min(760, W - 2 * (RCP.w + 60)), P.y - 70
+    HERO.x = (W - HERO.w) / 2
+    vp.Size, vp.Position = U2.fromOffset(HERO.w, HERO.h), U2.fromOffset(HERO.x, HERO.y)
+    note.Visible = bodyH >= 246
+    hint.Visible = P.w >= 1180
   end
   local hangarWs = false   -- 开窗时把机库界面收起来了（G.hangarWsMode），关窗时放回去
   function G.openLoadout(key)
@@ -926,9 +947,8 @@ function LoadoutWin.init(G)
     filter = "all"
     fPop.Visible = false
     local nm = G.L(it.name, it.en)
-    local rk = it.rank and ({ "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ" })[it.rank] or ""
-    title.Text = string.format('%s<font color="%s">%s</font>  <font size="13" color="%s">%s    %s    %s</font>', L("挂载 - ", "Loadout - "), hex(TEXT), tostring(nm),
-      hex(MUTE), rk, (a.kind == "heli") and L("直升机", "Helicopter") or L("固定翼", "Fixed-wing"), string.format(L("%d 个挂点", "%d hardpoints"), #a.st))
+    title.Text = tostring(nm)
+    subT.Text = L("挂载", "Loadout") .. "    " .. ((a.kind == "heli") and L("直升机", "Helicopter") or L("固定翼", "Fixed-wing")) .. "    " .. string.format(L("%d 个挂点", "%d hardpoints"), #a.st)
     fitScale()
     gui.Enabled = true
     vp.Visible = not inHangar
@@ -945,8 +965,7 @@ function LoadoutWin.init(G)
     buildRows(false)
     if not inHangar and sel then setHeroModel(sel.load) elseif not inHangar then setHeroModel(G.treeAirLoad(it)) end
     if not reduced() then   -- 面板从下面滑上来
-      panel.Position = U2.fromOffset(P.x, P.y + 24)
-      tw(panel, { Position = U2.fromOffset(P.x, P.y) }, "panel", "out")
+      K.enter(panel, "down", 1, 26)
     end
     return true
   end
@@ -981,7 +1000,6 @@ function LoadoutWin.init(G)
     if it and G.openWorkshop then pcall(G.openWorkshop, it, "arms") end
   end
 
-  close.MouseButton1Click:Connect(G.closeLoadout)
   bBack.MouseButton1Click:Connect(G.closeLoadout)
   bSel.MouseButton1Click:Connect(function()
     if not (sel and sel.load) then return end
@@ -1055,8 +1073,15 @@ function LoadoutWin.init(G)
     end
   end)
   local cam = workspace.CurrentCamera
-  if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() if gui.Enabled then fitScale() end end) end
-  local _ = { perfHead, hint, INK }
+  if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+    if not gui.Enabled then return end
+    fitScale()
+    if cur then
+      buildRows(true)
+      if not cur.hangar then fitCam() end
+    end
+  end) end
+  local _ = { perfHead, hint, INK, bCopy, bSel, H }
 end
 
 return LoadoutWin

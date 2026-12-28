@@ -145,6 +145,20 @@ function T.texts(pattern, pl)
   end
   return out
 end
+-- 一个控件上看得见的字（自己的 + 里面各行的，空格连着）：12-27 起按钮的字在里面的 Label 上
+function T.say(o)
+  if not o then return "" end
+  local t = {}
+  local function add(x)
+    local c = x.ClassName
+    if (c == "TextLabel" or c == "TextButton" or c == "TextBox") and x.Text ~= "" and x:GetAttribute("Icon") == nil then   -- 图标也是字形，不算
+      t[#t + 1] = x.Text
+    end
+  end
+  add(o)
+  for _, d in ipairs(o:GetDescendants()) do add(d) end
+  return table.concat(t, " ")
+end
 function T.press(b)
   R.as("client", function()
     b.MouseButton1Down:Fire(640, 360)

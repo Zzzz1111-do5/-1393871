@@ -52,7 +52,7 @@ T.check(get("Tickets1").Text == "2" and get("Tickets2").Text == "400", "突破�
 T.check(get("Control").Text == "防守" and get("Progress").Size.X.Scale == 0.65, "突破显示单向占领进度")
 C.lang = "en"
 state("atk")
-T.check(get("Control").Text == "Enemy" and get("SpawnLeave").Text == "Leave battle", "中途切换语言，战况与底栏都刷新")
+T.check(get("Control").Text == "Enemy" and T.say(get("SpawnLeave")) == "Leave battle", "中途切换语言，战况与底栏都刷新")
 C.loadoutOpen = function() return true end
 T.tap(R.Enum.KeyCode.Return)
 T.check(#requests == 0, "弹窗后的回车不会出击")

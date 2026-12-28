@@ -19,7 +19,7 @@ G.navyNoAI = true
 G.noEnterPrep = true   -- 这里隔离匹配与倒计时，带地图预加载的完整出击流程由 enterload.lua 检查
 G.Config.Bots.minPerTeam = 0
 G.Config.Match.wait = 6   -- 测试里匹配等 6 秒（真游戏 60 秒）
-G.Config.Round.prep, G.Config.Round.results = 12, 3
+G.Config.Round.prep, G.Config.Round.results = 16, 3   -- 开场镜头占掉一两秒
 T.runUntil(function() return G.worldReady end, 900)
 
 local me = T.join("P1", 9801, true)
@@ -75,6 +75,20 @@ check(C.S.inMatch == true and C.wtHold ~= nil and C.wtHold(), "准备阶段：�
 local function findAny(name)   -- T.findNamed 只找按钮：倒计时是一块 Frame
   for _, d in ipairs(R.localPlayer.PlayerGui:GetDescendants()) do if d.Name == name then return d end end
 end
+-- 12-28：开场镜头（Opening.lua）——六秒里从高处落到车后面，界面收着；落地以后界面都回来
+do
+  local op, st = C.openingState()
+  check(st.played == 1, "准备阶段放开场镜头（放了 " .. tostring(st.played) .. " 次）")
+  local cam = R.workspace.CurrentCamera
+  local d0 = (cam.CFrame.Position - P.vehicle.root.Position).Magnitude
+  R.run(0.8, 1 / 30)
+  T.key(R.Enum.KeyCode.Space, true) T.key(R.Enum.KeyCode.Space, false)   -- 按任意键快进（准备阶段在测试里很短，不等它放完）
+  T.runUntil(function() return not C.openingState() end, 2)
+  R.run(0.3)
+  local d1 = (cam.CFrame.Position - P.vehicle.root.Position).Magnitude
+  check(op ~= nil and not C.openingState() and d1 < 60 and d0 > d1 * 2, string.format("从高处落进跟车镜头（离车 %.0f → %.0f 格）", d0, d1))
+  check(not C.uiHidden and R.localPlayer.PlayerGui:FindFirstChild("Main").Enabled ~= false, "落地以后界面回来")
+end
 local cdBox = findAny("PrepCountdown")
 check(cdBox ~= nil and cdBox.Visible, "屏幕正中倒计时")
 check(#T.texts("战斗即将开始") > 0, "写着「战斗即将开始  N」（12-06 起不写「战斗将在 N 秒后开始」）")
@@ -91,6 +105,7 @@ T.runUntil(function()
   for _, e in ipairs(G.aiVehicles) do if e.alive then n = n + 1 end end
   return n >= 2
 end, 12, 0.25)
+R.run(1)   -- 刚摆出来的那一下在坡上会往下坐一点（半秒里停住）
 do
   local nAi, movingAi = 0, 0
   for _, e in ipairs(G.aiVehicles) do
@@ -187,7 +202,7 @@ local spTxt = nil
 for _, d in ipairs(card and card:GetDescendants() or {}) do if d.Name == "Sp" then spTxt = d.Text end end
 check(spTxt ~= nil and spTxt ~= "", "那一辆卡上写着这一局的账（" .. tostring(spTxt) .. "）")
 check(T.findNamed("HangarTest") == nil, "回到局内选车页：还是没有「试驾」")
-check(spawnGo() and spawnGo().Text:find("加入战斗", 1, true) == 1, "主按钮是「加入战斗  重生次数」（" .. tostring(spawnGo() and spawnGo().Text) .. "）")
+check(T.say(spawnGo()):find("加入战斗", 1, true) == 1 and T.say(spawnGo()):find("还能出", 1, true) ~= nil, "主按钮是「加入战斗」、下面写还能出几次（" .. T.say(spawnGo()) .. "）")
 check(T.findNamed("SpawnLeave") ~= nil, "底下有「退出战斗」")
 local holder = C.wtSpawnGui and C.wtSpawnGui:FindFirstChild("Holder", true)
 check(holder ~= nil and #holder:GetChildren() > 0, "右边是大地图（小地图那张挂过来了）")
@@ -222,8 +237,7 @@ check(math.abs(DC.PERIOD - 48 * 60) < 1, "一天 48 分钟（" .. DC.PERIOD / 60
 local c = DC.clock()
 local DN = G.Config.DayNight or {}
 if type(DN.lockDay) == "number" then   -- 12-02「把昼夜更替关掉先」：一直是白天那个钟点
-  local want = (DN.lockDayMap and DN.lockDayMap[T.G.Config.Map]) or DN.lockDay   -- 12-27 按图各定一个钟点（阿哈加尔 16.6，低太阳）
-  check(math.abs(c - want) < 1e-6, string.format("昼夜更替关着：一直是白天 %.2f 点", c))
+  check(math.abs(c - DN.lockDay) < 1e-6, string.format("昼夜更替关着：一直是白天 %.2f 点", c))
 else
   check(c > 7.5 and c < 9, string.format("开局是早上（%.2f 点）", c))
 end

@@ -142,9 +142,11 @@ R.as("client", function() C.driveLase() end)
 R.run(0.1)
 check(st.fcs.R ~= nil and math.abs(st.fcs.R - trueR) < 12, string.format("激光测距 %s 米（实际 %.0f 米）", tostring(st.fcs.R), trueR))
 for _ = 1, 8 do aimAt(tc) R.run(0.4) end   -- 等炮塔、炮到位（超高角）
--- 12-04 照战雷的默认瞄准镜：测距的结果是中心线右上的一个数（米），装定的距离写在中心左下；弹种看弹药栏
-check(#T.texts(tostring(st.fcs.R or 0)) > 0 and #T.texts(C.T("gs.sightSet", st.fcs.R or 0)) > 0,
-  string.format("镜里写着测的距离 %d、装定的距离「%s」", st.fcs.R or 0, C.T("gs.sightSet", st.fcs.R or 0)))
+-- 12-27 起是真镜子（SightArt.lua）：测的距离自动装定，镜子下沿的读数走到这个数（写成什么样 gunsight.lua 查）
+do
+  local A = C.gunSight.art.state()
+  check(A.on and st.fcs.R ~= nil and math.abs(A.rv - st.fcs.R) < 1, string.format("镜子的读数走到测的距离（%s / 装定 %s）", tostring(A.rv), tostring(st.fcs.R)))
+end
 local se = st.fcsSE or 0
 check(se > 0.0015 and se < 0.012, string.format("超高角 %.2f 密位（%.3f°）", se * 1000, math.deg(se)))
 

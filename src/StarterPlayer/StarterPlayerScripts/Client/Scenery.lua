@@ -35,6 +35,9 @@ function Scenery.init(G)
   META.deadtree1 = META.deadtree1 or { kind = "deadtree", h = 22, r = 9, parts = {} }
   META.deadtree2 = META.deadtree2 or { kind = "deadtree", h = 16, r = 7, parts = {} }
   META.deadbush = META.deadbush or { kind = "deadtree", h = 6, r = 4, parts = {} }
+  -- 12-28 第一百零八包（用户「整体画质做的不够好…和3a差距很大」）：近处的仙人掌一根根都带棱（真的巨人柱那样：一圈竖棱、棱沟里暗），
+  --   颜色是蒙着沙的灰橄榄绿；棱离远了看不出来，三百来格以外换原来那种光面的（_m，零件少十倍）
+  for _, k in ipairs({ "cactus1", "cactus2", "cactus3" }) do META[k .. "_m"] = META[k] end
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -103,6 +106,7 @@ function Scenery.init(G)
       if d < D.broad then return k end
       return (d < D.far) and "palm_p" or nil
     elseif kind == "cactus" or kind == "deadtree" then
+      if kind == "cactus" and d > D.near * 2.4 and d < D.broad then return k .. "_m" end
       if d < D.broad then return k end
       if k == "deadbush" then return nil end
       return (d < D.far) and (k .. "_p") or nil
@@ -214,49 +218,67 @@ function Scenery.init(G)
       end
       ball(list, 2.8, top + V(0, 0.4, 0), RGB(74, 86, 44), Enum.Material.Grass)
     elseif kind == "cactus" then
-      local GREEN, GREEN2 = RGB(92, 124, 72), RGB(80, 112, 66)
-      -- 一根竖着的柱子（圆柱 + 顶上一个球）：底在 base、往 dir（单位向量）长 len
-      local function col(base, dir, len, dia, color)
+      -- 蒙着沙的灰橄榄绿；棱沟里暗。底下那一截发黄发灰（老皮）
+      local GREEN, GREEN2, GROOVE, OLD = RGB(108, 112, 80), RGB(98, 103, 74), RGB(70, 76, 52), RGB(118, 106, 80)
+      local ribs = string.sub(k, -2) ~= "_m"   -- 近处带棱
+      local UPV = V(0, 1, 0)
+      local function rod(mid, dir, len, dia, color, mat)
         local p = Instance.new("Part")
         p.Shape = Enum.PartType.Cylinder
         p.Size = V(len, dia, dia)
-        p.Color, p.Material = color or GREEN, Enum.Material.Grass
+        p.Color, p.Material = color, mat or Enum.Material.Concrete
         p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-        local mid = base + dir * (len / 2)
         table.insert(list, { p = p, rel = alongX(mid, dir) })
-        ball(list, dia, base + dir * len, color or GREEN, Enum.Material.Grass)
       end
-      local UPV = V(0, 1, 0)
-      if k == "cactus1" then
-        col(V(0, 0, 0), UPV, h - 1.5, 3.2)
-        -- 臂：从主干横着伸出去一小截，拐个弯（一个球）往上长
-        for i, a in ipairs({ { 0.4, 0.42, 0.34 }, { 3.4, 0.55, 0.28 }, { 1.9, 0.3, 0.2 } }) do
-          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
-          local y0 = h * a[2]
-          local reach = 4.2 + i * 0.5
-          local p = Instance.new("Part")
-          p.Shape = Enum.PartType.Cylinder
-          p.Size = V(reach, 2.3, 2.3)
-          p.Color, p.Material = GREEN2, Enum.Material.Grass
-          local mid = V(0, y0, 0) + out * (reach / 2)
-          table.insert(list, { p = p, rel = alongX(mid, out) })
-          ball(list, 2.3, V(0, y0, 0) + out * reach, GREEN2, Enum.Material.Grass)
-          col(V(0, y0, 0) + out * reach, UPV, h * a[3], 2.3, GREEN2)
+      -- 一根柱子：底在 base、往 dir（单位向量）长 len，粗 dia；n 道棱
+      local function col(base, dir, len, dia, color, n)
+        color = color or GREEN
+        local mid = base + dir * (len / 2)
+        if not ribs then
+          rod(mid, dir, len, dia, color)
+          ball(list, dia, base + dir * len, color, Enum.Material.Concrete)
+          return
         end
-      elseif k == "cactus2" then
+        rod(mid, dir, len, dia * 0.86, GROOVE)
+        local side = (math.abs(dir.Y) > 0.9) and V(1, 0, 0) or UPV
+        local u = dir:Cross(side).Unit
+        local w = u:Cross(dir)
+        n = n or 9
+        for i = 1, n do
+          local a = i / n * math.pi * 2
+          local out = u * math.cos(a) + w * math.sin(a)
+          rod(mid + out * (dia * 0.4), dir, len, dia * 0.21, (i % 3 == 0) and GREEN2 or color)
+        end
+        ball(list, dia * 0.95, base + dir * len, color, Enum.Material.Concrete)
+      end
+      local kk = string.gsub(k, "_m$", "")
+      if kk == "cactus1" then
+        col(V(0, 0, 0), UPV, h - 1.5, 3.2, GREEN, 11)
+        rod(V(0, h * 0.045, 0), UPV, h * 0.09, 3.35, OLD)
+        -- 臂：从主干斜着伸出去一小截，拐个弯往上长；长短、高低各不一样
+        for i, a in ipairs({ { 0.4, 0.42, 0.36 }, { 3.4, 0.55, 0.27 }, { 1.9, 0.3, 0.2 } }) do
+          local out = V(math.cos(a[1]), 0.22, math.sin(a[1])).Unit
+          local y0 = h * a[2]
+          local reach = 3.9 + i * 0.4
+          local tip = V(0, y0, 0) + out * reach
+          rod(V(0, y0, 0) + out * (reach / 2), out, reach, 2.05, GREEN2)
+          ball(list, 2.2, tip, GREEN2, Enum.Material.Concrete)
+          col(tip, (UPV + V(out.X, 0, out.Z) * 0.07).Unit, h * a[3], 2.25, GREEN2, 8)
+        end
+      elseif kk == "cactus2" then
         for i, a in ipairs({ { 0, 0, 1.0 }, { 0.9, 2.6, 0.78 }, { 2.7, 2.9, 0.62 }, { 4.3, 2.4, 0.86 }, { 5.4, 3.2, 0.5 } }) do
           local out = V(math.cos(a[1]), 0, math.sin(a[1]))
           local dir = (UPV + out * ((i == 1) and 0 or 0.16)).Unit
-          col(out * a[2] * ((i == 1) and 0 or 1), dir, h * a[3] - 1.2, 2.5, (i % 2 == 0) and GREEN2 or GREEN)
+          col(out * a[2] * ((i == 1) and 0 or 1), dir, h * a[3] - 1.2, 2.5, (i % 2 == 0) and GREEN2 or GREEN, 8)
         end
       else
         for i, a in ipairs({ { 0, 0, 1.0, 5.2 }, { 1.2, 4.6, 0.7, 4.4 }, { 3.3, 4.2, 0.82, 4.8 }, { 4.9, 5.0, 0.55, 4.0 } }) do
           local out = V(math.cos(a[1]), 0, math.sin(a[1]))
-          col(out * a[2] * ((i == 1) and 0 or 1), UPV, math.max(1.5, h * a[3] - a[4] / 2), a[4], (i % 2 == 0) and GREEN2 or GREEN)
+          col(out * a[2] * ((i == 1) and 0 or 1), UPV, math.max(1.5, h * a[3] - a[4] / 2), a[4], (i % 2 == 0) and GREEN2 or GREEN, 12)
         end
       end
     elseif kind == "deadtree" then
-      local BARK, BARK2 = RGB(118, 100, 82), RGB(100, 86, 72)
+      local BARK, BARK2 = RGB(128, 113, 96), RGB(104, 91, 78)   -- 晒得发灰的枯木
       -- 一截枝：从 base 往 dir 长 len，粗 dia
       local function limb(base, dir, len, dia, color)
         local p = Instance.new("Part")
@@ -369,10 +391,10 @@ function Scenery.init(G)
         local m = META[string.match(k, "^(.-)_p$")]
         t = {}
         if m.kind == "cactus" then
-          if m.h < 12 then ball(t, m.h * 1.1, V(0, m.h * 0.4, 0), RGB(88, 118, 70), Enum.Material.Grass)
-          else trunk(t, m.h, 3.4, RGB(88, 118, 70)) end
+          if m.h < 12 then ball(t, m.h * 1.1, V(0, m.h * 0.4, 0), RGB(98, 103, 74), Enum.Material.Concrete)
+          else trunk(t, m.h, 3.4, RGB(98, 103, 74)) end
         else
-          trunk(t, m.h * 0.8, math.max(1.2, m.h * 0.07), RGB(112, 96, 80))
+          trunk(t, m.h * 0.8, math.max(1.2, m.h * 0.07), RGB(120, 106, 90))
           local p = Instance.new("Part")
           p.Shape = Enum.PartType.Cylinder
           p.Size = V(m.h * 0.45, 0.8, 0.8)
@@ -409,7 +431,8 @@ function Scenery.init(G)
     if not t then return nil end
     local s = 0.45 + b * 0.1
     local kind = META[k] and META[k].kind or ""
-    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop" or kind == "cactus" or kind == "deadtree") and quality >= 7
+    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop" or kind == "palm") and quality >= 7
+      or ((kind == "cactus" or kind == "deadtree") and quality >= 4)   -- 太阳压低以后影子拖得老长：沙漠上就这么几棵，没影子像贴上去的
     local inst = { k = k, b = b, parts = {}, rels = {} }
     for i, it in ipairs(t) do
       local p = Tint.fix(it.p:Clone(), it.p)

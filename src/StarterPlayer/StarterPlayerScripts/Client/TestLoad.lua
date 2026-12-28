@@ -62,10 +62,15 @@ function TestLoad.init(G)
   cover.BackgroundColor3 = RGB(255, 255, 255)
   cover.BorderSizePixel = 0
   cover.Parent = gui
-  local grad = Instance.new("UIGradient")   -- 上面稍亮、下面压暗（冬天阴天的那种灰蓝）
-  grad.Rotation = 90
-  grad.Color = ColorSequence.new(RGB(24, 31, 38), RGB(7, 9, 11))
-  grad.Parent = cover
+  gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+  local pageTex = {}   -- 底纹、四周压暗（同机库各页，UiKit.pageBack）：淡开的时候跟着一起淡
+  do
+    local K = G.Kit or require(RS:WaitForChild("UiKit"))
+    K.pageBack(cover)
+    for _, c in ipairs(cover:GetChildren()) do
+      if c:IsA("ImageLabel") then pageTex[c] = c.ImageTransparency end
+    end
+  end
 
   local function label(parent, size, pos, ts, col, font, ax)
     local t = Instance.new("TextLabel")
@@ -138,6 +143,7 @@ function TestLoad.init(G)
   end
   local function setAlpha(a)   -- a：0 全盖着、1 全透
     cover.BackgroundTransparency = a
+    for i, t0 in pairs(pageTex) do i.ImageTransparency = t0 + (1 - t0) * a end
     for _, t in ipairs(texts) do t.TextTransparency = a end
     track.BackgroundTransparency = TH.A.line + (1 - TH.A.line) * a
     fill.BackgroundTransparency = a
@@ -278,6 +284,7 @@ function TestLoad.init(G)
     stopTweens()
     local ti = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
     table.insert(fadeTw, TweenService:Create(cover, ti, { BackgroundTransparency = 1 }))
+    for i in pairs(pageTex) do table.insert(fadeTw, TweenService:Create(i, ti, { ImageTransparency = 1 })) end
     for _, t in ipairs(texts) do table.insert(fadeTw, TweenService:Create(t, ti, { TextTransparency = 1 })) end
     table.insert(fadeTw, TweenService:Create(track, ti, { BackgroundTransparency = 1 }))
     table.insert(fadeTw, TweenService:Create(fill, ti, { BackgroundTransparency = 1 }))

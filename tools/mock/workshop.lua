@@ -70,8 +70,8 @@ local sel = C.hangarSel and select(2, C.hangarSel())
 check(sel == KEY, "选中了歼-10C（" .. tostring(sel) .. "）")
 local ab = T.findNamed("AmmoBtn")
 local tip = ab and ab:FindFirstChild("Tip")
-check(ab ~= nil and ab.BackgroundTransparency < 0.3 and ab:GetAttribute("Off") == false, "顶栏弹药键对飞机不再淡掉（" .. tostring(ab and ab.BackgroundTransparency) .. "）")
-check(tip ~= nil and tip.Text == "挂载", "提示写「挂载」（" .. tostring(tip and tip.Text) .. "）")
+check(ab ~= nil and ab.BackgroundTransparency < 0.3 and ab:GetAttribute("Off") ~= true, "顶栏弹药键对飞机不再淡掉（" .. tostring(ab and ab.BackgroundTransparency) .. "）")
+check(T.say(ab):find("挂", 1, true) ~= nil, "键上写着挂点 / 挂载（" .. T.say(ab) .. "）")
 local S = C.hangarStage
 check(S ~= nil and S.active() and S.modeNow() == "air", "背后是停机坪，停着这架飞机")
 local shown0 = C.hangarShown and C.hangarShown()
@@ -160,13 +160,14 @@ check(C.hangarShown() == KEY .. "|" .. sig(want), "回机库：摆的还是存�
 R.as("client", function() C.openInfo(it) end)
 R.run(0.5)
 local cur, hasNew, ext = false, false, false
+local say = T.say(C.infoGui)
 for _, x in ipairs(C.infoGui:GetDescendants()) do
   if x.ClassName == "TextLabel" then
     if x.Text:find("当前挂载") and x.Text:find(C.T("preset.ag"), 1, true) then cur = true end
     if x.Text:find(C.T("aw." .. NEW), 1, true) then hasNew = true end
-    if x.Text:find("外挂") and x.Text:find("75%%") then ext = true end
   end
 end
+ext = say:find("外挂重量", 1, true) ~= nil and say:find("75%", 1, true) ~= nil
 check(cur and hasNew and ext, string.format("资料卡写「当前挂载 · 对地」、存的霹雳-12、内油和外挂重量（%s %s %s）", tostring(cur), tostring(hasNew), tostring(ext)))
 R.as("client", function() C.infoGui.Visible = false end)
 R.run(0.3)

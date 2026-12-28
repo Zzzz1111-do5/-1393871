@@ -12,6 +12,8 @@
 --   · 12-06（用户「交战区有点小 衔接有点不自然」）：石头越过交战区慢慢变稀、整张图零星散着岩体（Map.ROCKS 七千来块）——
 --     交战区和界外 2600 格以内的（q.col）照旧一直画着；再远的按大小定多远以内画（占地半径 × 450 格：碎石四五千格、
 --     放大的方山两万五到四万二千格，远到在屏幕上不到四五个像素才收起来；收 / 摆有一成滞回）
+--   · 12-28（用户「导入模型他整体画质观感也不够好 和3a差距很大」）：七种石头各自的贴图深浅、颜色对不上，扫描来的那块明暗还烘死在贴图里
+--     （近看一块白一块黑）。都换成同一套官方的砂岩表面（颜色 + 法线 + 粗糙度，Surf.lua），颜色随编号差一点；建不成就照旧用原贴图
 local BigRocks = {}
 
 function BigRocks.init(G)
@@ -23,6 +25,9 @@ function BigRocks.init(G)
   local RM = require(RS:WaitForChild("RockMeta"))
   local stepFaces = require(script.Parent:WaitForChild("RockFaces")).init(G)
   local TURN = require(RS:WaitForChild("ImportTurn")).TURN
+  local Surf = require(script.Parent:WaitForChild("Surf"))
+  -- 砂岩的几种深浅：晒得发褐的、发灰的、底下埋着的浅一点
+  local TONES = { Color3.fromRGB(186, 146, 108), Color3.fromRGB(172, 134, 101), Color3.fromRGB(194, 156, 118), Color3.fromRGB(164, 132, 104) }
   local D_H, D_M = 700, 2600       -- 近档 / 中档画到多远（格）；换档有一成多的滞回
   local HYST = 1.14
   local PER_FRAME = 50
@@ -88,6 +93,12 @@ function BigRocks.init(G)
       p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
       pcall(function() p.Locked = true end)
       pcall(function() p.DoubleSided = true end)   -- 减过面的石头、削掉的底面：从哪边看都不透
+      p.Material = Enum.Material.Sandstone
+    end
+    local tone = 1 + (q.id * 7) % #TONES
+    if p:GetAttribute("Tone") ~= tone then   -- 池子里拿的：换一块石头深浅跟着换
+      p:SetAttribute("Tone", tone)
+      Surf.dress(p, "sandstone", TONES[tone])
     end
     local L = rec.lod
     local size = V(L.s[1], L.s[2], L.s[3]) * q.s
@@ -165,6 +176,7 @@ function BigRocks.init(G)
           rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil, sizeK = sizeK }
         end
       end
+      Surf.warm("sandstone")
       state.on = true
       print("[全面大战场] 已启用岩石模型，按岩体大小、分辨率和画质切换近 / 中 / 远三档")
       return

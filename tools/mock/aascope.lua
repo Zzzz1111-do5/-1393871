@@ -101,13 +101,14 @@ check(ring and math.abs(ring.Size.X.Offset - vp.Y * 0.6) <= 2 and ring.Position.
 do
   local sv = me.PlayerGui:FindFirstChild("SightVig")
   local gs = sv and sv:FindFirstChild("Vig")   -- 12-04：暗角单独一层、垫在界面下面
-  -- 12-06 夜：圆框换成十六块转了角度的渐变拼的（GunSight layoutVig；一圈圈描边那套真机上渐变出不来）
-  local parts, old = {}, 0
+  gs = gs and (gs:FindFirstChild("Mask") or gs)   -- 12-27：遮罩自己一层
+  -- 12-27：圆框是 Roblox 自带的一张软边圆洞（同坦克镜；要的渐变宽，只叠一张）
+  local imgs, old = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "VigP" and f.Visible then table.insert(parts, f) end
-    if (f.Name == "VigG" or f.Name == "VigR" or f.Name == "VigOut") and f.Visible then old = old + 1 end
+    if f.Name == "VigEdge" and f.Visible then table.insert(imgs, f) end
+    if (f.Name == "VigP" or f.Name == "VigG" or f.Name == "VigR" or f.Name == "VigOut") and f.Visible then old = old + 1 end
   end
-  check(#parts == 16 and old == 0, string.format("防空镜：十六块渐变拼的圆形渐暗（%d 块；旧的圆环 / 四边 %d）", #parts, old))
+  check(#imgs == 1 and old == 0, string.format("防空镜：一张软边圆洞的渐暗（%d 张；旧的圆环 / 四边 / 渐变块 %d）", #imgs, old))
   local vs = C.gunSightVig and C.gunSightVig() or nil
   check(vs ~= nil and vs.r ~= nil and vs.r[1] * 2 >= vp.Y * 0.88, string.format("中间清楚的圆够大（直径 %s，屏高 %d）", vs and vs.r and tostring(math.floor(vs.r[1] * 2)) or "-", vp.Y))
 end

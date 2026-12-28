@@ -64,49 +64,12 @@ function Hud.init(G)
   end
   if G.ammoLabel then G.ammoLabel.Parent = stash end
 
-  ---------------------------------------------------------------- 顶部比分
-
-  local BW, BH = mobile and 470 or 600, mobile and 62 or 72
-  -- 12-04 用户「目前游戏ui ai感卡通感很强」：四角括号、发蓝的深色底去掉——战雷的比分条没有框，就是两条兵力线、数字和时间；
-  --   这里留一层很淡的中性深色（天亮的时候字还看得清），不描边不画角
-  local top = ui.frame(G.gui, UDim2.fromOffset(BW, BH), UDim2.new(0.5, 0, 0, mobile and 4 or 10), RGB(10, 12, 14), 0.62, V2(0.5, 0))
-  top.Name = "ScoreBar"
-  G.scoreBar = top   -- 坦克镜子里不垫这条暗底（FilmSight.lua）
-  top.ZIndex = 12
-  do   -- 12-13：底色两头淡出（原来一整块 600 宽的深色方块，两头只有队名、常常空着一大截，看着像个盒子；战雷是一条两头渐隐的暗带）
-    local gr = Instance.new("UIGradient")
-    gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0),
-      NumberSequenceKeypoint.new(0.78, 0), NumberSequenceKeypoint.new(1, 1) })
-    gr.Parent = top
-  end
-  local sides = {}
-  for _, sx in ipairs({ -1, 1 }) do
-    local left = sx < 0
-    local s = {}
-    s.name = txt(top, "", UDim2.fromOffset(70, 14), UDim2.new(0.5, sx * (BW / 2 - 18), 0, 17), 10, MUTE, Enum.Font.Roboto, V2(left and 0 or 1, 0.5),
-      left and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right)
-    s.name.TextTruncate = Enum.TextTruncate.AtEnd
-    s.score = txt(top, "", UDim2.fromOffset(44, 26), UDim2.new(0.5, sx * (BW / 2 - (mobile and 84 or 96)), 0, 17), mobile and 20 or 24, WHITE, Enum.Font.Roboto, V2(0.5, 0.5))
-    local lw = mobile and 70 or 120
-    s.barBg = line(top, UDim2.fromOffset(lw, 1), UDim2.new(0.5, sx * (46 + lw / 2), 0, 17), WHITE, 0.82, V2(0.5, 0.5))
-    s.bar = line(s.barBg, UDim2.new(0, 0, 0, 2), UDim2.fromScale(left and 1 or 0, 0.5), WHITE, 0, V2(left and 1 or 0, 0.5))   -- 从时间那头往外长
-    sides[sx] = s
-  end
-  local timer = txt(top, "", UDim2.fromOffset(84, 24), UDim2.new(0.5, 0, 0, 16), mobile and 17 or 20, WHITE, Enum.Font.Roboto, V2(0.5, 0.5))
-  local mode = txt(top, "", UDim2.fromOffset(170, 12), UDim2.new(0.5, 0, 0, 31), 9, MUTE, Enum.Font.Roboto, V2(0.5, 0.5))
-  mode.TextTruncate = Enum.TextTruncate.AtEnd
-  -- 进圈时才在比分条下显示本人的占领进度。
-  local goal = txt(top, "", UDim2.fromOffset(BW, 18), UDim2.new(0.5, 0, 1, mobile and 4 or 8), mobile and 12 or 14, TEXT, Enum.Font.Roboto, V2(0.5, 0), nil, 0.5)
-  goal.RichText = true
-  goal.Name = "Objective"
-  mode.Name = "Mission"
-  goal.Size = UDim2.new(1, -8, 0, 18)
-  goal.TextTruncate = Enum.TextTruncate.AtEnd
-  local meter = line(top, UDim2.new(0.6, 0, 0, 3), UDim2.new(0.5, 0, 1, mobile and 23 or 27), TH.C.INK, 0.25, V2(0.5, 0))
-  meter.Name = "ZoneProgress"
-  meter.Visible = false
-  local fill = line(meter, UDim2.fromScale(0, 1), nil, TH.C.GOOD, 0)
-  fill.Name = "Fill"
+  ---------------------------------------------------------------- 顶上那一行（画在 TopLine.lua）
+  --   12-27 用户「这个东西不要抢戏 游戏的重点在对局上」：没有底牌、没有条，只剩两行压得很淡的小字；据点易手、兵力见底、最后一分钟那一个才亮一下
+  local K = G.Kit
+  local line1 = require(script.Parent:WaitForChild("TopLine")).build(G, { txt = txt, parent = G.gui, mobile = mobile,
+    color = function(who) return who == "mine" and TH.C.FRIEND or TH.C.FOE end })
+  local top = line1.top
   -- 服务器按车辆所在位置判定进圈，镜头拉远或切到第三人称时进度不会消失。
   local function showZone(s, mine, conquest)
     local motion = s.motion or 0
@@ -136,33 +99,31 @@ function Hud.init(G)
     elseif motion < 0 then key, color = "zone.losing", TH.C.BAD end
     if disputed and motion == 0 then key, color = "zone.contested", TH.C.WARN end
     value = math.clamp(value, 0, 1)
-    fill.BackgroundColor3 = color
-    fill.Size = UDim2.fromScale(value, 1)
     local prefix = disputed and motion ~= 0 and (T("zone.contested") .. "  ") or ""
-    goal.Text = string.format('%s   %s<font color="%s">%s  %d%%</font>', s.id, prefix, hex(color), T(key), math.floor(value * 100 + 0.5))
+    line1.zone(string.format("%s  %s%s %d%%", s.id, prefix, T(key), math.floor(value * 100 + 0.5)), value, color)
   end
-  -- A～E 小菱形（换地图时重摆：沙漠 A～G）
-  local diamonds = {}
-  local hudS, hudKey = nil, {}   -- 比分条、计时、目标、菱形上次按哪一份战况（G.S）、哪种语言 / 排版 / 阵营写的（stepHud）
-  local function buildDiamonds()
-    for _, d in pairs(diamonds) do
-      for _, k in ipairs({ "d", "l", "pb" }) do if d[k] then d[k]:Destroy() end end
-    end
-    table.clear(diamonds)
-    for i, p in ipairs(Map.POINTS) do
-      local cx = (i - (#Map.POINTS + 1) / 2) * (mobile and 30 or 34)
-      local d = ui.frame(top, UDim2.fromOffset(13, 13), UDim2.new(0.5, cx, 0, BH - 20), WHITE, 1, V2(0.5, 0.5))
-      d.Name = "Point_" .. p.id
-      d.Rotation = 45
-      local st = ui.stroke(d, WHITE, 1, 0.15)
-      local l = txt(top, p.id, UDim2.fromOffset(14, 14), UDim2.new(0.5, cx, 0, BH - 20), 8, WHITE, Enum.Font.Roboto, V2(0.5, 0.5), nil, 1)
-      local pb = line(top, UDim2.fromOffset(18, 1), UDim2.new(0.5, cx, 0, BH - 8), WHITE, 0.82, V2(0.5, 0))
-      local pf = line(pb, UDim2.fromScale(0, 1), nil, WHITE, 0)
-      diamonds[p.id] = { d = d, st = st, l = l, pb = pb, pf = pf }
-    end
-    hudS = nil   -- 新摆的菱形：下一帧一定重写一遍
+  local hudS, hudKey = nil, {}   -- 顶上那一行上次按哪一份战况（G.S）、哪种语言 / 阵营写的（stepHud）
+  local function buildPoints()
+    line1.rebuild(Map.POINTS)
+    hudS = nil   -- 新摆的字母：下一帧一定重写一遍
   end
-  buildDiamonds()
+  buildPoints()
+  -- 一个据点现在什么样（比分条、世界里的标记都用它）：归谁就是谁的颜色，占领进度从下往上涨，两边都在圈里时边是琥珀色
+  local function pointLook(o, s, mine, conq)
+    local idle = s.locked == true or s.act == false   -- 锁着 / 还没轮到的阶段：暗着
+    local fight = (s.atk or 0) > 0 and (s.def or 0) > 0
+    local none = s.owner ~= "atk" and s.owner ~= "def"
+    local oc = teamColor(s.owner)
+    local edge = fight and TH.C.WARN or (none and RGB(206, 210, 212) or oc:Lerp(WHITE, 0.28))
+    if conq then   -- 征服：往哪边推、推了几成（推满就是那边的了）；先把原来那边的颜色退掉
+      local c = s.cap
+      if c == nil then c = none and 0 or ((s.owner == "atk") and 1 or -1) end
+      o.set(nil, math.abs(c), teamColor((c >= 0) and "atk" or "def"), edge, idle)
+    else
+      o.set(none and nil or oc, (s.owner == "def" and not idle) and (s.prog or 0) or 0, teamColor("atk"), edge, idle)
+    end
+  end
+  G.pointLook = function(o, s, S) pointLook(o, s, me:GetAttribute("Side"), S.mode == "conquest") end   -- 地图、出击页、战况表上的据点也照这个画
 
   ---------------------------------------------------------------- 世界里的据点：字母 + 距离
 
@@ -187,17 +148,20 @@ function Hud.init(G)
     bb.Adornee = a
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
-    bb.Size = UDim2.fromOffset(80, 56)
+    bb.Size = UDim2.fromOffset(80, 60)
     bb.ResetOnSpawn = false
+    bb.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     bb.Parent = pg
-    local verb = txt(bb, "", UDim2.fromOffset(80, 13), UDim2.fromScale(0.5, 0), 10, TEXT, Enum.Font.Roboto, V2(0.5, 0), nil, 0.5)   -- 进攻 / 防守
-    local l = txt(bb, p.id, UDim2.fromOffset(40, 24), UDim2.new(0.5, 0, 0, 13), 20, WHITE, Enum.Font.Roboto, V2(0.5, 0), nil, 0.55)
-    local dist = txt(bb, "", UDim2.fromOffset(60, 14), UDim2.new(0.5, 0, 0, 37), 11, TEXT, NUM, V2(0.5, 0), nil, 0.55)
-    marks[p.id] = { part = a, bb = bb, l = l, dist = dist, verb = verb, ok = p.y ~= nil, tries = 0, x = p.x, z = p.z }
+    -- 一个字母 + 下面的距离，没有底牌（颜色说了是谁的）；瞄着那一片的时候淡掉，不挡目标
+    local pt = K.point(bb, p.id, 19)
+    pt.f.Position = UDim2.new(0.5, 0, 0, 20)
+    local dist = txt(bb, "", UDim2.fromOffset(80, 15), UDim2.new(0.5, 0, 0, 33), 12, TEXT, TH.F.num, V2(0.5, 0), nil, 0.5)
+    dist.Name = "Dist"
+    marks[p.id] = { part = a, bb = bb, pt = pt, dist = dist, ok = p.y ~= nil, tries = 0, x = p.x, z = p.z }
   end
   end
   buildMarks()
-  if G.onMap then G.onMap(function() buildDiamonds() buildMarks() end) end
+  if G.onMap then G.onMap(function() buildPoints() buildMarks() end) end
   -- 据点高度：Map 里没写的照地面找（地形生成好以前找不到，过一会儿再试）
   local rp = RaycastParams.new()
   rp.FilterType = Enum.RaycastFilterType.Include
@@ -211,9 +175,8 @@ function Hud.init(G)
   end
 
   ---------------------------------------------------------------- 右上方形小地图（用户：右上角加个正方形小地图，不要那根绕圈转的扫描线；11-19：不要黑绿，改成正常的）
-  --   方框（UI.lua 建的 CanvasGroup 裁边）里是正常颜色的地图（北朝上、跟着人走）：有 EditableImage 时是 MapPaint 画的卫星图
-  --   （暗淡、拟真：水深、沙滩、草地、土路、岩石、山体阴影，身边每像素 6.25 格），没有就是 MapUI 的「mini」色块，
-  --   淡淡的白网格、四角的取景框、白边；亮点：友军蓝、敌军红；步兵圆点、车和船方块、飞机菱形；敌人开枪的地方闪一个红圈
+  --   方框（UI.lua 建的 CanvasGroup 裁边）里是按地形算的浮雕（MapUI / MapRelief，北朝上），外面一圈熏黑的边框（MiniPlate）；
+  --   亮点按兵种画图标，友军、敌军各一色；敌人开枪的地方闪一个红圈
   --   哪些敌人上雷达见 Config.Radar（车船飞机在范围内就有；步兵要在视线里、开了枪或者被标记）
   --   手机：右边一列是开火、换枪、夜视、战术平板的按钮，小地图还放左上
 
@@ -235,7 +198,28 @@ function Hud.init(G)
     c.CornerRadius = UDim.new(0, 3)
     c.Parent = box
   end
-  ui.stroke(box, LINE, 1.5, 0.35)
+  -- 边框（12-27）：原来是一圈 1.5 像素的白线。换成垫在后面的一块熏黑底牌，四边露出 4 像素、带软阴影；小地图挪到哪、多大它就跟到哪，
+  --   飞机的圆盘（圆角一半）不要
+  do
+    local M = 1   -- 12-27 晚「不要抢戏」：一像素的暗边，没有阴影、没有厚框
+    local plate = ui.frame(box.Parent, UDim2.new(), nil, RGB(8, 9, 8), 0.4)
+    plate.Name = "MiniPlate"
+    plate.ZIndex = box.ZIndex - 1
+    local corner = box:FindFirstChildOfClass("UICorner")
+    local function follow()
+      local round = corner.CornerRadius.Scale > 0.1
+      plate.Visible = box.Visible and not round
+      if box.Parent and plate.Parent ~= box.Parent then plate.Parent = box.Parent end
+      local a, p, z = box.AnchorPoint, box.Position, box.Size
+      plate.AnchorPoint = a
+      plate.Position = UDim2.new(p.X.Scale, p.X.Offset + (a.X * 2 - 1) * M, p.Y.Scale, p.Y.Offset + (a.Y * 2 - 1) * M)
+      plate.Size = UDim2.new(z.X.Scale, z.X.Offset + M * 2, z.Y.Scale, z.Y.Offset + M * 2)
+    end
+    for _, k in ipairs({ "AnchorPoint", "Position", "Size", "Visible" }) do box:GetPropertyChangedSignal(k):Connect(follow) end
+    box.AncestryChanged:Connect(follow)   -- 开镜时整块挪到瞄准镜那一层
+    corner:GetPropertyChangedSignal("CornerRadius"):Connect(follow)
+    follow()
+  end
   local hudLayout = { radarRight = not mobile, radarX = mobile and 16 or 18, radarY = mobile and 118 or 18, radarSize = MS }
   G.hudLayout = hudLayout
   -- 手机横屏分三列。小地图和菜单在左上，信息板在右上，左右两组触控留在下方。
@@ -285,7 +269,7 @@ function Hud.init(G)
     box.Size = UDim2.fromOffset(hudLayout.radarSize, hudLayout.radarSize)
     return left, right
   end
-  local scoreViewport, scoreRight, scoreDriving, compactScore
+  local scoreViewport, scoreRight, scoreDriving
   local function layoutScore(viewport)
     local edge = 12
     local right = hudLayout.radarRight and (hudLayout.radarX + hudLayout.radarSize + edge) or edge
@@ -293,31 +277,12 @@ function Hud.init(G)
     if (scoreViewport == viewport and scoreRight == right and scoreDriving == driving) or viewport.X < 1 then return end
     scoreViewport, scoreRight, scoreDriving = viewport, right, driving
     if mobile then edge, right = fitMobile(viewport, driving) end
-    local width = math.max(1, math.min(BW, viewport.X - edge - right))
+    local room = math.max(1, viewport.X - edge - right)
+    local hs = math.clamp(viewport.Y / 720, mobile and 0.85 or 0.9, 1.7)   -- 跟着窗口高低走
+    local sc = math.max(0.6, math.min(hs, room / line1.w))
+    local width = line1.w * sc
     local center = math.max(edge + width / 2, math.min(viewport.X / 2, viewport.X - right - width / 2))
-    compactScore = width < 440
-    top.Size = UDim2.fromOffset(width, BH)
-    top.Position = UDim2.fromOffset(center, mobile and 4 or 10)
-    for _, sx in ipairs({ -1, 1 }) do
-      local s = sides[sx]
-      local scale = sx < 0 and 0 or 1
-      if compactScore then
-        s.name.Size = UDim2.fromOffset(math.clamp((width - 100) / 2 - 10, 0, 70), 14)
-        s.name.Position = UDim2.new(scale, -sx * 10, 0, 11)
-        s.score.Position = UDim2.new(scale, -sx * 32, 0, driving and 16 or 31)
-        s.barBg.Visible = false
-      else
-        s.name.Size = UDim2.fromOffset(70, 14)
-        s.name.Position = UDim2.new(scale, -sx * 14, 0, 17)
-        s.score.Position = UDim2.new(scale, -sx * 110, 0, 17)
-        local railWidth = math.min(mobile and 70 or 120, width / 2 - 188)
-        s.barBg.Size = UDim2.fromOffset(railWidth, 1)
-        s.barBg.Position = UDim2.new(0.5, sx * (46 + railWidth / 2), 0, 17)
-        s.barBg.Visible = true
-      end
-    end
-    mode.Size = UDim2.fromOffset(math.max(1, math.min(170, width - 142)), 12)
-    hudLayout.scoreBottom = top.Position.Y.Offset + BH + goal.Position.Y.Offset + goal.Size.Y.Offset
+    hudLayout.scoreBottom = line1.place(math.floor(center + 0.5), mobile and 2 or 5, sc)
   end
   -- 坦克瞄准镜的目镜黑框（Drive，DisplayOrder 5）会盖住半个小地图：开镜时小地图挪到上面一层（像战雷，瞄准镜里也看得到小地图）
   local radarTop = Instance.new("ScreenGui")
@@ -359,6 +324,10 @@ function Hud.init(G)
   blipLayer.ZIndex = 20
   local arrow = txt(box, "▲", UDim2.fromOffset(14, 14), UDim2.fromScale(0.5, 0.5), 11, WHITE, Enum.Font.Roboto, V2(0.5, 0.5), nil, 0.3)
   arrow.ZIndex = 22
+  -- 固定显示整张战区时（坦克）：自己是一个带视野的箭头，在图上走；平时（跟着人走的方框）还是正中间那个「▲」
+  local selfMark = ui.frame(box, UDim2.fromOffset(2, 2), UDim2.fromScale(0.5, 0.5), WHITE, 1, V2(0.5, 0.5))
+  selfMark.Name, selfMark.ZIndex, selfMark.Visible = "SelfMark", 22, false
+  K.mapArrow(selfMark, 15)
   local north = txt(box, "N", UDim2.fromOffset(14, 14), UDim2.new(0.5, 0, 0, 4), 10, LINE, Enum.Font.Roboto, V2(0.5, 0), nil, 0.5)
   north.ZIndex = 22
   local heading = txt(box, "", UDim2.fromOffset(44, 14), UDim2.new(0.5, 0, 1, -4), 11, LINE, NUM, V2(0.5, 1), nil, 0.4)
@@ -388,16 +357,16 @@ function Hud.init(G)
   do
     local ROWS = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" }
     for i = 1, 10 do
-      local c = txt(wtGrid, tostring(i), UDim2.fromScale(0.1, 0.068), UDim2.fromScale((i - 1) / 10, 0), 10, WHITE, Enum.Font.Roboto, V2(0, 0), nil, 0.45)
+      local c = txt(wtGrid, tostring(i), UDim2.fromScale(0.1, 0.068), UDim2.fromScale((i - 1) / 10, 0), 10, WHITE, TH.F.num, V2(0, 0), nil, 0.6)
       c.Name = "Col_" .. i
       c.ZIndex = 21
-      c.TextTransparency = 0.12
+      c.TextTransparency = 0.22
       table.insert(wtGridLabs, c)
       if i > 1 then
-        local r = txt(wtGrid, ROWS[i], UDim2.fromScale(0.068, 0.1), UDim2.fromScale(0, (i - 1) / 10), 10, WHITE, Enum.Font.Roboto, V2(0, 0), nil, 0.45)
+        local r = txt(wtGrid, ROWS[i], UDim2.fromScale(0.068, 0.1), UDim2.fromScale(0, (i - 1) / 10), 10, WHITE, TH.F.num, V2(0, 0), nil, 0.6)
         r.Name = "Row_" .. ROWS[i]
         r.ZIndex = 21
-        r.TextTransparency = 0.12
+        r.TextTransparency = 0.22
         table.insert(wtGridLabs, r)
       end
     end
@@ -569,7 +538,7 @@ function Hud.init(G)
   ---------------------------------------------------------------- 目标说明（第一次出生时）
 
   local tipW = mobile and 330 or 500
-  local tip = ui.frame(P.hud, UDim2.fromOffset(tipW, 168), UDim2.new(mobile and 0.42 or 0.5, 0, 0, BH + (mobile and 10 or 24)), RGB(8, 10, 12), 0.12, V2(0.5, 0))   -- 手机：让开右边的按钮
+  local tip = ui.frame(P.hud, UDim2.fromOffset(tipW, 168), UDim2.new(mobile and 0.42 or 0.5, 0, 0, mobile and 72 or 86), RGB(8, 10, 12), 0.12, V2(0.5, 0))   -- 手机：让开右边的按钮
   tip.Name = "Tips"
   tip.Visible = false
   local tipTitle = txt(tip, "", UDim2.new(1, -120, 0, 20), UDim2.fromOffset(20, 16), 16, WHITE, Enum.Font.Roboto, nil, Enum.TextXAlignment.Left, 1)
@@ -666,7 +635,10 @@ function Hud.init(G)
     -- 比分条：战斗中和部署界面都有；选阵营、结算、开服加载时不显示
     -- 试驾场（用户 11-25 晚「训练场为什么会有……一堆乱七八糟的据点占领啥的」）：比分条、据点菱形、地图上的据点字母都不画
     local td = G.inTestDrive and G.inTestDrive()
-    top.Visible = S ~= nil and S.picked ~= false and not G.factionOpen and (S.phase == "battle" or S.phase == "prep")
+    -- 12-27：坦克的炮长镜里什么都不压（比分、据点、世界里的据点标记都收起来），真镜子里只有分划和读数；防空车的镜子照旧
+    local dv = G.drive
+    local inSight = dv ~= nil and dv.sight == true and dv.d ~= nil and dv.d.cat ~= "aa" and G.gunSightReal ~= nil and G.gunSightReal()
+    top.Visible = not inSight and S ~= nil and S.picked ~= false and not G.factionOpen and (S.phase == "battle" or S.phase == "prep")
       and (S.progress or 1) >= 1 and (P.hud.Visible or deployOn) and not td and not (G.wtMapOpen and G.wtMapOpen())
     if not S or not top.Visible then
       for _, m in pairs(marks) do m.bb.Enabled = false end
@@ -677,98 +649,38 @@ function Hud.init(G)
     local foe = other(mine)
     local pts = S.points or {}
     local conq = S.mode == "conquest"
-    -- 比分条、计时、目标、据点菱形只跟服务器推的战况（G.S，一秒两次）有关：没来新的就不每帧重算、重写
-    --   （11-27 M3 丝滑：原来每帧建表、拼富文本、写几十个界面属性）；在争的据点那圈闪烁照旧每帧
+    -- 比分、计时、据点只跟服务器推的战况（G.S，一秒两次）有关：没来新的就不重算、重写（11-27 M3 丝滑）
     local side = me:GetAttribute("Side")
-    local fresh = S ~= hudS or G.lang ~= hudKey[1] or compactScore ~= hudKey[2] or side ~= hudKey[3]
-    hudS, hudKey[1], hudKey[2], hudKey[3] = S, G.lang, compactScore, side
+    local fresh = S ~= hudS or G.lang ~= hudKey[1] or side ~= hudKey[2]
+    hudS, hudKey[1], hudKey[2] = S, G.lang, side
     if fresh then
-      -- 比分：手里的据点数
-      local held = { atk = 0, def = 0 }
-      local inZone, present = nil, {}
-      for i, s in ipairs(pts) do
+      local held = { atk = 0, def = 0 }   -- 手里的据点数
+      local inZone, list, present = nil, {}, {}
+      for _, s in ipairs(pts) do
         held[s.owner] = (held[s.owner] or 0) + 1
         if s.id == S.captureZone and s.act and not s.locked then inZone = s end
-        present[s.id] = i
+        present[s.id] = true
+        table.insert(list, { id = s.id, owner = s.owner, busy = (s.motion or 0) ~= 0, paint = function(o) pointLook(o, s, mine, conq) end })
       end
-      -- 统治只有三个目标，征服只有一个。清掉上一局的图标和进度，按本局顺序居中。
-      for id, d in pairs(diamonds) do
-        local index = present[id]
-        d.d.Visible, d.l.Visible = index ~= nil, index ~= nil
-        if index then
-          local offset = (index - (#pts + 1) / 2) * (mobile and 30 or 34)
-          d.d.Position = UDim2.new(0.5, offset, 0, BH - 20)
-          d.l.Position = d.d.Position
-          d.pb.Position = UDim2.new(0.5, offset, 0, BH - 8)
-        else
-          d.pb.Visible = false
-          if marks[id] then marks[id].bb.Enabled = false end
-        end
+      for id, m in pairs(marks) do if not present[id] then m.bb.Enabled = false end end   -- 这一局不用的据点
+      -- 征服、统治：两边都是兵力；分阶段突破：攻方是兵力，守方是手里的据点数
+      local function count(t)
+        if conq then return (t == "atk") and (S.tickets or 0) or (S.ticketsDef or 0), 60 end
+        if t == "atk" and S.tickets then return S.tickets, 30 end
+        return held[t] or 0, nil
       end
-      local n = math.max(1, #pts)
-      -- 分阶段突破：攻方那头是兵力（剩多少、细线按开局的比例），守方那头还是手里的据点数
-      local tk = S.tickets
-      for sx, t in pairs({ [-1] = mine, [1] = foe }) do
-        local s = sides[sx]
-        local c = teamColor(t)
-        if conq then   -- 征服：两边都是兵力
-          local v = (t == "atk") and (S.tickets or 0) or (S.ticketsDef or 0)
-          s.name.Text = ""
-          s.score.Text = tostring(v)
-          s.bar.Size = UDim2.new(math.clamp(v / math.max(S.ticketsMax or v, 1), 0, 1), 0, 0, 2)
-          s.score.TextColor3 = v <= 60 and RGB(255, 119, 105) or c:Lerp(WHITE, 0.15)
-        elseif t == "atk" and tk then
-          s.name.Text = ""
-          s.score.Text = tostring(tk)
-          s.bar.Size = UDim2.new(math.clamp(tk / math.max(S.ticketsMax or tk, 1), 0, 1), 0, 0, 2)
-          s.score.TextColor3 = tk <= 30 and RGB(255, 119, 105) or c:Lerp(WHITE, 0.15)
-        else
-          s.name.Text = ""
-          s.score.Text = tostring(held[t] or 0)
-          s.bar.Size = UDim2.new((held[t] or 0) / n, 0, 0, 2)
-          s.score.TextColor3 = c:Lerp(WHITE, 0.15)
-        end
-        s.bar.BackgroundColor3 = c
+      local v, low = count(mine)
+      -- 12-04 用户「文字太尴尬了」：阵营名、「兵力」、阶段、地名都不写；准备阶段、加时各留两个字
+      local prep = S.phase == "prep"
+      local left = (not prep and S.ot) or S.left
+      line1.write({ mine = v, foe = (count(foe)), low = low ~= nil and v <= low, left = left, time = fmtTime(left),
+        note = (prep and T("hud.prep")) or (S.ot and T("hud.ot")) or nil, points = list })
+      if inZone then showZone(inZone, mine, conq) else line1.zone(nil) end
+      for _, s in ipairs(pts) do
+        if marks[s.id] then pointLook(marks[s.id].pt, s, mine, conq) end
       end
-      -- 12-04 用户「文字太尴尬了」：顶栏只留两边的数、计时、据点字母——阵营名、「兵力」、「阶段 1/5 · 地名」、「进攻 A 地名」都不写
-      --   （哪边是自己看颜色和左右；现在打哪个点看亮着的字母）；准备阶段、加时各留两个字
-      if S.phase == "prep" then
-        timer.Text = fmtTime(S.left)
-        mode.Text = T("hud.prep")
-      elseif S.ot then timer.Text = fmtTime(S.ot) mode.Text = T("hud.ot")
-      else timer.Text = fmtTime(S.left) mode.Text = "" end
-      meter.Visible = inZone ~= nil
-      if inZone then showZone(inZone, mine, conq) else goal.Text = "" end
     end   -- fresh
-    local t = os.clock()
-    for _, s in ipairs(pts) do
-      local d = diamonds[s.id]
-      if d then
-        local idle = s.act == false and not s.locked   -- 还没轮到的阶段
-        local fight = (s.atk or 0) > 0 and (s.def or 0) > 0
-        if fight or fresh then
-          d.st.Transparency = fight and (reducedMotion and 0.12 or (0.4 + 0.3 * math.sin(t * 8))) or ((s.locked or idle) and 0.7 or 0.15)
-        end
-        if fresh then
-          local ours = s.owner == mine
-          d.d.BackgroundColor3 = teamColor(s.owner)
-          d.d.BackgroundTransparency = (ours or idle) and 1 or (s.locked and 0.45 or 0.05)
-          d.st.Color = ours and WHITE or teamColor(s.owner):Lerp(WHITE, 0.3)
-          d.l.TextTransparency = (s.locked or idle) and 0.55 or 0
-          local pr = (not s.locked and s.owner == "def") and (s.prog or 0) or 0
-          local pc = teamColor("atk")
-          if conq then   -- 征服：往哪边推、推了几成（推满就是那边的了）
-            local c = s.cap or 0
-            pr = (s.owner == "none" or (s.owner == "atk" and c < 1) or (s.owner == "def" and c > -1)) and math.abs(c) or 0
-            pc = teamColor((c >= 0) and "atk" or "def")
-            if s.owner == "none" then d.d.BackgroundColor3 = NEUTRAL d.d.BackgroundTransparency = 0.6 end
-          end
-          d.pb.Visible = pr > 0
-          d.pf.Size = UDim2.fromScale(pr, 1)
-          d.pf.BackgroundColor3 = pc
-        end
-      end
-    end
+    line1.step(dt)
     if not P.hud.Visible or not cam then return end
     -- 世界里的据点：没拿下的才标
     gT -= dt
@@ -783,17 +695,23 @@ function Hud.init(G)
         local on = top.Visible and not s.locked and s.act ~= false and not G.scopeOn and s.id ~= S.captureZone
         if m.bb.Enabled ~= on then m.bb.Enabled = on end   -- 每帧都走这里：变了才写（12-02）
         if on then
-          local lc = (s.owner == mine) and WHITE or teamColor(s.owner):Lerp(WHITE, 0.2)
-          if m.l.TextColor3 ~= lc then m.l.TextColor3 = lc end
-          local dd = (Vector3.new(m.x, cp.Y, m.z) - cp).Magnitude
-          local dt2 = math.floor(dd / M_PER + 0.5) .. "m"
+          -- 画面正中那一片（瞄着的地方）标记淡掉，别处也只留七成
+          local sp, seen = cam:WorldToViewportPoint(m.part.Position)
+          local vs = cam.ViewportSize
+          local off = math.max(math.abs(sp.X - vs.X / 2), math.abs(sp.Y - vs.Y / 2)) / math.max(vs.Y, 1)
+          local want = (seen and sp.Z > 0 and off < 0.13) and 0.82 or 0.28
+          local tr = m.tr or want
+          tr = (tr < want) and math.min(want, tr + dt * 2.5) or math.max(want, tr - dt * 2.5)
+          m.tr = tr
+          local q = math.floor(tr * 24 + 0.5) / 24
+          if m.wrote ~= q then
+            m.wrote = q
+            m.pt.fade(q)
+            m.dist.TextTransparency, m.dist.TextStrokeTransparency = q, 1 - (1 - q) * 0.55
+          end
+          local dd = (Vector3.new(m.x, cp.Y, m.z) - cp).Magnitude / M_PER
+          local dt2 = (dd >= 995) and string.format("%.1f km", dd / 1000) or (math.floor(dd / 10 + 0.5) * 10 .. " m")
           if m.dist.Text ~= dt2 then m.dist.Text = dt2 end
-          local atkVerb = (mine == "atk")
-          if conq then atkVerb = s.owner ~= mine end   -- 征服：自己的据点「防守」，别的「进攻」
-          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and ("    " .. T("hud.flank")) or "")
-          if m.verb.Text ~= vt then m.verb.Text = vt end
-          local vc = teamColor(mine):Lerp(WHITE, 0.35)
-          if m.verb.TextColor3 ~= vc then m.verb.TextColor3 = vc end
         end
       end
     end
@@ -839,21 +757,19 @@ function Hud.init(G)
       end
     end
     if root and (root.Parent == box or (P.miniClip ~= nil and root.Parent == P.miniClip)) and G.mapUV then
-      if G.mapTheme then G.mapTheme("mini") end
-      if G.mapFocus then G.mapFocus(center.X, center.Z, curR, MSn) end   -- 身边画细节块（MapUI 的卫星图；MS：小地图多宽，细节块按屏幕上多大画多细）
+      G.mapTheme("mini")
       local u, v = G.mapUV(center.X, center.Z)
       root.AnchorPoint = V2(0, 0)
       root.Size = UDim2.fromOffset(ZOOM, ZOOM)
       root.Position = UDim2.new(0.5, -u * ZOOM, 0.5, -v * ZOOM)
-      root.BackgroundTransparency = 0.1   -- 海稍微透一点（部署界面的大地图照旧不透明）
-    elseif root and root.BackgroundTransparency ~= 0 then
-      root.BackgroundTransparency = 0
-      if G.mapTheme then G.mapTheme("map") end
+    elseif root then
+      G.mapTheme("map")
     end
     local lv = cam.CFrame.LookVector
     local hdg = (math.deg(math.atan2(lv.X, -lv.Z)) + 360) % 360   -- 北 = −Z（地图上方）
     heading.Text = string.format("%03d°", math.floor(hdg + 0.5) % 360)
     arrow.Rotation = hdg
+    if fixed then selfMark.Rotation = hdg end
     -- 12-05 飞机的圆图照战雷官方空战截图（维基「Airborne radars」那篇）：机头朝上、整张盘跟着机头转（TankHud 设 G.miniHeadUp、G.miniDialHdg），
     --   半透明的灰盘、没有地图底图——亮点按机头方向转过去摆。坦克的固定大图、别的情况照旧北朝上
     local headUp = G.miniHeadUp == true and not fixed
@@ -871,7 +787,11 @@ function Hud.init(G)
     do   -- 自己那个箭头：平时钉在正中；固定显示整张图时在地图上走
       local k = fixed and ((MSn / 2) / curR) or 0
       local ax, az = (pos.X - center.X) * k, (pos.Z - center.Z) * k
-      if arrow.Position.X.Offset ~= ax or arrow.Position.Y.Offset ~= az then arrow.Position = UDim2.new(0.5, ax, 0.5, az) end
+      if arrow.Position.X.Offset ~= ax or arrow.Position.Y.Offset ~= az then
+        arrow.Position = UDim2.new(0.5, ax, 0.5, az)
+        selfMark.Position = arrow.Position
+      end
+      if selfMark.Visible ~= fixed then selfMark.Visible, arrow.Visible = fixed, not fixed end
     end
     local now = os.clock()
     do   -- 开着坦克瞄准镜（战况表、战术平板没开）：小地图在目镜黑框上面
@@ -1005,8 +925,8 @@ function Hud.init(G)
     -- 目标说明：第一次出生后过一秒弹出来，一次进服只一次；开着战况表（Tab）时先让开
     local boardOn = G.boardShown ~= nil and G.boardShown()
     if not tipDone and S.alive and top.Visible and not (G.hangarActive and G.hangarActive()) then
-      tipT0 = tipT0 or t
-      local want = t - tipT0 > 1 and not boardOn and not (G.operationHudVisible and G.operationHudVisible()) and not G.tankHudActive
+      tipT0 = tipT0 or os.clock()
+      local want = os.clock() - tipT0 > 1 and not boardOn and not (G.operationHudVisible and G.operationHudVisible()) and not G.tankHudActive
       if want and not tip.Visible then
         tip.Visible = true
         showTip()

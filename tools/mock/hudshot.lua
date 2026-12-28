@@ -392,6 +392,26 @@ if TEST_ARGS:find("clean=1", 1, true) then
     if d.Name == "CoachCard" or d.Name == "OperationBrief" then d.Visible = false end
   end
 end
+-- pts=1（12-27）：比分条的几种状态放在一张图里——征服模式，A 自己的、B 正在被自己占（45%，人在圈里）、C 中立争夺中、D 对面的、E 还没轮到；兵力 312 / 96
+if TEST_ARGS:find("pts=1", 1, true) then
+  R.as("client", function()
+    local snap = {}
+    for k, v in pairs(C.S) do snap[k] = v end
+    local mine = snap.team or "atk"
+    local foe, sg = mine == "atk" and "def" or "atk", mine == "atk" and 1 or -1
+    snap.mode, snap.mission, snap.tickets, snap.ticketsDef, snap.ticketsMax = "conquest", "dom", mine == "atk" and 312 or 96, mine == "atk" and 96 or 312, 500
+    snap.points = {
+      { id = "A", owner = mine, cap = sg, prog = 1, motion = 0, act = true, atk = 0, def = 0 },
+      { id = "B", owner = "none", cap = 0.45 * sg, prog = 0.45, motion = sg, act = true, atk = mine == "atk" and 1 or 0, def = mine == "atk" and 0 or 1 },
+      { id = "C", owner = "none", cap = 0, prog = 0, motion = 0, act = true, atk = 1, def = 1 },
+      { id = "D", owner = foe, cap = -0.7 * sg, prog = 0.7, motion = sg, act = true, atk = 0, def = 0 },
+      { id = "E", owner = foe, cap = -sg, prog = 1, motion = 0, act = false, atk = 0, def = 0 },
+    }
+    snap.captureZone = not TEST_ARGS:find("calm=1", 1, true) and "B" or nil   -- calm=1：人不在圈里（平时的样子）
+    C.S = snap
+    C.stepHud(0.03)
+  end)
+end
 -- swing=25：截图前把镜头往右甩这么多度、只等 0.3 秒（炮塔还在转）——看坦克准星的三个标记都在的样子
 --   （大圈 + 里面的半透明小圈在镜头瞄的地方，不透明小圈还在后面跟；12-06）
 do

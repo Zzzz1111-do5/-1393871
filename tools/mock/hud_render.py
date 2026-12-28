@@ -40,6 +40,59 @@ def lat_font(kind, sz):
     return _latf[k]
 
 
+# RBXFONT=<文件夹>：里面有 Roboto-*.ttf、RobotoCondensed-*.ttf 时用真字体画（em = TextSize ÷ 1.1719：Roblox 的 TextSize 是升部 + 降部的高，
+#   Roboto 是 (1900 + 500) / 2048）；没给照旧用相近的字体代
+def _rfont_files():
+    import os
+    d = os.environ.get('RBXFONT')
+    out = {}
+    if d and os.path.isdir(d):
+        for root, _, fs in os.walk(d):
+            for f in fs:
+                if f.endswith('.ttf') and 'Italic' not in f:
+                    out[f[:-4]] = os.path.join(root, f)
+    return out
+
+
+_RF = None
+REAL_K = 1.171875
+
+
+def real_face(it, bold=False):
+    """这个字标签在游戏里用的真字体文件（只认 Roboto / RobotoCondensed）"""
+    global _RF
+    if _RF is None:
+        _RF = _rfont_files()
+    if not _RF:
+        return None
+    ff, fw, name = it.get('ff') or '', it.get('fw') or 'Regular', it.get('font') or ''
+    if ff:
+        fam = 'RobotoCondensed' if 'RobotoCondensed' in ff else ('Roboto' if '/Roboto.' in ff else None)
+    else:
+        fam, fw = ('RobotoCondensed' if name == 'RobotoCondensed' else ('Roboto' if name == 'Roboto' else None)), 'Regular'
+    if not fam:
+        return None
+    if bold:
+        fw = 'Bold'
+    order = {'Thin': ['Thin', 'Light'], 'ExtraLight': ['Light'], 'Light': ['Light'], 'Regular': ['Regular'], 'Medium': ['Medium', 'Regular'],
+             'SemiBold': ['Bold'], 'Bold': ['Bold'], 'ExtraBold': ['Bold'], 'Heavy': ['Bold']}.get(fw, ['Regular'])
+    for w in order + ['Regular']:
+        p = _RF.get(fam + '-' + w)
+        if p:
+            return p
+    return None
+
+
+_rff = {}
+
+
+def real_font(path, ts):
+    k = (path, round(ts / REAL_K * 4) / 4)
+    if k not in _rff:
+        _rff[k] = ImageFont.truetype(path, k[1])
+    return _rff[k]
+
+
 def font_kind(name):
     if not name:
         return None
@@ -112,9 +165,11 @@ def text_runs(it, ts, base_col):
                     if curC:
                         heavy = bold or kind in ('bold', 'title')
                         out.append((cur, font(sz), 1.0, max(1, int(sz / 22 + 0.5)) if heavy else 0, col))
+                    elif real_face(it, bold):
+                        out.append((cur, real_font(real_face(it, bold), sz), 1.0, 0, col))
                     else:
                         kk = 'bold' if bold and kind not in ('title',) else kind
-                        out.append((cur, lat_font(kk, sz), 0.86 if kk == 'cond' else 1.0, 0, col))
+                        out.append((cur, lat_font(kk, sz / 1.319 if (_RF and kk == 'mono') else sz), 0.86 if kk == 'cond' else 1.0, 0, col))
                 cur, curC = '', c
             if ch != '\0':
                 cur += ch
@@ -162,8 +217,8 @@ def grad_fill(size, base, g):
     import numpy as np
     rot = math.radians(g.get('rot', 0))
     dx, dy = math.cos(rot), math.sin(rot)
-    xs = (np.arange(w) / max(1, w - 1) - 0.5)[None, :]
-    ys = (np.arange(h) / max(1, h - 1) - 0.5)[:, None]
+    xs = (np.arange(w) / max(1, w - 1) - 0.5 - (g.get('ox') or 0))[None, :]
+    ys = (np.arange(h) / max(1, h - 1) - 0.5 - (g.get('oy') or 0))[:, None]
     u = np.clip(xs * dx + ys * dy + 0.5, 0, 1)
     ts = [c[0] for c in sorted(ck)]
     out = np.zeros((h, w, 3))
@@ -209,8 +264,8 @@ def grad_mask(w, h, g):
     kp = sorted(g['kp'])
     rot = math.radians(g.get('rot', 0))
     dx, dy = math.cos(rot), math.sin(rot)
-    xs = (np.arange(w) / max(1, w - 1) - 0.5)[None, :]
-    ys = (np.arange(h) / max(1, h - 1) - 0.5)[:, None]
+    xs = (np.arange(w) / max(1, w - 1) - 0.5 - (g.get('ox') or 0))[None, :]
+    ys = (np.arange(h) / max(1, h - 1) - 0.5 - (g.get('oy') or 0))[:, None]
     u = np.clip(xs * dx + ys * dy + 0.5, 0, 1)
     t = np.interp(u, [k[0] for k in kp], [k[1] for k in kp]) if len(kp) > 1 else np.full((h, w), kp[0][1])
     return Image.fromarray((255 * (1 - t)).clip(0, 255).astype('uint8'), 'L')
@@ -373,6 +428,46 @@ def actpic_img(name):
     return Image.frombytes('RGBA', (w, h), bytes(px))
 
 
+_spics = None
+
+
+def spic_img(name):
+    """src/ReplicatedStorage/StorePics.lua 的写实挂弹图（编码同弹种图，宽高都是 size，裁成圆）"""
+    global _spics
+    import base64, re, os
+    if _spics is None:
+        _spics = {'_s': 64}
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'StorePics.lua')
+        if os.path.exists(p):
+            txt = open(p, encoding='utf-8').read()
+            m = re.search(r'size = (\d+)', txt)
+            _spics['_s'] = int(m.group(1)) if m else 64
+            for nm, f, pal, d in re.findall(r'(\w+) = \{ (?:f = "(\w+)", )?p = "([^"]*)", d = "([^"]*)" \}', txt):
+                _spics[nm] = (f, pal, d)
+    if name not in _spics:
+        return None
+    w = h = _spics['_s']
+    f, pal, d = _spics[name]
+    pal, raw = base64.b64decode(pal), base64.b64decode(d)
+    px = bytearray(w * h * 4)
+    o, i = 0, 0
+    while i < len(raw) and o < w * h:
+        b = raw[i]
+        if b == 0:
+            o += raw[i + 1]; i += 2
+        elif f == 'r' and b == 255:
+            last = px[(o - 1) * 4:o * 4]
+            for _ in range(raw[i + 1]):
+                px[o * 4:o * 4 + 4] = last
+                o += 1
+            i += 2
+        else:
+            q = (b - 1) * 4
+            px[o * 4:o * 4 + 4] = pal[q:q + 4]
+            o += 1; i += 1
+    return Image.frombytes('RGBA', (w, h), bytes(px))
+
+
 _atop = None
 
 
@@ -409,6 +504,219 @@ def atop_img(name):
             px[o * 2], px[o * 2 + 1] = 255, b * 17
             o += 1; i += 1
     return Image.frombytes('LA', (w, h), bytes(px))
+
+
+# Roblox 自带的贴图、图标字体（12-27）：文件是 Roblox 的，不放进仓库——环境变量 RBXTEX = 放 textures/… 的文件夹、RBXICON = 放 Font_BuilderIcons-*.ttf 的文件夹；
+#   没给就不画（图标画一个小方框）
+_tex = {}
+
+
+def tex_img(path):
+    import os
+    if path not in _tex:
+        root = os.environ.get('RBXTEX')
+        f = os.path.join(root, path) if root else None
+        _tex[path] = Image.open(f).convert('RGBA') if f and os.path.exists(f) else None
+    return _tex[path]
+
+
+def tex_layer(it, w, h):
+    """一张自带贴图按 ScaleType 铺成 w × h（Stretch / Tile / Slice / Fit / Crop），染色、透明度、渐变都乘上"""
+    src = tex_img(it['tex'])
+    w, h = max(1, int(round(w))), max(1, int(round(h)))
+    if src is None:
+        return None
+    if it.get('irect'):
+        q = it['irect']
+        src = src.crop((int(q[0]), int(q[1]), int(q[0] + q[2]), int(q[1] + q[3])))
+    sty = it.get('sty')
+    if sty == 'Tile' and it.get('tile'):
+        tw, th = max(1, int(round(it['tile'][0]))), max(1, int(round(it['tile'][1])))
+        t = src.resize((tw, th), Image.BILINEAR)
+        im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        for yy in range(0, h, th):
+            for xx in range(0, w, tw):
+                im.paste(t, (xx, yy))
+    elif sty == 'Slice' and it.get('slice'):
+        x0, y0, x1, y1, k = it['slice']
+        sw, sh = src.size
+        im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        cx = [0, min(w, int(round(x0 * k))), max(0, w - int(round((sw - x1) * k))), w]
+        cy = [0, min(h, int(round(y0 * k))), max(0, h - int(round((sh - y1) * k))), h]
+        sx, sy = [0, int(x0), int(x1), sw], [0, int(y0), int(y1), sh]
+        for i in range(3):
+            for j in range(3):
+                dw, dh = cx[i + 1] - cx[i], cy[j + 1] - cy[j]
+                if dw > 0 and dh > 0 and sx[i + 1] > sx[i] and sy[j + 1] > sy[j]:
+                    im.paste(src.crop((sx[i], sy[j], sx[i + 1], sy[j + 1])).resize((dw, dh), Image.BILINEAR), (cx[i], cy[j]))
+    elif sty in ('Fit', 'Crop'):
+        sw, sh = src.size
+        k = (min if sty == 'Fit' else max)(w / sw, h / sh)
+        t = src.resize((max(1, int(round(sw * k))), max(1, int(round(sh * k)))), Image.BILINEAR)
+        im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        im.paste(t, ((w - t.width) // 2, (h - t.height) // 2))
+    else:
+        im = src.resize((w, h), Image.BILINEAR)
+    c = rgb(it.get('ic'))
+    r_, g_, b_, a_ = im.split()
+    im = Image.merge('RGBA', [r_.point(lambda v: v * c[0] // 255), g_.point(lambda v: v * c[1] // 255), b_.point(lambda v: v * c[2] // 255), a_])
+    al = a_.point(lambda v: int(v * (1 - (it.get('iT') or 0)) * (it.get('ga', 1) or 1)))
+    g = it.get('grad')
+    if g and g.get('en', True):
+        al = ImageChops.multiply(al, grad_mask(w, h, g))
+        if g.get('ck'):
+            im = Image.merge('RGBA', list(ImageChops.multiply(im.convert('RGB'), grad_fill((w, h), (255, 255, 255), g).convert('RGB')).split()) + [al])
+    r = it.get('corner') or 0
+    if r > 0.5:
+        m = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], radius=min(r, w / 2, h / 2), fill=255)
+        al = ImageChops.multiply(al, m)
+    im.putalpha(al)
+    return im
+
+
+_icf = {}
+
+
+def icon_font(bold, sz):
+    import os
+    k = (bold, max(6, int(round(sz))))
+    if k not in _icf:
+        f = os.path.join(os.environ.get('RBXICON') or '', 'Font_BuilderIcons-%s.ttf' % ('Filled' if bold else 'Regular'))
+        _icf[k] = ImageFont.truetype(f, k[1], layout_engine=ImageFont.Layout.RAQM) if os.path.exists(f) else None
+    return _icf[k]
+
+
+# 3D 小窗（ViewportFrame）：uidump.lua 导出的零件，用深度缓冲画（12-27）。光照同 Roblox 的小窗：颜色 ×（环境光 + 平行光 × 夹角）；
+#   透明的零件最后按远近从后往前叠
+_unit = {}
+
+
+def unit_mesh(kind):
+    """单位零件的三角形：顶点 (n, 3, 3)、法线 (n, 3, 3)"""
+    import numpy as np
+    if kind in _unit:
+        return _unit[kind]
+    T, N = [], []
+
+    def quad(a, b, c, d, n):
+        T.extend([[a, b, c], [a, c, d]])
+        N.extend([[n, n, n], [n, n, n]])
+
+    h = 0.5
+    if kind == 'Cylinder':
+        k = 20
+        for i in range(k):
+            a0, a1 = 2 * math.pi * i / k, 2 * math.pi * (i + 1) / k
+            p0, p1 = (math.cos(a0) * h, math.sin(a0) * h), (math.cos(a1) * h, math.sin(a1) * h)
+            n0, n1 = (0, p0[0] * 2, p0[1] * 2), (0, p1[0] * 2, p1[1] * 2)
+            T.append([(-h, *p0), (h, *p0), (h, *p1)]); N.append([n0, n0, n1])
+            T.append([(-h, *p0), (h, *p1), (-h, *p1)]); N.append([n0, n1, n1])
+            for sx in (-h, h):
+                T.append([(sx, 0, 0), (sx, *p0), (sx, *p1)]); N.append([(sx * 2, 0, 0)] * 3)
+    elif kind == 'Ball':
+        m, k = 10, 16
+
+        def sp(i, j):
+            t, f = math.pi * i / m, 2 * math.pi * j / k
+            return (math.sin(t) * math.cos(f) * h, math.cos(t) * h, math.sin(t) * math.sin(f) * h)
+        for i in range(m):
+            for j in range(k):
+                a, b, c, d = sp(i, j), sp(i + 1, j), sp(i + 1, j + 1), sp(i, j + 1)
+                for tr in ((a, b, c), (a, c, d)):
+                    T.append(list(tr)); N.append([tuple(2 * v for v in q) for q in tr])
+    elif kind in ('Wedge', 'WedgePart'):
+        s2 = 1 / math.sqrt(2)
+        v = [(-h, -h, -h), (h, -h, -h), (-h, -h, h), (h, -h, h), (-h, h, h), (h, h, h)]
+        quad(v[0], v[1], v[3], v[2], (0, -1, 0)); quad(v[2], v[3], v[5], v[4], (0, 0, 1)); quad(v[0], v[4], v[5], v[1], (0, s2, -s2))
+        T.extend([[v[0], v[2], v[4]], [v[1], v[5], v[3]]]); N.extend([[(-1, 0, 0)] * 3, [(1, 0, 0)] * 3])
+    elif kind in ('CornerWedge', 'CornerWedgePart'):
+        v = [(-h, -h, -h), (h, -h, -h), (-h, -h, h), (h, -h, h), (h, h, -h)]
+        for tr in ((0, 1, 3), (0, 3, 2), (0, 4, 1), (1, 4, 3), (0, 2, 4), (2, 3, 4)):
+            a, b, c = (np.array(v[i], float) for i in tr)
+            n = np.cross(b - a, c - a); n = n / (np.linalg.norm(n) or 1)
+            if np.dot(n, (a + b + c) / 3 - np.array([0.1, -0.2, -0.1])) < 0:
+                n = -n
+            T.append([v[i] for i in tr]); N.append([tuple(n)] * 3)
+    else:
+        for ax in range(3):
+            for sg in (-1, 1):
+                u, w = (ax + 1) % 3, (ax + 2) % 3
+                q = []
+                for a, b in ((-h, -h), (h, -h), (h, h), (-h, h)):
+                    p = [0, 0, 0]; p[ax], p[u], p[w] = sg * h, a, b
+                    q.append(tuple(p))
+                n = [0, 0, 0]; n[ax] = sg
+                quad(*q, tuple(n))
+    _unit[kind] = (np.array(T, float), np.array(N, float))
+    return _unit[kind]
+
+
+def vp_layer(d, w, h):
+    import numpy as np
+    w, h = max(2, int(round(w))), max(2, int(round(h)))
+    c = d['cam']
+    eye, Rc = np.array(c[:3], float), np.array(c[3:12], float).reshape(3, 3)
+    foc = (h / 2) / math.tan(math.radians(d['fov']) / 2)
+    amb, lc = np.array(d['amb'], float) / 255, np.array(d['lc'], float) / 255
+    ld = np.array(d['ld'], float); ld = ld / (np.linalg.norm(ld) or 1)
+    img = np.zeros((h, w, 3), np.float32); A = np.zeros((h, w), np.float32); Z = np.full((h, w), 1e9, np.float32)
+    jobs = []
+    for p in d['parts']:
+        k = p[0]
+        if k == 'MeshPart':
+            k = 'Block'
+        T, N = unit_mesh(k)
+        size, pos, Rp = np.array(p[1:4], float), np.array(p[4:7], float), np.array(p[7:16], float).reshape(3, 3)
+        V = (T * size) @ Rp.T + pos
+        M = (N / np.maximum(size, 1e-3)) @ Rp.T
+        M /= np.maximum(np.linalg.norm(M, axis=2, keepdims=True), 1e-6)
+        C = (V - eye) @ Rc
+        tr = p[19]
+        lum = amb + lc * np.maximum(0, -(M @ ld))[..., None]
+        col = np.clip(np.array(p[16:19], float) / 255 * lum, 0, 1)
+        if len(p) > 20 and p[20] == 'Neon':
+            col = np.broadcast_to(np.array(p[16:19], float) / 255, col.shape)
+        jobs.append((tr, float(-C[..., 2].mean()), C, col, V, M))
+    solid = [j for j in jobs if j[0] <= 0.01]
+    glass = sorted([j for j in jobs if j[0] > 0.01], key=lambda j: -j[1])
+    for grp, opaque in ((solid, True), (glass, False)):
+        for tr, _, C, col, V, M in grp:
+            face = np.einsum('ij,ij->i', M.mean(1), eye - V.mean(1)) > 0
+            for t in np.nonzero(face)[0]:
+                q = C[t]
+                if (q[:, 2] > -0.05).any():
+                    continue
+                iz = 1 / -q[:, 2]
+                x, y = w / 2 + q[:, 0] * foc * iz, h / 2 - q[:, 1] * foc * iz
+                x0, x1 = max(0, int(x.min())), min(w - 1, int(x.max()) + 1)
+                y0, y1 = max(0, int(y.min())), min(h - 1, int(y.max()) + 1)
+                if x1 < x0 or y1 < y0:
+                    continue
+                den = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2])
+                if abs(den) < 1e-6:
+                    continue
+                X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+                a = ((y[1] - y[2]) * (X - x[2]) + (x[2] - x[1]) * (Y - y[2])) / den
+                b = ((y[2] - y[0]) * (X - x[2]) + (x[0] - x[2]) * (Y - y[2])) / den
+                g = 1 - a - b
+                z = 1 / np.maximum(a * iz[0] + b * iz[1] + g * iz[2], 1e-9)
+                zz = Z[y0:y1 + 1, x0:x1 + 1]
+                m = (a >= -1e-4) & (b >= -1e-4) & (g >= -1e-4) & (z < zz)
+                if not m.any():
+                    continue
+                cc = a[..., None] * col[t][0] + b[..., None] * col[t][1] + g[..., None] * col[t][2]
+                I, Al = img[y0:y1 + 1, x0:x1 + 1], A[y0:y1 + 1, x0:x1 + 1]
+                if opaque:
+                    zz[m] = z[m]; I[m] = cc[m]; Al[m] = 1
+                else:
+                    al = 1 - tr
+                    na = al + Al[m] * (1 - al)
+                    I[m] = (cc[m] * al + I[m] * (Al[m] * (1 - al))[:, None]) / np.maximum(na, 1e-6)[:, None]
+                    Al[m] = na
+    tint = np.array(d.get('ic') or [255, 255, 255], float) / 255
+    out = np.dstack([np.clip(img * tint, 0, 1) * 255, A * (1 - (d.get('iT') or 0)) * 255]).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
 
 
 VPIMG = {}   # 视口名 → 图片（命令行 vp:名字=图片.png）
@@ -459,6 +767,10 @@ def main():
                 it['clip'] = [v * ss for v in c[:4]] + ([c[4] * ss] if len(c) > 4 else [])
             if it.get('quad'):
                 it['quad'] = [[q[0] * ss, q[1] * ss] for q in it['quad']]
+            if it.get('tile'):   # 平铺的一块、九宫格的缩放：按屏幕像素写的，跟着放大
+                it['tile'] = [v * ss for v in it['tile']]
+            if it.get('slice') and len(it['slice']) > 4:
+                it['slice'][4] = it['slice'][4] * ss
     out = sys.argv[2]
     if len(sys.argv) > 3 and sys.argv[3] != '-':
         bg = Image.open(sys.argv[3]).convert('RGBA').resize((W, H))
@@ -468,7 +780,17 @@ def main():
         for y in range(H):   # 夜里的天和地：上暗下亮一点
             c = int(40 + 30 * y / H)
             d0.line([(0, y), (W, y)], fill=(c, c + 6, c + 12, 255))
-    items = [dict(it, _i=i) for i, it in enumerate(items)]
+    for it in items:   # 瞄准镜的调色（SightCC）：先淡色、再压反差、加减亮度，最后乘镜片的颜色
+        if it.get('cc'):
+            import numpy as np
+            r, g, b, sat, con, bri = it['cc']
+            a = np.asarray(bg.convert('RGB')).astype('float32') / 255
+            lum = (a @ np.array([0.2126, 0.7152, 0.0722], 'float32'))[..., None]
+            a = lum + (a - lum) * (1 + sat)
+            a = (a - 0.5) * (1 + con) + 0.5 + bri
+            a = np.clip(a, 0, 1) * np.array([r, g, b], 'float32')
+            bg = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype('uint8'), 'RGB').convert('RGBA')
+    items = [dict(it, _i=i) for i, it in enumerate(items) if not it.get('cc')]
     items.sort(key=lambda it: (it.get('order', 0), it['_i']))
     img = bg
     for it in items:
@@ -530,16 +852,19 @@ def main():
                 d.rounded_rectangle(box, radius=min(r, w / 2, h / 2), fill=col)
             else:
                 d.rectangle(box, fill=col)
-        if it.get('vp') and VPIMG.get(it['vp']) and int(w) > 0 and int(h) > 0:   # 视口：贴上另外拍的 3D 画面（有圆角的按圆角裁）
-            src = Image.open(VPIMG[it['vp']]).convert('RGBA').resize((int(round(w)), int(round(h))), Image.LANCZOS)
+        if it.get('vp') and (VPIMG.get(it['vp']) or (it.get('vpd') or {}).get('parts')) and int(w) > 0 and int(h) > 0:   # 视口：贴上另外拍的 3D 画面，或者照导出的零件画（有圆角的按圆角裁）
+            if VPIMG.get(it['vp']):
+                src = Image.open(VPIMG[it['vp']]).convert('RGBA').resize((int(round(w)), int(round(h))), Image.LANCZOS)
+            else:
+                src = vp_layer(it['vpd'], w, h)
             if r > 0.5:
                 mk = Image.new('L', src.size, 0)
                 ImageDraw.Draw(mk).rounded_rectangle([0, 0, src.size[0] - 1, src.size[1] - 1], radius=min(r, src.size[0] / 2, src.size[1] / 2), fill=255)
                 src.putalpha(ImageChops.multiply(src.getchannel('A'), mk))
             ov.alpha_composite(src, (int(round(x)), int(round(y))))
         pic_done = False
-        if (it.get('pic') or it.get('apic') or it.get('actpic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）/ 立体图标
-            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else (actpic_img(it['actpic']) if it.get('actpic') else pic_img(it['pic']))
+        if (it.get('pic') or it.get('apic') or it.get('actpic') or it.get('spic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）/ 立体图标
+            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else (actpic_img(it['actpic']) if it.get('actpic') else (spic_img(it['spic']) if it.get('spic') else pic_img(it['pic'])))
             if src is not None:
                 sw, sh = src.size
                 k = min(w / sw, h / sh) if it.get('fit') else None
@@ -561,6 +886,21 @@ def main():
                     im2.putalpha(a_)
                     ov.alpha_composite(im2, (int(round(x + (w - tw) / 2)), int(round(y + (h - th) / 2))))
                     pic_done = True
+        if it.get('tex') and (it.get('iT') or 0) < 0.995:
+            tl = tex_layer(it, w, h)
+            pic_done = True
+            if tl is not None:
+                if abs(rot) > 0.5:
+                    cx, cy = x + w / 2, y + h / 2
+                    tl = tl.rotate(-rot, resample=Image.BICUBIC, expand=True)
+                    ox, oy = int(round(cx - tl.width / 2)), int(round(cy - tl.height / 2))
+                else:
+                    ox, oy = int(round(x)), int(round(y))
+                if ox < W and oy < H and ox + tl.width > 0 and oy + tl.height > 0:
+                    if ox < 0 or oy < 0:
+                        tl = tl.crop((max(0, -ox), max(0, -oy), tl.width, tl.height))
+                        ox, oy = max(0, ox), max(0, oy)
+                    ov.alpha_composite(tl.crop((0, 0, min(tl.width, W - ox), min(tl.height, H - oy))), (ox, oy))
         if not pic_done and (it.get('icon') or it.get('atop')) and (it.get('iT') or 0) < 0.99:
             src = atop_img(it['atop']) if it.get('atop') else icon_img(it['icon'])
             if src is not None and int(w) > 0 and int(h) > 0:
@@ -576,7 +916,7 @@ def main():
                     ov.alpha_composite(rgbI, (int(round(cx - rgbI.width / 2)), int(round(cy - rgbI.height / 2))))
                 else:
                     ov.alpha_composite(rgbI, (int(round(x)), int(round(y))))
-        elif it.get('img') and (it.get('iT') or 0) < 0.99:
+        elif it.get('img') and not it.get('tex') and (it.get('iT') or 0) < 0.99:
             a = int(160 * (1 - (it.get('iT') or 0)) * ga)
             d.rectangle(box, outline=rgb(it.get('ic')) + (a,), width=1)
         textGlow = None
@@ -603,7 +943,37 @@ def main():
                 sl.putalpha(ImageChops.multiply(sl.getchannel('A'), full))
                 ov.alpha_composite(sl)
         t = it.get('text')
-        if t and (it.get('tT') or 0) < 0.99 and it.get('font'):
+        if t and 'BuilderIcons' in (it.get('ff') or ''):   # 图标字体：名字合成一个字形
+            if (it.get('tT') or 0) < 0.99:
+                ts = it.get('ts') or 14
+                f = icon_font(it.get('fw') in ('Bold', 'SemiBold', 'ExtraBold', 'Heavy'), ts)
+                a = int(255 * (1 - (it.get('tT') or 0)) * ga)
+                xa, ya = it.get('xa') or '', it.get('ya') or ''
+                ix = x if 'Left' in xa else (x + w - ts if 'Right' in xa else x + (w - ts) / 2)
+                iy = y if 'Top' in ya else (y + h - ts if 'Bottom' in ya else y + (h - ts) / 2)
+                if f is not None and d.textlength(t, font=f, features=['liga']) < ts * 1.6:
+                    if (it.get('tsT') if it.get('tsT') is not None else 1) < 0.99:
+                        d.text((ix, iy), t, font=f, fill=(0, 0, 0, int(a * (1 - it['tsT']))), features=['liga'], stroke_width=1, stroke_fill=(0, 0, 0, int(a * (1 - it['tsT']))))
+                    if abs(rot) > 0.5:
+                        gi = Image.new('RGBA', (int(ts * 2), int(ts * 2)), (0, 0, 0, 0))
+                        ImageDraw.Draw(gi).text((ts / 2, ts / 2), t, font=f, fill=rgb(it.get('tc')) + (a,), features=['liga'])
+                        gi = gi.rotate(-rot, resample=Image.BICUBIC)
+                        ov.alpha_composite(gi, (max(0, int(ix - ts / 2)), max(0, int(iy - ts / 2))))
+                    elif it.get('grad') and it['grad'].get('en', True):   # 字上的 UIGradient（据点菱形的占领进度）：渐变铺满标签的框
+                        gi = Image.new('L', (max(1, int(math.ceil(w))), max(1, int(math.ceil(h)))), 0)
+                        ImageDraw.Draw(gi).text((ix - x, iy - y), t, font=f, fill=a, features=['liga'])
+                        gi = ImageChops.multiply(gi, grad_mask(gi.size[0], gi.size[1], it['grad']))
+                        gl = Image.new('RGBA', gi.size, rgb(it.get('tc')) + (0,))
+                        if it['grad'].get('ck'):
+                            gl = grad_fill(gi.size, rgb(it.get('tc')), it['grad']).convert('RGBA')
+                        gl.putalpha(gi)
+                        if x >= 0 and y >= 0 and x < W and y < H:
+                            ov.alpha_composite(gl, (int(round(x)), int(round(y))))
+                    else:
+                        d.text((ix, iy), t, font=f, fill=rgb(it.get('tc')) + (a,), features=['liga'])
+                else:
+                    d.rectangle([ix + ts * 0.15, iy + ts * 0.15, ix + ts * 0.85, iy + ts * 0.85], outline=(255, 90, 80, a))
+        elif t and (it.get('tT') or 0) < 0.99 and it.get('font'):
             ts = it.get('ts') or 14
             if it.get('scaled'):
                 ts = max(8, min(h * 0.8, 40))
@@ -621,6 +991,31 @@ def main():
                         cur.append((part,) + r[1:])
             lines.append(cur)
             lh = ts * 1.15
+            real = bool(real_face(it)) and not any(is_cjk(ch) for ch in t)   # 真字体、没有汉字：一行正好 TextSize 高，基线在 1900 / 2400 处
+            if real:
+                lh = ts
+            if it.get('wrap'):   # TextWrapped：按宽折行（汉字逐字、拉丁字母按词），超出高度的截掉
+                import re as _re
+                wls = []
+                for ln in lines:
+                    now, nw = [], 0.0
+                    for r in ln:
+                        for tok in _re.findall(r'[A-Za-z0-9.,\-+%°]+|\s+|.', r[0]):
+                            tw1 = runs_width(d, [(tok,) + r[1:]])
+                            if now and nw + tw1 > w + 0.5 and not tok.isspace():
+                                wls.append(now)
+                                now, nw = [], 0.0
+                            if not now and tok.isspace():
+                                continue
+                            now.append((tok,) + r[1:])
+                            nw += tw1
+                    wls.append(now)
+                mx = max(1, int((h + 1) // lh))
+                if len(wls) > mx:
+                    wls = wls[:mx]
+                    if it.get('trunc') and wls[-1]:
+                        wls[-1] = wls[-1][:-1] + [('…',) + wls[-1][-1][1:]]
+                lines = wls
             # 放不下截掉（TextTruncate.AtEnd：末尾「…」）
             if it.get('trunc') and len(lines) == 1 and lines[0] and runs_width(d, lines[0]) > w + 0.5:
                 ln = [list(r) for r in lines[0]]
@@ -637,6 +1032,12 @@ def main():
             outline = None
             if (it.get('tsT') if it.get('tsT') is not None else 1) < 0.99:
                 outline = (0, 0, 0, int(255 * (1 - it.get('tsT')) * ga))
+            # 转过角度的字（表盘上的数字、径向的刻度）：先画平的，再绕自己的中心转
+            rsub, rx, ry = None, 0, 0
+            if abs(rot) > 0.05:
+                rs = int(math.ceil(max(w, h, max(widths or [0]), th) * 1.5)) + 8
+                rx, ry = int(math.floor(x + w / 2 - rs / 2)), int(math.floor(y + h / 2 - rs / 2))
+                rsub = Image.new('RGBA', (rs, rs), (0, 0, 0, 0))
             for k, ln in enumerate(lines):
                 xa = it.get('xa') or ''
                 tw = widths[k]
@@ -648,7 +1049,19 @@ def main():
                     tx = x + (w - tw) / 2
                 am, dm = font(ts).getmetrics()
                 base = ty + k * lh + (lh - (am + dm)) / 2 + am
-                draw_runs(ov, ln, tx, base, a, outline)
+                if real:
+                    base = ty + k * lh + ts * 1900 / 2400
+                if rsub is not None:
+                    draw_runs(rsub, ln, tx - rx, base - ry, a, outline)
+                else:
+                    draw_runs(ov, ln, tx, base, a, outline)
+            if rsub is not None:
+                rc = (x + w / 2 - rx, y + h / 2 - ry)
+                rsub = rsub.rotate(-rot, resample=Image.BICUBIC, center=rc)
+                cx0, cy0 = max(0, -rx), max(0, -ry)
+                cx1, cy1 = min(rsub.width, W - rx), min(rsub.height, H - ry)
+                if cx1 > cx0 and cy1 > cy0:
+                    ov.alpha_composite(rsub.crop((cx0, cy0, cx1, cy1)), (rx + cx0, ry + cy0))
         elif t and (it.get('tT') or 0) < 0.99:
             ts = it.get('ts') or 14
             if it.get('scaled'):

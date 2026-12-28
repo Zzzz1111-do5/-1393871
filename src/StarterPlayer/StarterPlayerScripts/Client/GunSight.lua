@@ -9,8 +9,6 @@
 --   · 装定距离一改（PageUp / PageDown、R 测距 / 估距），镜里左边写一会儿「表尺 1200 米」
 --   · 车长望远镜（C）：两个圆的视场、8 倍、6000 制密位刻度（横、竖）和 2.7 米测距曲线；R 车长估距
 --   外观（字体）用游戏自己的 Theme；分划的样子照真镜子
---   · 12-27 用户「把宣传片（微电影）的画质和开镜准心在游戏里实现」：坦克的镜子默认换成微电影里那只炮长镜（SightDefs.style = "film"，画在 FilmSight.lua）；
---     防空车照旧。战雷默认网格（"wt"）、真车分家（"real"）那两套留着
 local RS = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 
@@ -134,57 +132,124 @@ function GunSight.new(G, sightFrame, gui)
   vroot.BackgroundTransparency = 1
   vroot.Size = UDim2.fromScale(1, 1)
   vroot.Parent = vgui
+  vgui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+  -- 遮罩单独一层：开炮一震、开车轻晃的时候整个挪一点（SightArt），分划不动
+  local mroot = Instance.new("Frame")
+  mroot.Name = "Mask"
+  mroot.BackgroundTransparency = 1
+  mroot.Size = UDim2.fromScale(1, 1)
+  mroot.ZIndex = 5
+  mroot.Parent = vroot
   sightFrame:GetPropertyChangedSignal("Visible"):Connect(function() vgui.Enabled = sightFrame.Visible end)
   o.vigGui = vgui
-  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框换一种画法。
-  --   上一版（第五十包）圆框用的是一圈套一圈的圆环描边（UIStroke）——这一套 12-02、12-03 用户两次说过「一道道台阶」「没有渐变」，
-  --   真机上渐变出不来；用户认可过的平滑渐变只有「一块黑底 + UIGradient 透明度渐变」（引擎逐像素插值）。
-  --   现在：十六块转了角度的长方形绕成一圈，每一块是一条从里往外由透明变黑的线性渐变（UIGradient），叠起来是一个圆——
-  --   渐变曲线配过（每块 smoothstep 的 1.8 次方、从 0.88～0.9 r0 到 1.04～1.06 r1）：十六个方向叠出来的不透明度和目标的 S 形曲线
-  --   差不到 0.025，看不出棱角。四条边那套、圆环那套都不用了
+  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框不再用一圈套一圈的描边（真机上一道道台阶），换成十六块转了角度的黑底 + UIGradient。
+  -- 12-27：再换成 Roblox 自带的一张图——VR 的边缘遮罩（512 × 512：纯黑，中间一个软边的圆洞），逐像素的渐变就在图里。
+  --   十六块的毛病：用户 12-19 的真机截图里镜子是个十六边形的硬边（一起显示的 UIGradient 超过一千来个，多出来的就按没有渐变画）；
+  --   而且每块都比半个屏幕大，叠起来等于把整屏画七八遍，开镜白白多吃显卡。现在三张图、四条黑边。
+  --   这张图的不透明度（离圆心多少像素）：80 → 0.01、108 → 0.21、126 → 0.5、150 → 0.85、180 → 0.99；叠 n 张 = 1 − (1 − a)ⁿ，越叠边越利落。
+  --   图加载不出来（没有这个文件的客户端）：退回十六块渐变那一套，不至于没有圆框
+  local EDGE = "rbxasset://textures/ui/VR/edgeBlur.png"
+  local EDGE_MID = { 126.4, 114, 108 }   -- 叠一张、两张、三张时，一半黑的那一圈在图上离圆心多少像素
   local NVIG_P = 16
+  local edgeBad = false
+  local function black(parent, name, z)
+    local f = Instance.new("Frame")
+    f.Name = name
+    f.BackgroundColor3 = Color3.new(0, 0, 0)
+    f.BorderSizePixel = 0
+    f.ZIndex = z
+    f.Visible = false
+    f.Parent = parent
+    return f
+  end
   local function vigParts(parent, z)
-    local t = {}
-    for i = 1, NVIG_P do
-      local f = Instance.new("Frame")
-      f.Name = "VigP"
-      f.BackgroundColor3 = Color3.new(0, 0, 0)
-      f.BorderSizePixel = 0
-      f.AnchorPoint = V2(0.5, 0.5)
-      f.ZIndex = z
-      f.Visible = false
-      f.Parent = parent
-      local g = Instance.new("UIGradient")
-      g.Parent = f
-      t[i] = { f = f, g = g }
+    local t = { img = {}, side = {}, parent = parent, z = z }
+    for i = 1, 3 do
+      local m = Instance.new("ImageLabel")
+      m.Name = "VigEdge"
+      m.BackgroundTransparency = 1
+      m.BorderSizePixel = 0
+      m.Image = EDGE
+      m.AnchorPoint = V2(0.5, 0.5)
+      m.ZIndex = z
+      m.Visible = false
+      m.Parent = parent
+      t.img[i] = m
     end
+    for i = 1, 4 do t.side[i] = black(parent, "VigSide", z) end   -- 图盖不到的四边（带鱼屏）：纯黑
     return t
   end
   -- 圆心在 (sx, cx)、(sy, cy)（比例 + 像素），r0 以内清楚、R 以外全黑，往外盖到 far
-  local function vigPlace(parts, sx, cx, sy, cy, r0, R, far)
-    local a, b = r0 * 0.89, R * 1.05   -- 每一块的渐变从 a 开始、到 b 全黑
-    local xEnd = math.max(far, b + 8)
-    local w, h = xEnd - a, far * 2.2
-    local tb = (b - a) / w
-    local kp = {}
-    for k = 0, 14 do
-      local u = k / 14
-      local sm = u * u * (3 - 2 * u)
-      kp[#kp + 1] = NumberSequenceKeypoint.new(tb * u, 1 - sm ^ 1.8)
+  local vigAll = {}
+  local function vigPlace(t, sx, cx, sy, cy, r0, R, far)
+    t.args = { sx, cx, sy, cy, r0, R, far }
+    vigAll[t] = true
+    if edgeBad then   -- 退路：十六块渐变
+      if not t.wedge then
+        t.wedge = {}
+        for i = 1, NVIG_P do
+          local f = black(t.parent, "VigP", t.z)
+          f.AnchorPoint = V2(0.5, 0.5)
+          local g = Instance.new("UIGradient")
+          g.Parent = f
+          t.wedge[i] = { f = f, g = g }
+        end
+      end
+      for _, m in ipairs(t.img) do m.Visible = false end
+      for _, f in ipairs(t.side) do f.Visible = false end
+      local a, b = r0 * 0.89, R * 1.05   -- 每一块的渐变从 a 开始、到 b 全黑
+      local xEnd = math.max(far, b + 8)
+      local w, h = xEnd - a, far * 2.2
+      local tb = (b - a) / w
+      local kp = {}
+      for k = 0, 14 do
+        local u = k / 14
+        local sm = u * u * (3 - 2 * u)
+        kp[#kp + 1] = NumberSequenceKeypoint.new(tb * u, 1 - sm ^ 1.8)
+      end
+      kp[#kp + 1] = NumberSequenceKeypoint.new(1, 0)
+      local seq = NumberSequence.new(kp)
+      for i, v in ipairs(t.wedge) do
+        local th = (i - 1) * 2 * math.pi / NVIG_P
+        local c = (a + xEnd) / 2
+        v.f.Size = UDim2.fromOffset(w, h)
+        v.f.Position = UDim2.new(sx, cx + math.cos(th) * c, sy, cy + math.sin(th) * c)
+        v.f.Rotation = math.deg(th)
+        v.g.Transparency = seq
+        v.f.Visible = true
+      end
+      return
     end
-    kp[#kp + 1] = NumberSequenceKeypoint.new(1, 0)
-    local seq = NumberSequence.new(kp)
-    for i, v in ipairs(parts) do
-      local th = (i - 1) * 2 * math.pi / NVIG_P
-      local c = (a + xEnd) / 2
-      v.f.Size = UDim2.fromOffset(w, h)
-      v.f.Position = UDim2.new(sx, cx + math.cos(th) * c, sy, cy + math.sin(th) * c)
-      v.f.Rotation = math.deg(th)
-      v.g.Transparency = seq
-      v.f.Visible = true
+    local n = (R / math.max(r0, 1) > 1.8) and 1 or 3   -- 要的渐变宽（防空镜）：一张；窄：叠三张
+    local k = (r0 + R) / 2 / EDGE_MID[n]   -- 图上一像素画成屏幕上几像素
+    local half = 256 * k
+    for i, m in ipairs(t.img) do
+      m.Visible = i <= n
+      m.Size = UDim2.fromOffset(half * 2, half * 2)
+      m.Position = UDim2.new(sx, cx - 0.4 * k, sy, cy)   -- 图里的圆心偏右 0.4 像素
+    end
+    -- 图外面的四条：各往里压两像素，不漏缝
+    local e, out = half - 2, math.max(far - half, 0) + 4
+    local on = far > half - 2
+    local L = { { -e - out, -far - 4, out, far * 2 + 8 }, { e, -far - 4, out, far * 2 + 8 }, { -e, -e - out, e * 2, out }, { -e, e, e * 2, out } }
+    for i, f in ipairs(t.side) do
+      local q = L[i]
+      f.Visible = on
+      f.Position = UDim2.new(sx, cx + q[1], sy, cy + q[2])
+      f.Size = UDim2.fromOffset(q[3], q[4])
     end
   end
-  local VIGP = vigParts(vroot, 5)
+  task.spawn(function()
+    pcall(function()
+      game:GetService("ContentProvider"):PreloadAsync({ EDGE }, function(_, status)
+        if status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+          edgeBad = true
+          for t in pairs(vigAll) do vigPlace(t, table.unpack(t.args)) end
+        end
+      end)
+    end)
+  end)
+  local VIGP = vigParts(mroot, 5)
   -- 进镜那一下从黑里淡出来（0.22 秒）：原来一按就整屏硬切到镜里（用户 12-06 夜「开镜…太生硬了」）；同对焦的模糊一起放
   local vfade = Instance.new("Frame")
   vfade.Name = "VigFade"
@@ -192,23 +257,47 @@ function GunSight.new(G, sightFrame, gui)
   vfade.BackgroundTransparency = 1
   vfade.BorderSizePixel = 0
   vfade.Size = UDim2.fromScale(1, 1)
-  vfade.ZIndex = 6
+  vfade.ZIndex = 20
   vfade.Parent = vroot
+  local ART = require(script.Parent:WaitForChild("SightArt")).new(G, SD, BAL, vroot, mroot)   -- 真镜子的分划、读数（SightDefs.look = "real"）
+  o.art = ART
+  -- 光阑：真镜子的圆视场是一圈干净的边（渐变到边上大约六成暗，出了圈就是黑的）。一块透明的圆、外面套一圈很粗的黑边
+  local stopF = Instance.new("Frame")
+  stopF.Name = "Stop"
+  stopF.BackgroundTransparency = 1
+  stopF.AnchorPoint = V2(0.5, 0.5)
+  stopF.Position = UDim2.fromScale(0.5, 0.5)
+  stopF.ZIndex = 6
+  stopF.Visible = false
+  local stopS = Instance.new("UIStroke")
+  do
+    local u = Instance.new("UICorner")
+    u.CornerRadius = UDim.new(0.5, 0)
+    u.Parent = stopF
+    stopS.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stopS.Color = Color3.new(0, 0, 0)
+    stopS.Parent = stopF
+  end
+  stopF.Parent = mroot
   local vigSig, vigR = nil, nil
-  local FS = nil   -- 微电影炮长镜（FilmSight.lua，下面建）
-  -- kind："aa" 防空镜；"old" / "mod" 坦克镜（SightDefs.WT.mask）；"film" 微电影的圆形目镜（FilmSight.eye）。
+  -- kind："aa" 防空镜；"old" / "mod" 坦克镜（SightDefs.WT.mask）。
   --   old：老式光学镜子——半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑（官方维基《Optics》历史模式的截图逐点量的）
   --   mod：带热像的新镜子——按半条对角线算（0.705 开始暗、1.035 全黑：四个角是黑的；官方 2024 视频是 1600 × 860 量的，
   --        换成对角线的比例，16:10 的屏幕上四个角照样黑——原来按屏高算，窄屏上暗角几乎出不来）
-  local function layoutVig(vp, kind)
+  local function layoutVig(vp, kind, stop)
     local sig = vp.X .. "x" .. vp.Y .. kind
     if sig == vigSig then return end
     vigSig = sig
-    if kind == "film" then vigR = FS.eye(vp) return end
-    if FS then FS.hide() end
     local hd = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y)
     local r0, R
-    if kind == "aa" then
+    stopF.Visible = stop ~= nil
+    if stop then   -- 真镜子：镜筒里一圈清楚的光阑（圈外全黑），圈里靠边的一段慢慢暗下去；屏高的几倍，窄屏按宽折算，左右照样看得见圆
+      local h = math.min(vp.Y, vp.X / 1.6)
+      local rs = math.floor(h * stop + 0.5)
+      r0, R = rs * 0.6, rs * 1.31
+      stopF.Size = UDim2.fromOffset(rs * 2, rs * 2)
+      stopS.Thickness = math.ceil(rs * 0.42)   -- 再往外遮罩自己已经是黑的
+    elseif kind == "aa" then
       -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
       R = hd * 0.92
       r0 = math.min(vp.Y * 0.45, R * 0.6)
@@ -243,7 +332,7 @@ function GunSight.new(G, sightFrame, gui)
   tapeClip.Parent = gui
   local HC = canvas(tapeClip, "Tape", 7)     -- 带子（名字、子零件跟原来一样：L 线、T 字）
   HC.root.AnchorPoint = V2(0.5, 0.5)
-  local MC = canvas(gui, "TapeMark", 7)     -- 中间那个 ^（不跟着挪）
+  local MC = canvas(gui, "TapeMark", 7)     -- 中间那个小三角（不跟着挪；图标字体的字形，边是光滑的——原来两根转过的 1 像素细条）
   MC.root.Visible = false
   local tapeOn, tapeT = false, 0
   local function tapeShow(on)
@@ -346,8 +435,6 @@ function GunSight.new(G, sightFrame, gui)
     cur.mouse, cur.mouseS = mf, ms
   end
   o.cur = cur
-  FS = require(script.Parent:WaitForChild("FilmSight")).new({ G = G, SD = SD, cam = cam, root = root, vroot = vroot, vig = VIGP, RC = RC, DC = DC, cur = cur })
-  o.film = FS   -- 测试看
   local COL = {
     day = RGB(14, 14, 14), nv = RGB(10, 18, 10), ir = RGB(206, 236, 206), whot = RGB(238, 238, 238), bhot = RGB(14, 14, 14),
     night = RGB(232, 92, 56),   -- 白天通道夜里分划照明（真镜子的红色照明）：天黑了自动开，不然黑线看不见
@@ -362,8 +449,15 @@ function GunSight.new(G, sightFrame, gui)
     cur.night = (G.isNight and G.isNight()) and true or false
     cur.east = kit and kit.east == true
     local col = COL[m] or COL.day
-    if m == "day" and ((st and st.retNight) or cur.night) then col = COL.night end
-    if fam and fam.film then col = (st and st.retNight) and COL.night or FS.col end   -- 荧光绿自己发光：哪一档、白天夜里都是它（手拨了红色照明的除外）
+    cur.lit = m == "day" and ((st and st.retNight) or cur.night) and true or false
+    if cur.lit then col = COL.night end
+    if fam and fam.real and m == "day" then   -- 真镜子：刻的线白天是黑的、夜里照明成橙色；M1 的淡红、豹 2 的淡黄是射进来的，白天也亮着
+      if fam.ret == "pink" then col = cur.lit and RGB(214, 92, 92) or RGB(255, 118, 126)
+      elseif fam.ret == "cream" then col = cur.lit and RGB(222, 206, 160) or RGB(255, 246, 218)
+      elseif fam.ret == "glow" then col = cur.lit and RGB(142, 196, 126) or RGB(189, 255, 168)
+      elseif cur.lit then col = RGB(240, 134, 94)
+      else col = RGB(8, 9, 8) end
+    end
     cur.col = col
     cur.tr = ({ 0, 0.25, 0.5, 0.75 })[((st and st.retLvl) or 0) + 1] or 0
     cur.symTr = ({ 0, 0.3, 0.6, 1 })[((st and st.symLvl) or 0) + 1] or 0
@@ -375,7 +469,6 @@ function GunSight.new(G, sightFrame, gui)
     for _, t in ipairs({ rangeT, ammoT, statT, setT }) do t.TextColor3, t.TextTransparency = col, cur.symTr end
     readyS.Color, readyS.Transparency = col, cur.symTr
     readyB.BackgroundColor3 = col
-    if fam and fam.film then FS.color(col, cur.tr) else FS.hide() end
     cur.sig = nil
     G.gunSightFamily = name   -- 测试、车里的面板看
     G.gunSightKit = kit   -- 测试看（圆框按有没有热像分两种）
@@ -591,10 +684,7 @@ function GunSight.new(G, sightFrame, gui)
     local isAa = fam ~= nil and fam.aa == true
     cur.ring.Visible, cur.mouse.Visible = isAa, false   -- 12-06 夜用户「开镜那个白圈去掉吧」：镜里不画鼠标的白圈（坦克、防空车都不画）
     if cur.mouse.Position.X.Offset ~= 0 or cur.mouse.Position.Y.Offset ~= 0 then cur.mouse.Position = UDim2.fromScale(0.5, 0.5) end
-    if fam and fam.film then
-      FS.draw(P, info.ladder)
-      return
-    elseif fam and fam.wt then
+    if fam and fam.wt then
       drawWt(RC, P, fam.lat, info.ladder)
     elseif isAa then
       drawAa(RC, P, fam.lat)
@@ -621,10 +711,10 @@ function GunSight.new(G, sightFrame, gui)
   local CARD = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
   local tape = { vx = nil, vy = nil, px = nil, col = nil, tr = nil, base = 0, xo = nil }
   local function drawTape(P, hdg, wt, tp)   -- tp：车外（第三人称）那条——位置高一点、白字带描边
-    local s = math.clamp(P.vp.Y / 720, 0.8, 1.6)
-    local y = -P.hh + (tp and 112 or 128) * s   -- 顶上是比分条（Hud，到 82）：刻度放在它下面（车外再往上一点，让开下面的嘉奖条）
+    local s = math.clamp(P.vp.Y / 720, 0.9, 1.7)   -- 同顶上那一行（TopLine）的缩放
+    local y = -P.hh + (tp and 88 or 128) * s   -- 顶上是比分、时间、占领进度（TopLine，到 66）：刻度放在它下面
     local half = P.hw * 0.34
-    if wt then half = P.vp.Y * SD.WT.tape.fade end   -- 战雷：窄窄一段，离中心越远越淡（下面每帧算）
+    if wt then half = P.vp.Y * (tp and 0.17 or SD.WT.tape.fade) end   -- 窄窄一段，离中心越远越淡（下面每帧算）；车外再窄一点
     local pxDeg = P.F * math.rad(1)
     local d = ((hdg - tape.base + 540) % 360) - 180   -- 镜头离带子中间多少度
     if tape.vx ~= P.vp.X or tape.vy ~= P.vp.Y or math.abs((tape.px or 0) - pxDeg) > 1e-3 or tape.col ~= HC.col or tape.tr ~= HC.tr
@@ -638,6 +728,7 @@ function GunSight.new(G, sightFrame, gui)
       tapeClip.Size = UDim2.fromOffset(math.floor(2 * half + 0.5), H)
       tapeClip.Position = UD2(0.5, 0, 0.5, math.floor(yc + 0.5))
       HC.root.Size = UDim2.fromOffset(math.floor(2 * span + 0.5), H)
+      HC.font = tp and G.Theme.F.num or nil   -- 车外：同顶上那一行的窄体数字
       HC.begin()
       local minor, major = SD.tapeSteps(pxDeg, wt and P.vp.Y or nil)
       local a = math.floor((hdg - span / pxDeg) / minor) * minor
@@ -651,25 +742,32 @@ function GunSight.new(G, sightFrame, gui)
           local tx = nil
           if big then
             local ai = math.floor(aa + 0.5) % 360
-            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
+            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), tp and math.floor((CARD[ai] and 14 or 12) * s + 0.5) or 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
           end
-          if tx then tx.TextStrokeTransparency = tp and 0.5 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
+          if tx then tx.TextStrokeTransparency = tp and 0.7 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
           if wt then table.insert(tape.items, { x = x, l = ln, t = tx }) end
         end
         a += minor
       end
       HC.finish()
       MC.begin()
-      MC.line(-6 * s, y + 16 * s, 0, y + 10 * s, 1)
-      MC.line(6 * s, y + 16 * s, 0, y + 10 * s, 1)
+      if tp then
+        tape.pin = MC.line(0, y + 11 * s, 0, y + 17 * s, math.max(1, math.floor(1.6 * s + 0.5)))   -- 正中一小竖
+      else
+        tape.pin = nil
+        MC.line(-6 * s, y + 16 * s, 0, y + 10 * s, 1)
+        MC.line(6 * s, y + 16 * s, 0, y + 10 * s, 1)
+      end
       MC.finish()
     end
+    local lit = tp and tape.lit or 1   -- 车外那条平时不出现，转着找目标时才浮出来（o.tape3 算）
     local xo = math.floor(-d * pxDeg + 0.5)
-    if xo ~= tape.xo then
-      tape.xo = xo
+    if xo ~= tape.xo or lit ~= tape.was then
+      tape.xo, tape.was = xo, lit
+      if tape.pin then tape.pin.BackgroundTransparency = 1 - 0.8 * lit end
       HC.root.Position = UD2(0.5, xo, 0.5, 0)
       if tape.items then   -- 战雷的方位带：正中间最清楚，往两边淡下去（只有带子挪了才算）
-        local base = HC.tr
+        local base = 1 - (1 - HC.tr) * lit
         for _, it in ipairs(tape.items) do
           local u = math.abs(it.x + xo) / half
           if u < 1.15 then
@@ -680,7 +778,7 @@ function GunSight.new(G, sightFrame, gui)
               it.l.BackgroundTransparency = tr
               if it.t then
                 it.t.TextTransparency = tr
-                if tp then it.t.TextStrokeTransparency = 0.5 + 0.5 * tr end
+                if tp then it.t.TextStrokeTransparency = 0.7 + 0.3 * tr end
               end
             end
           end
@@ -689,6 +787,19 @@ function GunSight.new(G, sightFrame, gui)
     end
   end
   o.tapeState = function() return { base = tape.base, xo = tape.xo, clip = tapeClip, strip = HC.root } end   -- 测试用
+
+  G.gunSightReal = function() return cur.fam ~= nil and cur.fam.real == true end   -- Hud：真镜子里把比分条、据点收起来
+  local function drawTrack(trk, P)   -- 自动跟踪锁着的车：四个角的框
+    local ok, pv = pcall(function() return trk:GetPivot().Position end)
+    if not ok then return end
+    local sp, on = cam:WorldToViewportPoint(pv)
+    if not on then return end
+    local dx, dy, b = sp.X - P.hw, sp.Y - P.hh, 22
+    DC.line(dx - b, dy - b, dx - b * 0.4, dy - b, 1) DC.line(dx + b * 0.4, dy - b, dx + b, dy - b, 1)
+    DC.line(dx - b, dy + b, dx - b * 0.4, dy + b, 1) DC.line(dx + b * 0.4, dy + b, dx + b, dy + b, 1)
+    DC.line(dx - b, dy - b, dx - b, dy - b * 0.4, 1) DC.line(dx - b, dy + b * 0.4, dx - b, dy + b, 1)
+    DC.line(dx + b, dy - b, dx + b, dy - b * 0.4, 1) DC.line(dx + b, dy + b * 0.4, dx + b, dy + b, 1)
+  end
 
   -- info（Drive 每帧给）：
   --   am / wid / amKey 弹、炮、弹种键（不是坦克炮时 nil）；R0 装定距离（米，没装定是 bs 战斗瞄准距离）；man / est 手动装定、车长估的；
@@ -703,7 +814,8 @@ function GunSight.new(G, sightFrame, gui)
     local P = geom(fov, fam.unit)
     -- 当前倍率 ÷ 最低倍率（战雷的分划跟着放大）：视场的正切之比
     P.k = (fam.wt and info.fov1) and math.max(1, math.tan(math.rad(info.fov1) / 2) / math.tan(math.rad(fov) / 2)) or 1
-    layoutVig(P.vp, (fam.film and "film") or (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old"))
+    if fam.real then layoutVig(P.vp, fam.key, fam.stop)
+    else layoutVig(P.vp, (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old")) end
     -- 对焦、开炮的一糊
     do
       local now = os.clock()
@@ -714,19 +826,30 @@ function GunSight.new(G, sightFrame, gui)
         fs = 9 * (1 - u) ^ 3
       end
       if cur.fireSeen then fs += 3 * math.exp(-(now - cur.fireSeen) * 10) end
-      if fam.film then   -- 换倍率：镜头一下就到，画面糊一下再清楚（片子里 ×4 → ×12 那一下）
-        if cur.fovT and info.fovT and math.abs(info.fovT - cur.fovT) > 0.01 then cur.snapT = now end
-        cur.fovT = info.fovT
-        if cur.snapT then
-          local u = (now - cur.snapT) / 0.16
-          if u < 1 then fs += 7 * (1 - u) ^ 2 else cur.snapT = nil end
-        end
-      end
       focus.Size = fs
       focus.Enabled = fs > 0.05
       local ft = cur.focusT and math.clamp((now - cur.focusT) / 0.22, 0, 1) or 1
       vfade.BackgroundTransparency = ft * ft * (3 - 2 * ft)
     end
+    -- 真镜子：分划、读数全在 SightArt 里画（遮罩底下）；这里只剩自动跟踪的框
+    if fam.real then
+      local now = os.clock()
+      if cur.sig ~= "real" then
+        cur.sig = "real"
+        RC.begin()
+        RC.finish()
+        cur.ring.Visible, cur.mouse.Visible = false, false
+        rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible, setT.Visible, cur.rfBack.Visible = false, false, false, false, false, false
+        tapeShow(false)
+      end
+      DC.begin()
+      if info.trk and info.trk.Parent then drawTrack(info.trk, P) end
+      DC.finish()
+      ART.step(st, info, fam, cur.mode, geom, cur.col, cur.tr, cur.lit, now, math.clamp(now - (cur.artT or now), 0, 0.1))
+      cur.artT = now
+      return
+    end
+    ART.hide()
     -- 表尺、上方表尺（弹种、装定距离变了才重算）
     local R0 = info.R0 or 0
     local key = info.amKey or ""
@@ -738,17 +861,6 @@ function GunSight.new(G, sightFrame, gui)
       if fam.top and info.wid then info.top = SD.topScales(BAL, info.wid, key, R0, G.driveAmmoList and G.driveAmmoList() or nil) end
       drawReticle(fam, P, info)
       o.lastLadder, o.lastTop = info.ladder, info.top
-    end
-    if fam.film then   -- 微电影炮长镜：读数、目标框都在 FilmSight 里；方位写在左边，顶上那条带子收起
-      tapeShow(false)
-      rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible, setT.Visible = false, false, false, false, false
-      if cur.rfBack.Visible then cur.rfBack.Visible = false end
-      if cur.mouse.Visible then cur.mouse.Visible = false end
-      DC.begin()
-      FS.step(st, info, P, os.clock())
-      DC.finish()
-      cur.lastR = info.fcs and info.fcs.R or -1
-      return
     end
     -- 每帧：炮管指向（小圈）、自动跟踪框
     DC.begin()
@@ -773,19 +885,7 @@ function GunSight.new(G, sightFrame, gui)
         end
       end
     end
-    if info.trk and info.trk.Parent then
-      local ok, pv = pcall(function() return info.trk:GetPivot().Position end)
-      if ok then
-        local sp, on = cam:WorldToViewportPoint(pv)
-        if on then
-          local dx, dy, b = sp.X - P.hw, sp.Y - P.hh, 22
-          DC.line(dx - b, dy - b, dx - b * 0.4, dy - b, 1) DC.line(dx + b * 0.4, dy - b, dx + b, dy - b, 1)
-          DC.line(dx - b, dy + b, dx - b * 0.4, dy + b, 1) DC.line(dx + b * 0.4, dy + b, dx + b, dy + b, 1)
-          DC.line(dx - b, dy - b, dx - b, dy - b * 0.4, 1) DC.line(dx - b, dy + b * 0.4, dx - b, dy + b, 1)
-          DC.line(dx + b, dy - b, dx + b, dy - b * 0.4, 1) DC.line(dx + b, dy + b * 0.4, dx + b, dy + b, 1)
-        end
-      end
-    end
+    if info.trk and info.trk.Parent then drawTrack(info.trk, P) end
     DC.finish()
     -- 方位刻度
     do   -- 镜里的方位带：颜色跟分划（防空镜是绿的）
@@ -892,16 +992,33 @@ function GunSight.new(G, sightFrame, gui)
   end
 
   -- 车外（第三人称）的方位带（12-04 照战雷：顶上比分条下面一直有一条，镜头朝哪边哪边在中间）；Drive 每帧调，yaw 镜头偏航
-  local TP_COL = RGB(240, 242, 244)
+  --   12-27 用户「不要抢戏 游戏的重点在对局上」：没有底带，平时也不在——转着视角找目标（半秒里转过 12° 以上）才浮出来，停下一秒多自己淡掉
+  local TP_COL = RGB(226, 226, 214)
+  local scan = { yaw = nil, sum = 0, hot = 0, k = 0, t = 0 }
   function o.tape3(yaw)
-    local P = geom(cam.FieldOfView, 6000)
-    HC.col, HC.tr, MC.col, MC.tr = TP_COL, 0.08, TP_COL, 0.08
+    yaw = yaw or 0
+    local now = os.clock()
+    local dt = math.clamp(now - scan.t, 0, 0.2)
+    scan.t = now
+    if scan.yaw then
+      local dy = math.abs((yaw - scan.yaw + math.pi) % (2 * math.pi) - math.pi)
+      scan.sum = scan.sum * math.exp(-dt / 0.5) + math.deg(dy)
+    end
+    scan.yaw = yaw
+    if scan.sum > 12 then scan.hot = now + 1.3 end
+    local want = (now < scan.hot) and 1 or 0
+    scan.k = (want > scan.k) and math.min(1, scan.k + dt / 0.18) or math.max(want, scan.k - dt / 0.7)
+    if scan.k <= 0 then return end   -- 不调 tapeShow：四分之一秒后自己收起
+    tape.lit = math.floor(scan.k * 10 + 0.5) / 10
+    HC.col, HC.tr, MC.col, MC.tr = TP_COL, 0.2, TP_COL, 0.2
     tapeShow(true)
-    drawTape(P, SD.heading(yaw or 0), true, true)
+    drawTape(geom(cam.FieldOfView, 6000), SD.heading(yaw), true, true)
   end
+  o.tapeScan = scan   -- 测试用
 
   function o.reset(on)   -- 进镜 / 出镜（Drive setSight）：下次进镜从头画；进镜对焦、出镜撤掉模糊
-    cur.sig, cur.lastR, cur.setMsg, cur.fovT, cur.snapT = nil, nil, nil, nil, nil
+    cur.sig, cur.lastR, cur.setMsg, cur.artT = nil, nil, nil, nil
+    ART.hide()
     if on then
       cur.focusT, cur.lastFire = os.clock(), nil
       focus.Size, focus.Enabled = 9, true
@@ -910,14 +1027,13 @@ function GunSight.new(G, sightFrame, gui)
       cur.focusT = nil
       focus.Size, focus.Enabled = 0, false
       vfade.BackgroundTransparency = 1
-      FS.scoreBand(false)
     end
   end
 
   ---------------------------------------------------------------- 车长望远镜
   -- 用户 11-27：「再做一个望远镜」，又「望远镜没有渐变啊」「这个做的没有3a游戏的感觉啊」——
   --   镜筒：两个圆（左右各在半边屏幕的裁剪框里：半边里两圆的并集正好是那一边的圆），圆外纯黑；
-  --   圆里：边缘平滑地渐暗。12-27 换成炮长镜那种画法（十六块透明度渐变绕成一圈）——原来 24 圈细环描边在真机上是一道道台阶
+  --   圆里：边缘平滑地渐暗。12-27 换成炮长镜那种画法（一张自带的软边贴图）——原来 24 圈细环描边在真机上是一道道台阶
   --     （用户 12-02、12-03 说过炮长镜那一版「一道道台阶」「没有渐变」）；边上的色散细圈、斜着的白反光也去掉（战雷没有）；
   --   举起来：先黑、镜筒从小放到正常、画面从糊到清楚（0.35 秒）；转得快画面微糊、停下来清楚；镀膜偏暖、对比高一点；
   --   手的呼吸晃动在 Drive 的镜头上（只晃画面，不带炮塔）
@@ -977,7 +1093,7 @@ function GunSight.new(G, sightFrame, gui)
     local pos = UDim2.fromOffset(cx, cy)
     L.eye.f.Size, L.eye.f.Position = UDim2.fromOffset(D, D), pos
     local R = D / 2
-    vigPlace(L.parts, 0, cx, 0, cy, R * 0.8, R * 0.985, R * 1.25)
+    vigPlace(L.parts, 0, cx, 0, cy, R * 0.68, R * 0.97, R * 1.25)   -- 到镜筒边上九成多黑，接上外面的纯黑
   end
   o.binoLens = { LL, RR }   -- 测试看
   local BC = canvas(bino, "BinoRet", 9)

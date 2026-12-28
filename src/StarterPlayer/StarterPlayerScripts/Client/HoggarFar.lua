@@ -128,8 +128,7 @@ function HoggarFar.init(G)
   local COL, MATE = {}, {}
   local P = V(0, 400, 0)
   -- 外圈的颜色独立于「交战区沙色」（同 DuneTiles）。内圈滑条只改体素，不必重算整个远景。
-  --   12-27 起 { 0.97, 0.97, 0.88 }（怎么来的见 DuneTiles.lua）
-  local FAR_K = { 0.97, 0.97, 0.88 }
+  local FAR_K = { 0.85, 0.745, 0.545 }
   local function sandFar(c)
     return { math.clamp(c[1] * FAR_K[1], 0, 1), math.clamp(c[2] * FAR_K[2], 0, 1), math.clamp(c[3] * FAR_K[3], 0, 1) }
   end
@@ -1614,11 +1613,7 @@ function HoggarFar.init(G)
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
-    if COL.Sand and (zone == "range" or Map.DESERT) then COL.Sand = sandFar(COL.Sand) end   -- 沙漠的沙色修正；赤桥雪谷的 Sand 是土路，照原色
-    -- 环境光比直射（明暗修匀用）：阿哈加尔 12-27 的光——太阳弱、天光强、太阳低，按那一套光照的数算是四成；别的地方照原来估的
-    if type(workspace:GetAttribute("FarShadeA")) ~= "number" then
-      SHADE_A = (zone ~= "range" and Map.NAME == "hoggar") and 0.42 or 0.65
-    end
+    if zone == "range" or Map.DESERT then COL.Sand = sandFar(COL.Sand) end   -- 沙漠的沙色修正；赤桥雪谷的 Sand 是土路，照原色
     -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石，换成 Pebble（一地小圆石子）
     pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     if not folder then

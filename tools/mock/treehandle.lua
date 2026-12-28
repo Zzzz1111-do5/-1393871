@@ -36,7 +36,7 @@ T.press(h)
 R.run(0.6)
 check(not C.treeGui.Visible, "点把手关上了科技树")
 local t1 = ht() or ""
-check(t1:find("︽") ~= nil and t1:find("︾") == nil, "关上以后把手是「打开」的箭头 ︽（现在是：" .. t1 .. "）")
+check(t1:find("科技树", 1, true) ~= nil, "关上以后把手写着「科技树」（现在是：" .. t1 .. "）")
 R.as("client", function() C.openTechTree() end)
 R.run(0.5)
 T.press(h)          -- 开始关（滑出 0.2 秒）

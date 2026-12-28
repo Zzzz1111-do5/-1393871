@@ -180,7 +180,7 @@ function AirFx.init(G)
   local MAT = Enum.Material
   local BLAST_NEAR, BLAST_H = 1500, 16   -- 离镜头多远以内画；喷口后面那段离地多高以内算喷到地上（格，约 5.7 米）
   local DUST = {
-    [MAT.Sand] = RGB(202, 168, 120), [MAT.Sandstone] = RGB(194, 162, 118), [MAT.Salt] = RGB(226, 220, 206),
+    [MAT.Sand] = RGB(206, 182, 138), [MAT.Sandstone] = RGB(200, 172, 128), [MAT.Salt] = RGB(226, 220, 206),
     [MAT.Snow] = RGB(238, 242, 246), [MAT.Glacier] = RGB(230, 238, 244), [MAT.Ice] = RGB(230, 238, 244),
     [MAT.Grass] = RGB(156, 148, 114), [MAT.LeafyGrass] = RGB(156, 148, 114), [MAT.Ground] = RGB(164, 146, 112), [MAT.Mud] = RGB(140, 122, 96),
     [MAT.Water] = RGB(226, 236, 240),

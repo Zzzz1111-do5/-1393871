@@ -1331,8 +1331,7 @@ function Fx.init(G)
   --   dustK 爆炸的尘量（11-27 审查 4：草地 0.9——榴弹、破甲弹、炸弹照样把草皮下面的土整块掀起来，钢城郊外、公园、训练场几乎全是草地，
   --   原来的 0.5 让最常见的地面上 125 毫米榴弹的土柱只剩一半）、spark 硬地（迸火星、跳弹）、snow 雪、ice 冰、grass 草
   local GPAL = {
-    -- 沙（12-27 照微电影重配：扬起来的沙是暖的浅褐，散开了也不发白）
-    n = { dust = RGB(198, 164, 116), dust2 = RGB(212, 182, 140), clod = RGB(168, 134, 94), life = 1.4, soot = RGB(92, 76, 58), scorch = 0.35, gk = 1.4, dustK = 1 },
+    n = { dust = RGB(190, 167, 130), dust2 = RGB(214, 198, 170), clod = RGB(152, 128, 96), life = 1.4, soot = RGB(96, 80, 60), scorch = 0.35, gk = 1.4, dustK = 1 },
     d = { dust = RGB(124, 104, 80), dust2 = RGB(160, 142, 116), clod = RGB(58, 46, 34), life = 1.0, soot = RGB(34, 28, 22), scorch = 0.25, gk = 1.0, dustK = 1 },
     v = { dust = RGB(120, 110, 86), dust2 = RGB(150, 140, 116), clod = RGB(74, 86, 50), life = 0.8, soot = RGB(34, 28, 22), scorch = 0.25, gk = 0.45, dustK = 0.9, grass = true },
     -- 雪（11-28 晚用户「炮弹和炸弹炸到地面没有战雷那种效果 包括机枪打到地面也没有」——现在只剩雪山图：原来全是白的，白雪地上看不出来）：
@@ -1421,7 +1420,7 @@ function Fx.init(G)
   local IMPB = {
     chips = { n = 5, col = RGB(58, 46, 34), sz = { 0.22, 0.1 }, life = { 0.35, 0.7 }, spd = { 18, 38 }, acc = -40, drag = 0.5, spread = 30, sq = 1.2 },
     grassBits = { n = 4, col = RGB(78, 96, 52), sz = { 0.25, 0.2 }, life = { 0.6, 1.0 }, spd = { 8, 18 }, acc = -12, drag = 3, spread = 35, sq = 1.2 },
-    sandGrain = { n = 6, col = RGB(196, 162, 114), sz = { 0.12, 0.08 }, life = { 0.3, 0.6 }, spd = { 20, 40 }, acc = -40, drag = 0.5, spread = 28, sq = 1.2 },
+    sandGrain = { n = 6, col = RGB(200, 176, 128), sz = { 0.12, 0.08 }, life = { 0.3, 0.6 }, spd = { 20, 40 }, acc = -40, drag = 0.5, spread = 28, sq = 1.2 },
     snowGlint = { n = 5, col = RGB(250, 252, 255), sz = { 0.1, 0.05 }, life = { 0.6, 1.2 }, spd = { 6, 16 }, acc = -6, drag = 1.5, spread = 40, sq = 0 },
     iceChips = { n = 6, col = RGB(225, 235, 245), sz = { 0.18, 0.1 }, life = { 0.35, 0.7 }, spd = { 20, 40 }, acc = -40, drag = 0.5, spread = 30, sq = 1.2 },
     gravel = { n = 5, col = RGB(104, 102, 98), sz = { 0.2, 0.1 }, life = { 0.35, 0.7 }, spd = { 18, 38 }, acc = -40, drag = 0.5, spread = 32, sq = 1.2 },
@@ -1550,7 +1549,7 @@ function Fx.init(G)
     b = { RGB(148, 102, 82), RGB(188, 152, 132) },
     p = { RGB(212, 208, 198), RGB(234, 232, 226) },
     k = { RGB(96, 92, 88), RGB(142, 138, 132) },
-    s = { RGB(186, 152, 108), RGB(208, 178, 136) },
+    s = { RGB(184, 162, 124), RGB(214, 198, 168) },
     o = { RGB(146, 114, 80), RGB(188, 160, 124) },
   }
   local function wallC(v) return WALLC[(v or "c"):sub(1, 1)] or WALLC.c end
@@ -3883,7 +3882,7 @@ function Fx.init(G)
         size = nseq(0, 0.12, 1, 0.08), tr = nseq(0, 0, 0.7, 0.2, 1, 1), col = cseq(RGB(250, 252, 255)), li = 1, prio = 3 }
     elseif v == "n" then
       return { tex = TX.GLOW, life = { 0.4, 0.8 }, spd = { 35, 70 }, dir = NID.Front, spread = { 60, 4 }, drag = 2.5, acc = V(0, -30, 0),
-        size = nseq(0, 0.12, 1, 0.08), tr = nseq(0, 0, 0.8, 0.2, 1, 1), col = cseq(RGB(196, 162, 114)), li = 1, prio = 3 }
+        size = nseq(0, 0.12, 1, 0.08), tr = nseq(0, 0, 0.8, 0.2, 1, 1), col = cseq(RGB(200, 176, 128)), li = 1, prio = 3 }
     end
     return { tex = TX.GRIT, life = { 0.4, 0.8 }, spd = { 35, 70 }, dir = NID.Front, spread = { 60, 4 }, drag = 2.5, acc = V(0, -30, 0), rot = 90,
       size = nseq(0, 1.6, 1, 2.4), tr = nseq(0, 0, 0.7, 0.3, 1, 1), col = cseq(P.clod), li = 1, prio = 3 }

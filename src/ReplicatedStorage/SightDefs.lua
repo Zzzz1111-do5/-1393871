@@ -25,11 +25,6 @@ S.FAMILY = {
   --   横线、竖线从中心穿过铺满全屏；横线上每 4 密位一格、每 8 密位写数；竖线左边是这一发弹的距离刻度（每 200 米一格、每 400 米写百米数）
   wt = { unit = 6000, center = "none", lat = { step = 4, label = 8, ext = 32, gap = 0 }, vline = 0, ladder = "wt", top = false, stadia = nil, digital = false,
     wt = true, zh = "瞄准镜", en = "Gunner sight" },
-  -- 微电影里炮长镜那一套（12-27 用户「把宣传片的画质和开镜准心在游戏里实现」；照 tools/film/fx.py 的 ui_s04，尺寸在下面 S.FILM）：
-  --   圆形目镜 + 荧光绿细线：中心一个点、左右两短横、下面一短竖；横的密位尺（格子跟着倍率挑）；下面一列这一发弹的距离横杠；
-  --   目镜外的黑边上，左边方位 / 俯仰 / 倍率 / 光电通道 / 稳定，右边测距 / 弹种 / 待发，全是真读数
-  film = { unit = 6000, center = "film", lat = { step = 1, label = 5, ext = 120, gap = 0 }, vline = 0, ladder = "wt", top = false, stadia = nil, digital = false,
-    wt = true, film = true, zh = "炮长镜", en = "Gunner sight" },
   -- 苏式光学 TSh 系列（TSh-2B-32P、TSh-2B-41……：59 / 69 式、BMP-1 的 1PN22、BRDM-2 的 PP-61AM 照这个样子）
   tsh = { unit = 6000, center = "chev", lat = { step = 4, label = 8, ext = 32, gap = 3 }, vline = 3, ladder = "left", top = true, stadia = 2.7, digital = false,
     zh = "TSh 光学瞄准镜", en = "TSh optical sight" },
@@ -123,34 +118,6 @@ S.WT = {
   mask = { old = { 0.5185, 0.7037 }, mod = { 0.705, 1.035 } },   -- old 按屏高；mod 按半条对角线（12-06 夜：原来 0.744 / 1.093 屏高，窄屏上四个角暗不下来）
 }
 
--- 微电影炮长镜的尺寸（像素，按画面宽 1920 / 高 1080 定的，别的窗口乘 k = min(宽 / 1920, 高 / 1080)）
-S.FILM = {
-  col = { 189, 255, 168 },       -- 荧光绿（片子里 0.74, 1.0, 0.66）
-  dark = { 3, 4, 4 },            -- 目镜外的黑
-  R = { h = 0.552, w = 0.31 },   -- 目镜半径：屏高的 0.552（上下稍微切掉一点，同片子），窄屏上不超过屏宽的 0.31（两边留出写读数的黑边）
-  -- 目镜里往边上变暗：片子里是 1 - 0.62·smoothstep(0.62R, R)^1.5；用十六块转了角度的渐变叠出来，每块的不透明度
-  --   A·smoothstep(x0·R, x1·R)^q（数值配的，任何方向差不到 0.01，看不出棱角）
-  vig = { A = 0.2749, x0 = 0.5568, x1 = 0.9512, q = 2.2034 },
-  dot = 1.7, bar = { 20, 54 }, vbar = { 20, 46 },   -- 中心：点的半径、左右横杠从多远到多远、下面竖杠
-  scale = { 72, 400 },           -- 密位尺从多远画到多远
-  tick = { 11, 6, 0.2 },         -- 大格、小格往上多高；往下出头是它的 0.2
-  num = 13, numY = 19,           -- 格子下面的数：字号、中心在横线下面多远
-  drop = { 13, 7 },              -- 距离横杠的半长（写数的、不写数的）
-  box = { arm = 22, mx = 34, my = 30, from = 2.1 },   -- 目标框：四个角的边长、比车大多少、收拢前是几倍大
-  ring = 46,                     -- 打激光时中心那个圈的半径
-  colX = 1.4128,                 -- 两边读数离中心多远（目镜半径的倍数：片子里 842 / 596）
-  row = { -188, -96, -4, 110, 144 },   -- 两边每一行标签的底边离中心多远
-  lab = 17, val = 29, word = 27, tag = 21,   -- 字号：标签、数、字（弹种 / 待发）、单独一行的状态
-}
-
--- 密位尺一格几密位、几格写一个数：格子之间至少 minPx 像素（低倍率 2 / 10，高倍率 1 / 5 或者 0.5 / 1）
-function S.filmTicks(pxPerMil, minPx)
-  for _, t in ipairs({ { 0.5, 2 }, { 1, 5 }, { 2, 5 }, { 5, 2 }, { 10, 5 }, { 20, 5 } }) do
-    if t[1] * pxPerMil >= minPx then return t[1], t[2] end
-  end
-  return 50, 2
-end
-
 -- 倍率 → 镜头的视场（竖直方向，度）。战雷：水平视场 ≈ 73° ÷ 倍率（16:9；官方文档那几张截图量的——T-55A 3.5 倍每密位 5.47 像素（屏高 1080）
 --   → 水平 20.8°，IT-1 8 倍 → 9.0°；估，差 1% 以内），竖直视场不随屏幕宽窄变。原来我们按「竖直 70° ÷ 倍率」，同样的倍率看着只有战雷的六成大
 S.FOV1 = 73
@@ -158,20 +125,194 @@ function S.fovOf(mag)
   local h = math.rad(S.FOV1 / math.max(mag or 1, 0.5))
   return math.deg(2 * math.atan(math.tan(h / 2) * 9 / 16))
 end
--- 反过来：视场 → 倍率（镜里写的「×3.5」）
-function S.magOf(fov)
-  local h = 2 * math.atan(math.tan(math.rad(fov) / 2) * 16 / 9)
-  return S.FOV1 / math.max(math.deg(h), 0.01)
+
+function S.magOf(fov)   -- 反过来：这个竖直视场是几倍
+  return S.FOV1 / math.deg(2 * math.atan(math.tan(math.rad(fov) / 2) * 16 / 9))
 end
 
--- 分划用哪一套："film" 微电影里的炮长镜（所有坦克，12-27 起）；"wt" 战雷默认网格瞄准镜；"real" 按真车的镜子分家（TSh、TPD、数字火控、北约……，下面 TREE / VEH）。
---   "film" 和 "wt" 打法一样（画面跟着炮走、装定距离才抬炮……，Drive.lua 里都是按 ~= "real" 判的），只是镜里画的不一样
-S.style = "film"
+-- 炮怎么抬（Drive.lua）："wt" 战雷历史模式——只按装定的距离抬，准星就是炮指的地方；"real" 弹道计算机自动装定
+S.style = "wt"
+-- 镜子里画什么（12-27 用户「瞄准镜需要改」「瞄准镜不够拟真硬核感」）："real" 每辆车照自己的真镜子画（下面 S.REAL，画法在客户端 SightArt.lua）；
+--   "wt" 原来那套战雷默认网格。只管画面，不影响炮怎么抬
+S.look = "real"
+
+---------------------------------------------------------------- 真镜子（S.look = "real"）
+-- 每一种镜子：
+--   art 画法（SightArt.ART）；unit 密位制；stop 镜筒里那圈光阑的半径（屏高；窄屏按宽折算）：圈外全黑，圈里靠边的一段慢慢暗下去；
+--   strip 镜子下沿那条黑的仪表："led" 数码管、"drum" 滚轮读数（老光学镜子没有电的读数），nil 没有这条，读数直接亮在视场里（digits 是它的颜色）；
+--   let 弹种代号写哪一套（S.LETTER）；glass 镜片（S.GLASS）；ret 分划本身是亮的（pink 射进来的淡红、cream 淡黄、glow 荧光绿），没有就是刻的黑线
+-- 尺寸、样子的依据：
+--   苏式 1G42 / 1G46：中央尖角 + 两边每 8 密位一个小尖角、中间短竖线，右边 2.7 米目标测距曲线，上面一根横线、穿甲（Б）斜着排、破甲（Н）榴弹（О）竖着排的距离表，
+--     视场下面一条黑的，数码管写弹种 + 距离，左边待发灯（thesovietarmourblog 的 T-80 篇，还有公开的镜内照片）
+--   TPD-2-49 / TPD-K1：8 倍、视场 9°，距离盘从上面伸进视场、跟着装定的距离转，盘上面一盏红的待发灯，右边 / 中间是并列机枪表尺（同站 T-72 篇）
+--   TSh-2：上面一根固定的横线，各弹种的距离表竖着排，装定时整块表往下走
+--   TZF（德国，二战）：中间一个大三角、两边各三个小三角（4 密位一个），视场边上一圈距离刻度，转到上面的指标下面（lonesentry 上 1944 年的美军情报摘要、TM-E 30-451）
+--   M70 / M71（美国，二战）：上面的十字是炮膛轴线，往下一排横线是各个距离，横线两头是提前量
+S.REAL = {
+  tsh = { art = "tsh", unit = 6000, east = true, stop = 0.75, strip = "drum", let = "tsh", glass = "amber" },
+  tmfd = { art = "tsh", unit = 6000, east = true, stop = 0.57, strip = "drum", let = "tsh", glass = "amber" },   -- 二战的苏式
+  tshl = { art = "tsh", unit = 6000, east = true, stop = 0.75, strip = "led", let = "cn", glass = "amber" },   -- 69 式：老镜子加激光测距
+  tpd = { art = "tpd", unit = 6000, east = true, stop = 0.78, strip = "drum", let = "ru", glass = "olive" },
+  g42 = { art = "g42", unit = 6000, east = true, stop = 0.81, strip = "led", let = "ru", glass = "green" },
+  sosna = { art = "vid", unit = 6000, east = true, stop = 0.83, digits = "green", let = "ruv", glass = "clear" },
+  cnf = { art = "cnf", unit = 6000, east = true, stop = 0.81, strip = "led", let = "cn", glass = "green" },
+  cnv = { art = "vid", unit = 6000, east = true, stop = 0.83, digits = "green", let = "cn", glass = "clear" },
+  m105 = { art = "m105", unit = 6400, stop = 0.78, strip = "drum", let = "us", glass = "warm" },
+  m35 = { art = "m105", unit = 6400, stop = 0.78, strip = "led", let = "us", glass = "warm" },
+  gps = { art = "gps", unit = 6400, stop = 0.84, digits = "green", let = "us", ret = "pink", glass = "cool" },
+  isu = { art = "isu", unit = 6400, stop = 0.83, strip = "led", let = "isu", glass = "cool" },
+  tem = { art = "emes", unit = 6400, stop = 0.78, strip = "drum", let = "de", glass = "warm" },
+  emes = { art = "emes", unit = 6400, stop = 0.84, digits = "amber", let = "de", ret = "cream", glass = "warm" },
+  vidw = { art = "vid", unit = 6400, stop = 0.83, digits = "green", let = "us", glass = "clear" },
+  tzf = { art = "tzf", unit = 6400, stop = 0.525, strip = "drum", let = "de2", glass = "zeiss" },
+  m70 = { art = "m70", unit = 6400, stop = 0.57, strip = "drum", let = "us2", glass = "warm" },
+  -- 微电影里 99A 炮长镜那一只（用户 12-27「把宣传片的画质和开镜准心在游戏里实现」）：目镜占满屏高，荧光绿细线，读数写在目镜外的黑边上
+  film = { art = "film", unit = 6000, east = true, stop = 0.552, let = "cn", ret = "glow", glass = "clear" },
+}
+-- 上面 film 的尺寸（1080 屏高时的像素，照 tools/film/fx.py 的 ui_s04）：dot 中心点；bar / vbar 中心左右横杠、下面竖杠从多远到多远；
+--   scale 密位尺从多远画到多远，tick 大 / 小格多高、往下出头几成，num / numY 格子下的数；drop 下降表尺横线的半长（写数的、不写数的）；
+--   colX 两边读数离中心多远（目镜半径的倍数），row 每一行标签离中心多高，lab / val / tag 字号：标签、数、单独一行的状态
+S.FILM = { dot = 4, bar = { 20, 54 }, vbar = { 20, 46 }, scale = { 72, 400 }, tick = { 11, 6, 0.2 }, num = 13, numY = 19, drop = { 13, 7 },
+  colX = 1.4128, row = { -188, -96, -4, 110, 144 }, lab = 17, val = 29, tag = 21 }
+-- 密位尺一格几密位、几格写一个数：格子之间至少 minPx 像素
+function S.filmTicks(pxPerMil, minPx)
+  for _, t in ipairs({ { 0.5, 2 }, { 1, 5 }, { 2, 5 }, { 5, 2 }, { 10, 5 }, { 20, 5 } }) do
+    if t[1] * pxPerMil >= minPx then return t[1], t[2] end
+  end
+  return 50, 2
+end
+-- 镜片：隔着一组玻璃看出去比肉眼暗一档、反差低一点、颜色淡，各国的镀膜、老玻璃各带一点颜色（12-27 用户「有的颜色和透光度不太对」；
+--   照公开的游戏镜内截图用眼睛对的）。tint 乘在画面上，sat / con / bri 是 ColorCorrection 的三项
+--   12-27 晚：原来染得太重、又把对比压低了一成多，画面发闷，远近的层次也没了。现在只带一点颜色，对比回到正的——镜头看远处本来就是反差清楚的
+S.GLASS = {
+  amber = { tint = { 238, 226, 194 }, sat = -0.2, con = 0.04, bri = -0.015 },   -- 老苏式：发黄
+  olive = { tint = { 228, 229, 200 }, sat = -0.22, con = 0.05, bri = -0.02 },
+  green = { tint = { 218, 230, 210 }, sat = -0.24, con = 0.05, bri = -0.02 },   -- 八十年代苏式、国产：灰绿
+  cool = { tint = { 220, 229, 226 }, sat = -0.2, con = 0.07, bri = -0.02 },     -- 美国：偏冷
+  warm = { tint = { 234, 229, 213 }, sat = -0.2, con = 0.06, bri = -0.02 },
+  zeiss = { tint = { 238, 231, 205 }, sat = -0.22, con = 0.06, bri = -0.015 },  -- 德国二战：干净、微微发黄
+  clear = { tint = { 232, 235, 230 }, sat = -0.12, con = 0.08, bri = -0.02 },   -- 新镜子：接近本色
+}
+-- 这种镜子白天通道的调色：返回 tint（0～1 的三个数）、sat、con、bri。夜里本来就暗：只留颜色，不再压亮度
+function S.glass(fam, night)
+  local g = S.GLASS[fam.glass or "clear"] or S.GLASS.clear
+  local r, gg, b = g.tint[1] / 255, g.tint[2] / 255, g.tint[3] / 255
+  if night then
+    local k = 1 / math.max(r, gg, b)
+    r, gg, b = r * k, gg * k, b * k
+  end
+  return { r, gg, b }, night and g.sat * 0.6 or g.sat, night and 0 or g.con, g.bri
+end
+for k, v in pairs(S.REAL) do v.key, v.real = k, true end
+
+S.REAL_TREE = {
+  cn_59 = "tsh", cn_86 = "tsh", ru_bmp1 = "tsh", ru_bmp2 = "tsh", ru_brdm2 = "tsh", cn_69 = "tshl",
+  cn_t26 = "tmfd", ru_kv1 = "tmfd", ru_t34 = "tmfd", ru_t3485 = "tmfd", ru_su100 = "tmfd", cn_t3485 = "tmfd", cn_su100 = "tmfd",
+  ru_t64a = "tpd", ru_t72 = "tpd", ru_t72a = "tpd", ru_t72b = "tpd",
+  ru_t64b = "g42", ru_t80b = "g42", ru_t80u = "g42", ru_t90a = "g42", cn_t80u = "g42",
+  ru_t72b3 = "sosna", ru_t80bvm = "sosna", ru_t90m = "sosna", ru_bmp2m = "sosna", ru_bmpt = "sosna",
+  cn_96 = "cnf", cn_96a = "cnf", cn_99 = "cnf", cn_96b = "cnv", cn_99a = "film", cn_zbd04g = "cnv", cn_zbl08g = "cnv",
+  us_m60 = "m105", us_m60a1 = "m105", us_m60a1rise = "m105", us_m551 = "m105", us_m60a3 = "m35", jp_type74 = "m35", jp_type74g = "m35", jp_type87rcv = "m105",
+  us_m1 = "gps", us_m1ip = "gps", us_m1a1 = "gps", us_m1a1hc = "gps", us_m1a2 = "gps", us_m1a2sep = "gps", us_m1a2sep2 = "gps", us_m1a2sep3 = "gps",
+  us_m2 = "isu", us_m2a2 = "isu", us_m2a3 = "isu",
+  de_leo1 = "tem", de_leo1a1a1 = "tem", de_kpz70 = "tem", de_marder1a3 = "tem",
+  de_leo1a5 = "emes", de_leo2a0 = "emes", de_leo2a4 = "emes", de_leo2a5 = "emes", de_leo2a6 = "emes", de_leo2a7v = "emes",
+  jp_type10 = "vidw",
+  de_pz3j = "tzf", de_pz4h = "tzf", de_tiger1 = "tzf",
+  us_m4 = "m70", us_m26 = "m70", cn_m4a4 = "m70", jp_chiha = "m70", jp_chinu = "m70",
+}
+S.REAL_VEH = {   -- 没走科技树的（沙盒、电脑车）按型号
+  type59 = "tsh", type86 = "tsh", bmp1 = "tsh", bmp2 = "tsh", brdm2 = "tsh", type69 = "tshl",
+  t26 = "tmfd", kv1 = "tmfd", t34m42 = "tmfd", t3485 = "tmfd", su100 = "tmfd",
+  t64a = "tpd", t72ural = "tpd", t72a = "tpd", t72b = "tpd", t64b = "g42", t80b = "g42", t80u = "g42", t90a = "g42",
+  t72b3 = "sosna", t80bvm = "sosna", t90m = "sosna", bmp2m = "sosna", bmpt = "sosna",
+  ztz96base = "cnf", ztz96a = "cnf", ztz99base = "cnf", ztz96 = "cnv", ztz99a = "film", zbd04g = "cnv", zbl08g = "cnv",
+  m60 = "m105", m60a1 = "m105", m60a1rise = "m105", m551 = "m105", type87rcv = "m105", m60a3 = "m35", type74 = "m35", type74g = "m35",
+  m1 = "gps", m1ip = "gps", m1a1base = "gps", m1a1 = "gps", m1a1hc = "gps", m1a2base = "gps", m1a2sep = "gps", m1a2 = "gps", m1a2sep3 = "gps",
+  m2a0 = "isu", m2a2 = "isu", m2a3 = "isu", leo1 = "tem", leo1a1a1 = "tem", kpz70 = "tem", marder1a3 = "tem",
+  leo1a5 = "emes", leo2a0 = "emes", leo2a4 = "emes", leo2a5 = "emes", leo2a6 = "emes", leo2a7v = "emes", type10 = "vidw", leclerc = "vidw",
+  pz3j = "tzf", pz4h = "tzf", tiger1 = "tzf", sherman = "m70", m4a4 = "m70", m26 = "m70", chiha = "m70", chinu = "m70",
+}
+
+-- 弹种代号：刻在 / 亮在镜子上的，照那个国家的设备写，不跟着界面语言翻
+--   苏式数码管只有七段：Б 写成 6 的样子、Н、0、П、У（lcd 是七段的样子，SightArt 用）
+S.LETTER = {
+  ru = { ap = "Б", heat = "Н", he = "О", mg = "П", atgm = "У" },
+  tsh = { ap = "БР", heat = "К", he = "ОФ", mg = "П", atgm = "У" },
+  ruv = { ap = "БР", heat = "НР", he = "ОФ", mg = "ПКТ", atgm = "УР" },
+  cn = { ap = "穿", heat = "破", he = "榴", mg = "枪", atgm = "弹" },
+  us = { ap = "SABOT", heat = "HEAT", he = "HE", mg = "COAX", atgm = "MSL" },
+  us2 = { ap = "AP", heat = "HEAT", he = "HE", mg = "MG", atgm = "MSL" },
+  isu = { ap = "AP", heat = "HE", he = "HE", mg = "7.62", atgm = "MSL" },
+  de = { ap = "KE", heat = "MZ", he = "HE", mg = "MG", atgm = "LFK" },
+  de2 = { ap = "PZGR", heat = "HL", he = "SPRGR", mg = "MG", atgm = "LFK" },
+}
+S.CLSORD = { ap = 1, heat = 2, he = 3, mg = 4, atgm = 5 }
+-- 这一发算哪一类：ap 穿甲 / heat 破甲 / he 榴弹 / mg 机枪 / atgm 导弹（弹带看里面哪种多）
+function S.classOf(BAL, a)
+  if type(a) ~= "table" then return "mg" end
+  local c = a.cls
+  if c == "ap" or c == "he" or c == "atgm" then return c end
+  if c == "heat" or c == "jet" or c == "mpat" then return "heat" end
+  if c == "hesh" or c == "can" then return "he" end
+  if c == "belt" then
+    local ap, he = 0, 0
+    for _, k in ipairs(a.belt or {}) do
+      local b = type(k) == "table" and k or BAL.AMMO[k]
+      local n = type(k) == "string" and string.lower(k) or ""
+      if (b and b.cls == "ap") or string.find(n, "ap", 1, true) or string.find(n, "br", 1, true) then ap += 1 else he += 1 end
+    end
+    return (ap >= he) and "ap" or "he"
+  end
+  return "ap"
+end
+
+-- 镜身上刻的型号（查得到的才写）
+S.PLATE = {
+  cn_59 = "ТШ2-22", cn_t26 = "ТОП-1", ru_kv1 = "ТМФД-7", ru_t34 = "ТМФД-7", ru_t3485 = "ТШ-16", cn_t3485 = "ТШ-16", ru_su100 = "ТШ-19", cn_su100 = "ТШ-19",
+  ru_bmp1 = "1ПН22М1", cn_86 = "1ПН22М1", ru_bmp2 = "БПК-2-42", ru_brdm2 = "ПП-61АМ",
+  ru_t64a = "ТПД-2-49", ru_t72 = "ТПД-2-49", ru_t72a = "ТПД-К1", ru_t72b = "ТПД-К1",
+  ru_t64b = "1Г42", ru_t80b = "1Г42", ru_t80u = "1Г46", cn_t80u = "1Г46", ru_t90a = "1Г46", ru_t72b3 = "СОСНА-У", ru_t80bvm = "СОСНА-У", ru_t90m = "СОСНА-У",
+  us_m4 = "M70F", cn_m4a4 = "M70F", us_m26 = "M71C", us_m60 = "M105D", us_m60a1 = "M105D", us_m60a1rise = "M105D", us_m60a3 = "M35E1", us_m551 = "M127A1",
+  us_m2 = "ISU", us_m2a2 = "ISU", us_m2a3 = "IBAS",
+  de_pz3j = "TZF 5e", de_pz4h = "TZF 5f/1", de_tiger1 = "TZF 9b", de_leo1 = "TEM 2A", de_leo1a1a1 = "TEM 2A", de_leo1a5 = "EMES 18", de_marder1a3 = "PERI-Z11",
+  de_leo2a0 = "EMES 15", de_leo2a4 = "EMES 15", de_leo2a5 = "EMES 15", de_leo2a6 = "EMES 15", de_leo2a7v = "EMES 15",
+}
+
+function S.realOf(kit, vid, treeKey)
+  local name = (treeKey and S.REAL_TREE[treeKey]) or (vid and S.REAL_VEH[vid])
+  if not name then
+    local ret = kit and kit.ret or "dig"
+    if kit and kit.east then name = (ret == "sov" and "tsh") or (ret == "lrf" and "g42") or "cnv"
+    else name = (ret == "sov" or ret == "nato") and "m105" or (ret == "lrf" and "m35") or "vidw" end
+  end
+  return name, S.REAL[name]
+end
+
+-- 这件武器打 r 米远要抬几密位：返回 f(r), 表尺画到几米；没有弹道的（导弹、霰弹）返回 nil
+--   a = Ballistics.AMMO 的一项；没有（机枪）就按 mg = Ballistics.mgSpec 的初速、阻力算
+S.RMAX = { ap = 4000, heat = 4000, he = 5000, mg = 1800 }
+function S.elev(BAL, a, mg, unit)
+  local q = a
+  if q then
+    if q.cls == "atgm" or q.cls == "can" then return nil end
+  elseif mg then q = { k = mg.k, v0 = mg.v0, cls = "mg" }
+  else return nil end
+  local k = 1 / S.rad(unit)
+  return function(r) return (r and r >= 1) and BAL.superElev(q, r, 0) * k or 0 end, S.RMAX[a and S.classOf(BAL, a) or "mg"] or 3000
+end
+-- 每几米写一个数：m(密位) → 像素；头一段最密，按它挑（数字之间至少 gap 像素）
+function S.labelStep(th, m, gap)
+  for _, L in ipairs({ 200, 400, 500, 1000, 2000 }) do
+    if m(th(L)) >= gap then return L end
+  end
+  return 2000
+end
 
 -- 这辆车用哪一家分划：kit = WtOptics.kit(...)（{ ret, east, gen … }），vid 型号，treeKey 科技树的键（可空），cat 车种（"aa" 防空车一律防空瞄准镜）
 function S.familyOf(kit, vid, treeKey, cat)
   if cat == "aa" then return "aa", S.FAMILY.aa end
-  if S.style == "film" then return "film", S.FAMILY.film end
+  if S.look == "real" then return S.realOf(kit, vid, treeKey) end
   if S.style ~= "real" then return "wt", S.FAMILY.wt end
   local name = (treeKey and S.TREE[treeKey]) or (vid and S.VEH[vid])
   if not name then

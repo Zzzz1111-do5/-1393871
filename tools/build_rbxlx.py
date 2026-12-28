@@ -150,14 +150,20 @@ def rgb(red, green, blue):
     return f'<R>{red/255}</R><G>{green/255}</G><B>{blue/255}</B>'
 
 
+# 12-28 第一百零九包：换成 LightLooks.HOGGAR.day 那一组（真机截图量过），加上官方的渐变天空盒和大气——没开始运行、在编辑状态下看也是这个样子
+sky_id = lambda i: f'<url>rbxassetid://{i}</url>'
 services.append(Item('Lighting', 'Lighting', props=[
-    ('float', 'Brightness', '2'), ('float', 'ClockTime', '16.6'), ('string', 'TimeOfDay', '16:36:00'),
-    ('float', 'EnvironmentDiffuseScale', '0.3'), ('float', 'EnvironmentSpecularScale', '0.32'),
-    ('float', 'ExposureCompensation', '-0.55'), ('float', 'ShadowSoftness', '0.26'), ('float', 'GeographicLatitude', '27'),
-    ('Color3', 'Ambient', rgb(44, 43, 47)), ('Color3', 'OutdoorAmbient', rgb(191, 181, 191)),
-    ('Color3', 'ColorShift_Top', rgb(255, 231, 201)), ('Color3', 'ColorShift_Bottom', rgb(84, 66, 50)),
-    ('Color3', 'FogColor', rgb(205, 189, 155)), ('float', 'FogStart', '4000'), ('float', 'FogEnd', '88000'),
+    ('float', 'Brightness', '3'), ('float', 'ClockTime', '8'), ('string', 'TimeOfDay', '08:00:00'),
+    ('float', 'EnvironmentDiffuseScale', '0.28'), ('float', 'EnvironmentSpecularScale', '0.32'),
+    ('float', 'ExposureCompensation', '-0.08'), ('float', 'ShadowSoftness', '0.16'), ('float', 'GeographicLatitude', '-3'),
+    ('Color3', 'Ambient', rgb(46, 45, 47)), ('Color3', 'OutdoorAmbient', rgb(143, 144, 147)),
+    ('Color3', 'ColorShift_Top', rgb(255, 228, 190)), ('Color3', 'ColorShift_Bottom', rgb(112, 92, 72)),
+    ('Color3', 'FogColor', rgb(209, 200, 186)), ('float', 'FogStart', '500'), ('float', 'FogEnd', '34000'),
     ('bool', 'GlobalShadows', 'true'), ('token', 'LightingStyle', '0'), ('bool', 'PrioritizeLightingQuality', 'false')]))
+services[-1].kids.append(Item('Sky', 'Sky', props=[('Content', 'Skybox' + k, sky_id(6444884337)) for k in ('Bk', 'Ft', 'Lf', 'Rt')] + [
+    ('Content', 'SkyboxUp', sky_id(6412503613)), ('Content', 'SkyboxDn', sky_id(6444884785)), ('float', 'SunAngularSize', '11')]))
+services[-1].kids.append(Item('Atmosphere', 'Atmosphere', props=[('float', 'Density', '0.125'), ('float', 'Offset', '0.1'), ('float', 'Haze', '1.75'),
+    ('float', 'Glare', '0.36'), ('Color3', 'Color', rgb(214, 201, 181)), ('Color3', 'Decay', rgb(150, 144, 136))]))
 # 新版（2022）材质（同 tools/build.luau 的说明：没写就是旧版材质，体素地形的自定义沙色发白、和外面零件拼的地形对不上）
 services.append(Item('MaterialService', 'MaterialService', props=[('bool', 'Use2022MaterialsXml', 'true')]))
 # 微电影质感的原模型（12-27 用户「以及你做的载具和飞机的质感」）：tools/models/filmtex.py 烘贴图、cloudup.py 传到用户自己的 Roblox 账号，编号记在 models/film_ids.json。

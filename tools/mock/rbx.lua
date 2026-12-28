@@ -164,6 +164,8 @@ V3.__unm = function(a) return v3(-a._x, -a._y, -a._z) end
 V3.__eq = function(a, b) return a._x == b._x and a._y == b._y and a._z == b._z end
 V3.__tostring = function(v) return string.format("%.3f, %.3f, %.3f", v._x, v._y, v._z) end
 function V3m.Lerp(a, b, t) return a + (b - a) * t end
+function V3m.Min(a, b) return v3(math.min(a.X, b.X), math.min(a.Y, b.Y), math.min(a.Z, b.Z)) end
+function V3m.Max(a, b) return v3(math.max(a.X, b.X), math.max(a.Y, b.Y), math.max(a.Z, b.Z)) end
 function V3m.Dot(a, b) return a._x * b._x + a._y * b._y + a._z * b._z end
 function V3m.Cross(a, b) return v3(a._y * b._z - a._z * b._y, a._z * b._x - a._x * b._z, a._x * b._y - a._y * b._x) end
 local Vector3 = { new = function(x, y, z)
@@ -516,6 +518,9 @@ local ENUMS = {
   ApplyStrokeMode = "Contextual Border",
   LineJoinMode = "Round Bevel Miter",
   ScaleType = "Stretch Slice Tile Fit Crop",
+  FontWeight = "Thin ExtraLight Light Regular Medium SemiBold Bold ExtraBold Heavy",
+  FontStyle = "Normal Italic",
+  ResamplerMode = "Default Pixelated",
   HighlightDepthMode = "AlwaysOnTop Occluded",
   UserInputType = "MouseButton1 MouseButton2 MouseButton3 MouseWheel MouseMovement Touch Keyboard Focus Accelerometer Gyro Gamepad1 TextInput InputMethod None",
   UserInputState = "Begin Change End Cancel None",
@@ -679,6 +684,23 @@ R.ColorSequence, R.NumberSequence = ColorSequence, NumberSequence
 T.ColorSequence = function(v) return typeof(v) == "ColorSequence" end
 T.NumberSequence = function(v) return typeof(v) == "NumberSequence" end
 T.NumberRange = function(v) return typeof(v) == "NumberRange" end
+-- 字体族（12-27：Roblox 自带的矢量图标字体 BuilderIcons 只能用 FontFace 设）、九宫格图的中间那块
+local function newFont(family, weight, style)
+  if type(family) ~= "string" then error("Font.new(字体族, 粗细, 样式)", 3) end
+  if weight ~= nil and not (typeof(weight) == "EnumItem" and weight.EnumType == "FontWeight") then error("Font.new 第二个参数要 Enum.FontWeight", 3) end
+  if style ~= nil and not (typeof(style) == "EnumItem" and style.EnumType == "FontStyle") then error("Font.new 第三个参数要 Enum.FontStyle", 3) end
+  return setmetatable({ Family = family, Weight = weight or Enum.FontWeight.Regular, Style = style or Enum.FontStyle.Normal }, { __type = "Font" })
+end
+R.Font = { new = function(f, w, st) return newFont(f, w, st) end,
+  fromEnum = function(e) return newFont("rbxasset://fonts/families/" .. e.Name .. ".json") end,
+  fromName = function(n, w, st) return newFont("rbxasset://fonts/families/" .. n .. ".json", w, st) end }
+T.Font = function(v) return typeof(v) == "Font" end
+R.Rect = { new = function(a, b, c, d)
+  if typeof(a) == "Vector2" then a, b, c, d = a.X, a.Y, b.X, b.Y end
+  if type(a) ~= "number" or type(d) ~= "number" then error("Rect.new(左, 上, 右, 下)", 2) end
+  return setmetatable({ Min = newV2(a, b), Max = newV2(c, d), Width = c - a, Height = d - b }, { __type = "Rect" })
+end }
+T.Rect = function(v) return typeof(v) == "Rect" end
 local function E(name) return function(v) return typeof(v) == "EnumItem" and v.EnumType == name end end
 
 local CLASS = {}
@@ -1383,7 +1405,7 @@ def("CanvasGroup", "GuiObject", { GroupTransparency = { T.number, 0 }, GroupColo
 -- 挂载编辑器：ViewportFrame 里放一个 WorldModel（BulkMoveTo 同 Workspace）
 def("ViewportFrame", "GuiObject", { Ambient = { T.Color3, newC3(0.78, 0.78, 0.78) }, LightColor = { T.Color3, newC3(0.55, 0.55, 0.55) },
   LightDirection = { T.Vector3, v3(-1, -1, -1) }, CurrentCamera = { T.Instance, nil }, ImageColor3 = { T.Color3, newC3(1, 1, 1) }, ImageTransparency = { T.number, 0 } })
-def("ScrollingFrame", "GuiObject", { CanvasSize = { T.UDim2, newUDim2(0, 0, 0, 0) }, ScrollBarThickness = { T.number, 12 }, CanvasPosition = { T.Vector2, newV2(0, 0) },
+def("ScrollingFrame", "GuiObject", { ClipsDescendants = { T.bool, true }, CanvasSize = { T.UDim2, newUDim2(0, 0, 0, 0) }, ScrollBarThickness = { T.number, 12 }, CanvasPosition = { T.Vector2, newV2(0, 0) },
   AutomaticCanvasSize = { E("AutomaticSize"), Enum.AutomaticSize.None }, ScrollingDirection = { E("ScrollingDirection"), Enum.ScrollingDirection.XY }, ScrollBarImageColor3 = { T.Color3, newC3(0, 0, 0) },
   ScrollBarImageTransparency = { T.number, 0 }, ScrollingEnabled = { T.bool, true }, ElasticBehavior = { E("ElasticBehavior"), Enum.ElasticBehavior.WhenScrollable }, VerticalScrollBarInset = { E("ScrollBarInset"), Enum.ScrollBarInset.None } })
 local textProps = {
@@ -1392,17 +1414,30 @@ local textProps = {
   TextYAlignment = { E("TextYAlignment"), Enum.TextYAlignment.Center }, TextTransparency = { T.number, 0 }, TextStrokeTransparency = { T.number, 1 },
   TextStrokeColor3 = { T.Color3, newC3(0, 0, 0) }, RichText = { T.bool, false },
   TextTruncate = { E("TextTruncate"), Enum.TextTruncate.None }, LineHeight = { T.number, 1 }, MaxVisibleGraphemes = { T.number, -1 },
+  FontFace = { T.Font, nil },
 }
-def("TextLabel", "GuiObject", textProps)
+-- 字有多宽（近似）：图标字体一个名字合成一个方块字形（R.iconFont = false 模拟字体没加载出来：按一个个字母算）；中文一个字一个字号宽，西文按 0.55
+local textRo = { TextBounds = function(o)
+  local sz, tx = o.TextSize, o.Text
+  local ff = o.FontFace
+  if ff and ff.Family:find("BuilderIcons", 1, true) and R.iconFont ~= false and tx ~= "" then return newV2(sz, sz) end
+  local best, w, n = 0, 0, 1
+  for _, c in utf8.codes(tx, true) do
+    if c == 10 then best, w, n = math.max(best, w), 0, n + 1 else w = w + ((c >= 0x2E80) and 1 or 0.55) end
+  end
+  return newV2(math.max(best, w) * sz, (tx ~= "") and n * sz * 1.15 or 0)
+end }
+def("TextLabel", "GuiObject", textProps, { ro = textRo })
 -- 图片（小地图的卫星图 MapUI.lua）：只记属性，不画
 def("ImageLabel", "GuiObject", { Image = { T.string, "" }, ImageColor3 = { T.Color3, newC3(1, 1, 1) }, ImageTransparency = { T.number, 0 },
   ImageContent = { function() return true end, nil }, ScaleType = { E("ScaleType"), Enum.ScaleType.Stretch }, TileSize = { T.UDim2, newUDim2(1, 0, 1, 0) },
+  SliceCenter = { T.Rect, nil }, SliceScale = { T.number, 1 }, ResampleMode = { E("ResamplerMode"), Enum.ResamplerMode.Default },
   ImageRectOffset = { T.Vector2, newV2(0, 0) }, ImageRectSize = { T.Vector2, newV2(0, 0) } })   -- 图集里截一块（HudArt.lua 的 PicAtlas）
 local tb = {}
 for k, v in pairs(textProps) do tb[k] = v end
 tb.AutoButtonColor = { T.bool, true }
 tb.Modal = { T.bool, false }
-def("TextButton", "GuiObject", tb, { events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseButton2Click = true, MouseButton2Down = true, MouseButton2Up = true } })
+def("TextButton", "GuiObject", tb, { ro = textRo, events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseButton2Click = true, MouseButton2Down = true, MouseButton2Up = true } })
 -- 输入框（改枪界面的改枪码）：只记属性；没人点进去，一直不是焦点
 local tbx = {}
 for k, v in pairs(textProps) do tbx[k] = v end
@@ -1411,7 +1446,7 @@ tbx.PlaceholderColor3 = { T.Color3, newC3(0.7, 0.7, 0.7) }
 tbx.ClearTextOnFocus = { T.bool, true }
 tbx.TextEditable = { T.bool, true }
 tbx.MultiLine = { T.bool, false }
-def("TextBox", "GuiObject", tbx, { events = { FocusLost = true, Focused = true }, methods = {
+def("TextBox", "GuiObject", tbx, { ro = textRo, events = { FocusLost = true, Focused = true }, methods = {
   IsFocused = function() return false end, CaptureFocus = function() end, ReleaseFocus = function() end } })
 def("UICorner", "Instance", { CornerRadius = { T.UDim, newUDim(0, 8) } })
 def("UIAspectRatioConstraint", "Instance", { AspectRatio = { T.number, 1 }, AspectType = { E("AspectType"), Enum.AspectType.FitWithinMaxSize }, DominantAxis = { E("DominantAxis"), Enum.DominantAxis.Width } })
@@ -2118,7 +2153,10 @@ R.services.PhysicsService = service("PhysicsService", {}, { methods = {
 } })
 R.services.ProximityPromptService = service("ProximityPromptService", { Enabled = { T.bool, true } }, { events = { PromptTriggered = true } })
 -- EditableMesh / EditableImage（只模拟接口和参数检查；R.noEditable = true 时当成用不了）
-R.Content = { fromObject = function(o)
+R.Content = { fromUri = function(u)
+  if type(u) ~= "string" or not string.match(u, "^rbxasset") then error("Content.fromUri 要 rbxassetid / rbxasset 的地址", 2) end
+  return { __content = true, uri = u }
+end, fromObject = function(o)
   if type(o) ~= "table" or not o.__editable then error("Content.fromObject 要 EditableMesh / EditableImage", 2) end
   return { __content = true, obj = o }
 end }
@@ -2208,6 +2246,13 @@ local function editableMesh()
   return m
 end
 R.services.AssetService = service("AssetService", {}, { methods = {
+  -- 运行时拼一套表面（Surf.lua）：测试开了 R.surfaceOk 才成；默认报错，走退路
+  CreateSurfaceAppearanceAsync = function(_, t)
+    if not R.surfaceOk then error("CreateSurfaceAppearanceAsync 用不了（模拟）", 2) end
+    if type(t) ~= "table" or not t.ColorMap then error("CreateSurfaceAppearanceAsync(Dictionary)", 2) end
+    R.surfaceMade = (R.surfaceMade or 0) + 1
+    return R.Instance.new("SurfaceAppearance")
+  end,
   CreateEditableMesh = function()
     if R.noEditable then error("EditableMesh 用不了（模拟）", 2) end
     if (R.editLive or 0) >= (R.editLiveMax or 8) then return nil end   -- 同 Roblox：预算到顶返回 nil
@@ -2809,7 +2854,7 @@ local function envFor(scriptInst, sd)
   local env = {
     game = game, workspace = ws, script = scriptInst, Instance = Instance, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame,
     Color3 = Color3, UDim = UDim, UDim2 = UDim2, Enum = Enum, TweenInfo = TweenInfo, RaycastParams = RaycastParams, Random = Random, Region3 = Region3, BrickColor = BrickColor,
-    ColorSequence = ColorSequence, NumberSequence = NumberSequence, NumberRange = NumberRange, Content = R.Content, buffer = R.buffer,
+    ColorSequence = ColorSequence, NumberSequence = NumberSequence, NumberRange = NumberRange, Content = R.Content, buffer = R.buffer, Font = R.Font, Rect = R.Rect,
     NumberSequenceKeypoint = NumberSequenceKeypoint, ColorSequenceKeypoint = ColorSequenceKeypoint,
     task = task, math = luauMath(), string = string, table = R.luauTable, utf8 = utf8, os = { time = function() return R.osTime or os.time() end, clock = function() local hk = R.clockHook if hk then local v = hk() if v then return v end end return clock end, date = function(f, t) return os.date(f, t or R.osTime or os.time()) end },   -- date：记录仪画面的日期时间（Bodycam.lua）；clockHook：测试临时让某个协程看真时间（寻路后台按 CPU 时间让帧，navslice.lua）
     pairs = pairs, ipairs = ipairs, next = next, select = select, type = type, typeof = typeof, tostring = tostring, tonumber = tonumber,

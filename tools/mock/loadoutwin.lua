@@ -92,7 +92,7 @@ check(gui ~= nil and gui.Enabled and C.loadoutOpen(), "点「挂载」开了挂�
 local st0 = C.loadoutState()
 check(st0.hangar == true and C.hangarParts.wsOn == true and not C.hangarParts.row.Visible, "背后是机库里停着的这一架，阵容卡那几层收起来了")
 local title = named("Title")
-check(title ~= nil and title.Text:find("挂载", 1, true) ~= nil and title.Text:find(it.name, 1, true) ~= nil, "标题「挂载 - 机名」（" .. tostring(title and title.Text) .. "）")
+check(title ~= nil and title.Text:find(it.name, 1, true) ~= nil and T.say(named("Panel")):find("挂载", 1, true) ~= nil, "标题写机名、下面写「挂载」（" .. tostring(title and title.Text) .. "）")
 local panel = named("Panel")
 check(panel ~= nil and panel.Position.Y.Offset >= 300, "窗口是屏幕下面一整条面板（上面让给飞机）")
 
@@ -101,7 +101,7 @@ local nNum = 0
 for _, x in ipairs(named("GridHead"):GetChildren()) do if x.Name:match("^Num_%d+$") then nNum = nNum + 1 end end
 check(nNum == #d.st, "表头一列一个挂点（" .. nNum .. " / " .. #d.st .. "）")
 local gA, gG = named("GroupAir"), named("GroupGnd")
-check(gA ~= nil and gA.Text:find("对空中目标", 1, true) and gG ~= nil and gG.Text:find("对地面目标", 1, true) and gG.Position.Y.Offset > gA.Position.Y.Offset,
+check(gA ~= nil and T.say(gA):find("对空中目标", 1, true) and gG ~= nil and T.say(gG):find("对地面目标", 1, true) and gG.Position.Y.Offset > gA.Position.Y.Offset,
   "分组：对空中目标在前、「对地面目标」一行隔开")
 local nRows, cellsOk, gnd, air = 0, true, nil, nil
 for _, pr in ipairs(d.presets) do
@@ -149,17 +149,18 @@ check(named("CurTag", r1) ~= nil and stateSel() ~= nil and stateSel().key == fir
 print("③ 右边：名字、性能参数变化")
 local sn = named("SelName")
 check(sn ~= nil and sn.Text ~= "" and sn.Text == C.T("preset." .. first), "选中那一套的名字（" .. tostring(sn and sn.Text) .. "）")
-check(named("PerfHead").Text == "性能参数变化", "「性能参数变化」")
+check(T.say(named("PerfHead")):find("性能参数变化", 1, true) ~= nil, "「性能参数变化」")
 local function pv(id) local r = named("PerfRow_" .. id) return r and named("Val", r) end
+local function pm(id) local r = named("PerfRow_" .. id) local m = r and named("Mark", r) return m and m.TextColor3 end   -- 变差的红三角、变好的绿三角
 local vm, vd, vv, vc, vt = pv("m"), pv("d"), pv("v"), pv("c"), pv("t")
-check(vm and vm.Text:sub(1, 1) == "+" and vm.Text:find("千克", 1, true) and vm.TextColor3 == Theme.C.BAD, "空重变多（红）：" .. tostring(vm and vm.Text))
+check(vm and vm.Text:sub(1, 1) == "+" and vm.Text:find("千克", 1, true) and pm("m") == Theme.C.BAD, "空重变多（红）：" .. tostring(vm and vm.Text))
 check(vd and vd.Text:sub(1, 1) == "+" and vd.Text:find("千克力", 1, true) and vd.Text:match("%d%.%d%d%d%d%d"), "寄生阻力（五位小数、千克力）：" .. tostring(vd and vd.Text))
-check(vv and vv.Text:sub(1, 1) == "-" and vv.Text:find("km/h", 1, true) and vv.TextColor3 == Theme.C.BAD, "最大速度变少（红）：" .. tostring(vv and vv.Text))
+check(vv and vv.Text:sub(1, 1) == "-" and vv.Text:find("km/h", 1, true) and pm("v") == Theme.C.BAD, "最大速度变少（红）：" .. tostring(vv and vv.Text))
 check(vc and vt and vc.Text ~= "—" and vt.Text ~= "—", "爬升速率、回转时间也写了（" .. tostring(vc and vc.Text) .. "；" .. tostring(vt and vt.Text) .. "）")
 check(named("Note") ~= nil and named("Note").Text ~= "", "一行小注：" .. tostring(named("Note") and named("Note").Text))
 local nBtn = 0
 for _, n in ipairs({ "Back", "Filter", "Copy", "Create", "Fav", "Select" }) do if vis(named(n)) then nBtn = nBtn + 1 end end
-check(nBtn == 6 and named("Back").Text == "返回" and named("Select").Text == "选择" and named("Fav").Text == "添加收藏标记", "底下六个键：返回 / 筛选 / 复制 / 创建、添加收藏标记 / 选择")
+check(nBtn == 6 and T.say(named("Back")) == "返回" and T.say(named("Select")) == "选择" and T.say(named("Fav")) == "添加收藏标记", "底下六个键：返回 / 筛选 / 复制 / 创建、添加收藏标记 / 选择")
 
 print("④ 点对地那一行：选中、背后的飞机换上；「返回」不换")
 T.press(rg)
@@ -195,14 +196,14 @@ for _, pr in ipairs(d.presets) do
     if not hasBomb then okB = false end
   end
 end
-check(okB and nVis >= 1 and nVis < #d.presets and named("Filter").Text:find("炸弹", 1, true), "筛选「炸弹」：只剩挂炸弹的 " .. nVis .. " 套")
+check(okB and nVis >= 1 and nVis < #d.presets and T.say(named("Filter")):find("炸弹", 1, true), "筛选「炸弹」：只剩挂炸弹的 " .. nVis .. " 套")
 T.press(named("Filter"))
 R.run(0.2)
 T.press(named("F_all"))
 R.run(0.5)
 local nAll = 0
 for _, pr in ipairs(d.presets) do if named("Preset_" .. pr.key) then nAll = nAll + 1 end end
-check(nAll == #d.presets and named("Filter").Text == "筛选", "「全部」：都回来了")
+check(nAll == #d.presets and T.say(named("Filter")) == "筛选", "「全部」：都回来了")
 T.press(named("Preset_" .. gnd))
 R.run(0.6)
 T.press(named("Fav"))
@@ -210,7 +211,7 @@ R.run(0.6)
 local fv = P.data.tree.fav and P.data.tree.fav[KEY]
 check(fv ~= nil and fv[gnd] == true and C.treeFav(KEY, gnd), "收藏标记存进服务器（tree.fav）")
 local rg2 = named("Preset_" .. gnd)
-check(vis(named("Star", rg2)) and named("Fav").Text == "取消收藏标记", "这一行一颗星，键变「取消收藏标记」")
+check(vis(named("Star", rg2)) and T.say(named("Fav")) == "取消收藏标记", "这一行一颗星，键变「取消收藏标记」")
 T.press(named("Filter"))
 R.run(0.2)
 T.press(named("F_fav"))

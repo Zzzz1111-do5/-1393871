@@ -41,13 +41,13 @@ for _, p in ipairs(G.Config.CoinPacks) do
   if card then
     nPack = nPack + 1
     local b = card:FindFirstChild("Buy")
-    if b and b.Text:find("未上架", 1, true) then notListed = notListed + 1 end
+    if T.say(b):find("未上架", 1, true) then notListed = notListed + 1 end
   end
 end
 check(nPack == #G.Config.CoinPacks and nPack == 5, "五档都在（" .. nPack .. "）")
 check(notListed == nPack, "编号还是 0：都写「未上架」（" .. notListed .. "）")
 local bal = gui and gui:FindFirstChild("Balance", true)
-check(bal ~= nil and bal.Text:find("金币", 1, true) ~= nil, "写着现有多少金币：" .. tostring(bal and bal.Text))
+check(bal ~= nil and tonumber((bal.Text:gsub("%D", ""))) == me:GetAttribute("Coins"), "写着现有多少金币：" .. tostring(bal and bal.Text))
 local p0 = G.shopPrompted or 0
 local b1 = gui:FindFirstChild("Pack_c1", true):FindFirstChild("Buy")
 T.press(b1)
@@ -61,7 +61,7 @@ T.press(gui:FindFirstChild("Close", true))
 R.run(0.2)
 if plus then T.press(plus) R.run(0.4) end
 b1 = gui:FindFirstChild("Pack_c1", true):FindFirstChild("Buy")
-check(b1.Text:find("R$", 1, true) ~= nil and b1.Text:find("99", 1, true) ~= nil, "价钱写上了：" .. b1.Text)
+check(T.say(b1):find("99", 1, true) ~= nil, "价钱写上了：" .. T.say(b1))
 T.press(b1)
 R.run(0.4)
 check((G.shopPrompted or 0) == p0 + 1, "点「购买」：服务器去弹 Roblox 的购买框（buyCoins）")
