@@ -71,6 +71,16 @@ def boom(c, t0, pos, size, yaw=0.0, seed=0, alb=(0.42, 0.33, 0.235), fire=1.0, s
 def world(c):
     if c.world is None: d = c.fwd+(c.X*c.tx)[..., None]*c.right+(c.Y*c.ty)[..., None]*c.up; d = (d/np.linalg.norm(d, axis=-1, keepdims=True)).astype(np.float32); c.dirs = d; c.world = (c.ro+d*c.dist[..., None]).astype(np.float32)
     return c.world, c.dirs
+def low(c):
+    """离地多高：贴地飘的沙只盖地面，灌木、石头露出来的部分不盖（只算法线不朝上的像素）"""
+    if getattr(c, "lowm", None) is None:
+        m = np.ones(c.dist.shape, np.float32); N = getattr(c, "N", None); f = getattr(c, "land", None)
+        if N is not None and f is not None:
+            ok = (c.dist < 110) & (cv2.erode(N[..., 2].astype(np.float32), np.ones((3, 3), np.uint8)) < 0.86)
+            if ok.any(): P = world(c)[0][ok].astype(float); h = P[:, 2]-f(P[:, 0], P[:, 1]); m[ok] = np.exp(-(np.maximum(h-0.10, 0)/0.22)**1.5)
+            k = max(3, int(9*c.k)) | 1; m = cv2.GaussianBlur(cv2.erode(m, np.ones((k, k), np.uint8)), (0, 0), 8.0*c.k)      # 灌木四周的距离是糊的：往外多让一点、再化开，看不出边
+        c.lowm = m
+    return c.lowm
 def ground(c):
     """地面遮罩：把每辆车的包围盒抠掉"""
     if getattr(c, "gmask", None) is None:
@@ -88,7 +98,7 @@ def dustlit(c, d, k=1.0): cs = d@c.sun; return np.array(SAND, np.float32)*(c.sun
 def blow(c, wind=WIND, a0=0.5, H=0.30, near=1.5, far=260.0, sc=1.0, seed=0, thr=(0.50, 0.98)):
     """贴地流沙：顺风的细沙带，近处能看出一缕一缕，远处化成一层薄纱"""
     P, d = world(c); dz = -d[..., 2]; ok = (c.dist < far); th = np.maximum(dz, 0.055); a = math.atan2(wind[1], wind[0]); sp = math.hypot(*wind[:2]); u = P[..., 0]*math.cos(a)+P[..., 1]*math.sin(a); v = -P[..., 0]*math.sin(a)+P[..., 1]*math.cos(a); v = v+0.5*np.sin(u*0.17+c.t*1.3)+0.22*np.sin(u*0.47-c.t*2.1); t = c.t
-    n = 0.50*noise2((u-sp*1.6*t)*0.42*sc+seed, v*2.2*sc)+0.32*noise2((u-sp*2.1*t)*1.1*sc+40+seed, v*5.5*sc+9)+0.18*noise2((u-sp*2.4*t)*3*sc+90, v*13*sc); g = noise2((u-sp*1.0*t)*0.07*sc+13+seed, v*0.16*sc+7); fd = ss(c.dist, 22, 90); q = ss(n+(g-0.5)*1.1, *thr)*(1-fd)+fd*0.16*ss(g, 0.4, 0.8); al = ok*(1-np.exp(-0.42*a0*q*H/th))*ss(c.dist, near, near*4)*(1-ss(c.dist, far*0.4, far))*ss(dz, 0.002, 0.045)*ground(c); al = np.minimum(al, 0.42)[..., None].astype(np.float32); c.C *= 1-al; c.C += dustlit(c, d)*al
+    n = 0.50*noise2((u-sp*1.6*t)*0.42*sc+seed, v*2.2*sc)+0.32*noise2((u-sp*2.1*t)*1.1*sc+40+seed, v*5.5*sc+9)+0.18*noise2((u-sp*2.4*t)*3*sc+90, v*13*sc); g = noise2((u-sp*1.0*t)*0.07*sc+13+seed, v*0.16*sc+7); fd = ss(c.dist, 22, 90); q = ss(n+(g-0.5)*1.1, *thr)*(1-fd)+fd*0.16*ss(g, 0.4, 0.8); al = ok*(1-np.exp(-0.42*a0*q*H/th))*ss(c.dist, near, near*4)*(1-ss(c.dist, far*0.4, far))*ss(dz, 0.002, 0.045)*ground(c)*low(c); al = np.minimum(al, 0.42)[..., None].astype(np.float32); c.C *= 1-al; c.C += dustlit(c, d)*al
 def crestline(c, thr=0.75*12000.0, win=0.30, soft=5):
     """沙脊线：每一列从画面底往上找第一处天空（飞在天上的东西不算），车挡住的地方用两边补上"""
     sky = (c.dist >= thr) | (c.S > 0.5); top = np.where(sky[::-1].any(0), c.H-sky[::-1].argmax(0), 0).astype(np.float32); n = int(win*c.W); X_ = np.arange(c.W); Dt = c.dist[np.clip(top.astype(int)+3, 0, c.H-1), X_]; car = np.zeros(c.W, bool)

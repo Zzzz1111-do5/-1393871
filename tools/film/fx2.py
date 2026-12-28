@@ -583,7 +583,7 @@ def compose(S, t, q, i):
     us = {k: UN[k] for k in S.units}; k = 0
     for u in us.values():
         if np.linalg.norm(u.pos(T)-np.array(Mc.translation)) < 90: m[f"rig{k}"] = dict(hull=u.hull(T).tolist(), u=0.0, v=u.v(T)); k += 1
-    c = Ctx(C.copy(), D, m, S.sky, S.sun_e, S.sun_c, T, W, H); c.S = SK; c.after = []; c.fl = []; c.veil = None; c.hz_args = (cf["beta"], cf["hs"], cf["z0"], hzc(c.K["hz"], 2.4), c.th0, c.sunv, c.sun_rgb*cf["scat"], cf["g"], cf["amb"]*cf["k"], np.array(cf["warm"], float)); c.cf = cf; c.S_ = S; c.tl = t
+    c = Ctx(C.copy(), D, m, S.sky, S.sun_e, S.sun_c, T, W, H); c.S = SK; c.after = []; c.fl = []; c.veil = None; c.hz_args = (cf["beta"], cf["hs"], cf["z0"], hzc(c.K["hz"], 2.4), c.th0, c.sunv, c.sun_rgb*cf["scat"], cf["g"], cf["amb"]*cf["k"], np.array(cf["warm"], float)); c.cf = cf; c.S_ = S; c.tl = t; c.N = N; c.land = land()
     late, gl, pf = [], [], []; ol = c.lines; c.lines = lambda *a, **kk: late.append((a, kk)); G = globals(); og, op = G["glowball"], G["puffs"]; G["glowball"] = lambda c_, *a, **kk: gl.append((a, kk)); G["puffs"] = lambda c_, *a, **kk: pf.append((a, kk))
     try: effects(c, S, T, us)
     finally: G["glowball"], G["puffs"] = og, op; c.lines = ol
