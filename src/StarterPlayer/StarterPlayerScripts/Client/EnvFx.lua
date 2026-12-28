@@ -136,6 +136,8 @@ function EnvFx.init(G)
   end
   function G.washFx(W, r, k, water, dist, x, z)
     local R = W.ring
+    -- 12-28 第一百一十三包：隔着一段距离看的用流体模拟渲的连续帧（SimFx.lua wash），粒子只留一点；自己开的、贴近了照旧粒子
+    W.simOn = G.simFx and G.simFx.wash and G.simFx.wash(W, (not water and k > 0.03 and dist > 110 and dist < 2600) and math.min(1, k * 1.25) or 0, V(W.part.Position.X, W.part.Position.Y - 0.56, W.part.Position.Z), r) or nil
     if k <= 0.03 or dist > 900 then
       if R and R.on then
         R.on = false
@@ -169,7 +171,7 @@ function EnvFx.init(G)
         end
       end
     end
-    local q = VL.perfK() * ((dist > 420) and 0.5 or 1)
+    local q = VL.perfK() * ((dist > 420) and 0.5 or 1) * (W.simOn and 0.3 or 1)
     for _, pe in ipairs(R.dust) do rate(pe, (2 + 9 * k) * R.k * q) end
     for _, pe in ipairs(R.grit) do rate(pe, (dist < 260) and 14 * k * R.soft * q or 0) end
   end

@@ -4156,7 +4156,14 @@ function Fx.init(G)
     local k = math.clamp((((aw and aw.wt and aw.wt.kg) or 60) / 75) ^ (1 / 3), 0.8, 2.2)
     FL.samK = k   -- 测试用：这一发按多大画的
     VL.emit("samPuff", k, lookCF(M + dir * 1.5 * k, dir), math.floor(10 * n * k + 0.5))
-    VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor(8 * n * k + 0.5))
+    -- 12-28 第一百一十三包：箱尾燃气打在地上滚起来的灰烟、沙尘用流体模拟的（SimFx.lua launch）；竖着发射的、贴着脸的照旧粒子
+    local simL = nil
+    if tl <= 3 and math.abs(dir.Y) <= 0.8 and G.simFx and G.simFx.launch and (M - cam.CFrame.Position).Magnitude > 45 then
+      local rp = M - dir * ((aw and aw.wt and (aw.wt.kg or 0) >= 400) and (((aw.shape and aw.shape.L) or 14) + 1.8) or 5)
+      local _, g0 = groundUnder(rp, 24)
+      if g0 then simL = G.simFx.launch(g0, -dir, math.clamp(0.42 * k, 0.4, 1)) end
+    end
+    VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor((simL and 4 or 8) * n * k + 0.5))
     -- 大弹（爱国者 GEM-T 900 公斤，12-09 第七十四包）：封闭的发射箱——弹头冲碎前盖（碎片往前崩）、燃气从箱尾喷出来顶到地上，
     --   四面掀起一大片尘，整辆发射车罩在白烟里好几秒（真车发射的录像就是这样）。箱尾在箱口往后一个弹长
     local heavy = aw and aw.wt and (aw.wt.kg or 0) >= 400
@@ -4183,7 +4190,7 @@ function Fx.init(G)
           muzzleDust(M, V(math.cos(a), 0, math.sin(a)), 0.7 * k, false, tl, false, false, 0.5 * k)
         end
       else
-        muzzleDust(M - dir * 2, -dir, 0.9 * k, false, tl, false, false, 0.8 * k)   -- 后喷那一边
+        if not simL then muzzleDust(M - dir * 2, -dir, 0.9 * k, false, tl, false, false, 0.8 * k) end   -- 后喷那一边
         muzzleDust(M, dir, 0.6 * k, false, tl, false, false, 0.4 * k)              -- 往前也带起一点
       end
     end

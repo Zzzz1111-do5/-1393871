@@ -1422,6 +1422,7 @@ function View.init(G)
     if own and own.slipA then rate *= 1 + math.clamp(math.abs(math.sin(own.slipA)) * 4, 0, 2) end
     -- 急刹：履带搓着地往前顶，尘一下子浓起来
     if rate > 0 and (v.speed or 0) > 8 and (v.accel or 0) < -9 then rate *= 1 + math.clamp((-9 - v.accel) * 0.05, 0, 0.7) end
+    if v.simDust then rate *= 0.3 end   -- 身后那条换成体积扬尘了（SimFx.lua trail，VehFx.lua 管）：这里只留贴着履带的一点
     for _, pe in ipairs(M.dust) do if math.abs(pe.Rate - rate) > 0.5 then pe.Rate = rate end end
     -- 排气（VehModels）：怠速淡淡一缕；往前加速（踩油门、换挡后那一下）喷浓的；远了不放
     if M.exhaust and #M.exhaust > 0 then

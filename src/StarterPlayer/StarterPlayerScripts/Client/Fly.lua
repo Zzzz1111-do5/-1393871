@@ -593,7 +593,7 @@ function Fly.init(G)
                 W.level = level
                 W.pe.Speed = NumberRange.new(12 + level * 0.69, 20 + level * 1.56)
               end
-              local rate = (k > 0.025) and (6 + 85 * k) * math.clamp(G.perfK or 1, 0.4, 1) * (tandem and 0.66 or 1) or 0
+              local rate = (k > 0.025) and (6 + 85 * k) * math.clamp(G.perfK or 1, 0.4, 1) * (tandem and 0.66 or 1) * (W.simOn and 0.3 or 1) or 0
               if math.abs(W.pe.Rate - rate) > 1 or (rate == 0) ~= (W.pe.Rate == 0) then W.pe.Rate = rate end
               if W.pe.Enabled ~= (rate > 0) then W.pe.Enabled = rate > 0 end
               if G.washFx then G.washFx(W, rotor.r, k, water, dist, center.X, center.Z) end   -- 贴着地滚出去的一圈（EnvFx.lua）

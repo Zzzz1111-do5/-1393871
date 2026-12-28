@@ -14,7 +14,7 @@ local heads = {}
 do   -- 只要头上那段 JSON（格子、时间、几张）；图的数据换成一小段假的
   local dir = R.Instance.new("Folder")
   dir.Name = "Art"
-  for _, k in ipairs({ "boom", "wreck", "cookoff", "muzzle" }) do
+  for _, k in ipairs({ "boom", "wreck", "cookoff", "muzzle", "smoke", "trail", "wash" }) do
     local f = assert(io.open(MOCK_DIR .. "/../../models/fx/" .. k .. ".fx", "rb"), k)
     heads[k] = f:read("*a")
     f:close()
@@ -56,7 +56,7 @@ print("① 装")
 local S = C.simFx
 check(S ~= nil, "有 G.simFx")
 T.runUntil(function() return S.why == "好了" and S.ready("boom") end, 90)
-check(S.ready("boom") and S.ready("wreck") and S.ready("cookoff") and S.ready("muzzle"), "四样都装好了：" .. tostring(S.why))
+check(S.ready("boom") and S.ready("wreck") and S.ready("cookoff") and S.ready("muzzle") and S.ready("smoke") and S.ready("trail") and S.ready("wash"), "七样都装好了：" .. tostring(S.why))
 print("② 落地爆炸")
 local cam = ws.CurrentCamera
 local function cli(f)
@@ -113,6 +113,14 @@ do
   R.run(0.4)
   check(S.count() > m0, "炮弹落地走体积烟火（" .. m0 .. " → " .. S.count() .. "）")
 end
+do   -- 防空导弹发射：车后滚起来的灰烟、沙尘
+  local cf = cam.CFrame
+  local P = V3.new(cf.Position.X + 90, cf.Position.Y - 6, cf.Position.Z)
+  local e = cli(function() return S.launch(P, V3.new(0, -0.4, 1), 0.6) end)
+  R.run(0.1)
+  check(e ~= nil and e.i >= 4, "发射：跳过前面的火，从灰烟那一段放起（第 " .. tostring(e and e.i) .. " 帧）")
+  S.stop(e)
+end
 do   -- 坦克开炮
   local cf = cam.CFrame
   local M = cf.Position + cf.LookVector * 60
@@ -140,7 +148,69 @@ do
     check(v.M.fire.Enabled == false, "关掉热像又换回来")
   else print("  （这辆车没有火的发射器）") end
 end
-print("⑥ 报错")
+print("⑥ 烟幕弹")
+do
+  R.run(2)
+  local c0 = cam.CFrame.Position
+  local p = V3.new(c0.X + 150, c0.Y - 4, c0.Z)
+  local e = cli(function() return S.smoke(p, 20, 16) end)
+  local lf = e.J.lf
+  check(e ~= nil and lf == 28 and #e.J.rows == 4, "放了一团（四套：两个模样 × 两种光）")
+  local n, past, bad, wrap, lastI, solid = 0, false, 0, 0, -1, 0
+  while e.o and n < 900 do
+    R.run(1 / 30)
+    n = n + 1
+    if e.o then
+      local a, b = e.im[1], e.im[2]
+      local i = math.max(a.i or -1, b.i or -1)
+      if i >= lf then past = true end
+      if past and math.min(a.i, b.i) < lf - 1 then bad = bad + 1 end
+      if past and i < lastI then wrap = wrap + 1 end
+      lastI = i
+      if n > 60 and n < 200 and 1 - (1 - 0.7 * (1 - a.l.ImageTransparency)) * (1 - 0.7 * (1 - b.l.ImageTransparency)) > 0.69 then solid = solid + 1 end
+    end
+  end
+  check(past and bad == 0 and wrap >= 1, string.format("头五秒放完就在后半圈里转（绕回来 %d 次，没跳回开头）", wrap))
+  check(solid > 130, "中间一直是实的（" .. solid .. " / 139 帧）")
+  check(math.abs(n / 30 - 16) < 1.5, string.format("%.1f 秒散掉", n / 30))
+  local q = cli(function() return S.smoke(c0, 20, 16) end)
+  R.run(0.3)
+  check(q.im[1].l.ImageTransparency == 1 and q.im[2].l.ImageTransparency == 1, "镜头在烟里：这张广告牌不画")
+  S.stop(q)
+end
+print("⑦ 车身后的扬尘")
+do
+  local v = nil
+  for _, q in pairs(C.views or {}) do if q.kind == "veh" and q.M and q.M.model and q.hullF then v = q break end end
+  local sp0 = v.speed
+  R.run(8)
+  local n0 = S.count()
+  v.speed = 45
+  check(cli(function() return S.trail(v, 0.9) end) == true and S.count() == n0 + 1, "跑起来：身后多一条")
+  local e = S.live[#S.live]
+  for _ = 1, 60 do v.speed = 45 S.trail(v, 0.9) R.run(1 / 30) end
+  local a = 1 - math.min(e.im[1].l.ImageTransparency, e.im[2].l.ImageTransparency)
+  check(a > 0.45 and e.g.Size.X.Scale > 100, string.format("淡进来（%.2f），画面框 %.0f × %.0f 格", a, e.g.Size.X.Scale, e.g.Size.Y.Scale))
+  for _ = 1, 120 do v.speed = 0 S.trail(v, 0) R.run(1 / 30) end
+  check(e.o == nil and S.count() == n0, "停下来：慢慢淡掉、收走")
+  v.speed = sp0
+end
+print("⑧ 直升机吹起来的一圈")
+do
+  local pt = R.Instance.new("Part")
+  pt.Parent = ws
+  local W = { part = pt }
+  local c0 = cam.CFrame.Position
+  local p = V3.new(c0.X + 200, c0.Y - 5, c0.Z)
+  local n0 = S.count()
+  check(cli(function() return S.wash(W, 0.9, p, 18) end) == true and S.count() == n0 + 1, "贴着地悬停：起一圈")
+  local e = S.live[#S.live]
+  for _ = 1, 60 do S.wash(W, 0.9, p, 18) R.run(1 / 30) end
+  check(1 - math.min(e.im[1].l.ImageTransparency, e.im[2].l.ImageTransparency) > 0.45 and e.g.Size.X.Scale > 140, string.format("淡进来，画面框 %.0f × %.0f 格", e.g.Size.X.Scale, e.g.Size.Y.Scale))
+  for _ = 1, 100 do S.wash(W, 0, p, 18) R.run(1 / 30) end
+  check(e.o == nil and S.count() == n0, "拉起来：淡掉、收走")
+end
+print("⑨ 报错")
 local errs = {}
 for _, x in ipairs(R.errors or {}) do errs[#errs + 1] = tostring(x) end
 check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. errs[1]:sub(1, 400)) or ""))

@@ -386,7 +386,14 @@ function Scars.init(G)
     local VL = G.vfx
     if not (VL and VL.has and VL.has("wfFire")) then return end
     for i, c in ipairs(columns) do
-      if c.live and c.d and c.d < 1500 then
+      -- 12-28 第一百一十三包：火和黑烟换成流体模拟的连续帧（SimFx.lua），没装好的时候照旧粒子
+      if c.live and c.d and c.d < 2600 and G.simFx and G.simFx.hulk and not (c.sim and c.sim.o) then
+        c.sim = G.simFx.hulk(V(c.x, c.y - 3, c.z), 1.35, function() return clamp((2500 - (c.d or 0)) / 700, 0, 1) end)
+      elseif c.sim and c.d and c.d > 2800 then
+        G.simFx.stop(c.sim)
+        c.sim = nil
+      end
+      if c.live and c.d and c.d < 1500 and not (c.sim and c.sim.o) then
         local at = V(c.x, c.y + 1, c.z)
         VL.emit("wfFire", 0.8, VL.upCF(at, V(0, 1, 0)), 2)
         if floor(t / 0.32 + i) % 2 == 0 then VL.emit("wfSmoke", 0.8, VL.upCF(at + V(0, 5, 0), V(0, 1, 0)), 1) end

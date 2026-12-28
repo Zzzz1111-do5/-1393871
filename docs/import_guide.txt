@@ -44,6 +44,16 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-28 G 第一百一十三包（全面大战场：真的烟幕、扬尘）：
+    什么都不用导。带着第一百一十二包的东西，直接用这一份就行。
+    〔这一包的文件〕构建标记 @TAG@
+      · RobloxTotalBattlefield.rbxl（主地点，后缀 rbxl）
+    一、按 M 放烟幕：几颗在空中炸开，碎片拖着白烟洒下来，卷成一堵厚墙，三十秒慢慢散
+    二、别的坦克跑起来，身后拖一长条翻滚的沙尘，几公里外也看得出谁在动
+    三、直升机贴着沙地悬停，四周吹起一圈沙尘；防空车、火箭炮发射时车后滚起灰烟和沙土
+    四、烧着的残骸，黑烟统一顺着风倒
+    五、没换上的话按 F7，截「体积烟火」那一行给我
+
   12-28 G 第一百一十二包（全面大战场：真的爆炸和黑烟、轮子会转、真的导弹）：
     什么都不用导。
     〔这一包的文件〕构建标记 12-28 07:59 7dfc0d3a
