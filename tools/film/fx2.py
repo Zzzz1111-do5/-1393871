@@ -132,7 +132,7 @@ def shotfx(c, e, T, mpx):
     if d_ < 14 and not own:
         if d_ < 0.06: v, k, dr = sim("muzzle_slow", 1.0, 1.0, 1.0).at(min(d_*1500, 89)), 1.0, 0.0
         else: v, k, dr = drift("muzzle", (d_-0.06)*24, 84, (1.0, 1.0, 1.0), 3.0)
-        if v is not None and d_ > 0.6:      # 散开以后会把模拟盒子填满，远看就是个方块：外形慢慢换成椭球，边飘边胀
+        if v is not None and d_ > 0.6 and not os.environ.get("OLDMZ"):      # 散开以后会把模拟盒子填满，远看就是个方块：外形慢慢换成椭球，边飘边胀
             nz, ny, nx = v["d"].shape; ax = lambda n: ((np.arange(n)+0.5)/n*2-1).astype(np.float32); X, Y = ax(nx)[None, None], ax(ny)[None, :, None]; zz = ((np.arange(nz)+0.5)/nz).astype(np.float32)[:, None, None]; g_ = float(ss(d_, 0.6, 2.4)); sd = u.seed*1.7+e["T"]
             n_ = np.sin(5.3*X+sd+2.2*zz)+np.sin(6.1*Y+sd*1.7-3.1*zz)+np.sin(9.0*zz+sd*2.3+3.7*X)+0.6*np.sin(12.7*X-7.9*Y+sd); w = ss(np.sqrt(X*X*0.9+Y*Y*0.9+zz*zz)+0.11*n_, 1.08, 0.58)
             if mpx < 6: w = w*(1-0.7*(1-ss(zz, 0.0, 0.16)))
@@ -151,7 +151,7 @@ def hitfx(c, e, T, mpx):
     if e["res"] == "sand":
         v, k, dr = drift("graze", d*24*1.15, 110, (1.0, 1.0, 1.0), 3.0)
         if v is not None: gz = float(land()(p[0], p[1])); c.vol(v, np.array([p[0], p[1], gz-0.15])-gh*0.8+WN*0.7*dr, ldir(gh), 0.62*k, DUSTC if land().mask(p[:1], p[1:2])[0][0] > 0.5 else LAKEC, shadow=0.6)
-        chunks(c, e["Th"], np.array([*p[:2], float(land()(p[0], p[1]))+0.2]), 220, 9, 46, 2.6, e["n"]+3, col=(0.33, 0.235, 0.145), w=0.055, up=1.1, spread=0.75, floor=float(land()(p[0], p[1]))-3)
+        chunks(c, e["Th"], np.array([*p[:2], float(land()(p[0], p[1]))+0.2]), 360, 9, 46, 2.6, e["n"]+3, col=(0.66, 0.50, 0.34), w=0.030, up=1.1, spread=0.75, floor=float(land()(p[0], p[1]))-3)
         if d < 0.08: glowball(c, p, 0.5, (1, 0.8, 0.5), 30*math.exp(-(d/0.03)**2))
         return
     big = e["res"] in ("cook", "burn")
@@ -287,7 +287,7 @@ def arty(c, T, mpx):
         p = np.array([x, y, z-0.2]); sd = land().mask(np.array([x]), np.array([y]))[0][0]; v, kk, dr = drift("heburst", d*24*1.05, 130, (1.0, 1.0, 1.0), 4.5)
         if v is not None: s = 1.35*k; c.vol(dict(v, lo=v["lo"]*s, h=v["h"]*s), p+WN*0.8*dr, R2(i*1.3), 0.62*kk/s, (0.36, 0.29, 0.205) if sd > 0.5 else (0.30, 0.255, 0.20), DUSTC if sd > 0.5 else (0.50, 0.41, 0.31), fire=5.5*math.exp(-(d/0.13)**2), shadow=0.6, glow=1.8*math.exp(-d/0.08), colors=FIREBALL)
         if d < 0.2: glowball(c, p+np.array([0, 0, 1.5]), 2.6*k, (1, 0.72, 0.42), 46*math.exp(-(max(d, 0)/0.05)**2)); c.fl.append((p+np.array([0, 0, 2.5]), 9000*math.exp(-(max(d, 0)/0.07)**2), (1, 0.66, 0.36)))
-        chunks(c, t0, p+np.array([0, 0, 0.3]), 260, 10, 52, 3.4, 40+i, col=(0.33, 0.235, 0.145) if sd > 0.5 else (0.24, 0.185, 0.125), w=0.09*k, up=1.4, floor=z)
+        chunks(c, t0, p+np.array([0, 0, 0.3]), 360, 10, 52, 3.4, 40+i, col=(0.60, 0.45, 0.30) if sd > 0.5 else (0.42, 0.34, 0.25), w=0.062*k, up=1.4, floor=z)
 # ================================================================ 导弹
 class Msl:
     """一枚导弹：P(t) 位置；ign 发动机点火；r0、rg 尾烟粗细；life 尾烟散掉要多久"""

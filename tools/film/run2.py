@@ -44,6 +44,18 @@ def render(k):
         while alive(f"stage.py {k} "): time.sleep(1)
         return 0
     return subprocess.run([PY, D+"/stage.py", k, "--w", "1920"], stdout=open(f"{F}/log2/{k}.r.log", "a"), stderr=subprocess.STDOUT).returncode
+def patch(k):
+    """只重出一镜里的几帧，接回原来那段：s13@128-157（后面可以跟 ,变量=值 给合成用）"""
+    q, *ev = k.split(","); sh, r = q.split("@"); a, b = map(int, r.split("-")); fl = f"list(range({a},{b+1}))"; s_, c_, o_ = [f"{F}/{d}/{sh}_p" for d in ("r2", "c2", "c2/old")]; env = dict(os.environ, **dict(e.split("=") for e in ev)); t0 = time.time()
+    for d in (s_, c_, o_): shutil.rmtree(d, True); os.makedirs(d)
+    if subprocess.run([PY, D+"/stage.py", sh, "--w", "1920", "--frames", fl, "--out", s_], stdout=open(f"{F}/log2/{sh}_p.r.log", "a"), stderr=subprocess.STDOUT).returncode: say(k+" 补帧渲染出错", True); return
+    subprocess.run([PY, D+"/fx2.py", sh, "--src", s_, "--out", c_, "--frames", fl, "--th", "4"], stdout=open(f"{F}/log2/{sh}_p.c.log", "a"), stderr=subprocess.STDOUT, env=env); c = f"{F}/clip/{sh}.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", c, "-start_number", "0", o_+"/%04d.png"]); n = 0
+    for i in range(a, b+1):
+        if os.path.exists(f"{c_}/{i:04d}.png"): shutil.copy(f"{c_}/{i:04d}.png", f"{o_}/{i:04d}.png"); n += 1
+    if n != b-a+1: say(f"{k} 补帧只有 {n}", True); return
+    if not subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", o_+"/%04d.png", "-c:v", "libx264", "-preset", "medium", "-crf", "7", "-pix_fmt", "yuv444p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", c+".tmp.mp4"]).returncode: os.replace(c+".tmp.mp4", c); say(f"{k} 补好了 {n} 帧 {(time.time()-t0)/60:.0f} 分钟")
+    for d in (s_, c_, o_): shutil.rmtree(d, True)
 if len(sys.argv) > 1: open(QF, "w").write("\n".join(sys.argv[1:])+"\n")
 threading.Thread(target=watch, daemon=True).start(); seen = {}
 while True:
@@ -51,6 +63,7 @@ while True:
     if k is None:
         if run: time.sleep(2); continue
         break
+    if "@" in k: seen[k] = 9; room(COMPS-1); patch(k); continue
     room(COMPS-1); t0 = time.time(); d = f"{F}/r2/{k}/done"; whole = os.path.exists(d) and count(k) and not alive(f"stage.py {k} "); seen[k] = seen.get(k, 0)+1; tries.pop(k, None)
     if os.path.exists(d) and not whole: os.remove(d)
     with lock: run.append((k, comp(k), t0))
