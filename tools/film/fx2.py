@@ -109,7 +109,9 @@ def plume(c, u, T, mpx):
     if u.dead[1] == "cook" and a < 4.55:
         q = sim("cookoff").at(a*24, soft=0.12); c.vol(q, p, ldir(M[:3, 1]), 0.55, SOOT, fire=9.0*(1-0.55*sm(a, 2.6, 4.5)), shadow=0.6, glow=1.4*math.exp(-a/1.2), colors=FIREBALL)
     if fine:
-        q = sim("wreck").at(T*24+u.seed*23, loop=40, soft=0.10); g = sm(a, 0.4, 5.0) if u.dead[1] == "burn" else sm(a, 2.2, 5.5); q = dict(q); z = (np.arange(q["d"].shape[0])+0.5)*q["h"]; q["d"] = q["d"]*(1-ss(z, 15, 27))[:, None, None].astype(np.float32); c.vol(q, p, WR, 0.95*g*k, BLACK, fire=5.5*g*(k if k > 0.4 else 0), shadow=0.55, glow=0.17*g, colors=FIREBALL)
+        q = sim("wreck").at(T*24+u.seed*23, loop=40, soft=0.10); g = sm(a, 0.4, 5.0) if u.dead[1] == "burn" else sm(a, 2.2, 5.5); q = dict(q); nz, ny, nx = q["d"].shape; z = (np.arange(nz)+0.5)*q["h"]; x = q["lo"][0]+(np.arange(nx)+0.5)*q["h"]; y = q["lo"][1]+(np.arange(ny)+0.5)*q["h"]
+        rag = (2.0*np.sin(z*0.9+T*1.3+u.seed)+1.4*np.sin(z*2.3-T*2.1+2.0*u.seed))[:, None]; w = ss(a-np.sqrt((np.maximum(x, 0)[None]/6.5)**2+(z[:, None]/6.0)**2), -0.3, 2.2)*(1-ss(x[None]+rag, 10, 25))*(1-ss(z, 15, 27))[:, None]; wy = 1-ss(np.abs(y-0.5*(y[0]+y[-1]))[None]+0.4*rag, 5.2, 8.4)      # 烟头是一路吹过去的；顺风那头和两边毛着边淡掉（不然碰到模拟盒子的边，天上切出一道直边）
+        q["d"] = (q["d"]*w[:, None, :]*wy[:, :, None]).astype(np.float32); c.vol(q, p, WR, 0.95*g*k, BLACK, fire=5.5*g*(k if k > 0.4 else 0), shadow=0.55, glow=0.17*g, colors=FIREBALL)
     q = sim("column").at(T*12+u.seed*41, loop=50, soft=0.08, pl=1 if mpx/c.half > 0.75 else 2 if mpx/c.half > 0.30 else 4); d = q["d"]; nz, ny, nx = d.shape; z = (np.arange(nz)+0.5)*q["h"]; x = q["lo"][0]+(np.arange(nx)+0.5)*q["h"]; age = np.sqrt((np.maximum(x, 0)[None]/3.2)**2+(z[:, None]/6.8)**2); w = ss(a-age, 0.0, 6.0)
     if fine: w = w*ss(z, 9, 22)[:, None]
     if a > 420: w = w*(0.45+0.55*k)
@@ -203,7 +205,9 @@ def grenades(c, u, T, ts, mpx, wall_only=False):
         for i, g in enumerate(S):
             t = a-0.035*(i % 6)
             if not 0 <= t < fl: continue
-            d = R2(rad(-g))@f; p0 = ap(M, (0, 0.6, 2.0))+d*1.5; p1 = np.array([M[0, 3], M[1, 3], lz+5.0])+d*27; q = lambda x: L3_(p0, p1, x)+np.array([0, 0, 3.5*4*x*(1-x)]); b, a_ = q(t/fl), q(max(0, t/fl-0.07)); c.lines([a_], [b], (0.10, 0.09, 0.08), 0.07, 0.9, mode=1) if np.linalg.norm(M[:3, 3]-c.ro) < 110 else None
+            d = R2(rad(-g))@f; p0 = ap(M, (0, 0.6, 2.0))+d*1.5; p1 = np.array([M[0, 3], M[1, 3], lz+5.0])+d*27; q = lambda x: L3_(p0, p1, x)+np.array([0, 0, 3.5*4*x*(1-x)]); b, a_ = q(t/fl), q(max(0, t/fl-0.029))
+            if np.linalg.norm(M[:3, 3]-c.ro) < 110:      # 弹体二十厘米长，快门这点时间里飞出去八十厘米，抹得很淡；后面跟着一小截烟
+                tl = [max(0, t/fl-0.029-0.035*j) for j in range(8)]; c.lines([q(v_) for v_ in tl[1:]], [q(v_) for v_ in tl[:-1]], tuple(np.array(WHITE)*(c.sun_rgb*0.45+c.sky_rgb*0.7)), np.array([0.05+0.012*j for j in range(7)]), np.array([0.13*(1-j/7) for j in range(7)]), mode=1); c.lines([a_], [b], (0.10, 0.09, 0.08), 0.055, 0.42, mode=1)
             if t < 0.09: glowball(c, p0, 0.35, (1, 0.7, 0.4), 20*math.exp(-(t/0.04)**2)); puffs(c, [p0+d*0.6], np.array([t+0.02]), 0.25, 1.1, WHITE, 0.35, 0.5, seed=i)
         return
     t = a-fl; z0 = float(land()(*M[:2, 3]))
@@ -530,5 +534,7 @@ def main():
         p = ex(i) or f"{src}/{i:04d}.exr"
         if not os.path.exists(p) or (not a.jpg and os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(p)): continue
         t0 = time.time(); q = base(S, src, i, w, h); t1 = time.time(); y, inf = compose(S, i/FPS, q, i); cv2.imwrite(o+".tmp."+o[-3:], (y[..., ::-1]*255+0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92] if a.jpg else [cv2.IMWRITE_PNG_COMPRESSION, 3]); os.replace(o+".tmp."+o[-3:], o); print("COMP", a.shot, i, round(time.time()-t0, 1), "s 读", round(t1-t0, 1), "体积", inf, flush=True)
-        if a.watch: import glob; [os.remove(q) for q in glob.glob(f"{src}/{i:04d}_*.exr")+glob.glob(f"{src}/{i:04d}.exr")+[q for q in glob.glob(f"{src}/bg*.exr") if S.step and q[-8:-4].isdigit() and int(q[-8:-4]) < i-S.step] if os.path.exists(q)]
+        if i % 4 == 0: import ctypes; ctypes.CDLL("libc.so.6").malloc_trim(0)      # 用过的内存还给系统（不还的话一百多帧能攒到 7 GB，被系统杀掉）
+        import shutil
+        if a.watch and shutil.disk_usage(src).free < 8e9: import glob; [os.remove(q) for q in glob.glob(f"{src}/{i:04d}_*.exr")+glob.glob(f"{src}/{i:04d}.exr")+[q for q in glob.glob(f"{src}/bg*.exr") if S.step and q[-8:-4].isdigit() and int(q[-8:-4]) < i-S.step] if os.path.exists(q)]
 if __name__ == "__main__": main()

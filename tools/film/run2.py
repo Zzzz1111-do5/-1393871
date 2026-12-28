@@ -13,9 +13,14 @@ class Wait:
     """接管上一个流水线留下来还在跑的进程"""
     def __init__(s, what): s.w = what; s.returncode = 0
     def poll(s): return None if alive(s.w) else 0
-def comp(k): os.makedirs(f"{F}/r2/{k}", exist_ok=True); os.makedirs(f"{F}/c2/{k}", exist_ok=True); return Wait(f"fx2.py {k} ") if alive(f"fx2.py {k} ") else subprocess.Popen([PY, D+"/fx2.py", k, "--watch", "--th", TH], stdout=open(f"{F}/log2/{k}.c.log", "a"), stderr=subprocess.STDOUT)
+def comp(k): os.makedirs(f"{F}/r2/{k}", exist_ok=True); os.makedirs(f"{F}/c2/{k}", exist_ok=True); return Wait(f"fx2.py {k} ") if alive(f"fx2.py {k} ") else subprocess.Popen([PY, D+"/fx2.py", k, "--watch", "--th", TH], stdout=open(f"{F}/log2/{k}.c.log", "a"), stderr=subprocess.STDOUT, env=dict(os.environ, MALLOC_ARENA_MAX="2"))
 def count(k): return len([q for q in glob.glob(f"{F}/c2/{k}/[0-9]*.png") if ".tmp." not in q])
 run = []; tries = {}; lock = threading.Lock()      # run：[(镜头, 合成进程, 开始时间)]
+def tidy():
+    """底图留着（特效要改的时候不用重渲），磁盘紧了再从最早的开始删"""
+    for d in sorted(glob.glob(f"{F}/r2/*/kept"), key=os.path.getmtime):
+        if shutil.disk_usage(F).free > 9e9: break
+        shutil.rmtree(os.path.dirname(d), True)
 def finish(k, p, t0):
     """合成进程退了：齐了就压片，不齐就续跑"""
     n, w = count(k), need(k); c = f"{F}/clip/{k}.mp4"
@@ -25,7 +30,7 @@ def finish(k, p, t0):
         return None
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", f"{F}/c2/{k}/%04d.png", "-c:v", "libx264", "-preset", "medium", "-crf", "7", "-pix_fmt", "yuv444p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", c+".tmp.mp4"])
     if r.returncode: say(k+" 压片出错", True); return None
-    os.replace(c+".tmp.mp4", c); shutil.rmtree(f"{F}/r2/{k}", True); shutil.rmtree(f"{F}/c2/{k}", True); say(f"{k} 好了 {n} 帧 {(time.time()-t0)/60:.0f} 分钟"); return None
+    os.replace(c+".tmp.mp4", c); shutil.rmtree(f"{F}/c2/{k}", True); open(f"{F}/r2/{k}/kept", "w").write("x"); tidy(); say(f"{k} 好了 {n} 帧 {(time.time()-t0)/60:.0f} 分钟"); return None
 def watch():
     """一直看着合成进程（渲染那边在忙的时候也管）"""
     while True:
