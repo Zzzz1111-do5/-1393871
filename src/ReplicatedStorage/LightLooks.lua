@@ -205,6 +205,12 @@ local MENU = still({ bright = 1.1, amb = RGB(20, 20, 25), oamb = RGB(34, 38, 50)
   ccB = 0, ccC = 0.14, ccS = -0.04, ccTint = RGB(255, 246, 236), fogc = RGB(34, 26, 24), fogs = 16, foge = 150 })
 
 for _, P in ipairs({ HANGAR, APRON }) do for k, v in pairs(CLEAR) do P.day[k] = v end end   -- 四份是同一张表
+-- 影片级机库（12-28 第一百一十四包，HangarArt.lua）：哪儿亮哪儿暗全算好写在材质染色里了，环境光各处一样亮、室内室外同一个数；太阳照旧带影子
+L.HANGAR_ART = still({ bright = 2.4, amb = RGB(234, 235, 240), oamb = RGB(234, 235, 240), top = RGB(255, 226, 186), bot = RGB(0, 0, 0),
+  diff = 0, spec = 0.55, exp = 0.05, shadow = 0.12, dens = 0.1, off = 0.1, acol = RGB(206, 204, 196), adec = RGB(150, 140, 124),
+  glare = 0, haze = 0.5, bloomI = 0.3, bloomS = 24, bloomT = 1.3, rays = 0.06, raysSpread = 0.6,
+  ccB = 0, ccC = 0.12, ccS = -0.02, ccTint = RGB(255, 251, 244), fogc = RGB(206, 203, 194), fogs = 150, foge = 2600 })
+for k, v in pairs(CLEAR) do L.HANGAR_ART.day[k] = v end
 L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION, mistfall = MISTFALL, hangar = HANGAR, apron = APRON, menu = MENU }
 -- 12-28 第一百零九包：阿哈加尔换回大气。原来不用它，是因为默认天空盒的下半截是深蓝的、远处的地全融成一片蓝；换成 L.SKY 以后下半截是中性灰，
 --   大气的霾在地平线上接得住。大气会跟着太阳方向变色、天和远处的地用的是同一层尘——距离雾做不到，罩天的光带（HazeBand）真机上也没画出来
@@ -212,7 +218,7 @@ L.LEGACY_FOG = { hangar = true, apron = true, menu = true }   -- 这些不用 At
 L.CLOCK = { hangar = 7.72, apron = 8.05, menu = 21.4 }   -- 钉住的钟点（只是这三处画面用的，战场的钟点照走）
 L.SUN_X = { hangar = 1, apron = 1 }   -- 太阳该在哪一边（+X）：Roblox 要是把太阳放到了另一边，DayNight 换成 24 − 钟点
 -- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
-for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL, HANGAR, APRON, MENU }) do
+for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL, HANGAR, L.HANGAR_ART, APRON, MENU }) do
   for _, k in ipairs({ "day", "dusk", "dawn", "night", "low" }) do
     local v = P[k]
     if v then   -- low 只有阿哈加尔有

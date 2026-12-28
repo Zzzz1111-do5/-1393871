@@ -303,6 +303,7 @@ function Perf.init(G)
           bits[#bits + 1] = string.format(L("现场烘焙：天空 %s · 沙纹 %s · 石头 %s", "baked art: sky %s · sand %s · rocks %s"), tostring(ba.sky), tostring(ba.sand), tostring(ba.rocks or "没开"))
             .. (ba.off and string.format(" · 太阳差 %.0f°", ba.off) or "")
         end
+        if G.hangarArt then bits[#bits + 1] = L("影片级机库：", "film hangar: ") .. tostring(G.hangarArt.why) .. (G.hangarArt.t and string.format(L("（%.0f 秒）", " (%.0f s)"), G.hangarArt.t) or "") end
         if G.simFx then bits[#bits + 1] = string.format(L("体积烟火：%s，正在放 %d 处", "volumetric fx: %s, %d playing"), tostring(G.simFx.why), G.simFx.count()) end
         if G.artState then   -- 真模型现场装配（VehArt.lua）：装了几辆、一辆多久、装不成的
           local st, sa = G.artState()

@@ -41,8 +41,41 @@ local function build()
   Set.ground(m, ORIGIN)
   model = m
 end
-local airModel = nil   -- 露天停机坪（看飞机、直升机时）
 local mode = "ground"
+-- 车底下压在地上的一片柔和的暗（环境光挡不住，光靠太阳的影子车像飘着）：大的淡、小的浓，按车的长宽
+local shade = nil
+local function putShade(L, W)
+  if shade then shade:Destroy() shade = nil end
+  if mode ~= "ground" or not model then return end
+  shade = Instance.new("Model")
+  shade.Name = "VehShade"
+  for i, q in ipairs({ { 1.5, 1.22, 0.2 }, { 1.12, 1.0, 0 } }) do
+    local p = Instance.new("Part")
+    p.Name = "Stain"
+    p.Size = V(W * q[1], 0.05, L * q[2])
+    p.CFrame = ORIGIN * CF(0, 0.16 + i * 0.07, 0)
+    p.Transparency, p.CastShadow = 1, false
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+    local d = Instance.new("Decal")
+    d.Face = Enum.NormalId.Top
+    d.Texture = "rbxasset://textures/particles/smoke_main.dds"
+    d.Color3 = Color3.fromRGB(10, 10, 11)
+    d.Transparency = q[3]
+    d.Parent = p
+    p.Parent = shade
+  end
+  shade.Parent = model
+end
+-- 影片级机库装好了（HangarArt.lua）：换上，停着的车挪过去
+function Stage.useArt(m)
+  local old = model
+  model = m
+  if slot and mode == "ground" then slot.Parent = m end
+  if shade then shade.Parent = m end
+  if shown and mode == "ground" then m.Parent = workspace end
+  if old and old ~= m then old:Destroy() end
+end
+local airModel = nil   -- 露天停机坪（看飞机、直升机时）
 local APRON = { HX = 380, Z0 = -380, Z1 = 380, HY = 140 }
 local function buildAir()
   local m = Instance.new("Model")
@@ -218,6 +251,7 @@ function Stage.put(m, dims, keep)
   view.base = math.clamp(math.max(L * 1.5, Wd * 2, H * 3.2) + 12, 40, 118)
   view.h = math.clamp(H * 0.3, 2, 6)
   view.dims = { L = L, W = Wd, H = H }
+  putShade(L, Wd)
   if keep then return end
   view.dist = view.base
   view.at, view.fly, view.zmin, view.zmax = nil, nil, nil, nil
