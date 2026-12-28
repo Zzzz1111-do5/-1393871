@@ -199,9 +199,21 @@ class Ctx:
         s.q.append(dict(v=v, pos=np.asarray(pos, float), R=R, sig=sig, alb=alb, alb2=alb2, fire=fire, shadow=shadow, step=step, glow=glow, g=g, light=light, colors=colors, bias=bias))
     def explosion(s, fr, pos, size, yaw=0.0, sig=0.9, alb=(0.40, 0.31, 0.22), fire=1.0, shadow=0.75, light=1.0, glow=0.0, cool=1.0, base=0.75, **k):
         if fr < 0 or fr > 188: return
-        s.vol(V._expl(ge().at(fr), size, cool=cool, base=base), pos, euler(yaw), sig*14.0/size, alb, fire=fire, shadow=shadow, light=light, glow=glow, **k)
+        z = max(float((np.asarray(pos, float)-s.ro)@s.fwd)-size, 4.0); k_ = size/170.0/z/s.tx*0.5*s.W/s.half; pl = 4 if k_ < 0.34 else 2 if k_ < 0.70 else 1      # 远处的爆炸直接读并过的体素
+        s.vol(V._expl(ge().at(fr, pl), size, cool=cool, base=base, pl=pl), pos, euler(yaw), sig*14.0/size, alb, fire=fire, shadow=shadow, light=light, glow=glow, **k)
+    def lod(s, q, w):
+        """远处的烟：一个体素还不到一个像素，就先并成大一号的体素（光照格子能快十几倍，画面看不出差别）"""
+        v = q["v"]; d = v["d"]; n = np.array(d.shape[::-1])*v["h"]; P = np.array([[x, y, z] for x in (0, n[0]) for y in (0, n[1]) for z in (0, n[2])])+np.asarray(v["lo"], float); R = q["R"]; R = np.asarray(R, float) if np.ndim(R) == 2 else euler(R); P = q["pos"]+P@R.T; z = (P-s.ro)@s.fwd
+        if z.min() < 20: return
+        k = v["h"]/z.min()/s.tx*0.5*w; f = 4 if k < 0.36 else 2 if k < 0.72 else 1
+        if f == 1 or min(d.shape) < f*6: return
+        def pool(a):
+            if a is None: return None
+            p_ = [(-m) % f for m in a.shape]; a = np.pad(a, [(0, m) for m in p_]) if any(p_) else a; return a.reshape(a.shape[0]//f, f, a.shape[1]//f, f, a.shape[2]//f, f).mean((1, 3, 5)).astype(np.float32)
+        q["v"] = dict(v, d=pool(d), f=pool(v.get("f")), m=pool(v.get("m")), h=v["h"]*f)
     def run_vols(s, haze):
         dl = s.dl; h, w = dl.shape
+        for q in s.q: s.lod(q, w)
         if any(q["shadow"] > 0 for q in s.q):
             d = s.fwd+(s.X[::s.half, ::s.half]*s.tx)[..., None]*s.right+(s.Y[::s.half, ::s.half]*s.ty)[..., None]*s.up; d /= np.linalg.norm(d, axis=-1, keepdims=True); P = s.ro+d*dl[..., None]; sh = np.ones((h, w), np.float32)
             for q in s.q:

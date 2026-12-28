@@ -89,9 +89,10 @@ class Rig:
         s.u = u; s.near = near; s.tos = None; k = u.kind; p = append("99a" if k == "99a" else k+"2"); s.o = {}; s.tr = {}
         for n, o in p.items():
             if n.startswith("turret") and k == "99a":
-                if n != ("turret"+u.num if u.num != "104" else "turret101"): bpy.data.objects.remove(o); continue
+                own = u.num in ("101", "102", "103")
+                if n != ("turret"+u.num if own else "turret101"): bpy.data.objects.remove(o); continue
                 n = "turret"
-                if u.num == "104": o.data = o.data.copy(); renumber(o, "101", "104")
+                if not own: o.data = o.data.copy(); renumber(o, "101", u.num)
             s.o[n] = o; o.color = (*u.tint[:3], u.tint[3])
         s.cits = None
         if k == "99a" and cits:      # 车长周视镜从炮塔上拆下来，单独转
@@ -111,7 +112,7 @@ class Rig:
         for k in ("trackL", "trackR"):
             if k in s.o: r[k] = M
         if s.cits: r["cits"] = P["turret"]@B.tr(-0.44, -0.85, 0)@B.rz(s.cits(T))@B.tr(0.44, 0.85, 0)
-        if "radar" in s.o: j = info("pantsir"); r["radar"] = P["turret"]@B.tr(*(np.array(j["radar"])-np.array(j["tur"])))@B.rz(T*2*math.pi*0.55 if not (u.dead and T > u.dead[0]) else 1.0)
+        if "radar" in s.o: j = info(u.kind); r["radar"] = P["turret"]@B.tr(*(np.array(j["radar"])-np.array(j["tur"])))@B.rz(B.radar(u, T))
         if u.dead and u.dead[1] == "cook" and T > u.dead[0]: Tt = toss(u, T); r["gun"] = Tt@np.linalg.inv(P["turret"])@P["gun"]; r["turret"] = Tt
         return r
     def deform(s, t0, t1):
@@ -123,7 +124,7 @@ class Rig:
         """烧过以后发黑"""
         u = s.u
         if not u.dead or T < u.dead[0]: return
-        k = min(1.0, (T-u.dead[0])/(2.5 if u.dead[1] == "cook" else 9.0)); c = [a*(1-k)+b*k for a, b in zip(u.tint[:3], (0.16, 0.13, 0.115))]
+        k = min(1.0, (T-u.dead[0])/{"cook": 2.5, "blast": 1.1}.get(u.dead[1], 9.0)); c = [a*(1-k)+b*k for a, b in zip(u.tint[:3], (0.16, 0.13, 0.115))]
         for o in s.o.values(): o.color = (*c, u.tint[3]*(1-k))
 _toss = {}
 def toss(u, T):
@@ -144,6 +145,7 @@ class Air:
     def deform(s, a, b): pass
     def look(s, T): pass
 def gj2(fn): return Air("gj2", fn, {"prop": ("y", 2*math.pi*21)})
+def ka52(fn): return Air("ka52", fn, {"rotor": ("z", 2*math.pi*5.1), "rotor2": ("z", -2*math.pi*5.1)}, tint=(0.62, 0.66, 0.62, 0.0))
 def z10(fn): return Air("z10", fn, {"rotor": ("z", 2*math.pi*5.4), "trotor": ("x", 2*math.pi*25)})
 
 # ================================================================ 地面零碎
@@ -234,7 +236,7 @@ class Scene:
         for k, (u, l0, T1) in enumerate(s.trk): q = [l0[2](x) for x in np.linspace(max(l0[0], T-400), min(T, T1), 120)]; v = sg.get(f"TRAIL{k}"); v.outputs[0].default_value = max(q)+(2.2 if u.v(T) <= 0 else -2.0); sg.get(f"TRAIL0_{k}").outputs[0].default_value = min(q)-3.0 if l0[0] > -1e8 else -1e6
         r.use_border = r.use_crop_to_border = border is not None
         if border is not None: x0, y0, x1, y1 = border; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0/W, x1/W, 1-y1/H, 1-y0/H
-        sc.cycles.seed = int(t*24)*7+1; sc.frame_set(fr); r.filepath = path[:-4]; r.use_overwrite = True; bpy.ops.render.render(write_still=True)
+        sc.cycles.seed = int(t*24)*7+1; sc.frame_set(fr); r.filepath = path[:-4]+".part"; r.use_overwrite = True; bpy.ops.render.render(write_still=True); q_ = next(a for a in (path[:-4]+".part.exr", path[:-4]+".part", path[:-4]+".exr") if os.path.exists(a)); os.replace(q_, path) if q_ != path else None      # 写完才改名：合成那边不会读到半张
 def rects(S, C, W, H, T, rigs, pad=10):
     """这一帧里每辆在动的车（连影子）占画面哪一块；挨着的并起来"""
     M, ln = C; Mi = np.linalg.inv(np.array(M)); tx = 18.0/ln; out = []
@@ -246,6 +248,7 @@ def rects(S, C, W, H, T, rigs, pad=10):
         if g.u is not None and g.u.dead and g.u.dead[1] == "cook" and T > g.u.dead[0]: c = toss(g.u, T)[:3, 3]; p = np.vstack([p, c+np.array([[a, b, d] for a in (-6, 6) for b in (-6, 6) for d in (-3, 3)])])
         c = p@Mi[:3, :3].T+Mi[:3, 3]; ok = c[:, 2] < -0.5
         if not ok.any(): continue
+        if not ok.all() and np.linalg.norm(Q[0][:3, 3]-np.array(M)[:3, 3]) < 16: out.append([0, 0, W, H]); continue      # 贴着镜头过去的：整张渲
         c = c[ok]; x = (c[:, 0]/-c[:, 2]/tx*0.5+0.5)*W; y = (0.5-c[:, 1]/-c[:, 2]/(tx*H/W)*0.5)*H; r = [math.floor(x.min())-pad, math.floor(y.min())-pad, math.ceil(x.max())+pad, math.ceil(y.max())+pad]; r = [max(0, r[0]), max(0, r[1]), min(W, r[2]), min(H, r[3])]
         if r[2]-r[0] > 6 and r[3]-r[1] > 6: out.append(r)
     ch = True
@@ -259,9 +262,11 @@ def rects(S, C, W, H, T, rigs, pad=10):
     return out
 def moving(g, S):
     if g.u is None: return True
-    a = [g.pose(S.T(t)) for t in np.linspace(0, S.dur, 13)]; return any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun")) or (g.u.kind == "pantsir") or (g.u.dead and S.T(0)-9 < g.u.dead[0] < S.T(S.dur))
+    a = [g.pose(S.T(t)) for t in np.linspace(0, S.dur, 13)]; return any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun")) or (g.u.kind in ("pantsir", "hq17") and B.radar(g.u, S.T(0)) != B.radar(g.u, S.T(S.dur))) or g.cits or (g.u.dead and S.T(0)-9 < g.u.dead[0] < S.T(S.dur))
 def main():
-    import argparse, shots2; ap = argparse.ArgumentParser(); ap.add_argument("shot"); ap.add_argument("--w", type=int, default=1920); ap.add_argument("--spp", type=int, default=0); ap.add_argument("--step", type=int, default=1); ap.add_argument("--frames"); ap.add_argument("--out"); ap.add_argument("--full", action="store_true"); a = ap.parse_args(sys.argv[1:]); t0 = time.time(); S = shots2.SH[a.shot]; H = S.hgt; w = a.w; h = int(round(H*w/1920/2))*2; spp = a.spp or S.spp; out = a.out or f"{F}/r2/{a.shot}"; os.makedirs(out, exist_ok=True); N = S.n; fl = eval(a.frames) if a.frames else list(range(0, N, a.step)); sc = Scene(S, w, h, spp, S.bounces); print("BUILD", a.shot, round(time.time()-t0, 1), "s", "rigs", len(sc.rigs), "trails", len(sc.trk), flush=True)
+    import argparse, shots2; ap = argparse.ArgumentParser(); ap.add_argument("shot"); ap.add_argument("--w", type=int, default=1920); ap.add_argument("--spp", type=int, default=0); ap.add_argument("--step", type=int, default=1); ap.add_argument("--frames"); ap.add_argument("--out"); ap.add_argument("--full", action="store_true"); a = ap.parse_args(sys.argv[1:]); t0 = time.time(); S = shots2.SH[a.shot]
+    if S.map: print("SHOTDONE", a.shot); return
+    H = S.hgt; w = a.w; h = int(round(H*w/1920/2))*2; spp = a.spp or S.spp; out = a.out or f"{F}/r2/{a.shot}"; os.makedirs(out, exist_ok=True); N = S.n; fl = eval(a.frames) if a.frames else list(range(0, N, a.step)); sc = Scene(S, w, h, spp, S.bounces); print("BUILD", a.shot, round(time.time()-t0, 1), "s", "rigs", len(sc.rigs), "trails", len(sc.trk), flush=True)
     if S.plate and not a.full:
         mv = [g for g in sc.rigs if moving(g, S)]
         for k, (M, ln, W, H_, t_) in enumerate(S.plates(w, h)):
@@ -278,5 +283,5 @@ def main():
             p = f"{out}/{i:04d}.exr"
             if os.path.exists(p) and os.path.getsize(p) > 1000: continue
             tic = time.time(); sc.frame(i/FPS, p); print("FR", a.shot, i, "/", N, round(time.time()-tic, 1), "s", flush=True)
-    print("SHOTDONE", a.shot, flush=True)
+    open(f"{out}/done", "w").write("ok"); print("SHOTDONE", a.shot, flush=True)
 if __name__ == "__main__": main()

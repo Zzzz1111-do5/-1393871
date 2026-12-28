@@ -121,48 +121,52 @@ def _keep(key, load):
     while _use[0] > BUDGET and len(_LRU) > 2: _, o = _LRU.popitem(last=False); _use[0] -= sum(a.nbytes for a in o)
     return v
 
+def pool(a, f):
+    """每 f×f×f 个体素并成一个（平均）"""
+    if a is None or f == 1: return a
+    q = [(-m) % f for m in a.shape]; a = np.pad(a, [(0, m) for m in q]) if any(q) else a; a = a.astype(np.float32).reshape(a.shape[0]//f, f, a.shape[1]//f, f, a.shape[2]//f, f); return a.mean((1, 3, 5), dtype=np.float32)
 class Explosion:
     """按需读取一帧体素；t 是素材时间（30 帧/秒，可以是小数：相邻两帧混合）"""
     LO = np.array([-112., -120., -160.])
     def __init__(s, root): s.root = root; s.cache = {}
-    def _load(s, i):
+    def _load(s, i, pl=1):
         i = max(0, min(189, int(i)))
-        def go(): z = np.load(os.path.join(s.root, f"{i:04d}.npz")); return z["d"].astype(np.float32)/255*float(z["dm"]), z["f"].astype(np.float32)/255*float(z["fm"])
-        return _keep((s.root, i), go)
-    def at(s, fr):
-        a = int(np.floor(fr)); k = fr-a; d0, f0 = s._load(a)
+        def go(): z = np.load(os.path.join(s.root, f"{i:04d}.npz")); return pool(z["d"], pl).astype(np.float32)*np.float32(float(z["dm"])/255), pool(z["f"], pl).astype(np.float32)*np.float32(float(z["fm"])/255)
+        return _keep((s.root, i, pl), go)
+    def at(s, fr, pl=1):
+        a = int(np.floor(fr)); k = fr-a; d0, f0 = s._load(a, pl)
         if k < 0.02: return d0, f0
-        d1, f1 = s._load(a+1); return d0*(1-k)+d1*k, f0*(1-k)+f1*k
+        d1, f1 = s._load(a+1, pl); return d0*(1-k)+d1*k, f0*(1-k)+f1*k
 
 class SimVol:
     """fluid.py 的模拟结果；at(帧) -> 字典：密度、火焰、沙尘占比"""
     def __init__(s, root, kd=1.0, ks=1.0, ky=1.0): z = np.load(root+"/info.npz"); s.lo = z["lo"]; s.h = float(z["h"]); s.root = root; s.n = len([f for f in os.listdir(root) if f[0].isdigit()]); s.cache = {}; s.k = (kd, ks, ky)
-    def _load(s, i):
+    def _load(s, i, pl=1):
         i = max(0, min(s.n-1, int(i)))
-        def go(): z = np.load(f"{s.root}/{i:04d}.npz"); g = lambda c, k: (z[c].astype(np.float32)/255)**2*(float(z[c+"m"])*k); return g("d", s.k[0]), g("y", s.k[2]), g("s", s.k[1])
-        return _keep((s.root, i, s.k), go)
+        def go(): z = np.load(f"{s.root}/{i:04d}.npz"); g = lambda c, k: pool((z[c].astype(np.float32)/255)**2*np.float32(float(z[c+"m"])*k), pl); return g("d", s.k[0]), g("y", s.k[2]), g("s", s.k[1])
+        return _keep((s.root, i, s.k, pl), go)
     def win(s, sh, soft):
         """盒子边上慢慢淡出（soft = 占几成宽）：不然烟碰到模拟盒子的边，在天上切出一道直边"""
         k = (sh, soft)
         if k not in s.cache: e = lambda n, one: (lambda i: np.clip((n-0.5-i if one else np.minimum(i+0.5, n-0.5-i))/(n*soft), 0, 1))(np.arange(n)); f = lambda t: (t*t*(3-2*t)).astype(np.float32); s.cache[k] = f(e(sh[0], True))[:, None, None]*f(e(sh[1], False))[None, :, None]*f(e(sh[2], False))[None, None, :]
         return s.cache[k]
-    def at(s, fr, loop=0, soft=0):
+    def at(s, fr, loop=0, soft=0, pl=1):
         """loop>0：最后 loop 帧和开头交叉淡化，循环播放"""
         if loop:
             L = s.n-loop; fr = fr % L; a = int(fr)
-            if fr < loop: k = fr/loop; p = s._mix(fr); q = s._mix(fr+L); d, y, m = [q[i]*(1-k)+p[i]*k for i in range(3)]
-            else: d, y, m = s._mix(fr)
-        else: d, y, m = s._mix(fr)
+            if fr < loop: k = fr/loop; p = s._mix(fr, pl); q = s._mix(fr+L, pl); d, y, m = [q[i]*(1-k)+p[i]*k for i in range(3)]
+            else: d, y, m = s._mix(fr, pl)
+        else: d, y, m = s._mix(fr, pl)
         if soft: w = s.win(d.shape, soft); d, y, m = d*w, y*w, m*w
-        t = d+m; return {"d": t, "f": y, "m": m/np.maximum(t, 1e-5), "lo": s.lo, "h": s.h}
-    def _mix(s, fr):
-        a = int(np.floor(fr)); k = fr-a; p = s._load(a)
+        t = d+m; return {"d": t, "f": y, "m": m/np.maximum(t, 1e-5), "lo": s.lo, "h": s.h*pl}
+    def _mix(s, fr, pl=1):
+        a = int(np.floor(fr)); k = fr-a; p = s._load(a, pl)
         if k < 0.02: return p
-        q = s._load(a+1); return tuple(p[i]*(1-k)+q[i]*k for i in range(3))
+        q = s._load(a+1, pl); return tuple(p[i]*(1-k)+q[i]*k for i in range(3))
 
-def _expl(vox, size, f_div=7.3, soot=0.55, cool=1.0, base=0.75):
+def _expl(vox, size, f_div=7.3, soot=0.55, cool=1.0, base=0.75, pl=1):
     """GE 爆炸 → 米制体素。火焰本身也要挡光（不然天空会透进来发粉）；贴地那一圈平的火盘压掉；cool<1：火球已经变暗，只剩芯子还亮；base：贴地尘环留多少（在山脊上要压掉，不然像飘着一个盘子）"""
-    f = np.minimum(vox[1]/f_div, 1.3); h = size/170.0; z = (np.arange(f.shape[0])+0.5)*h/size; w = (0.12+0.88*np.clip((z-0.015)/0.10, 0, 1)**1.5).astype(np.float32)[:, None, None]; f = f*w; d = vox[0]*(base+(1-base)*np.clip((z-0.01)/0.09, 0, 1)).astype(np.float32)[:, None, None]+soot*np.sqrt(f)
+    f = np.minimum(vox[1]/f_div, 1.3); h = size/170.0*pl; z = (np.arange(f.shape[0])+0.5)*h/size; w = (0.12+0.88*np.clip((z-0.015)/0.10, 0, 1)**1.5).astype(np.float32)[:, None, None]; f = f*w; d = vox[0]*(base+(1-base)*np.clip((z-0.01)/0.09, 0, 1)).astype(np.float32)[:, None, None]+soot*np.sqrt(f)
     if cool < 1: f = np.maximum(f-(1-cool)*0.62, 0)*(0.35+0.65*cool)
     return {"d": d, "f": f, "m": None, "lo": Explosion.LO*np.array([1, 1, 0])*size/170.0, "h": h}
 

@@ -33,7 +33,7 @@ def base(S, src, i, w, h):
     for j, (x0, y0, x1, y1) in enumerate(J["rects"]):
         p = f"{src}/{i:04d}_{j}.exr"
         if not os.path.exists(p): continue
-        c = exr(p); ch, cw = c["M"].shape; sl = (slice(y0, y0+ch), slice(x0, x0+cw)); o = q["C"][sl]; d = np.abs(c["C"]-o).mean(-1)/(o.mean(-1)+0.02); d = np.maximum(cv2.GaussianBlur(d, (0, 0), 1.6), 0.9*(np.abs(c["M"]-q["M"][sl]) > 0.004*q["M"][sl]+1e-6)); w_ = cv2.GaussianBlur(cv2.dilate(ss(d, 0.035, 0.10).astype(np.float32), np.ones((5, 5), np.uint8)), (0, 0), 2.0); e = np.ones((ch, cw), np.float32); n = 8
+        c = exr(p); ch, cw = c["M"].shape; ch, cw = min(ch, Hp-y0), min(cw, Wp-x0); c = {n_: a_[:ch, :cw] for n_, a_ in c.items()}; sl = (slice(y0, y0+ch), slice(x0, x0+cw)); o = q["C"][sl]; d = np.abs(c["C"]-o).mean(-1)/(o.mean(-1)+0.02); d = np.maximum(cv2.GaussianBlur(d, (0, 0), 1.6), 0.9*(np.abs(c["M"]-q["M"][sl]) > 0.004*q["M"][sl]+1e-6)); w_ = cv2.GaussianBlur(cv2.dilate(ss(d, 0.035, 0.10).astype(np.float32), np.ones((5, 5), np.uint8)), (0, 0), 2.0); e = np.ones((ch, cw), np.float32); n = 8
         for a, on in ((0, y0 > 0), (1, y1 < Hp), (2, x0 > 0), (3, x1 < Wp)):
             if on: t = np.clip(np.arange(cw if a > 1 else ch)/n, 0, 1); t = t[::-1] if a in (1, 3) else t; e *= (t[None] if a > 1 else t[:, None]).astype(np.float32)
         w_ = (np.clip(w_*1.15, 0, 1)*e)[..., None]; q["C"][sl] = o*(1-w_)+c["C"]*w_; b = w_[..., 0] > 0.5
@@ -83,10 +83,11 @@ def plume(c, u, T, mpx):
         q = sim("cookoff").at(a*24, soft=0.12); c.vol(q, p, ldir(M[:3, 1]), 0.55, SOOT, fire=9.0*(1-0.55*sm(a, 2.6, 4.5)), shadow=0.6, glow=1.4*math.exp(-a/1.2), colors=FIREBALL)
     if fine:
         q = sim("wreck").at(T*24+u.seed*23, loop=40, soft=0.10); g = sm(a, 0.4, 5.0) if u.dead[1] == "burn" else sm(a, 2.2, 5.5); q = dict(q); z = (np.arange(q["d"].shape[0])+0.5)*q["h"]; q["d"] = q["d"]*(1-ss(z, 15, 27))[:, None, None].astype(np.float32); c.vol(q, p, WR, 0.95*g*k, BLACK, fire=5.5*g*(k if k > 0.4 else 0), shadow=0.55, glow=0.30*g, colors=FIREBALL)
-    q = sim("column").at(T*12+u.seed*41, loop=50, soft=0.08); d = q["d"]; nz, ny, nx = d.shape; z = (np.arange(nz)+0.5)*q["h"]; x = q["lo"][0]+(np.arange(nx)+0.5)*q["h"]; age = np.sqrt((np.maximum(x, 0)[None]/3.2)**2+(z[:, None]/6.8)**2); w = ss(a-age, 0.0, 6.0)
+    q = sim("column").at(T*12+u.seed*41, loop=50, soft=0.08, pl=1 if mpx/c.half > 0.75 else 2 if mpx/c.half > 0.30 else 4); d = q["d"]; nz, ny, nx = d.shape; z = (np.arange(nz)+0.5)*q["h"]; x = q["lo"][0]+(np.arange(nx)+0.5)*q["h"]; age = np.sqrt((np.maximum(x, 0)[None]/3.2)**2+(z[:, None]/6.8)**2); w = ss(a-age, 0.0, 6.0)
     if fine: w = w*ss(z, 9, 22)[:, None]
     if a > 420: w = w*(0.45+0.55*k)
-    if w.max() > 0.02: c.vol(dict(q, d=(d*w[:, None, :]).astype(np.float32)), p+np.array([0, 0, -1.0]), WR, (0.55 if fine else 1.1)*(0.75+0.5*((u.seed*7) % 5)/5)*min(1.0, k*1.2), (0.038, 0.035, 0.033), shadow=0.55, step=1.0)
+    r_ = np.random.RandomState(u.seed*13+5).rand(4); big = {"bmp2": 0.72, "brdm2": 0.6, "pantsir": 1.15}.get(getattr(u, "kind", ""), 1.0); s = big*(0.72+0.55*r_[0])*(1.0+0.45*ss(a, 25, 160))
+    if w.max() > 0.02: c.vol(dict(q, d=(d*w[:, None, :]).astype(np.float32), lo=q["lo"]*(1.0 if fine else s), h=q["h"]*(1.0 if fine else s)), p+np.array([0, 0, -1.0]), R2(0.30*(r_[1]-0.5))@WR@np.diag([1.0, 1.0 if r_[2] > 0.5 else -1.0, 1.0]), (1.0 if fine else 1/s)*(0.72+0.5*r_[3])*(0.55 if fine else 1.1)*min(1.0, k*1.2), (0.038, 0.035, 0.033), shadow=0.55, step=1.0)
 
 # ================================================================ 开炮、弹着
 def drift(name, fr, n, k, hold):
@@ -153,10 +154,13 @@ def grenades(c, u, T, ts, mpx, wall_only=False):
     t = a-fl
     if t < 5.4: c.vol(sim("screen").at(t*24, soft=0.10), np.array([M[0, 3], M[1, 3], float(land()(*M[:2, 3]))-0.2]), ldir(f), 0.62, WHITE, shadow=0.55, g=0.5)
 def smokewall(c, T):
-    """盐湖中间那道烟墙：三辆的烟连成一片，被风往西带，一分多钟以后散掉"""
-    t = T-4.9
-    if t < 0.3 or t > 118: return
-    fr = min(t*6*0.8, 479); q = sim("wall").at(fr, soft=0.07); s = 1.55; k = 1.0 if t < 60 else math.exp(-(t-60)/22); c.vol(dict(q, lo=q["lo"]*s, h=q["h"]*s), (38.0, 1998.0+6, float(land()(66, 1950.0))-0.3), np.eye(3), 0.30*k*min(1, t/1.2), WHITE, shadow=0.6, g=0.5)
+    """烟墙：第一批各车自己放的，三段高低不齐，半分钟后开始散；第二批炮兵打的，挡着河谷"""
+    for T0, x, y, s, o, w in B.WALLS:
+        t = T-T0; hold, fade = (27, 13) if w == 1 else (70, 25)
+        if t < 0.3 or t > hold+fade*3.2: continue
+        x1 = x-2.2*min(t, 70)
+        if not inview(c, (x1, y, 10), 130): continue
+        q = sim("wall").at(min(t*4.8+(o*0.25 if t > 20 else 0), 479), soft=0.07, pl=(lambda m: 1 if m > 0.70 else 2 if m > 0.30 else 4)(ppm(c, (x1, y, 8))/c.half)); k = 1.0 if t < hold else math.exp(-(t-hold)/fade); sz = np.array([s*(1.0+0.12*math.sin(o)), s, s*(0.80+0.35*((o*7) % 10)/10)]); a = 0.09*math.sin(o*1.7+T0); c.vol(dict(q, lo=q["lo"]*s, h=q["h"]*s), (x1, y, float(land()(x1, y))-0.4), R2(a)@np.diag([-1.0 if o in (90, 330) else 1.0, 1.0, 1.0]), 0.26*k*min(1, t/1.6)*(0.8+0.4*((o*3) % 7)/7), (0.68, 0.675, 0.665), shadow=0.6, g=0.5)
 
 def tube(c, P, r, dens, alb, sig=0.5, seed=0, h=None, shadow=0.25, fire=0.0):
     """一条立体的烟：沿 P（一串点）把一团团烟撒进格子，边上被噪声啃碎。r 半径、dens 浓度都是逐点的"""
@@ -216,28 +220,113 @@ def dronefall(c, T):
 def arty(c, T, mpx):
     for i, (t0, x, y, k) in enumerate(B.ARTY):
         d = T-t0
-        if d < -0.5/FPS: continue
-        z = float(land()(x, y)); p = np.array([x, y, z-0.2]); v, kk, dr = drift("heburst", d*24*1.05, 130, (1.0, 1.0, 1.0), 4.5)
-        if v is not None: s = 1.35*k; c.vol(dict(v, lo=v["lo"]*s, h=v["h"]*s), p+WN*0.8*dr, R2(i*1.3), 0.62*kk/s, (0.30, 0.255, 0.20), (0.50, 0.41, 0.31), fire=5.5*math.exp(-(d/0.13)**2), shadow=0.6, glow=1.8*math.exp(-d/0.08), colors=FIREBALL)
+        if d < -0.5/FPS or d > 22: continue
+        z = float(land()(x, y))
+        if not inview(c, (x, y, z+10), 45): continue
+        p = np.array([x, y, z-0.2]); sd = land().mask(np.array([x]), np.array([y]))[0][0]; v, kk, dr = drift("heburst", d*24*1.05, 130, (1.0, 1.0, 1.0), 4.5)
+        if v is not None: s = 1.35*k; c.vol(dict(v, lo=v["lo"]*s, h=v["h"]*s), p+WN*0.8*dr, R2(i*1.3), 0.62*kk/s, (0.36, 0.29, 0.205) if sd > 0.5 else (0.30, 0.255, 0.20), DUSTC if sd > 0.5 else (0.50, 0.41, 0.31), fire=5.5*math.exp(-(d/0.13)**2), shadow=0.6, glow=1.8*math.exp(-d/0.08), colors=FIREBALL)
         if d < 0.2: glowball(c, p+np.array([0, 0, 1.5]), 2.6*k, (1, 0.72, 0.42), 46*math.exp(-(max(d, 0)/0.05)**2)); c.fl.append((p+np.array([0, 0, 2.5]), 9000*math.exp(-(max(d, 0)/0.07)**2), (1, 0.66, 0.36)))
-        chunks(c, t0, p+np.array([0, 0, 0.3]), 260, 10, 52, 3.4, 40+i, col=(0.24, 0.185, 0.125), w=0.09*k, up=1.4, floor=z)
+        chunks(c, t0, p+np.array([0, 0, 0.3]), 260, 10, 52, 3.4, 40+i, col=(0.33, 0.235, 0.145) if sd > 0.5 else (0.24, 0.185, 0.125), w=0.09*k, up=1.4, floor=z)
+# ================================================================ 导弹
+class Msl:
+    """一枚导弹：P(t) 位置；ign 发动机点火；r0、rg 尾烟粗细；life 尾烟散掉要多久"""
+    def __init__(s, T0, dur, P, ign=0.0, r0=0.2, rg=0.6, life=8.0, alb=None, ln=1.7, w=0.17, dens=0.85, inten=1.0): s.T0 = T0; s.dur = dur; s.P = P; s.ign = ign; s.r0 = r0; s.rg = rg; s.life = life; s.alb = alb or WHITE; s.ln = ln; s.w = w; s.dens = dens; s.inten = inten
+def msl_atgm(e):
+    """反坦克导弹：离架后先往前窜，再压到瞄准线上"""
+    m, q, T0 = e["muz"], e["hit"], e["T"]; g = UN[e["who"]].hull(T0)[:3, 1]; dur = e["Th"]-T0; hg = e["loft"]; L = np.linalg.norm(q-m)
+    def P(t): x = min(max(t/dur, 0), 1); u = 0.30*x+0.70*x**1.3; b = m*(1-u)+q*u+np.array([0, 0, hg*math.sin(math.pi*u**0.8)]); k = math.exp(-u*L/60.0); return b*(1-k)+(m+g*u*L+np.array([0, 0, -0.6*min(u*L/12, 1)]))*k
+    return Msl(T0, dur, P, 0.0, 0.16, 0.50, 6.0, ln=1.8, w=0.16, dens=0.75)
+def msl_hq(i):
+    """红旗-17：冷弹出十几米，点火，拐弯，直奔目标"""
+    T0 = B.HQ[i]; H = UN["H1"].pose(T0)["turret"]; p0 = ap(H, ((-0.55, 0.55)[i], -0.1, 2.4)); ig = 0.72; T1 = B.KADOWN if i == 0 else B.HQ2[0]
+    if i == 0: q = UN["KA1"].p(B.KADOWN-1e-3)+np.array([0, 0, -0.8])
+    else: x, y = B.HQ2[1]; q = np.array([x, y, float(land()(x, y))+2.0])
+    up = np.array([0, 0, 1.0]); h1 = 25.0*ig-4.9*ig*ig; p1 = p0+up*h1; L = np.linalg.norm(q-p1); v0 = up*L*0.16; v1 = (q-p1)*1.12; dur = T1-T0
+    def P(t):
+        if t < ig: return p0+up*(25.0*t-4.9*t*t)
+        x = min((t-ig)/(dur-ig), 1.0); s = 0.045*x+0.955*x**1.75; return (2*s**3-3*s*s+1)*p1+(s**3-2*s*s+s)*v0+(-2*s**3+3*s*s)*q+(s**3-s*s)*v1
+    return Msl(T0, dur, P, ig, 0.30, 0.85, 6.5, ln=2.9, w=0.24, dens=0.9, inten=1.5)
+_ms = []
+def allmsl():
+    if not _ms: _ms.extend([msl_atgm(e) for e in B.MSL]+[msl_hq(0), msl_hq(1)])
+    return _ms
+def fly(c, m, T, seed=0):
+    t = T-m.T0
+    if t < -0.5/FPS or t > m.dur+m.life*4: return
+    te = min(t, m.dur)
+    if te > m.ign+1e-3:
+        n = 190; tt = np.linspace(m.ign, te, n); P = np.array([m.P(x) for x in tt]); age = t-tt; j = np.sqrt(np.maximum(age, 0))*0.30*m.rg; P = P+WN[None]*np.minimum(age, 60)[:, None]*0.8+np.stack([np.sin(tt*37+seed)*j, np.sin(tt*29+2+seed)*j, np.sin(tt*43+1)*j], 1); D = np.linalg.norm(P-c.ro, axis=1); al = m.dens*np.exp(-age/m.life)*np.clip(age*28, 0, 1); far = D > 240
+        if far.any():
+            idx = np.flatnonzero(far); br = np.flatnonzero(np.diff(idx) > 1); 
+            for g in np.split(idx, br+1):
+                if len(g) < 2: continue
+                Tm, I = c.haze_at(float(np.median(D[g])), c.W/2, c.H*0.45); rgb = np.array(m.alb)*(c.sun_rgb*0.58+c.sky_rgb*0.8); c.after.append(lambda P=P[g], r=m.r0+m.rg*np.sqrt(np.maximum(age[g], 0)), a=al[g]*0.85, Tm=Tm, I=I, rgb=rgb: ribbon(c, P, r, a, (rgb*Tm+I).ravel(), 0.5))
+        nr = np.flatnonzero(~far)
+        if len(nr) > 1:
+            x2 = np.linspace(tt[nr[0]], tt[nr[-1]], 72); ag = np.interp(x2, tt, age); tube(c, np.stack([np.interp(x2, tt, P[:, k]) for k in range(3)], 1), m.r0*0.9+m.rg*np.sqrt(np.maximum(ag, 0)), np.exp(-ag/m.life)*np.clip(ag*28, 0, 1), m.alb, sig=1.4, seed=3+seed)
+    if 0 <= t < m.dur:
+        p = m.P(t); g = p-m.P(max(0, t-0.012)) if t > 0.012 else m.P(0.012)-m.P(0); g = g/max(np.linalg.norm(g), 1e-6); c.lines([p-g*m.ln], [p], (0.33, 0.33, 0.32), m.w, 1.0, mode=1)
+        if t >= m.ign: f = min(1.0, (t-m.ign)/0.05); c.lines([p-g*(m.ln*2.1+0.4*wob(T, 3+seed, 14))], [p-g*m.ln*0.95], (14, 8, 4), m.w*1.7, 1.5*f, fade=(0.0, 1.0)); glowball(c, p-g*m.ln*1.1, 0.55*m.inten, (1, 0.75, 0.45), 24*f); c.fl.append((p-g*m.ln*1.4, 700*m.inten*f, (1, 0.7, 0.4)))
+def missiles2(c, T):
+    ms = allmsl()
+    for i, m in enumerate(ms): fly(c, m, T, 11+i*5)
+    for e in B.MSL:      # 直升机发射的一下
+        t = T-e["T"]
+        if 0 <= t < 0.7: g0 = UN[e["who"]].hull(e["T"])[:3, 1]; q0 = e["muz"]; glowball(c, q0-g0*0.6, 0.7, (1, 0.72, 0.42), 40*math.exp(-(t/0.10)**2)); puffs(c, q0-g0[None]*np.linspace(0.5, 5, 12)[:, None], np.full(12, t+0.05), 0.35, 1.8, WHITE, 0.5*math.exp(-t/0.5), 1.4, seed=20+e["n"]); c.fl.append((q0-g0*1.2, 900*math.exp(-(t/0.1)**2), (1, 0.72, 0.42)))
+    for i, T0 in enumerate(B.HQ):      # 红旗弹射：车顶一股灰白的气
+        t = T-T0; m = ms[len(B.MSL)+i]; p0 = m.P(0)
+        if 0 <= t < 4.5: n = 16; z = np.linspace(0.0, 1.0, n); puffs(c, p0[None]+np.stack([WN[0]*t*0.7*z+0.4*np.sin(z*9+i), 0.4*np.cos(z*7+i), z*(3.0+5.0*(1-math.exp(-t/0.5)))], 1), np.full(n, t+0.05), 0.55, 2.0, (0.66, 0.65, 0.63), 0.42*math.exp(-t/1.1), 4.6, seed=31+i*17)
+        if t-m.ign > 0 and t-m.ign < 0.25: q = m.P(m.ign); glowball(c, q-np.array([0, 0, 2.4]), 1.7, (1, 0.76, 0.46), 46*math.exp(-((t-m.ign)/0.07)**2)); c.fl.append((q-np.array([0, 0, 3.0]), 5200*math.exp(-((t-m.ign)/0.08)**2), (1, 0.72, 0.42)))
+    t = T-B.HQ2[0]
+    if 0 <= t < 6: x, y = B.HQ2[1]; p = ms[-1].P(99); c.explosion(1+t*30*1.5, p, 7.0, 1.3, sig=0.8, alb=(0.34, 0.27, 0.20), fire=3.0*math.exp(-(t/0.18)**2), shadow=0.4, glow=1.0*math.exp(-t/0.12), cool=float(1-0.9*ss(t, 0.15, 0.7)), colors=FIREBALL, base=0.5); chunks(c, B.HQ2[0], p, 160, 8, 40, 2.6, 77, col=(0.30, 0.22, 0.16), w=0.12, up=0.8)
+class KaWreck:
+    """卡-52 掉下来以后烧着的残骸"""
+    uid = "KW"; seed = 7; dead = (109.45, "burn"); K = dict(half=(3.3, 8.0, 3.0))
+    def hull(s, T): M = np.array(UN["KA1"].pose(109.6)); q = np.eye(4); q[:3, 3] = [M[0, 3], M[1, 3], float(land()(M[0, 3], M[1, 3]))]; return q
+KW = KaWreck()
+def kafall(c, T):
+    t = T-B.KADOWN; K = UN["KA1"]
+    if t < 0: return
+    if t > 4.7:
+        p = KW.hull(0)[:3, 3]
+        if inview(c, p+np.array([-50, 14, 40]), 130): plume(c, KW, T, ppm(c, p))
+        if t < 11 and inview(c, p, 60): d = t-4.85; (c.explosion(1+max(d, 0)*30*0.9, p, 15, 0.4, sig=0.9, alb=(0.10, 0.09, 0.08), fire=4.0*math.exp(-(max(d, 0)/0.6)**2), shadow=0.6, glow=1.2*math.exp(-max(d, 0)/0.4), cool=float(1-0.9*ss(d, 0.5, 1.8)), colors=FIREBALL, base=1.0) if d > 0 else None)
+        return
+    p = np.array(K.pose(B.KADOWN+1e-3))[:3, 3]+np.array([0, 0, 2.4])
+    if t < 5: c.explosion(1+t*30*1.3, p, 11, 0.7, sig=0.8, alb=(0.20, 0.185, 0.17), fire=3.6*math.exp(-(t/0.32)**2), shadow=0.0, glow=1.0*math.exp(-t/0.25), cool=float(1-0.9*ss(t, 0.25, 1.0)), colors=FIREBALL, base=0.8)
+    if t < 0.25: glowball(c, p, 3.2, (1, 0.76, 0.46), 70*math.exp(-(t/0.06)**2)); glowball(c, p, 1.0, (1, 0.9, 0.75), 400*math.exp(-(t/0.035)**2))
+    sparks(c, B.KADOWN, p, 200, 20, 90, 0.9, None, 1.0, 5, w=0.03, drag=1.4); chunks(c, B.KADOWN, p, 90, 8, 55, 3.4, 7, col=(0.10, 0.10, 0.10), w=0.18, up=0.1, floor=-1e3)
+    tt = np.linspace(0, t, 70); P = np.array([np.array(K.pose(B.KADOWN+1e-3+x))[:3, 3] for x in tt])+np.array([0, 0, 2.6]); age = t-tt; P = P+WN[None]*age[:, None]*0.8; tube(c, P, 0.9+2.3*np.sqrt(age), np.exp(-age/8)*np.clip(age*10, 0, 1), (0.055, 0.050, 0.046), sig=0.95, seed=9, fire=0.0)
+    b = P[-1]; glowball(c, b, 1.7, (1, 0.55, 0.22), 9*(0.8+0.3*wob(T, 4, 9))); c.fl.append((b, 1500, (1, 0.6, 0.3)))
+def blast(c, T):
+    """铠甲箱子里的导弹跟着炸：接连四下，有两枚带着火窜出去"""
+    u = UN["P2"]; T0 = 1.36; t = T-T0
+    if t < 0 or t > 14: return
+    rs = np.random.RandomState(4); base = lambda x: ap(u.hull(x), (0, -2.1, 3.0))
+    for i, (dt, s, al) in enumerate(((0.0, 7.0, 0.14), (0.24, 5.0, 0.11), (0.55, 7.5, 0.10), (1.0, 5.5, 0.12))):
+        d = t-dt; q = base(T0+dt+min(max(d, 0), 0.25))+rs.uniform(-1, 1, 3)*np.array([1.0, 1.3, 0.5])
+        if d < 0: continue
+        if d < 5.5: c.explosion(1+d*30*1.25, q, s, i*1.7, sig=1.0, alb=(al*1.1, al, al*0.92), fire=2.6*math.exp(-(d/0.42)**2), shadow=0.6, glow=0.8*math.exp(-d/0.22), cool=float(1-0.9*ss(d, 0.3, 1.2)), colors=FIREBALL, base=0.8)
+        if d < 0.2: glowball(c, q, 1.5, (1, 0.74, 0.44), 34*math.exp(-(d/0.045)**2)); c.fl.append((q+np.array([0, 0, 1]), 5200*math.exp(-(d/0.07)**2), (1, 0.68, 0.38)))
+        sparks(c, T0+dt, q, 110, 12, 70, 0.7, np.array([0, 0, 1.0]), 1.0, 60+i, w=0.014, drag=2.0, inten=0.7); chunks(c, T0+dt, q, 80, 8, 40, 3.0, 80+i, col=(0.07, 0.066, 0.06), w=0.07, up=0.7, floor=float(land()(q[0], q[1])))
+    p = base(T0+0.4)
+    for i, (dt, az, el, v) in enumerate(((0.30, 1.15, 0.50, 46.0), (0.80, 2.5, 0.75, 38.0))):
+        d = t-dt
+        if d < 0.02 or d > 9: continue
+        D_ = np.array([math.cos(az)*math.cos(el), math.sin(az)*math.cos(el), math.sin(el)]); b_ = np.cross(D_, [0, 0, 1.0]); b_ /= np.linalg.norm(b_); n_ = np.cross(D_, b_); L_ = 1.7
+        def P(x): return p+D_*v*x*(1-0.12*x)+(b_*np.sin(x*9+i)+n_*np.cos(x*9+i))*1.3*x+np.array([0, 0, -4.9*x*x*0.55])
+        x1 = min(d, L_); tt = np.linspace(0, x1, 60); Q = np.array([P(x) for x in tt]); ag = d-tt; Q = Q+WN[None]*ag[:, None]*0.8; tube(c, Q, 0.16+0.60*np.sqrt(ag), 0.9*np.exp(-ag/4)*np.clip(ag*20, 0, 1), (0.62, 0.60, 0.57), sig=1.1, seed=40+i)
+        if d < L_: q = P(d); g = P(d)-P(d-0.015); g /= np.linalg.norm(g); c.lines([q-g*2.6], [q], (13, 7, 3), 0.22, 1.3, fade=(0.0, 1.0)); glowball(c, q-g*1.2, 0.35, (1, 0.72, 0.42), 14); c.fl.append((q, 700, (1, 0.7, 0.4)))
 def helis(c, T):
-    """旋翼下洗、导弹"""
-    for i, k in enumerate(("Z1", "Z2")):
-        H = UN[k]; p = H.p(T); v = H.p(T+0.1)-H.p(T-0.1); z = float(land()(p[0], p[1])); h = p[2]-z
-        if h < 26 and T < 420: f = (1-ss(h, 9, 26))*(1-0.55*ss(np.linalg.norm(v)*5, 12, 40)); c.vol(sim("downwash").at(T*24+i*37, loop=20, soft=0.2), (p[0], p[1], z-0.1), np.eye(3), 0.34*float(f), DUSTC, shadow=0.4)
-        for j, T0 in enumerate((350.55+i*0.75,)):
-            t = T-T0; O = UN["O7" if i == 0 else "O8"]; Th = O.dead[0]; q0 = ap(H.pose(T0), (2.0 if i else -2.0, 1.0, 1.1)); q1 = O.pos(Th-0.01, 1.7); g0 = H.pose(T0)[:3, 1]
-            if t < 0 or t > 40: continue
-            fly = Th-T0; ez = lambda x: x+0.0; hgt = 26.0; P_ = lambda x: q0*(1-x)+q1*x+np.array([0, 0, 1.0])*hgt*(math.sin(math.pi*x**0.8))*(1 if x > 0 else 0)+np.array([g0[0], g0[1], 0])*0; s = lambda t: min(1.0, (0.35*(t/fly)+0.65*(t/fly)**1.35)); x1 = s(t); tt = np.linspace(0, min(t, fly), 150); P = np.array([P_(s(a)) for a in tt]); age = t-tt; P = P+WN[None]*age[:, None]*0.8; Dn = np.linalg.norm(P-c.ro, axis=1); nr = Dn < 220
-            if nr.sum() > 2: tube(c, P[nr][::2], 0.16+0.55*np.sqrt(np.maximum(age[nr][::2], 0)), 0.8*np.exp(-age[nr][::2]/3)*np.clip(age[nr][::2]*25, 0, 1), WHITE, sig=1.3, seed=11+i)
-            if (~nr).any(): Tm, I = c.haze_at(float(np.median(Dn[~nr])), c.W/2, c.H/2); rgb = np.array(WHITE)*(c.sun_rgb*0.55+c.sky_rgb*0.8); c.after.append(lambda P=P[~nr], a=age[~nr], Tm=Tm, I=I, rgb=rgb: ribbon(c, P, 0.35+0.9*np.sqrt(np.maximum(a, 0)), 0.55*np.exp(-a/6)*np.clip(a*20, 0, 1), (rgb*Tm+I).ravel(), 0.4))
-            if t < fly: p = P_(x1); g = p-P_(max(0, x1-0.004)); g = g/max(np.linalg.norm(g), 1e-6); c.lines([p-g*1.7], [p], (0.3, 0.3, 0.29), 0.17, 1.0, mode=1); c.lines([p-g*3.4], [p-g*1.6], (12, 7, 3.4), 0.24, 1.4, fade=(0, 1)); glowball(c, p-g*1.9, 0.5, (1, 0.75, 0.45), 22)
-            if t < 0.6: glowball(c, q0-g0*0.6, 0.7, (1, 0.72, 0.42), 40*math.exp(-(t/0.10)**2)); puffs(c, q0-g0[None]*np.linspace(0.5, 5, 12)[:, None], np.full(12, t+0.05), 0.35, 1.8, WHITE, 0.5*math.exp(-t/0.5), 1.4, seed=20+i)
+    """旋翼下洗"""
+    for i, k_ in enumerate(("Z1", "Z2", "Z3", "Z4", "KA1", "KA2")):
+        if (i < 4) != (T > 200) or (i == 4 and T > B.KADOWN): continue
+        H = UN[k_]; p = H.p(T); v = H.p(T+0.1)-H.p(T-0.1); z = float(land()(p[0], p[1])); h = p[2]-z
+        if h < 32 and inview(c, p, 34): f = (1-ss(h, 11, 32))*(1-ss(np.linalg.norm(v)*5, 6, 24 if i < 4 else 70)); c.vol(sim("downwash").at(T*24+i*37, loop=20, soft=0.2), (p[0], p[1], z-0.1), np.eye(3), 0.20*float(f), DUSTC, shadow=0.35) if f > 0.03 else None
 def autocannon(c, T, S):
     """BMPT 双 30 毫米炮：短点射压住沙沿，掩护另外两辆掉头"""
     u = UN["V6"]
-    for a, b in ((379.6, 380.7), (381.7, 382.6), (384.2, 385.4)):
+    for a, b in B.BURST:
         for i in range(int((b-a)*9.5)):
             T0 = a+i/9.5; t = T-T0
             if t < -0.01 or t > 2.6: continue
@@ -260,6 +349,7 @@ def relight(c, N, A):
 # ================================================================ 每一帧
 CFG = dict(beta=0.000135, hs=170.0, z0=0.0, amb=0.86, k=1.0, scat=0.20, g=0.62, warm=(0.0, 0.0, 0.0), ex=0.55, gain=(1.02, 1.0, 0.975), sat=1.18, power=1.26, off=0.0, bloom=0.06, streak=0.004, vig=0.26, grain=0.0075, split=0.55, ca=0.0004)
 OV_ = {"s36": dict(ex=0.42, beta=0.0002, hs=90.0, amb=0.55, scat=0.8, g=0.74, power=1.32, sat=1.18), "s01": dict(beta=0.00011, hs=420.0), "s20": dict(beta=0.00011, hs=420.0), "s23": dict(beta=0.00009, hs=500.0), "s14": dict(beta=0.00014)}
+for k_ in ("h05", "h01"): OV_[k_] = dict(beta=0.00012, hs=260.0)
 for k_ in ("s07", "s09", "s12", "s15", "s17", "s28", "s34"): OV_[k_] = dict(vig=0.0, streak=0.0, grain=0.010, split=0.0, ca=0.0010, sat=1.06, bloom=0.05, power=1.24)
 def compose(S, t, q, i):
     C, M, N, A = q["C"], q["M"], q["N"], q["A"]; H, W = M.shape; C, D, SK = comp.load(None, None, (C, M)); T = S.T(t); Mc, ln = S.cam(t); cf = dict(CFG, **OV_.get(S.name, {})); az, el = (232.0, 14.0) if S.sun is None else S.sun; sv = [math.cos(rad(el))*math.cos(rad(az)), math.cos(rad(el))*math.sin(rad(az)), math.sin(rad(el))]; m = dict(cam=np.array(Mc).tolist(), lens=ln, tanx=18.0/ln, tany=18.0/ln*H/W, sun=sv, t=T)
@@ -298,26 +388,31 @@ def effects(c, S, T, us):
     for e in EV:
         if e["T"]-0.1 < T < e["T"]+16 and inview(c, e["muz"], 30) or e["T"] <= T <= e["Th"]+0.05: shotfx(c, e, T, ppm(c, e["muz"]))
         if e["Th"]-0.1 < T < e["Th"]+14 and inview(c, e["hit"], 40): hitfx(c, e, T, ppm(c, e["hit"]))
-    if S.name == "s11": [grenades(c, UN[k], T, UN[k].smoke[0], 9) for k in ("R2", "R4")]
-    elif T < 125 and inview(c, (40, 1960, 10), 230): smokewall(c, T)
+    for e in B.MSL:
+        if e["Th"]-0.1 < T < e["Th"]+14 and inview(c, e["hit"], 40): hitfx(c, e, T, ppm(c, e["hit"]))
+    if S.name in ("s11", "p01"): [grenades(c, UN[k], T, UN[k].smoke[0], 9) for k in us if UN[k].smoke and inview(c, UN[k].pos(T), 60)]
+    elif 4 < T < 126: smokewall(c, T)
+    if 1.3 < T < 15 and inview(c, UN["P2"].pos(T), 60): blast(c, T)
     if 170 < T < 260: missiles(c, T, 1)
+    if 95 < T < 160 or 350 < T < 400: missiles2(c, T)
+    if B.KADOWN < T < 2000: kafall(c, T)
     if B.DRHIT-0.1 < T < B.DRHIT+30: dronefall(c, T)
-    if 229 < T < 262 and inview(c, (-600, 2690, 8), 90): arty(c, T, 1)
-    if 330 < T < 420: helis(c, T)
+    if 32 < T < 60 or 118 < T < 145 or 229 < T < 262 or 334 < T < 365: arty(c, T, 1)
+    if 330 < T < 420 or 78 < T < 110: helis(c, T)
     if S.name == "s33": autocannon(c, T, S)
     f = AMB.get(S.name)
     if f: f(c)
 def amb(near=2, far=260, a=0.4, sp=0.0, mo=0): return lambda c: (motes(c, mo, 2.4, seed=5) if mo else None, c.after.append(lambda: (blow(c, WN, a0=a, near=near, far=far), spindrift(c, sp, 0.7, -5.0*np.sign(float(np.array([1, 0, 0])@c.right)+1e-6), seed=3, line=crestline(c, win=0.12)) if sp else None)))
-AMB = {"s02": amb(3, 200, 0.35), "s03": amb(0.6, 60, 0.5, mo=60), "s05": amb(1.0, 220, 0.5, mo=70), "s06": amb(3, 150, 0.4), "s08": amb(20, 500, 0.4), "s11": amb(2, 200, 0.4, mo=60), "s13": amb(3, 150, 0.35), "s16": amb(1.5, 200, 0.4, mo=60), "s18": amb(1.5, 160, 0.4, mo=60), "s21": amb(1.5, 200, 0.5, mo=60), "s22": amb(1.5, 200, 0.35, mo=50), "s24": amb(1.5, 160, 0.35), "s27": amb(1.0, 160, 0.3, mo=60), "s29": amb(8, 400, 0.4), "s30": amb(2, 200, 0.4), "s33": amb(3, 300, 0.4), "s36": amb(1.5, 160, 0.45, mo=70)}
+AMB = {"s35": amb(4, 400, 0.4), "k01": amb(3, 90, 0.45, mo=40), "p01": amb(2, 200, 0.4, mo=50), "n03": amb(3, 300, 0.45, mo=40), "h01": amb(2, 220, 0.4, mo=50), "h03": amb(1.5, 200, 0.45, mo=60), "h04": amb(1.5, 160, 0.45, mo=60), "h05": amb(3, 260, 0.35), "h06": amb(2, 260, 0.45, mo=40), "c02": amb(2, 260, 0.45, mo=60), "w01": amb(4, 260, 0.35), "s02": amb(3, 200, 0.35), "s03": amb(0.6, 60, 0.5, mo=60), "s05": amb(1.0, 220, 0.5, mo=70), "s06": amb(3, 150, 0.4), "s08": amb(20, 500, 0.4), "s11": amb(2, 200, 0.4, mo=60), "s13": amb(3, 150, 0.35), "s16": amb(1.5, 200, 0.4, mo=60), "s18": amb(1.5, 160, 0.4, mo=60), "s21": amb(1.5, 200, 0.5, mo=60), "s22": amb(1.5, 200, 0.35, mo=50), "s24": amb(1.5, 160, 0.35), "s27": amb(1.0, 160, 0.3, mo=60), "s29": amb(8, 400, 0.4), "s30": amb(2, 200, 0.4), "s33": amb(3, 300, 0.4), "s36": amb(1.5, 160, 0.45, mo=70)}
 def heat(c, C, amp=1.0): return shimmer(c, C, ss(c.dist, 300, 1500).astype(np.float32)*(0.30+0.70*(c.dist < 0.9*MF)), amp*1.25, 0.8, 0.8)
 def h2(a, near, far): return lambda c, C: shimmer(c, C, ss(c.dist, near, far).astype(np.float32)*(0.30+0.70*(c.dist < 0.9*MF)), a, 1.0, 0.9)
 POST = {"s08": h2(1.2, 80, 300), "s26": h2(1.0, 60, 220), "s29": h2(1.0, 80, 260), "s32": h2(0.9, 60, 240)}
 
 # ================================================================ 瞄准镜（照游戏里最新的两只，1080 屏高的尺寸）
 GLOW = np.array([189, 255, 168], np.float32)/255; GRN = np.array([132, 214, 120], np.float32)/255; MONO = "JetBrainsMono"
-def lens_glass(c, y, R, tint, con=0.08):
+def lens_glass(c, y, R, tint, con=0.08, z=1.0):
     """目镜：圆边、边上压暗、一圈很细的色边、几粒灰"""
-    W, H = c.W, c.H; k = H/1080; X = (c.X*0.5+0.5)*W-W/2; Y = (0.5-c.Y*0.5)*H-H/2; r = np.sqrt(X*X+Y*Y); m = 1-ss(r, R-4*k, R+3*k); v = 1-0.40*ss(r, R*0.72, R)**1.7; y = np.clip((y-0.5)*(1+con)+0.5, 0, 1)*np.array(tint, np.float32); y = y*(m*v)[..., None]
+    W, H = c.W, c.H; k = H/1080*z; X = (c.X*0.5+0.5)*W-W/2; Y = (0.5-c.Y*0.5)*H-H/2; r = np.sqrt(X*X+Y*Y); m = 1-ss(r, R-4*k, R+3*k); v = 1-0.40*ss(r, R*0.72, R)**1.7; y = np.clip((y-0.5)*(1+con)+0.5, 0, 1)*np.array(tint, np.float32); y = y*(m*v)[..., None]
     for sx, sy, sw, sh_, a in ((604, 680, 75, 45, 24), (1252, 335, 32, 43, -15), (1414, 616, 108, 59, 70), (830, 216, 24, 19, 0), (1057, 832, 59, 95, 38)): ca, sa = math.cos(rad(a)), math.sin(rad(a)); u = X-(sx-960)*k; w = Y-(sy-540)*k; e = np.exp(-(((u*ca+w*sa)/(sw*0.5*k))**2+((-u*sa+w*ca)/(sh_*0.5*k))**2)); y = y*(1-0.055*e)[..., None]
     y = y+np.exp(-((r-R+6*k)/(3.0*k))**2)[..., None]*np.array([0.03, 0.05, 0.075], np.float32)*0.8+np.exp(-((r-R+11*k)/(3.0*k))**2)[..., None]*np.array([0.045, 0.026, 0.008], np.float32)*0.8; return y+(1-m)[..., None]*0.006, m
 def drop(v0, R): return 9.8*R/(2*v0*v0)*(1+0.10*R/1000)*6000/(2*math.pi)      # 某个距离的下降量（密位）
@@ -326,10 +421,10 @@ def rangefor(S, T):
     L = LASE.get(S.name)
     if not L or T < L[0]: return None
     k = [x for x in L if x <= T][-1]; u = UN[S.sight["uid"]]; tg = LTGT[S.name]; p = UN[tg].pos(k, 1.2) if isinstance(tg, str) else np.array(tg); return k, float(np.linalg.norm(p-u.eye(k)))
-LASE = {"s07": [-8.6, -7.0], "s09": [-7.0], "s15": [45.3], "s28": [318.9, 322.9], "s34": [394.6, 396.2], "s12": [5.55], "s17": [51.2]}; LTGT = {"s07": "R1", "s09": "R1", "s15": "R2", "s28": "F10", "s34": "R4", "s12": (35.0, 15.0, 17.5), "s17": (35.0, 5.0, 18.0)}
+LASE = {"s07": [-7.6, -6.1], "s09": [-6.1], "s15": [45.3], "s28": [320.1, 322.9], "s34": [394.6, 396.2], "s12": [5.95], "s17": [51.6]}; LTGT = {"s07": "R1", "s09": "R1", "s15": "R2", "s28": "F10", "s34": "R4", "s12": (35.0, 15.0, 17.5), "s17": (35.0, 5.0, 18.0)}
 def ui_film(c, y, S, t):
     """99A 炮长镜：荧光绿细线，读数写在目镜外的黑边上"""
-    W, H = c.W, c.H; k = H/1080; T = c.t; cx, cy = W/2, H/2; mag = S.sight["mag"](t); mil = 0.06/(shots2.fovof(mag))*H; R = 0.552*H; P = Pen(W, H); D = Pen(W, H); L = P.line; cn = "sans500"; u = UN[S.sight["uid"]]
+    W, H = c.W, c.H; z_ = S.sight["push"](t); k0 = H/1080; k = k0*z_; T = c.t; cx, cy = W/2, H/2; mag = S.sight["mag"](t); mil = 0.06/(shots2.fovof(mag))*H*z_; R = 0.552*H*z_; P = Pen(W, H); D = Pen(W, H); L = P.line; cn = "sans500"; u = UN[S.sight["uid"]]
     P.d.rectangle([(cx-2*k)*2, (cy-2*k)*2, (cx+2*k)*2, (cy+2*k)*2], fill=255); [L(cx+s*20*k, cy, cx+s*54*k, cy, 2*k) for s in (-1, 1)]; L(cx, cy+20*k, cx, cy+46*k, 2*k); [L(cx+s*72*k, cy, cx+s*400*k, cy, 1.0*k) for s in (-1, 1)]; stp, big = next(((a, b) for a, b in ((0.5, 2), (1, 5), (2, 5), (5, 2), (10, 5), (20, 5)) if a*mil >= max(6, 9*k)), (50, 2)); n = 1
     while n*stp*mil < 400*k:
         x = n*stp*mil; g = n % big == 0
@@ -342,29 +437,37 @@ def ui_film(c, y, S, t):
         dy = (drop(1720, r)-drop(1720, R0))*mil
         if r <= R0+120 or dy < 60*k or dy > 330*k: continue
         w = (7 if (r//500) % 2 == 0 else 13)*k; L(cx-w, cy+dy, cx+w, cy+dy, 1.0*k); P.text(cx+24*k, cy+dy, f"{r//100}", JBM, 13*k, 1.0, "lm")
-    f = np.array(c.fwd); brg = (90-math.degrees(math.atan2(f[1], f[0]))) % 360; el = math.degrees(math.asin(f[2])); xl, xr = 118*k, W-118*k
-    def row(x, y0, lab, val, an, mono=True, a=1.0): D.text(x, y0+11.5*k, lab, cn, 17*k, 0.62, an+"m"); D.text(x, y0+41.5*k, val, JBM if mono else cn, 29*k, a, an+"m")
-    fired = [e["T"] for e in u.fires if e["T"] <= T]; rl = fired and T-fired[-1] < 7.0; row(xl, 333.5*k, "方位", f"{brg:05.1f}°", "l"); row(xl, 425.5*k, "俯仰", f"{el:+.2f}°", "l"); row(xl, 517.5*k, "倍率", f"×{mag:g}", "l"); D.text(xl, 643*k, "昼光", cn, 21*k, 1.0, "lm"); D.text(xl, 677*k, "稳定", cn, 21*k, 1.0, "lm")
+    f = np.array(c.fwd); brg = (90-math.degrees(math.atan2(f[1], f[0]))) % 360; el = math.degrees(math.asin(f[2])); xl, xr = cx-(W/2-118*k0)*z_, cx+(W/2-118*k0)*z_
+    yy = lambda v: cy+(v-540)*k
+    def row(x, y0, lab, val, an, mono=True, a=1.0): y0 = yy(y0/k); D.text(x, y0+11.5*k, lab, cn, 17*k, 0.62, an+"m"); D.text(x, y0+41.5*k, val, JBM if mono else cn, 29*k, a, an+"m")
+    fired = [e["T"] for e in u.fires if e["T"] <= T]; rl = fired and T-fired[-1] < 7.0; row(xl, 333.5*k, "方位", f"{brg:05.1f}°", "l"); row(xl, 425.5*k, "俯仰", f"{el:+.2f}°", "l"); row(xl, 517.5*k, "倍率", f"×{mag:g}", "l"); D.text(xl, yy(643), "昼光", cn, 21*k, 1.0, "lm"); D.text(xl, yy(677), "稳定", cn, 21*k, 1.0, "lm")
     lz = rg is not None and T-rg[0] < 0.18; row(xr, 333.5*k, "测距  米", "----" if rg is None else f"{int(round(R0)):04d}" if not lz else f"{np.random.RandomState(int(T*24)).randint(1000, 3000):04d}", "r", True); row(xr, 425.5*k, "弹种", "穿甲弹", "r", False); row(xr, 517.5*k, "待发", f"{7.0-(T-fired[-1]):.1f}" if rl else "就绪", "r", bool(rl))
-    if lz: D.text(xr, 643*k, "激光", cn, 21*k, 1.0, "rm"); P.arc(cx, cy, 46*k, 0, 360, 1.6*k, 0.9)
-    y, m = lens_glass(c, y, R, (0.91, 0.9216, 0.902)); A = P.get()*m; o = np.clip(A+D.get(), 0, 1); hl = cv2.GaussianBlur(o, (0, 0), 5*k)*0.50+cv2.GaussianBlur(o, (0, 0), 1.4*k)*0.32; sh = cv2.GaussianBlur(A, (0, 0), 2.0*k)*0.45; j = 1+0.012*wob(T, 9, 6); y = y*(1-np.clip(sh, 0, 0.55))[..., None]; y = y*(1-o*0.90)[..., None]+(o*0.95*j)[..., None]*GLOW+hl[..., None]*GLOW*np.array([0.5, 1.0, 0.55], np.float32)*0.38; return np.clip(y, 0, 1)
+    if lz: D.text(xr, yy(643), "激光", cn, 21*k, 1.0, "rm"); P.arc(cx, cy, 46*k, 0, 360, 1.6*k, 0.9)
+    y, m = lens_glass(c, y, R, (0.91, 0.9216, 0.902), z=z_); A = P.get()*m; o = np.clip(A+D.get(), 0, 1); hl = cv2.GaussianBlur(o, (0, 0), 5*k)*0.50+cv2.GaussianBlur(o, (0, 0), 1.4*k)*0.32; sh = cv2.GaussianBlur(A, (0, 0), 2.0*k)*0.45; j = 1+0.012*wob(T, 9, 6); y = y*(1-np.clip(sh, 0, 0.55))[..., None]; y = y*(1-o*0.90)[..., None]+(o*0.95*j)[..., None]*GLOW+hl[..., None]*GLOW*np.array([0.5, 1.0, 0.55], np.float32)*0.38; return np.clip(y, 0, 1)
 def ui_sosna(c, y, S, t):
     """T-90M 炮长镜：黑线分划、底下一行绿字"""
-    W, H = c.W, c.H; k = H/1080; T = c.t; cx, cy = W/2, H/2; mag = S.sight["mag"](t); mil = 0.06/(shots2.fovof(mag))*H; R = 0.83*H; B_ = Pen(W, H); G_ = Pen(W, H); u = UN[S.sight["uid"]]; hi = mag > 8; L = B_.line
+    W, H = c.W, c.H; z_ = S.sight["push"](t); k = H/1080*z_; T = c.t; cx, cy = W/2, H/2; mag = S.sight["mag"](t); mil = 0.06/(shots2.fovof(mag))*H*z_; R = 0.83*H*z_; yt = cy+313*k; B_ = Pen(W, H); G_ = Pen(W, H); u = UN[S.sight["uid"]]; hi = mag > 8; L = B_.line
     if hi: a = 81*k; L(cx, cy-1*k, cx-22*k, cy+46*k, 5.5*k); L(cx, cy-1*k, cx+22*k, cy+46*k, 5.5*k)
     else: L(cx, cy, cx-14*k, cy+30*k, 3.6*k); L(cx, cy, cx+14*k, cy+30*k, 3.6*k)
     for s in (-1, 1):
         for x0, x1 in (((75, 170), (227, 322), (397, 454)) if hi else ((33, 73), (97, 138), (170, 194))): L(cx+s*x0*k, cy, cx+s*x1*k, cy, 1.6*k)
         L(cx+s*(322 if hi else 138)*k, cy-10*k, cx+s*(322 if hi else 138)*k, cy+10*k, 1.6*k)
         for x in ((151, 227, 303) if hi else (65, 97, 130)): L(cx+s*x*k, cy+6*k, cx+s*x*k, cy+15*k, 1.4*k)
-    rg = rangefor(S, T); lz = rg is not None and T-rg[0] < 0.18; fired = [e["T"] for e in u.fires if e["T"] <= T]; rl = fired and T-fired[-1] < 7.5; f = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"; G_.text(cx, 853*k, "БР  "+("----" if rg is None else f"{np.random.RandomState(int(T*24)).randint(1000, 3000):04d}" if lz else f"{int(round(rg[1]/10)*10):04d}"), f, 32*k, 1.0, "mm"); G_.text(cx-231*k, 853*k, f"×{mag:g}", f, 26*k, 1.0, "mm"); G_.text(cx+231*k, 853*k, "АВТ", f, 26*k, 1.0, "mm")
-    w = 34.5*k*(1.0 if not rl else (T-fired[-1])/7.5); G_.d.rectangle([(cx-w)*2, 888*k*2, (cx+w)*2, 892*k*2], fill=255)
-    y, m = lens_glass(c, y, R, (0.91, 0.9216, 0.902)); X = (c.X*0.5+0.5)*W-cx; Y = (0.5-c.Y*0.5)*H-853*k; y = y*(1-0.42*np.exp(-((X/(172*k))**2+(Y/(58*k))**2)))[..., None]; a = B_.get(); y = y*(1-a*0.94)[..., None]+(a*0.94)[..., None]*0.032; o = G_.get(); hl = cv2.GaussianBlur(o, (0, 0), 5*k)*0.4+cv2.GaussianBlur(o, (0, 0), 1.4*k)*0.3; return np.clip(y*(1-o*0.9)[..., None]+(o*0.95)[..., None]*GRN+hl[..., None]*GRN*0.35, 0, 1)
+    rg = rangefor(S, T); lz = rg is not None and T-rg[0] < 0.18; fired = [e["T"] for e in u.fires if e["T"] <= T]; rl = fired and T-fired[-1] < 7.5; f = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"; G_.text(cx, yt, "БР  "+("----" if rg is None else f"{np.random.RandomState(int(T*24)).randint(1000, 3000):04d}" if lz else f"{int(round(rg[1]/10)*10):04d}"), f, 32*k, 1.0, "mm"); G_.text(cx-231*k, yt, f"×{mag:g}", f, 26*k, 1.0, "mm"); G_.text(cx+231*k, yt, "АВТ", f, 26*k, 1.0, "mm")
+    w = 34.5*k*(1.0 if not rl else (T-fired[-1])/7.5); G_.d.rectangle([(cx-w)*2, (yt+35*k)*2, (cx+w)*2, (yt+39*k)*2], fill=255)
+    y, m = lens_glass(c, y, R, (0.91, 0.9216, 0.902), z=z_); X = (c.X*0.5+0.5)*W-cx; Y = (0.5-c.Y*0.5)*H-yt; y = y*(1-0.42*np.exp(-((X/(172*k))**2+(Y/(58*k))**2)))[..., None]; a = B_.get(); y = y*(1-a*0.94)[..., None]+(a*0.94)[..., None]*0.032; o = G_.get(); hl = cv2.GaussianBlur(o, (0, 0), 5*k)*0.4+cv2.GaussianBlur(o, (0, 0), 1.4*k)*0.3; return np.clip(y*(1-o*0.9)[..., None]+(o*0.95)[..., None]*GRN+hl[..., None]*GRN*0.35, 0, 1)
 SIGHT = {"film": ui_film, "sosna": ui_sosna}; JBM = fx.JB
 def main():
-    import argparse; ap_ = argparse.ArgumentParser(); ap_.add_argument("shot"); ap_.add_argument("--src"); ap_.add_argument("--out"); ap_.add_argument("--frames"); ap_.add_argument("--th", type=int, default=4); ap_.add_argument("--w", type=int, default=1920); ap_.add_argument("--jpg", action="store_true"); ap_.add_argument("--fx", type=int, default=1); a = ap_.parse_args(); nb.set_num_threads(a.th); cv2.setNumThreads(a.th); S = shots2.SH[a.shot]; w = a.w; h = int(round(S.hgt*w/1920/2))*2; src = a.src or f"{F}/r2/{a.shot}"; out = a.out or f"{F}/c2/{a.shot}"; os.makedirs(out, exist_ok=True); fl = eval(a.frames) if a.frames else list(range(S.n))
+    import argparse; ap_ = argparse.ArgumentParser(); ap_.add_argument("shot"); ap_.add_argument("--src"); ap_.add_argument("--out"); ap_.add_argument("--frames"); ap_.add_argument("--th", type=int, default=4); ap_.add_argument("--w", type=int, default=1920); ap_.add_argument("--jpg", action="store_true"); ap_.add_argument("--fx", type=int, default=1); ap_.add_argument("--watch", action="store_true", help="一边渲一边合成：等着新的帧出来，合成完就删掉底图"); a = ap_.parse_args(); nb.set_num_threads(a.th); cv2.setNumThreads(a.th); S = shots2.SH[a.shot]
+    if S.map: import mapui; return mapui.main(a)
+    w = a.w; h = int(round(S.hgt*w/1920/2))*2; src = a.src or f"{F}/r2/{a.shot}"; out = a.out or f"{F}/c2/{a.shot}"; os.makedirs(out, exist_ok=True); fl = eval(a.frames) if a.frames else list(range(S.n))
+    ex = lambda i: next((q for q in (f"{src}/{i:04d}.exr", f"{src}/{i:04d}.json") if os.path.exists(q)), None)
     for i in fl:
-        p = f"{src}/{i:04d}.exr"; p = p if os.path.exists(p) else f"{src}/{i:04d}.json"; o = f"{out}/{i:04d}."+("jpg" if a.jpg else "png")
+        o = f"{out}/{i:04d}."+("jpg" if a.jpg else "png")
+        if a.watch and os.path.exists(o): continue
+        while a.watch and ex(i) is None and not os.path.exists(f"{src}/done"): time.sleep(0.7)
+        p = ex(i) or f"{src}/{i:04d}.exr"
         if not os.path.exists(p) or (not a.jpg and os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(p)): continue
         t0 = time.time(); q = base(S, src, i, w, h); t1 = time.time(); y, inf = compose(S, i/FPS, q, i); cv2.imwrite(o+".tmp."+o[-3:], (y[..., ::-1]*255+0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92] if a.jpg else [cv2.IMWRITE_PNG_COMPRESSION, 3]); os.replace(o+".tmp."+o[-3:], o); print("COMP", a.shot, i, round(time.time()-t0, 1), "s 读", round(t1-t0, 1), "体积", inf, flush=True)
+        if a.watch: import glob; [os.remove(q) for q in glob.glob(f"{src}/{i:04d}_*.exr")+glob.glob(f"{src}/{i:04d}.exr") if os.path.exists(q)]
 if __name__ == "__main__": main()

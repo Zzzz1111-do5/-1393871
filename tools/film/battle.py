@@ -131,6 +131,9 @@ def finish():
             Th = e["T"]+(e["_f"] or 0.0) if q is None else e["T"]+(e["_f"] or np.linalg.norm(q-m)/(K["v0"]*(1-0.032*np.linalg.norm(q-m)/1000))); q = ap(UN[at].hull(Th), (0, 0, 0))+UN[at].hull(Th)[:3, :3]@np.asarray(e["off"], float) if isinstance(at, str) else np.asarray(at, float)+np.asarray(e["off"], float)
         e["Th"] = Th if q is None else e["T"]+(e["_f"] or np.linalg.norm(q-m)/(K["v0"]*(1-0.032*np.linalg.norm(q-m)/1000))); e["hit"] = q; e["muz"] = m; e["range"] = float(np.linalg.norm(q-m)); e["dir"] = (q-m)/max(np.linalg.norm(q-m), 1e-6)
         if isinstance(at, str) and e["res"] in ("cook", "burn", "era", "mob"): UN[at].hits.append(e)
+    for who, at, T0, Th, off, gl in [("KA1", "114", KAFIRE, KAHIT, (-0.5, 0.4, 2.35), 6.0)]+[(f"Z{i+1}", o, ZF[i], UN[o].dead[0]-0.03, (0.3, 0.2, 2.3), 26.0) for i, o in enumerate(OVD)]:      # 导弹：不走炮口那一套，只记弹着
+        M = UN[who].hull(T0); m = ap(M, (2.0, 1.0, 1.1)); q = ap(UN[at].hull(Th), off); d = (q-m)/np.linalg.norm(q-m); e = dict(T=T0, who=who, at=at, res="burn" if UN[at].dead[1] != "cook" else "cook", w="msl", off=off, n=len(EV)+50, Th=Th, muz=m, hit=q, dir=d, range=float(np.linalg.norm(q-m)), loft=gl); MSL.append(e); UN[at].hits.append(e)
+MSL = []
 
 # ================================================================ 部署与时间表
 TV = 0.0                                             # 齐射
@@ -162,7 +165,7 @@ EARTH += [flank_pads, exit_ramp]
 
 HIT102 = 54.72
 def build():
-    UN.clear(); EV.clear(); r3 = ROAD.p[::3]; n3 = ROAD.n[::3]; q3 = ss(ROAD.t[::3], 700, 1000); lane = [Path(r3), Path(r3+np.stack([n3[:, 1], -n3[:, 0]], 1)*(24.0*q3)[:, None])]; u1 = lane[0].near(188, 2012); rnd = np.random.RandomState(12); ridge = lambda x: (float(x), float(yc(x)), float(hc(x))+1.0)
+    UN.clear(); EV.clear(); MSL.clear(); r3 = ROAD.p[::3]; n3 = ROAD.n[::3]; q3 = ss(ROAD.t[::3], 700, 1000); lane = [Path(r3), Path(r3+np.stack([n3[:, 1], -n3[:, 0]], 1)*(24.0*q3)[:, None])]; u1 = lane[0].near(188, 2012); rnd = np.random.RandomState(12); ridge = lambda x: (float(x), float(yc(x)), float(hc(x))+1.0)
     TINT = [(1, 1, 1, 0.1), (0.90, 0.93, 0.98, 0.35), (1.06, 1.03, 0.97, 0.0), (0.94, 0.96, 0.92, 0.6), (1.0, 0.95, 0.88, 0.25)]
     # ================ 我方
     def pad(A): return Path([posn(A, d) for d in np.linspace(-66, 4, 24)])
@@ -182,7 +185,7 @@ def build():
         UN[num] = Unit(num, "99a", "blue", [(-1e9, a, Drive(0.5, ui, k1+k2)), (t2+0.5, b, Drive(t2, 0, kd+ke+kf+kg))], [(-1e9, (0, 0.6), 1), (2.0+0.3*i, tg, 5.0), (t2+0.5, (0, 1.5), 2.0), (47.0, ("R10", "R8", "B3", "R11")[i], 6.0), (88.0, ridge(-300)[:2]+(30.0,), 6.0)], num=num, seed=sd, dead=(KAHIT, "burn") if num == "114" else None)
     # ================ 对方第一梯队：两路纵队，相隔二十来米，三十公里每小时往东
     V = 8.5; COLM = [("R1", "t90m", 0, 0), ("R2", "t90m", 54, 1), ("R3", "t90m", 106, 0), ("R4", "t90m", 162, 1), ("R5", "t90m", 214, 0), ("V6", "bmpt", 270, 1), ("P2", "pantsir", 318, 0), ("R7", "t90m", 366, 1), ("R8", "t90m", 414, 0), ("B1", "bmp2", 462, 1), ("B2", "bmp2", 506, 0), ("R9", "t90m", 556, 1), ("R10", "t90m", 604, 0), ("B3", "bmp2", 654, 1), ("B4", "bmp2", 700, 0), ("R11", "t90m", 752, 1), ("R12", "t90m", 800, 0)]
-    DEAD = {"R1": (3.55, "cook"), "R3": (1.9, "burn"), "P2": (1.42, "blast"), "R5": (11.6, "burn"), "R7": (13.1, "cook"), "B1": (11.9, "burn"), "R8": (59.2, "burn"), "B3": (59.9, "cook")}
+    DEAD = {"R1": (3.55, "cook"), "R3": (1.9, "burn"), "P2": (1.38, "blast"), "R5": (11.6, "burn"), "R7": (13.1, "cook"), "B1": (11.9, "burn"), "R8": (59.2, "burn"), "B3": (59.9, "cook")}
     STOP = {"R1": [(1.22, V), (3.6, 0)], "R3": [(1.28, V), (4.2, 0)], "P2": [(1.40, V), (4.6, 0)]}
     aim0 = {"R2": "101", "R4": "104", "V6": "103"}
     for i, (uid, kind, gap, ln) in enumerate(COLM):
@@ -195,24 +198,26 @@ def build():
         dead = DEAD.get(uid)
         if dead: k = [q for q in k if q[0] < dead[0]-0.4]+[(dead[0]-0.35, Drive(T2, 2.0, k).vel(dead[0]-0.35)), (dead[0]+1.6, 0)]
         ax = float(rnd.uniform(-110, 110)); sm_ = {"R2": 4.6, "R4": 5.1, "V6": 5.6}.get(uid, Tr+2.4+rnd.uniform(0, 1.6)); UN[uid] = Unit(uid, kind, "red", [(-1e9, rd, d), (T2, P, Drive(T2, 2.0, k))], [(-1e9, (((-1)**i)*28, 1.0), 1), (Tr+0.1, aim0.get(uid, ridge(ax)), 2.7), (9.0, ridge(105) if uid == "R2" else ridge(-35) if uid == "R4" else ridge(-105) if uid == "V6" else ridge(ax), 1.0)]+([(30.0, ridge(172), 3.0)] if uid == "R2" else [(14.0+rnd.uniform(0, 3), ridge(rnd.uniform(170, 440)), 4.0), (34.0, ridge(rnd.uniform(-180, 440)), 4.0)] if uid != "R4" else []), seed=sd, tint=TINT[i % 5], smoke=[sm_] if kind != "bmp2" else [], dead=dead)
-    # ---- 山口东侧高坎上的三辆：掩护纵队通过
-    for i, (uid, x, y, h) in enumerate((("O7", -452.0, 2566.0, -78), ("O8", -388.0, 2552.0, -84), ("O9", -516.0, 2556.0, -74))): a = rad(h); P = Path([(x-math.cos(a)*q, y-math.sin(a)*q) for q in np.linspace(30, -10, 9)]); UN[uid] = Unit(uid, "t90m", "red", [(-1e9, P, Drive(0, 30, [(0, 0), (1, 0)]))], [(-1e9, (0, 0), 1), (1.4, ("102", "104", "101")[i], 2.2), (9.5, ridge((35, -35, 105)[i]), 1.0)], seed=41+3*i, tint=TINT[(7+i) % 5], dead=((HELO, "cook"), (HELO+0.8, "burn"), (HELO+1.5, "cook"))[i])
+    # ---- 山口东侧一块二十多米高的台地上的三辆：掩护纵队通过，越过烟墙也看得见沙脊
+    for i, (uid, x, y, h) in enumerate((("O7", -202.0, 2722.0, -85), ("O8", -172.0, 2742.0, -86), ("O9", -240.0, 2731.0, -84))): a = rad(h); P = Path([(x-math.cos(a)*q, y-math.sin(a)*q) for q in np.linspace(30, -10, 9)]); UN[uid] = Unit(uid, "t90m", "red", [(-1e9, P, Drive(0, 30, [(0, 0), (1, 0)]))], [(-1e9, (0, 0), 1), (1.4, ("102", "104", "101")[i], 2.2), (9.5, ridge((35, -35, 105)[i]), 1.0)], seed=41+3*i, tint=TINT[(7+i) % 5], dead=((HELO, "cook"), (HELO+0.8, "burn"), (HELO+1.5, "cook"))[i])
     # ---- 第二辆防空车：藏在山口里，一直没露面
     P = Path([(-628, 2960), (-640, 2880), (-636, 2800), (-622, 2735), (-600, 2690), (-585, 2660), (-560, 2610), (-545, 2560)]); us = P.near(-600, 2690); k, t = goto(48, us-120, us, 6.0, 0.9, 1.0); k2, _ = goto(224.0, us, us+70, 6.0, 0.9, 1.6); UN["P1"] = Unit("P1", "pantsir", "red", [(-1e9, P, Drive(48, us-120, k+k2))], [(-1e9, (0, 0), 1), (150.0, "DRONE", 5.0)], seed=61, tint=(1, 0.98, 0.94, 0.2), dead=(233.0, "burn"))
     # ---- 第二梯队六辆：沿干河谷绕西。前两辆爬上出口被打掉，后面四辆堵在谷里
     w = Path(np.vstack([WADI.p[::6][(WADI.t[::6] > 120) & (WADI.t[::6] < WADI.near_u(-1300, 660))], RAMP])); uE = w.near(*Path(RAMP).at(69.0)[0]); TE = 317.6        # 第一辆爬到坡顶的时刻
     for i, (uid, kind) in enumerate((("F9", "t72b3"), ("F10", "t72b3"), ("F11", "t72b3"), ("F12", "bmp2"), ("F13", "t72b3"), ("F14", "bmp2"))): v = 10.0; UN[uid] = Unit(uid, kind, "red", [(-1e9, w, Drive(TE, uE-i*27.0, [(-50, v), (292, v), (300, 4.2), (324.3 if i < 2 else 319.0+0.4*i, 4.2), (326.6 if i < 2 else 321.5+0.4*i, 0)]+([(326.5, 0), (328.5, -1.3), (345, -1.3), (346, 0)] if i == 2 else [])))], [(-1e9, (((-1)**i)*20, 0.5), 1), (285, (18-10*i, 1.0), 3)], seed=70+i*3, tint=TINT[(i*2+1) % 5], dead={0: (324.6, "burn"), 1: (324.9, "cook"), 3: (336.9, "burn"), 4: (338.3, "cook")}.get(i))
     # ================ 我方侧翼：103、104 沿沙脊背面往西
-    for num, B, Fk, T0 in (("104", "B2", "F1", 163.0), ("103", "B1", "F2", 161.0)):
+    for num, B, Fk, T0 in (("104", "B2", "F1", 150.5), ("103", "B1", "F2", 157.5)):
         u = UN[num]; f = fpos(Fk); a = fdir(Fk); c, sn = math.cos(a), math.sin(a); cur = u.legs[-1]; ub = cur[1].L-2-9.6; kb, tb = goto(T0, ub, ub-22, 4.6, 2.0, 1.6); cur[2].__init__(cur[2].T[0], cur[2](cur[2].T[0]), list(zip(cur[2].T, cur[2].v))+kb); (x0, y0), h0 = cur[1].at(ub-22); ln_ = lambda x, d: (x, float(yc(x))+d)
         pts = [(x0, y0), (x0-0.4, y0+5), (x0-5, y0+10.5), (x0-15, y0+11.5)]+[ln_(x, -33-6*math.sin((x0-x)/40)) for x in np.arange(x0-45, f[0]+75, -36)]+[(f[0]-c*46+4, f[1]-sn*46-3), (f[0]-c*30, f[1]-sn*30), (f[0]-c*16, f[1]-sn*16), (f[0], f[1]), (f[0]+c*3, f[1]+sn*3)]; q = Path(pts); kq, tq = goto(tb+0.6, 0, q.L-3, 10.5, 1.5, 1.5); u.legs.append((tb+0.4, q, Drive(tb, 0, kq))); u.aims += [(tb, (0, 1.5), 1.0), (tq-6.0, (EXIT[0], EXIT[1], 1.2), 4.0), (308.0, "F10" if num == "103" else "F9", 3.0)]; u.arr = tq
     # ---- 防空车：藏在沙海里，雷达一直关着；打完马上走
-    for uid, x0, y0, h0 in (("H1", 58.0, -318.0, 100.0), ("H2", -330.0, -300.0, 60.0)):
+    for uid, x0, y0, h0 in (("H1", 100.0, -292.0, 100.0), ("H2", -330.0, -300.0, 60.0)):
         a = rad(h0); P = Path([(x0-math.cos(a)*8, y0-math.sin(a)*8), (x0, y0), (x0+6, y0+12), (x0+22, y0+22), (x0+50, y0+26), (x0+90, y0+20), (x0+150, y0+14), (x0+220, y0+16)]); kq, _ = goto(106.4, 8.0, P.L-20, 9.0, 1.3, 1.4); UN[uid] = Unit(uid, "hq17", "blue", [(-1e9, P, Drive(106.4, 8.0, kq if uid == "H1" else [(0, 0), (1, 0)]))], [(-1e9, (0, 0), 1), (96.4, "KA1", 2.2), (106.0, (0, 0), 2.5)] if uid == "H1" else [(-1e9, (0, 0), 1)], seed=81 if uid == "H1" else 85)
     # ---- 藏了全程的坦克连 + 步战车：从沙脊东头绕出来，先两路纵队，上了湖面展开成横队
-    base = Path([(1015, -470), (1000, -330), (975, -190), (940, -30), (890, 170), (800, 440), (690, 720), (570, 1000), (450, 1270), (350, 1500), (270, 1700)]); bu = np.arange(0, base.L, 6.0); bp = np.array([base.at(u)[0] for u in bu]); ba = np.array([base.at(u)[1] for u in bu]); nr = np.stack([-np.sin(ba), np.cos(ba)], 1); u0 = base.near(905, 110)
+    base = Path([(1015, -470), (1000, -330), (975, -190), (940, -30), (890, 170), (800, 440), (690, 720), (570, 1000), (450, 1270), (350, 1500), (270, 1700)]); bu = np.arange(0, base.L, 6.0); bp = np.array([base.at(u)[0] for u in bu]); ba = np.array([base.at(u)[1] for u in bu]); nr = np.stack([-np.sin(ba), np.cos(ba)], 1); u0 = base.near(905, 110); ctr = Drive(364.0, u0, [(300, 0), (306, 11.5), (452, 11.5), (460, 0)]); TS = np.arange(299.0, 466.0, 0.5)
     for i in range(12):
-        tank = i < 8; j = i if tank else i-8; sp = (j-3.5)*52.0 if tank else (j-1.5)*100.0+6; co = (-1 if j % 2 else 1)*9.0; of = co+(sp-co)*ss(bu, u0+40, u0+430); P = Path(bp+nr*of[:, None]); back_ = (abs(j-3.4)*24.0 if tank else 118.0+abs(j-1.5)*14); col_ = 26.0*(j//2)+(0 if tank else 130.0); uid = f"C{j+1}" if tank else f"I{j+1}"; vC = 11.5; q0 = P.near(905-of[min(len(of)-1, int(u0/6))]*0.6, 110); UN[uid] = Unit(uid, "99a" if tank else "zbd04g", "blue", [(-1e9, P, Drive(364.0, q0-col_, [(300, vC), (452, vC), (460, 0)]))], [(-1e9, (((-1)**i)*14, 1.0), 1), (376+0.4*j, ("R12", "R9", "B2", "R10", "R12", "R9", "R10", "B2")[j] if tank else (0, 1.0), 6.0)], num=str(201+j) if tank else None, seed=101+i*3)
+        tank = i < 8; j = i if tank else i-8; sp = (j-3.5)*52.0 if tank else (j-1.5)*104.0; co = (-1 if j % 2 else 1)*9.0; of = co+(sp-co)*ss(bu, u0+20, u0+290); pt = bp+nr*of[:, None]; P = Path(pt); own = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pt, axis=0), axis=1))]; own = own*P.L/own[-1]; lag0 = 27.0*(j//2)+(0 if tank else 122.0); lag1 = (abs(j-3.4)*7.0) if tank else 128.0+abs(j-1.5)*9
+        st = np.array([ctr(T) for T in TS]); kk = ss(st, u0+20, u0+330); q = st-(lag0*(1-kk)+lag1*kk); arc = np.interp(q, bu, own); lo_ = q < 0; arc[lo_] = q[lo_]; v = np.gradient(arc, TS); uid = f"C{j+1}" if tank else f"I{j+1}"
+        UN[uid] = Unit(uid, "99a" if tank else "zbd04g", "blue", [(-1e9, P, Drive(364.0, float(np.interp(364.0, TS, arc)), [(299.0, 0.0)]+list(zip(TS[1:], v[1:]))))], [(-1e9, (((-1)**i)*14, 1.0), 1), (376+0.4*j, ("R12", "R9", "B2", "R10", "R12", "R9", "R10", "B2")[j] if tank else (0, 1.0), 6.0)], num=str(201+j) if tank else None, seed=101+i*3)
     # ================ 侦察、直升机
     P = Path([(-560, 2480), (-470, 2200), (-390, 1800), (-300, 1350), (-190, 950), (-20, 690), (240, 600), (560, 640), (900, 820), (1500, 1200)]); uk = P.near(-20, 690)
     for i in range(3): UN[f"K{i+1}"] = Unit(f"K{i+1}", "brdm2", "red", [(-1e9, P, Drive(-332.0, uk-i*46.0, [(-600, 10.5), (-200, 10.5)]))], [(-1e9, (-(62, 48, 70)[i], 1.0), 1), (-338.0+2.2*i, (-(96, 82, 104)[i], 1.0), 4.0), (-328.0+i, (-(70, 58, 84)[i], 0.6), 4.0)], seed=121+i*3, tint=TINT[(i*2) % 5])
@@ -229,7 +234,7 @@ def build():
         if (dd is None or T < dd[0]-1) and all(abs(T-e["T"]) > 8.2 for e in UN[u].fires) and not (45.5 < T < 55.8 and u in ("O7",)): x = rnd.choice([-172, -105, -35, 105, 215, 285, 355, 425])+rnd.uniform(-22, 22); fire(T, u, ridge(x), "sand" if rnd.rand() < 0.8 else "over", off=(0, -0.3, -1.3-rnd.uniform(0, 1.2)))
         T += rnd.uniform(0.9, 2.3)
     # 对峙：101 从新口子正面打 R2，爆反挡住；R2 回敬一发打在沙沿上；102 又从老地方冒头，被山口那辆打中
-    fire(46.4, "101", "R2", "era", off=(0.62, 1.55, 1.92)); fire(49.3, "R2", ridge(172), "sand", off=(-0.9, -0.3, -1.25)); fire(HIT102-1.70, "O7", "102", "burn", off=(-1.05, 1.0, 2.0), flight=1.70)
+    fire(46.4, "101", "R2", "era", off=(0.62, 1.55, 1.92)); fire(49.3, "R2", ridge(172), "sand", off=(-0.9, -0.3, -1.25)); fire(HIT102-1.80, "O7", "102", "burn", off=(-1.05, 1.0, 2.0), flight=1.80)
     # 河谷出口：两辆都露出侧面才开火
     fire(324.05, "103", "F10", "cook", off=(-1.5, -0.6, 1.0)); fire(324.12, "104", "F9", "burn", off=(-1.5, -1.8, 0.9))
     # 掩护没了：对方掉头撤，坦克连从东边压上来，101 也重新上沙沿
@@ -239,27 +244,29 @@ def build():
         qx = pts[-1][0]; ur = [q for q in lane[0].p[::120][::-1] if q[0] < qx-45 and q[1] < 2640]; o = {"R2": 0.0, "R4": -7.0, "V6": 6.0}.get(uid, float(rnd.uniform(-26, 26))); pts += [(q[0], q[1]+o*min(1, (2640-q[1])/300)) for q in ur]; P = Path(pts); k = [(T0, 0), (T0+3.0, 4.0), (T0+7.0, 4.6), (T0+11, v), (T0+400, v)]
         if stop: vs = Drive(T0, 1.5, k).vel(stop); k = [q for q in k if q[0] < stop]+[(stop, vs), (stop+2.8, 0)]
         u.legs.append((T0, P, Drive(T0, 1.5, k))); u.aims += [(T0+7.5, (172, 1.0), 4.0)] if u.kind in ("t90m",) else [(T0+4.0, (118, 0.6), 3.5)]
-    for uid, T0, st in (("R2", 366.0, None), ("R4", 369.5, 398.55), ("V6", 367.5, None), ("R9", 371.0, 402.4), ("R10", 373.5, 400.1), ("R11", 370.0, None), ("R12", 374.5, 403.3), ("B2", 372.0, 401.2), ("B4", 368.5, None)): back(uid, T0, stop=st)
+    for uid, T0, st in (("R2", 368.0, None), ("R4", 369.5, 398.55), ("V6", 367.5, None), ("R9", 371.0, 402.4), ("R10", 373.5, 400.1), ("R11", 370.0, None), ("R12", 374.5, 403.3), ("B2", 372.0, 401.2), ("B4", 368.5, None)): back(uid, T0, stop=st)
     for uid, dd in (("R4", (398.60, "cook")), ("R9", (404.2, "cook")), ("R10", (400.6, "burn")), ("R12", (403.9, "burn")), ("B2", (401.7, "burn"))): UN[uid].dead = dd
     fire(397.25, "101", "R4", "cook", off=(0.3, -3.2, 1.2))
     for i, (n_, T, tg, res) in enumerate((("C4", 398.9, "R10", "burn"), ("C3", 400.0, "B2", "burn"), ("C2", 401.2, "R9", "cook"), ("C5", 402.2, "R12", "burn"), ("C6", 403.2, "R11", "sand"), ("C7", 404.6, "R2", "sand"), ("C1", 405.6, "V6", "sand"))): fire(T, n_, tg, res, off=(-1.2, -2.2, 1.1) if res != "sand" else (3.0, -7.0, -0.2))
     SAM[:] = [176.0, 177.1]; ARTY[:] = [(230.4, -655, 2745, 1.0), (231.2, -540, 2640, 1.0), (231.9, -625, 2660, 1.1), (232.55, -575, 2716, 1.0), (233.0, -592, 2672, 1.15), (233.9, -640, 2700, 1.0), (234.7, -560, 2690, 1.0)]
     r = np.random.RandomState(3)      # 对方炮兵覆盖沙脊（打的是空阵地）、打防空车刚离开的位置；我方炮兵打困在河谷里的
-    ARTY.extend([(33.0+0.42*i+r.uniform(-0.15, 0.15), x, float(yc(x))+r.uniform(-24, 9), 1.0) for i, x in enumerate((-150, -96, -20, 48, 90, 160, 205, 262, 300, 352, 398, 440))]); ARTY.extend([(119.4+0.8*i, 58+dx, -318+dy, 1.0) for i, (dx, dy) in enumerate(((22, 18), (-9, -4), (6, 9), (-16, 14), (3, -9)))]); wp = lambda uid, dv: UN[uid].pos(334)[:2]+np.array(dv); ARTY.extend([(334.6+0.62*i, *wp(u, dv), 0.95) for i, (u, dv) in enumerate((("F14", (6, 9)), ("F12", (-5, -7)), ("F13", (7, 3)), ("F12", (2, 1)), ("F14", (-4, 2)), ("F13", (-6, -9)), ("F13", (1, 0)), ("F11", (6, 14))))]); return UN
-KAHIT = 100.9; KAFIRE = 95.1; HQ = [99.6, 100.7]; KADOWN = 104.6        # 武装直升机开火、打中 114；防空车两发；打下来
+    ARTY.extend([(33.0+0.42*i+r.uniform(-0.15, 0.15), x, float(yc(x))+r.uniform(-24, 9), 1.0) for i, x in enumerate((-150, -96, -20, 48, 90, 160, 205, 262, 300, 352, 398, 440))]); ARTY.extend([(119.4+0.8*i, 100+dx, -292+dy, 1.0) for i, (dx, dy) in enumerate(((22, 18), (-9, -4), (6, 9), (-16, 14), (3, -9)))]); wp = lambda uid, dv: UN[uid].pos(334)[:2]+np.array(dv); ARTY.extend([(334.6+0.62*i, *wp(u, dv), 0.95) for i, (u, dv) in enumerate((("F14", (6, 9)), ("F12", (-5, -7)), ("F13", (7, 3)), ("F12", (2, 1)), ("F14", (-4, 2)), ("F13", (-6, -9)), ("F13", (1, 0)), ("F11", (6, 14))))]); return UN
+KAHIT = 100.9; KAFIRE = 95.1; HQ = [99.6, 100.7]; KADOWN = 104.6; HQ2 = (106.45, (-1696.0, 2442.0))        # 武装直升机开火、打中 114；防空车两发；打下来
 class Ka:
     """卡-52：贴着西边石山飞出来，悬停发射。i=0 长机（被打下来），i=1 看见导弹就转头钻回山后"""
     def __init__(s, i):
         from scipy.interpolate import CubicSpline
-        s.i = i; s.K = dict(half=(3.3, 8.0, 5.0)); s.dead = None; K = [(60, (-2350, 3050, 62)), (72, (-2050, 2700, 40)), (82, (-1700, 2330, 34)), (90, (-1520, 2090, 46)), (94, (-1490, 2050, 52)), (110, (-1470, 2030, 53))] if i == 0 else [(60, (-2440, 2990, 70)), (72, (-2130, 2640, 48)), (82, (-1770, 2260, 40)), (90, (-1600, 2030, 48)), (95, (-1575, 1995, 52)), (101.5, (-1570, 1992, 52)), (106, (-1660, 2080, 40)), (112, (-1900, 2380, 36)), (122, (-2350, 2900, 60))]
+        s.i = i; s.K = dict(half=(3.3, 8.0, 5.0)); s.dead = None; K = [(60, (-2350, 3050, 62)), (72, (-2050, 2700, 36)), (82, (-1700, 2330, 21)), (87.5, (-1548, 2130, 30)), (91.5, (-1492, 2054, 88)), (94, (-1484, 2044, 97)), (110, (-1476, 2036, 99))] if i == 0 else [(60, (-2440, 2990, 70)), (72, (-2130, 2640, 42)), (82, (-1770, 2260, 26)), (89, (-1612, 2042, 34)), (96, (-1566, 1992, 90)), (102.5, (-1560, 1986, 94)), (107, (-1640, 2060, 62)), (113, (-1900, 2380, 38)), (123, (-2350, 2900, 60))]      # 贴地飞的时候红旗看不见它；要瞄沙脊就得升到九十米以上
         s.c = CubicSpline([k[0] for k in K], np.array([k[1] for k in K], float), bc_type="clamped")
-    def p(s, T): return s.c(np.clip(T, 60, 122 if s.i else 110))+np.array([0, 0, 0.4*wob(T, 51+s.i, 0.3)])
+    def p(s, T): return s.c(np.clip(T, 60, 123 if s.i else 110))+np.array([0, 0, 0.4*wob(T, 51+s.i, 0.3)])
     def pose(s, T):
         if s.i == 0 and T > KADOWN: return s.fall(T)
         d = 0.3; a, b, c = s.p(T-d), s.p(T), s.p(T+d); v = (c-a)/(2*d); ac = (c-2*b+a)/(d*d); f = math.hypot(v[0], v[1]); tgt = math.atan2(-b[1], 420-b[0]); h = math.atan2(v[1], v[0]) if f > 0.5 else tgt; k = sm(f, 5, 24); dh = (h-tgt+math.pi) % (2*math.pi)-math.pi; hh = tgt+dh*k; e = np.array([math.cos(hh), math.sin(hh)]); fw = float(ac[:2]@e); lat = float(ac[0]*-e[1]+ac[1]*e[0]); return tr(*b)@rz(hh-math.pi/2+rad(1.0)*wob(T, 61+s.i, 0.3))@ry(-max(-0.5, min(0.5, lat/9.8)))@rx(-max(-0.4, min(0.4, fw/9.8*0.9))-rad(7)*sm(f, 5, 45))@tr(0, 0, -2.4)
-    def fall(s, T): t = T-KADOWN; M = s.pose(KADOWN-1e-3); g = float(land()(M[0, 3], M[1, 3])); z = max(g+0.4, M[2, 3]-2.2*t*t-1.5*t); return tr(M[0, 3]+3.5*t, M[1, 3]-1.5*t, z)@M_rot(M)@rz(2.1*t*min(1, t))@ry(-0.32*min(t, 2.2))@rx(-0.16*min(t, 2.5))
+    def fall(s, T): t = T-KADOWN; M = s.pose(KADOWN-1e-3); g = float(land()(M[0, 3], M[1, 3])); z = max(g+0.4, M[2, 3]-3.7*t*t-1.0*t); t = min(t, 4.9); return tr(M[0, 3]+4.5*t, M[1, 3]-2.0*t, z)@M_rot(M)@rz(1.9*t*min(1, t))@ry(-0.30*min(t, 2.6))@rx(-0.20*min(t, 2.8))
     def hull(s, T): return s.pose(T)
-SAM = []; ARTY = []; HELO = 360.0; DRHIT = 179.15
+SAM = []; ARTY = []; HELO = 360.0; DRHIT = 179.15; ZF = [350.55, 351.15, 351.7]; OVD = ("O7", "O8", "O9")        # 直-10 三枚：发射时刻、打谁
+BURST = ((378.3, 379.3), (380.1, 381.0), (383.0, 384.2))        # BMPT 掩护撤退的点射
+WALLS = [(4.9, 78.0, 1976.0, 1.35, 0, 1), (6.3, -150.0, 1972.0, 1.15, 90, 1), (7.9, -330.0, 1990.0, 1.25, 200, 1), (61.0, -585.0, 2400.0, 1.55, 40, 2), (62.6, -430.0, 2290.0, 1.35, 260, 2), (64.4, -300.0, 2215.0, 1.2, 330, 2)]        # 烟墙：起烟时刻、中心、比例、错开多少帧、哪一批。第一批是各车自己放的，半分钟开始散；第二批是炮兵打的烟幕弹，挡住沙脊朝河谷看的视线
 class Heli:
     """直-10：贴着沙海从南边来，躲在沙脊后面悬停发射。i=0 长机"""
     def __init__(s, i): s.i = i; s.K = dict(half=(3.2, 7.4, 4.0)); s.dead = None
@@ -269,7 +276,7 @@ class Heli:
         """前后一百米里最高的地面：平滑地跟着沙丘起伏，不会忽上忽下"""
         k = np.arange(-120, 121, 12.0); h = land()(x+0.22*k, y+k); w = np.exp(-(k/70.0)**2); return float((h*w).sum()/w.sum())*0.6+float(h.max())*0.4
     def pose(s, T):
-        d = 0.25; a, b, c = s.p(T-d), s.p(T), s.p(T+d); v = (c-a)/(2*d); ac = (c-2*b+a)/(d*d); f = math.hypot(v[0], v[1]); h = math.atan2(v[1], v[0]) if f > 6 else None; tgt = math.atan2(2560-b[1], -430-b[0]); k = sm(f, 4, 26); h0 = math.atan2(1.0, 0.22); hh = tgt*(1-k)+h0*k; pit = rad(-9)*sm(f, 5, 45)-math.atan2(ac[1], 9.8)*0.9; return tr(*b)@rz(hh-math.pi/2+rad(1.2)*wob(T, 21+s.i, 0.3))@rx(max(-0.35, min(0.35, pit))+rad(0.8)*wob(T, 31+s.i, 0.4))@ry(rad(1.5)*wob(T, 41+s.i, 0.35))@tr(0, 0, -2.0)
+        d = 0.25; a, b, c = s.p(T-d), s.p(T), s.p(T+d); v = (c-a)/(2*d); ac = (c-2*b+a)/(d*d); f = math.hypot(v[0], v[1]); h = math.atan2(v[1], v[0]) if f > 6 else None; tgt = math.atan2(2724-b[1], -197-b[0]); k = sm(f, 4, 26); h0 = math.atan2(1.0, 0.22); hh = tgt*(1-k)+h0*k; pit = rad(-9)*sm(f, 5, 45)-math.atan2(ac[1], 9.8)*0.9; return tr(*b)@rz(hh-math.pi/2+rad(1.2)*wob(T, 21+s.i, 0.3))@rx(max(-0.35, min(0.35, pit))+rad(0.8)*wob(T, 31+s.i, 0.4))@ry(rad(1.5)*wob(T, 41+s.i, 0.35))@tr(0, 0, -2.0)
     def hull(s, T): return s.pose(T)
 class Drone:
     """侦察机：开头在我方沙海上空绕圈，远远看着山口；对面走进河谷以后要往北靠近才看得见谷底，进了防空车的射程"""
@@ -282,6 +289,9 @@ class Drone:
         return tr(*s.c(T))@rz(h-math.pi/2)@ry(bank)@rx(math.atan2(v[2], sp)+rad(1.0))
     def fall(s, T): t = T-DRHIT; M = s.pose(DRHIT-1e-4); v = s.c(DRHIT, 1)*0.75; k = 0.22; q = (1-math.exp(-k*t))/k; p = M[:3, 3]+v*q+np.array([0, 0, -4.9*t*t/(1+0.10*t)]); return tr(*p)@M_rot(M)@ry(-1.9*t)@rx(-0.55*t)
     def hull(s, T): return s.pose(T)
+def radar(u, T):
+    """搜索雷达转到哪：P2 行军时一直开着；P1 藏着不开，要打侦察机才开；红旗-17 直升机升起来才开，打完就关"""
+    on, off = {"P2": (-1e4, u.dead[0] if u.dead else 1e9), "P1": (171.5, 233.0), "H1": (97.2, 105.4)}.get(u.uid, (1e8, 1e9)); w = 2*math.pi*(0.55 if u.kind == "pantsir" else 0.95); t = min(max(T, on), off)-on; up = 1.1; return 0.6+w*(t-up*(1-math.exp(-t/up)))
 def M_rot(M): q = np.eye(4); q[:3, :3] = M[:3, :3]; return q
 def near_u(s, x, y): return float(s.t[int(np.argmin(np.hypot(s.p[:, 0]-x, s.p[:, 1]-y)))])
 Poly.near_u = near_u
@@ -299,10 +309,10 @@ if __name__ == "__main__":
         for u in ("R1", "R2", "R3", "R4", "R5", "V6", "O7", "O8", "P1", "F9", "F10", "F11"): h = [(T, UN[u].pos(T, 0)) for T in (-60, 0, 10, 60, 230, 325)]; print(u, [f"T{T} ({p[0]:.0f},{p[1]:.0f},{p[2]:.1f})" for T, p in h])
         print("到侧翼阵地", UN["104"].arr, UN["103"].arr)
     if sys.argv[1] == "map":
-        W = 1500; x0, x1, y0, y1 = -2100, 1700, -600, 3500; im, z = shade(land(), x0, x1, y0, y1, W); im = (im[..., ::-1]*255).astype(np.uint8).copy(); P = lambda p: (int((p[0]-x0)/(x1-x0)*W), int((y1-p[1])/(y1-y0)*im.shape[0]))
+        W = 1500; x0, x1, y0, y1 = -2300, 1500, -700, 3200; im, z = shade(land(), x0, x1, y0, y1, W); im = (im[..., ::-1]*255).astype(np.uint8).copy(); P = lambda p: (int((p[0]-x0)/(x1-x0)*W), int((y1-p[1])/(y1-y0)*im.shape[0]))
         for k, u in UN.items():
             if not hasattr(u, "legs"): continue
-            c = (230, 120, 30) if u.side == "blue" else (40, 40, 220); q = [P(u.pos(T)) for T in np.arange(-60, 330, 3.0)]; cv2.polylines(im, [np.array(q, np.int32)], False, c, 2, cv2.LINE_AA)
+            c = (230, 120, 30) if u.side == "blue" else (40, 40, 220); q = [P(u.pos(T)) for T in np.arange(-340 if k[0] == "K" and k[1:].isdigit() else -60, 460, 3.0)]; cv2.polylines(im, [np.array(q, np.int32)], False, c, 2, cv2.LINE_AA)
             for T in (0, 60, 200, 325): cv2.circle(im, P(u.pos(T)), 4, c, -1, cv2.LINE_AA)
         for e in EV: cv2.line(im, P(e["muz"]), P(e["hit"]), (0, 220, 255) if UN[e["who"]].side == "blue" else (60, 90, 255), 1, cv2.LINE_AA)
         cv2.imwrite(sys.argv[2], im, [1, 90])
