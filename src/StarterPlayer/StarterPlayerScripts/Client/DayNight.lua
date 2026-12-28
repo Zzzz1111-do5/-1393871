@@ -210,6 +210,9 @@ function DayNight.init(G)
   --   开镜把视场收到十来度，太阳那片光就糊满了镜子。平时改成 11°；眼睛贴在镜子上时按视场再缩，光束关掉、泛光和太阳周围的光压到三成
   local SUN_DEG = 11
   local optic = false
+  -- 眼睛适应亮处（12-28，只在用距离雾的沙漠图）：低太阳正对着镜头时整个画面压暗一点、背着太阳时提一点点，三分之一秒缓过去——
+  --   迎着太阳冲锋和背着太阳守，看着是两种光
+  local eyeEv = 0
   local function step(dt)
     acc += dt
     if acc < 0.1 then return end   -- 一秒十次就够顺
@@ -279,6 +282,17 @@ function DayNight.init(G)
         amb, oamb = lc(amb, RGB(52, 60, 56), nk), lc(oamb, RGB(96, 110, 100), nk)
         bright = bright + (NV_BRIGHT - bright) * nk
         diff = diff + (NV_DIFF - diff) * nk
+      end
+      do
+        local want = 0
+        if LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not sc and cam and not optic and not nv and not ir and vk > 0.5 then
+          local d = G.sunDirNow and G.sunDirNow()
+          local c = d and d:Dot(cam.CFrame.LookVector) or 0
+          want = -0.2 * smooth(0.7, 0.985, c) + 0.05 * smooth(0.1, 0.9, -c)
+        end
+        eyeEv += (want - eyeEv) * (1 - math.exp(-h / 0.35))
+        if math.abs(want - eyeEv) < 0.004 then eyeEv = want end
+        exp += eyeEv
       end
       put(Lighting, "Brightness", bright)
       -- 照明弹（Warfx.lua 的 G.illum）：附近有照明弹在烧，整片地亮起来——环境光往暖白抬、曝光加一点，跟着它一闪一闪
@@ -389,6 +403,26 @@ function DayNight.init(G)
   end)
   G.stepDayNight = step
   step(1)
+  -- 开主炮那一下（12-28）：炮口的火光把眼前打亮一瞬，七分之一秒退掉。单独一层调色，平时关着（不多画一遍后期）；连发的机炮不闪（Drive.lua 只给主炮叫）
+  do
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.Name, cc.Enabled = "FirePulse", false
+    cc.Parent = Lighting
+    local k0, t0 = 0, 0
+    function G.lightPulse(k)
+      if reducePostEffects() or (G.podIr or G.nvLight == true) then return end
+      k0, t0 = math.clamp(k or 1, 0, 1.4), os.clock()
+      cc.Enabled = true
+    end
+    G.frameConn("FirePulse", function()
+      if not cc.Enabled then return end
+      local u = (os.clock() - t0) / 0.15
+      if u >= 1 then cc.Enabled = false return end
+      local a = k0 * (1 - u) * (1 - u)
+      cc.Brightness, cc.Contrast, cc.TintColor = 0.11 * a, 0.08 * a, RGB(255, 255, 255):Lerp(RGB(255, 232, 200), math.min(1, a))
+    end)
+    G.firePulse = cc   -- 测试用
+  end
   -- 太阳现在在哪（世界方向）：红外导引头会咬太阳（Fly.lua）；隔一会儿报给服务器——飞行中的红外弹也会被它引走（Air.lua irDistract；
   --   服务器不渲染，自己的 Lighting 不跟钟点走）。每两秒看一眼，方向转了 0.3° 以上、或者隔了 30 秒才报
   function G.sunDirNow()

@@ -2944,7 +2944,9 @@ function Drive.init(G)
       st.fireT = t
     elseif (w.kind == "shell" or w.kind == "arty") and not w.rkt then
       if G.vehRecoil then G.vehRecoil(st.id, nil, wid) end
-      if G.shake then G.shake(0.35 * math.clamp(rel, 0.05, 1.3)) end
+      -- 12-28（用户「要那种震撼3a拟真坦克对战的感觉」）：车外看，主炮那一下震得更实（镜子里照旧，不然看不清落点）；炮口火光把眼前打亮一瞬
+      if G.shake then G.shake((st.sight and 0.35 or 0.55) * math.clamp(rel, 0.05, 1.3)) end
+      if G.lightPulse and rel > 0.3 then G.lightPulse((st.sight and 0.6 or 1) * math.min(rel, 1.2)) end
       -- 整车被后坐力推一下（用户 11-25 晚「那你做战雷手感吧」）：炮朝前时车头一扬、车身往后一坐，朝侧面时炮那一侧抬起来；
       --   按冲量 ÷ 车重（rel）：120 毫米打在 60 吨的坦克上约 2～3°，轻车打大炮晃得更厉害，悬挂弹簧再把它晃回来
       local S = st.sus

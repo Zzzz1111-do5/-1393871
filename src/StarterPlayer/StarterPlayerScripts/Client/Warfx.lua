@@ -414,6 +414,7 @@ function Warfx.init(G)
   local rumbleAt = os.clock() + 8
   local rumbles = 0
   G.rumbleCount = function() return rumbles end   -- 测试用
+  G.rumbleNow = function() rumbleAt = os.clock() + 0.6 end   -- 开场镜头（Opening.lua）：这一下就来一轮
   local function stepRumble()
     local t = os.clock()
     if t < rumbleAt then return end

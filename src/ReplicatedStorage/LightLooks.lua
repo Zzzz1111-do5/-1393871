@@ -96,12 +96,12 @@ local HOGGAR = {}
 -- 12-28 第一百零八包（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」「导入模型他整体画质观感也不够好 和3a差距很大」）：
 --   真机截图量过——沙地 (229,189,119)，向阳坡和背阴坡只差百分之四，天是 (121,189,220) 的假日蓝：一整片金黄顶着一整片天蓝，沙纹、坡、车身上的
 --   铆钉全被顶光抹平了。模型、贴图都不差，差在光。现在：
---   · 太阳压到二十三度高（Config.DayNight.lockDay 7.75），斜着擦过沙面：Roblox 自带沙子贴图里的沙纹一道道立起来，车拖着长影子，沙丘向阳背阴差一倍
+--   · 太阳压到二十三度高（Config.DayNight.lockDay 7.76），斜着擦过沙面：Roblox 自带沙子贴图里的沙纹一道道立起来，车拖着长影子，沙丘向阳背阴差一倍
 --   · 平地受的直射少了，亮度提上去补；背光面靠灰蓝的天光、沙地反上来的暖光托着，看得清车
 --   · 沙色压暗压灰一档（HoggarTerrain.COLORS），整个画面去掉一点饱和、加一点反差：战场的土黄，不是度假的金黄
 --   · 天上罩一层尘（veil / band / glow，Client/HazeBand.lua）：天顶灰蓝、往下一点点化成土白，太阳周围一大片光
 HOGGAR.day = { bright = 5.5, amb = RGB(40, 41, 46), oamb = RGB(117, 121, 130), top = RGB(255, 228, 193), bot = RGB(124, 97, 70),
-  diff = 0.5, spec = 0.4, exp = 0, shadow = 0.13, dens = 0.1, off = 0.14, acol = RGB(206, 200, 188), adec = RGB(128, 146, 164),
+  diff = 0.5, spec = 0.35, exp = 0, shadow = 0.13, dens = 0.1, off = 0.14, acol = RGB(206, 200, 188), adec = RGB(128, 146, 164),
   glare = 0.4, haze = 0.8, bloomI = 0.26, bloomS = 22, bloomT = 1.55, rays = 0.055, raysSpread = 0.62,
   ccB = 0, ccC = 0.13, ccS = -0.06, ccTint = RGB(255, 251, 245),
   veil = RGB(132, 146, 160), veilK = 0.36, bandUp = 38, bandK = 0.93, glow = RGB(255, 240, 212), glowK = 1,

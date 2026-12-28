@@ -75,6 +75,20 @@ check(C.S.inMatch == true and C.wtHold ~= nil and C.wtHold(), "准备阶段：�
 local function findAny(name)   -- T.findNamed 只找按钮：倒计时是一块 Frame
   for _, d in ipairs(R.localPlayer.PlayerGui:GetDescendants()) do if d.Name == name then return d end end
 end
+-- 12-28：开场镜头（Opening.lua）——六秒里从高处落到车后面，界面收着；落地以后界面都回来
+do
+  local op, st = C.openingState()
+  check(st.played == 1, "准备阶段放开场镜头（放了 " .. tostring(st.played) .. " 次）")
+  local cam = R.workspace.CurrentCamera
+  local d0 = (cam.CFrame.Position - P.vehicle.root.Position).Magnitude
+  R.run(0.8, 1 / 30)
+  T.key(R.Enum.KeyCode.Space, true) T.key(R.Enum.KeyCode.Space, false)   -- 按任意键快进（准备阶段在测试里很短，不等它放完）
+  T.runUntil(function() return not C.openingState() end, 2)
+  R.run(0.3)
+  local d1 = (cam.CFrame.Position - P.vehicle.root.Position).Magnitude
+  check(op ~= nil and not C.openingState() and d1 < 60 and d0 > d1 * 2, string.format("从高处落进跟车镜头（离车 %.0f → %.0f 格）", d0, d1))
+  check(not C.uiHidden and R.localPlayer.PlayerGui:FindFirstChild("Main").Enabled ~= false, "落地以后界面回来")
+end
 local cdBox = findAny("PrepCountdown")
 check(cdBox ~= nil and cdBox.Visible, "屏幕正中倒计时")
 check(#T.texts("战斗即将开始") > 0, "写着「战斗即将开始  N」（12-06 起不写「战斗将在 N 秒后开始」）")
