@@ -245,7 +245,7 @@ def hitfx(c, e, T, mpx):
             chunks(c, e["Th"], p, 46, 7, 30, 1.9, e["n"]+77, col=(0.055, 0.052, 0.045), w=0.075, up=0.5)      # 打碎的爆反块、裙板、工具箱
             if d < 3.0: c.lines([p-g*0.02+np.array([0, 0, 0.045])], [p-g*0.02-np.array([0, 0, 0.045])], (1.0, 0.50*math.exp(-d/1.1)+0.08, 0.16*math.exp(-d/0.6)), 0.10, 34*math.exp(-d/0.75), bias=0.45)      # 烧红的弹孔
         u_ = UN[e["at"]]
-        if big and u_.dead and mpx > 8: hatchfire(c, u_, T, e["Th"]+(0.10 if u_.dead[1] == "cook" else 0.24), u_.dead[0]-0.02 if u_.dead[1] == "cook" else e["Th"]+2.3)
+        if big and u_.dead and u_.dead[1] in ("cook", "burn") and mpx > 8: hatchfire(c, u_, T, e["Th"]+(0.10 if u_.dead[1] == "cook" else 0.24), u_.dead[0]-0.02 if u_.dead[1] == "cook" else e["Th"]+2.3)
     s = 5.2 if e["res"] == "era" else 4.2
     if d < 5: c.explosion(1+d*30*1.7, p-g*0.3+np.array([0, 0, -0.5]), s, e["n"], sig=0.85, alb=(0.17, 0.155, 0.14) if e["res"] == "era" else (0.30, 0.265, 0.22), fire=3.2*math.exp(-(d/0.16)**2), shadow=0.5, glow=1.0*math.exp(-d/0.15), cool=float(1-0.9*ss(d, 0.12, 0.6)), colors=FIREBALL, base=0.5)
     if e["res"] == "era": chunks(c, e["Th"], p, 70, 8, 34, 1.6, e["n"], col=(0.07, 0.065, 0.06), w=0.05, up=0.4)
