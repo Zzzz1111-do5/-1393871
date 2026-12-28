@@ -273,6 +273,24 @@ def moving(g, S):
     a = [g.pose(S.T(t)) for t in np.linspace(0, S.dur, 13)]; g.only = None; still = not any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun"))
     if still and g.cits: g.only = "cits"; return True
     return any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun")) or (g.u.kind in ("pantsir", "hq17") and B.radar(g.u, S.T(0)) != B.radar(g.u, S.T(S.dur))) or g.cits or (g.u.dead and S.T(0)-9 < g.u.dead[0] < S.T(S.dur))
+_px = {}
+def rgb(p):
+    import OpenEXR
+    for part in OpenEXR.File(p).parts:
+        for k, c in part.channels.items():
+            if "ombined" in k: return np.nan_to_num(c.pixels[..., :3].astype(np.float32))
+def agrees(p, plate, r):
+    """小块四边一圈应该和底板一样亮。渲染器偶尔会把地面弄丢（内存紧的时候），整块发黑——当场查出来"""
+    if plate not in _px: _px.clear(); _px[plate] = rgb(plate)
+    c = rgb(p); x0, y0 = r[0], r[1]; P = _px[plate][y0:y0+c.shape[0], x0:x0+c.shape[1]]; c = c[:P.shape[0], :P.shape[1]]; e = np.ones(c.shape[:2], bool); e[6:-6, 6:-6] = False; q = float(np.median((c[e].mean(-1)+1e-3)/(P[e].mean(-1)+1e-3))); return 0.8 < q < 1.25
+def retry(sc, go, good, what):
+    """渲一次、查一次；不对就把渲染器的缓存全扔掉重来，再不对就退出让流水线整个重开"""
+    for k in range(3):
+        go()
+        if good(): return
+        print("BAD", what, "第", k+1, "次", flush=True); bpy.context.scene.render.use_persistent_data = False; go(); sc._cfg = None
+        if good(): return
+    sys.exit(3)
 def main():
     import argparse, shots2; ap = argparse.ArgumentParser(); ap.add_argument("shot"); ap.add_argument("--w", type=int, default=1920); ap.add_argument("--spp", type=int, default=0); ap.add_argument("--step", type=int, default=1); ap.add_argument("--frames"); ap.add_argument("--out"); ap.add_argument("--full", action="store_true"); a = ap.parse_args(sys.argv[1:]); t0 = time.time(); S = shots2.SH[a.shot]
     if S.map: print("SHOTDONE", a.shot); return
@@ -289,13 +307,13 @@ def main():
             sg = (k, sig(mv, S, t))
             if last and last[0] == sg: json.dump(dict(plate=k, same=last[1], rects=[]), open(jp+".tmp", "w")); os.replace(jp+".tmp", jp); print("FR", a.shot, i, "/", N, "同", last[1], flush=True); continue
             last = (sg, i); tic = time.time(); R = rects(S, (M, ln), W, H_, S.T(t), mv)
-            for j, q in enumerate(R): sc.frame(t, f"{out}/{i:04d}_{j}.exr", M, ln, W, H_, border=q, spp=spp)
+            for j, q in enumerate(R): p = f"{out}/{i:04d}_{j}.exr"; retry(sc, lambda: sc.frame(t, p, M, ln, W, H_, border=q, spp=spp), lambda: agrees(p, f"{out}/plate{k}.exr", q), f"{a.shot} {i} {j}")
             json.dump(dict(plate=k, rects=R), open(jp+".tmp", "w")); os.replace(jp+".tmp", jp); print("FR", a.shot, i, "/", N, "crops", len(R), [((q[2]-q[0]), (q[3]-q[1])) for q in R], round(time.time()-tic, 1), "s", flush=True)
     elif S.step and not a.full:      # 背景隔几帧一张，动的东西每帧一小块
         air = [g for g in sc.rigs if g.u is None]; B_ = sorted(set(range(0, N, S.step)) | {N-1})
         def bg(k):
             p = f"{out}/bg{k:04d}.exr"
-            if not os.path.exists(p): tic = time.time(); sc.frame(k/FPS, p, hide=air); print("BG", a.shot, k, "/", N, round(time.time()-tic, 1), "s", flush=True)
+            if not os.path.exists(p): md = lambda: float(np.median(rgb(p)[h//2:].mean(-1))); tic = time.time(); retry(sc, lambda: sc.frame(k/FPS, p, hide=air), lambda: _px.get("md") is None or md() > 0.45*_px["md"], f"{a.shot} bg{k}"); _px["md"] = md(); print("BG", a.shot, k, "/", N, round(time.time()-tic, 1), "s", flush=True)
         for i in fl:
             jp = f"{out}/{i:04d}.json"
             if os.path.exists(jp): continue
@@ -306,6 +324,6 @@ def main():
         for i in fl:
             p = f"{out}/{i:04d}.exr"
             if os.path.exists(p) and os.path.getsize(p) > 1000: continue
-            tic = time.time(); sc.frame(i/FPS, p); print("FR", a.shot, i, "/", N, round(time.time()-tic, 1), "s", flush=True)
+            md = lambda: float(np.median(rgb(p)[h//2:].mean(-1))); tic = time.time(); retry(sc, lambda: sc.frame(i/FPS, p), lambda: _px.get("md") is None or md() > 0.45*_px["md"], f"{a.shot} {i}"); _px["md"] = md(); print("FR", a.shot, i, "/", N, round(time.time()-tic, 1), "s", flush=True)
     open(f"{out}/done", "w").write("ok"); print("SHOTDONE", a.shot, flush=True)
 if __name__ == "__main__": main()
