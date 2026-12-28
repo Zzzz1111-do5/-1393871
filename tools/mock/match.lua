@@ -19,7 +19,7 @@ G.navyNoAI = true
 G.noEnterPrep = true   -- 这里隔离匹配与倒计时，带地图预加载的完整出击流程由 enterload.lua 检查
 G.Config.Bots.minPerTeam = 0
 G.Config.Match.wait = 6   -- 测试里匹配等 6 秒（真游戏 60 秒）
-G.Config.Round.prep, G.Config.Round.results = 12, 3
+G.Config.Round.prep, G.Config.Round.results = 16, 3   -- 开场镜头占掉一两秒
 T.runUntil(function() return G.worldReady end, 900)
 
 local me = T.join("P1", 9801, true)
@@ -105,6 +105,7 @@ T.runUntil(function()
   for _, e in ipairs(G.aiVehicles) do if e.alive then n = n + 1 end end
   return n >= 2
 end, 12, 0.25)
+R.run(1)   -- 刚摆出来的那一下在坡上会往下坐一点（半秒里停住）
 do
   local nAi, movingAi = 0, 0
   for _, e in ipairs(G.aiVehicles) do

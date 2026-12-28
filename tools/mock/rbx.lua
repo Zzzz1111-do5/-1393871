@@ -2153,7 +2153,10 @@ R.services.PhysicsService = service("PhysicsService", {}, { methods = {
 } })
 R.services.ProximityPromptService = service("ProximityPromptService", { Enabled = { T.bool, true } }, { events = { PromptTriggered = true } })
 -- EditableMesh / EditableImage（只模拟接口和参数检查；R.noEditable = true 时当成用不了）
-R.Content = { fromObject = function(o)
+R.Content = { fromUri = function(u)
+  if type(u) ~= "string" or not string.match(u, "^rbxasset") then error("Content.fromUri 要 rbxassetid / rbxasset 的地址", 2) end
+  return { __content = true, uri = u }
+end, fromObject = function(o)
   if type(o) ~= "table" or not o.__editable then error("Content.fromObject 要 EditableMesh / EditableImage", 2) end
   return { __content = true, obj = o }
 end }
@@ -2243,6 +2246,13 @@ local function editableMesh()
   return m
 end
 R.services.AssetService = service("AssetService", {}, { methods = {
+  -- 运行时拼一套表面（Surf.lua）：测试开了 R.surfaceOk 才成；默认报错，走退路
+  CreateSurfaceAppearanceAsync = function(_, t)
+    if not R.surfaceOk then error("CreateSurfaceAppearanceAsync 用不了（模拟）", 2) end
+    if type(t) ~= "table" or not t.ColorMap then error("CreateSurfaceAppearanceAsync(Dictionary)", 2) end
+    R.surfaceMade = (R.surfaceMade or 0) + 1
+    return R.Instance.new("SurfaceAppearance")
+  end,
   CreateEditableMesh = function()
     if R.noEditable then error("EditableMesh 用不了（模拟）", 2) end
     if (R.editLive or 0) >= (R.editLiveMax or 8) then return nil end   -- 同 Roblox：预算到顶返回 nil

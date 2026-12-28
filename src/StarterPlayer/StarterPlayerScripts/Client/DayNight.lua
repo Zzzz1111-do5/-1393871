@@ -329,7 +329,7 @@ function DayNight.init(G)
       fog0, fog1 = fog0 + ((v.fogsA or fog0) - fog0) * fogA, fog1 + ((v.fogeA or fog1) - fog1) * fogA
       put(Lighting, "FogColor", ir and RGB(128, 128, 128) or fogC)
       --   天上那层尘、太阳的光（HazeBand.lua）跟它一起给：飞起来越高越淡，热像、机库布景里没有
-      G.hazeNow = { col = fogC, k = (LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not LL.stageOf(Map, cam and cam.CFrame.Position) and not ir) and (1 - 0.45 * hk) * (1 - wk) or 0, day = vk,
+      G.hazeNow = { col = fogC, k = (LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not LL.stageOf(Map, cam and cam.CFrame.Position) and not ir) and (1 - 0.45 * hk) * (1 - wk) * (1 - 0.7 * podK) or 0, day = vk,
         veil = v.veil, veilK = v.veilK * (1 - 0.7 * hk), bandUp = v.bandUp, bandK = v.bandK, glow = v.glow, glowK = v.glowK, optic = optic }
       G.cloudNow = v   -- 云的颜色、盖多少（Warfx.lua）
       -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
