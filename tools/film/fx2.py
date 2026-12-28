@@ -22,7 +22,7 @@ def exr(p):
             elif "Normal." in k: N["XYZ".index(k[-1])] = c.pixels.astype(np.float32)
             elif "Diffuse Color" in k: q["A"] = np.nan_to_num(c.pixels[..., :3].astype(np.float32))
     q["N"] = np.nan_to_num(np.stack(N, -1)); return q
-_pl = {}
+_pl = {}; _last = []
 def base(S, src, i, w, h):
     """第 i 帧的底图四层；锁定机位的：底板 + 小块贴上去，再按镜头转动取景"""
     jp = f"{src}/{i:04d}.json"
@@ -39,9 +39,12 @@ def base(S, src, i, w, h):
         k = J["plate"]
         if (src, k) not in _pl: _pl.clear(); _pl[(src, k)] = exr(f"{src}/plate{k}.exr")
         P = _pl[(src, k)]
-    q = {n: a.copy() for n, a in P.items()}; Hp, Wp = q["M"].shape
+    if J.get("same") is not None and _last and _last[0] == (src, J["same"]): q = _last[1]; Hp, Wp = q["M"].shape
+    else: q = {n: a.copy() for n, a in P.items()}; Hp, Wp = q["M"].shape
+    if J.get("same") is not None and not (_last and _last[0] == (src, J["same"])): J["rects"] = json.load(open(f"{src}/{J['same']:04d}.json"))["rects"]; i0 = J["same"]
+    else: i0 = i
     for j, (x0, y0, x1, y1) in enumerate(J["rects"]):
-        p = f"{src}/{i:04d}_{j}.exr"
+        p = f"{src}/{i0:04d}_{j}.exr"
         if not os.path.exists(p): continue
         c = exr(p); ch, cw = c["M"].shape; ch, cw = min(ch, Hp-y0), min(cw, Wp-x0); c = {n_: a_[:ch, :cw] for n_, a_ in c.items()}; sl = (slice(y0, y0+ch), slice(x0, x0+cw)); o = q["C"][sl]; d = np.abs(c["C"]-o).mean(-1)/(o.mean(-1)+0.02); d = np.maximum(cv2.GaussianBlur(d, (0, 0), 1.6), 0.9*(np.abs(c["M"]-q["M"][sl]) > 0.004*q["M"][sl]+1e-6)); w_ = cv2.GaussianBlur(cv2.dilate(ss(d, 0.035, 0.10).astype(np.float32), np.ones((5, 5), np.uint8)), (0, 0), 2.0); e = np.ones((ch, cw), np.float32); n = 8
         for a, on in ((0, y0 > 0), (1, y1 < Hp), (2, x0 > 0), (3, x1 < Wp)):
@@ -49,6 +52,7 @@ def base(S, src, i, w, h):
         w_ = (np.clip(w_*1.15, 0, 1)*e)[..., None]; q["C"][sl] = o*(1-w_)+c["C"]*w_; b = w_[..., 0] > 0.5
         for n_ in ("M", "N", "A"): r = q[n_][sl]; r[b] = c[n_][b]
     if "bg" in J: return q
+    if J.get("same") is None: _last[:] = [(src, i), q]
     M, ln, W0, H0, _ = S.plates(w, h)[k]; Mt, lt = S.cam(i/FPS); A = np.linalg.inv(np.array(M)[:3, :3])@np.array(Mt)[:3, :3]; tx = 18.0/lt; ty = tx*h/w; X, Y = np.meshgrid(((np.arange(w)+0.5)/w*2-1)*tx, (1-(np.arange(h)+0.5)/h*2)*ty); d = np.stack([X, Y, -np.ones_like(X)], -1)@A.T; px = 18.0/ln; u = ((d[..., 0]/-d[..., 2]/px*0.5+0.5)*Wp-0.5).astype(np.float32); v = ((0.5-d[..., 1]/-d[..., 2]/(px*Hp/Wp)*0.5)*Hp-0.5).astype(np.float32)
     return {n: np.maximum(cv2.remap(a, u, v, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0) if n == "C" else cv2.remap(a, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for n, a in q.items()}
 

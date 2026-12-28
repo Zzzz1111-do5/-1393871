@@ -47,9 +47,9 @@ class Shot:
         if getattr(s, "_pl", None) and s._pl[0] == (w, h): return s._pl[1]
         o = []
         for a, b in s.seg():
-            ts = np.linspace(a, b-1e-3, 25); C = [s.cam(t) for t in ts]; ln = max(l for _, l in C); d = np.array([-np.array(m.to_3x3().col[2]) for m, _ in C]); md = d.mean(0); md /= np.linalg.norm(md); p = C[len(C)//2][0].translation; M = look(p, np.array(p)+md*100); Mi = np.linalg.inv(np.array(M)); X = Y = 0
+            i0 = int(math.ceil(a*FPS-1e-6)); i1 = max(i0+1, int(math.ceil(b*FPS-1e-6))); C = [s.cam(i/FPS) for i in range(i0, i1)]; ln = max(l for _, l in C); d = np.array([-np.array(m.to_3x3().col[2]) for m, _ in C]); md = d.mean(0); md /= np.linalg.norm(md); p = C[len(C)//2][0].translation; M = look(p, np.array(p)+md*100); Mi = np.linalg.inv(np.array(M)); X = Y = 0
             for m, l in C:
-                tx = 18.0/l*1.004; ty = tx*h/w
+                tx = 18.0/l*1.008; ty = tx*h/w
                 for sx in (-1, 1):
                     for sy in (-1, 1): v = np.array(m.to_3x3())@np.array([sx*tx, sy*ty, -1.0]); q = Mi[:3, :3]@v; X = max(X, abs(q[0]/q[2])); Y = max(Y, abs(q[1]/q[2]))
             W = int(math.ceil(w*X/(18.0/ln)/4))*4; H = int(math.ceil(W*Y/X/4))*4; o.append((M, 18.0/X, W, H, (a+b)/2))

@@ -55,7 +55,7 @@ def spread(key, n_, bus, base_, near, p_, v_, vk, seed, w=.6, rolloff=1.0, lpk=N
     """一条循环声，按每个镜头里离车多远、开多快给音量；镜头切换处硬切（40 毫秒交叉）"""
     pass
 def curve(s, xs): t = np.linspace(0, s["dur"], len(xs)); q = np.arange(int(s["dur"]*SR))/SR; return np.interp(q, t, xs)
-LOOPS = {}
+LOOPS = {}; VG = dict(k01=-13, c01=8, s04=5, s02=3, s35=-3, s21=-3)      # 每镜车辆声单独加减：藏着的车熄着火；坦克连出来要有分量
 def lp_(name, f):
     if name not in LOOPS: LOOPS[name] = f()
     return LOOPS[name]
@@ -80,7 +80,7 @@ def vehicles():
             if not wheel: add(trk, g*f**1.4*db(-14)); add(trk2, g*f**1.2*db(-18))
             if own: add(near, lv*(.14+.6*f)*db(-22)); add(trk, lv*f*db(-25))
         if s["sight"]: mixd = np.stack([flt(c, 25, 260) for c in mixd])*db(-4)
-        D = [min(u["d"]) for u in s["u"].values()]; x = fade(mixd, .03, .04); put("veh", np.tanh(x*1.2)/1.2, s["t0"], 0)
+        D = [min(u["d"]) for u in s["u"].values()]; x = fade(mixd, .03, .04); put("veh", np.tanh(x*db(VG.get(s["name"], 0))*1.2)/1.2, s["t0"], 0)
         mv = sum(1 for u in s["u"].values() if max(u["v"]) > 3 and 250 < min(u["d"]) < 2900)      # 远处一片低低的轰鸣
         if mv and not s["sight"]: put("veh", fade(far[i*SR % (20*SR):][:n]*db(-31+2.5*min(mv, 6)), .05, .05), s["t0"], 0, 0, .8, i)
         if s["sight"]:      # 车里：风扇、稳像、闷着的发动机

@@ -265,6 +265,14 @@ def rects(S, C, W, H, T, rigs, pad=10):
                 if A(u) < 1.25*(A(a)+A(b))+9000: out[i] = u; out.pop(j); ch = True; break
             if ch: break
     return out
+def sig(rigs, S, t):
+    """这一帧里动的东西摆成什么样（含快门开合两头）：和上一次渲的一模一样，就不用再渲"""
+    dT = S.shutter/2/FPS*S.rate; o = []
+    for g in rigs:
+        for T in (S.T(t)-dT, S.T(t)+dT):
+            P = g.pose(T); o += [np.round(P[k], 4).tobytes() for k in sorted(P) if k not in ("antL", "antR")]
+        if g.u is not None and g.u.dead and g.u.dead[0] < S.T(t) < g.u.dead[0]+10: o.append(round(S.T(t)*4))      # 正在烧黑
+    return hash(tuple(o))
 def moving(g, S):
     if g.u is None: return True
     a = [g.pose(S.T(t)) for t in np.linspace(0, S.dur, 13)]; g.only = None; still = not any(np.abs(a[0][k]-q[k]).max() > 2e-3 for q in a[1:] for k in ("hull", "turret", "gun"))
@@ -279,10 +287,13 @@ def main():
         for k, (M, ln, W, H_, t_) in enumerate(S.plates(w, h)):
             p = f"{out}/plate{k}.exr"
             if not os.path.exists(p): tic = time.time(); sc.frame(t_, p, M, ln, W, H_, spp=max(4, int(S.pspp*(a.spp/S.spp if a.spp else 1))), shutter=0.0, hide=[g for g in mv if getattr(g, "only", None) is None]); print("PLATE", a.shot, k, W, H_, round(time.time()-tic, 1), "s", flush=True)
+        last = None
         for i in fl:
             t = i/FPS; k = S.which(t); M, ln, W, H_, _ = S.plates(w, h)[k]; jp = f"{out}/{i:04d}.json"
-            if os.path.exists(jp): continue
-            tic = time.time(); R = rects(S, (M, ln), W, H_, S.T(t), mv)
+            if os.path.exists(jp): last = None; continue
+            sg = (k, sig(mv, S, t))
+            if last and last[0] == sg: json.dump(dict(plate=k, same=last[1], rects=[]), open(jp+".tmp", "w")); os.replace(jp+".tmp", jp); print("FR", a.shot, i, "/", N, "同", last[1], flush=True); continue
+            last = (sg, i); tic = time.time(); R = rects(S, (M, ln), W, H_, S.T(t), mv)
             for j, q in enumerate(R): sc.frame(t, f"{out}/{i:04d}_{j}.exr", M, ln, W, H_, border=q, spp=spp)
             json.dump(dict(plate=k, rects=R), open(jp+".tmp", "w")); os.replace(jp+".tmp", jp); print("FR", a.shot, i, "/", N, "crops", len(R), [((q[2]-q[0]), (q[3]-q[1])) for q in R], round(time.time()-tic, 1), "s", flush=True)
     elif S.step and not a.full:      # 背景隔几帧一张，动的东西每帧一小块

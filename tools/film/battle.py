@@ -102,9 +102,14 @@ class Unit:
         tgt = np.asarray(tgt, float)
         if len(tgt) == 2: return rad(tgt[0]), rad(tgt[1])
         p = ap(M, s.K["gun"]); d = M[:3, :3].T@(tgt-p); return math.atan2(-d[0], d[1]), math.atan2(d[2], math.hypot(d[0], d[1]))
-    def aim(s, T, M=None):
+    def aim(s, T, M=None, hold=False):
         """炮塔偏航、炮的俯仰（相对车体，弧度）"""
         if s.dead and T > s.dead[0]: T0 = s.dead[0]; y, p = s.aim(T0-1e-3); k = 1-math.exp(-(T-T0)/0.35); return y, p*(1-k)+rad(-2.2)*k
+        for e in s.fires:      # 停着打：击发前两秒算好提前量，炮口稳住不动
+            if e["w"] == "ap" and 0 < e["T"]-T < 2.6 and abs(s.v(T)) < 0.02 and abs(s.v(e["T"])) < 0.02 and not hold:
+                a = s.aim(e["T"]); 
+                if e["T"]-T < 2.0: return a
+                b = s.aim(T, M, True); k = sm(T, e["T"]-2.6, e["T"]-2.0); dy = (a[0]-b[0]+math.pi) % (2*math.pi)-math.pi; return b[0]+dy*k, b[1]+(a[1]-b[1])*k
         M = s.hull(T) if M is None else M; i = max([k for k, a in enumerate(s.aims) if a[0] <= T] or [0]); T0, tg, dur = s.aims[i]; y, p = s._want(tg, T, M)
         if i > 0 and T-T0 < dur:
             y0, p0 = s._want(s.aims[i-1][1], T, M); k = sm(T, T0, T0+dur); dy = (y-y0+math.pi) % (2*math.pi)-math.pi; y = y0+dy*k; p = p0+(p-p0)*sm(T, T0+dur*0.25, T0+dur)
