@@ -522,6 +522,19 @@ def ui_sosna(c, y, S, t):
     w = 34.5*k*(1.0 if not rl else (T-fired[-1])/7.5); G_.d.rectangle([(cx-w)*2, (yt+35*k)*2, (cx+w)*2, (yt+39*k)*2], fill=255)
     y, m = lens_glass(c, y, R, (0.91, 0.9216, 0.902), z=z_); X = (c.X*0.5+0.5)*W-cx; Y = (0.5-c.Y*0.5)*H-yt; y = y*(1-0.42*np.exp(-((X/(172*k))**2+(Y/(58*k))**2)))[..., None]; a = B_.get(); y = y*(1-a*0.94)[..., None]+(a*0.94)[..., None]*0.032; o = G_.get(); hl = cv2.GaussianBlur(o, (0, 0), 5*k)*0.4+cv2.GaussianBlur(o, (0, 0), 1.4*k)*0.3; return np.clip(y*(1-o*0.9)[..., None]+(o*0.95)[..., None]*GRN+hl[..., None]*GRN*0.35, 0, 1)
 SIGHT = {"film": ui_film, "sosna": ui_sosna}; JBM = fx.JB
+def avail():
+    """还能用多少内存（容器给这组进程的上限减去已经占的）"""
+    try: d = "/sys/fs/cgroup/memory"+next(l.split(":")[2].strip() for l in open("/proc/self/cgroup") if ":memory:" in l); return int(open(d+"/memory.limit_in_bytes").read())-int(next(l.split()[1] for l in open(d+"/memory.stat") if l.startswith("total_rss ")))
+    except Exception: return int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemAvailable")))*1024
+def breathe():
+    """内存紧了先把缓存放掉，再等一等别的进程（不然系统会挑一个杀掉，白干）"""
+    import ctypes; trim = lambda: ctypes.CDLL("libc.so.6").malloc_trim(0)
+    if avail() < 3.0e9:
+        for i, L in enumerate(V._LRU): L.clear(); V._use[i] = 0
+        trim()
+    for _ in range(50):
+        if avail() > 1.6e9: break
+        time.sleep(3); trim()
 def main():
     import argparse; ap_ = argparse.ArgumentParser(); ap_.add_argument("shot"); ap_.add_argument("--src"); ap_.add_argument("--out"); ap_.add_argument("--frames"); ap_.add_argument("--th", type=int, default=4); ap_.add_argument("--w", type=int, default=1920); ap_.add_argument("--jpg", action="store_true"); ap_.add_argument("--fx", type=int, default=1); ap_.add_argument("--watch", action="store_true", help="一边渲一边合成：等着新的帧出来，合成完就删掉底图"); a = ap_.parse_args(); nb.set_num_threads(a.th); cv2.setNumThreads(a.th); S = shots2.SH[a.shot]
     if S.map: import mapui; return mapui.main(a)
@@ -535,6 +548,7 @@ def main():
         if not os.path.exists(p) or (not a.jpg and os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(p)): continue
         t0 = time.time(); q = base(S, src, i, w, h); t1 = time.time(); y, inf = compose(S, i/FPS, q, i); cv2.imwrite(o+".tmp."+o[-3:], (y[..., ::-1]*255+0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92] if a.jpg else [cv2.IMWRITE_PNG_COMPRESSION, 3]); os.replace(o+".tmp."+o[-3:], o); print("COMP", a.shot, i, round(time.time()-t0, 1), "s 读", round(t1-t0, 1), "体积", inf, flush=True)
         if i % 4 == 0: import ctypes; ctypes.CDLL("libc.so.6").malloc_trim(0)      # 用过的内存还给系统（不还的话一百多帧能攒到 7 GB，被系统杀掉）
+        if a.watch: breathe()
         import shutil
         if a.watch and shutil.disk_usage(src).free < 8e9: import glob; [os.remove(q) for q in glob.glob(f"{src}/{i:04d}_*.exr")+glob.glob(f"{src}/{i:04d}.exr")+[q for q in glob.glob(f"{src}/bg*.exr") if S.step and q[-8:-4].isdigit() and int(q[-8:-4]) < i-S.step] if os.path.exists(q)]
 if __name__ == "__main__": main()
