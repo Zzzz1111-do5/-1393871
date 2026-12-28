@@ -448,6 +448,16 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
       end
     end
   end
+  -- 长在地形里的石头（没导入石头模型时）：这几列抬到石头顶，整列是石头
+  local rTop, rMat = nil, nil
+  if MP.rockVoxOn and MP.rockCols then
+    rTop, rMat = MP.rockCols(x0, z0, N, RES)
+    for q, y in pairs(rTop or {}) do
+      if y > hs[q] + 1 then
+        if y > ymax then ymax = y end
+      else rTop[q] = nil end
+    end
+  end
   -- 海底只写上面 30 格（大陆坡再往下是开头铺好的海水和远海海底：深水里看不见，写全了近岸的块要多两三倍体素）
   local DW = math.min(D, 30)
   if ymax <= -DW + 0.5 then   -- 整块都比 30 格深（海水、海底已经铺了）
@@ -489,6 +499,8 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
         if top == Grass and not MP.GRASS then top = Leafy end
       end
       local under = MP.underMat and MP.underMat(top) or ((h > 20) and Rock or (h > 0.3 and Ground or Sand))
+      local rk = rTop and rTop[i * N + k + 1]
+      if rk then h, top, under = rk, MAT[rMat[i * N + k + 1]], MAT[rMat[i * N + k + 1]] end
       -- 最上面那层：序号 jT、占有率 oT（按开服量的网格器对照表，地面画出来正好在 h；没量出来同原来的写法）
       local jT, oT = surfAt(h, calFor(top))
       local sl = lo and lo[i * N + k + 1]   -- 壳的下沿（雪山山脚）：再往下是空的
@@ -1232,6 +1244,10 @@ function World.bakeCheck(ray)
   return hit, #pts
 end
 function World.terrain(onProgress, G, bake)
+  if Map.rockCols then   -- 没导入石头模型：石头写进地形（MapHoggar.lua、HoggarBuild.lua）
+    local imp = RS:FindFirstChild("Imported")
+    Map.rockVoxOn = not (imp and imp:FindFirstChild("Rocks"))
+  end
   local T = workspace.Terrain
   local baked = nil
   pcall(function() baked = T:GetAttribute("Baked") end)
