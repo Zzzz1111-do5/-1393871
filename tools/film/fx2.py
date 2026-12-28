@@ -402,6 +402,41 @@ _ms = []
 def allmsl():
     if not _ms: _ms.extend([msl_atgm(e) for e in B.MSL]+[msl_hq(0), msl_hq(1)])
     return _ms
+def paint(c, subs, D):
+    """把多边形当实物画进场景（在盖霾、盖烟之前）：4～6 倍超采样抗锯齿，subs 是快门里的几个时刻，平均起来就是拖影"""
+    P = np.concatenate([q for z in subs for q, _ in z]); bl = float(c.coc(D))*0.30; m = int(3+3*bl); H, W = c.C.shape[:2]
+    if not np.isfinite(P).all(): return
+    x0, y0 = np.floor(P.min(0)).astype(int)-m; x1, y1 = np.ceil(P.max(0)).astype(int)+m; x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, W), min(y1, H); w, h = x1-x0, y1-y0
+    if w < 2 or h < 2: return
+    n = 6 if w*h < 60000 else 4 if w*h < 400000 else 2; acc = np.zeros((h*n, w*n, 4), np.float32); o = np.array([x0, y0])
+    for z in subs:
+        im = np.zeros_like(acc)
+        for q, col in z: cv2.fillPoly(im, [np.round((q-o)*n*16).astype(np.int32)], (float(col[0]), float(col[1]), float(col[2]), 1.0), cv2.LINE_8, 4)
+        acc += im/len(subs)
+    a = cv2.resize(acc, (w, h), interpolation=cv2.INTER_AREA); a = cv2.GaussianBlur(a, (0, 0), bl) if bl > 0.4 else a; a *= (c.distV[y0:y1, x0:x1] > D-0.4)[..., None]; k = a[..., 3:]; z = np.s_[y0:y1, x0:x1]
+    c.C[z] = c.C[z]*(1-k)+a[..., :3]; c.S[z] = c.S[z]*(1-k[..., 0]); f = k[..., 0] > 0.35; c.dist[z] = np.where(f, D, c.dist[z]); c.edge[0][z] = np.where(f, 0, c.edge[0][z])
+def body(c, m, t, big):
+    """导弹弹体：圆柱按朝向逐条算光照，弹头收尖，尾翼、舵面都是真的片；按快门时间拆成几份叠起来，快的自然拖虚"""
+    ln, w = m.ln, m.w; P0 = m.P(t); D = float(np.linalg.norm(P0-c.ro)); n = 7 if D < 150 else 4; subs = []; A = (np.array([0.62, 0.62, 0.57]), np.array([0.40, 0.42, 0.33]), np.array([0.10, 0.10, 0.10])) if big else (np.array([0.10, 0.10, 0.10]), np.array([0.20, 0.23, 0.15]), np.array([0.09, 0.09, 0.09])); hv = c.sun-(P0-c.ro)/D; hv /= np.linalg.norm(hv)
+    def sh(al, N): return al*(c.sun_rgb*1.05*max(0.0, float(N@c.sun))+c.sky_rgb*(0.62+0.38*N[2])+c.sun_rgb*np.array([1, 0.86, 0.66])*0.10*max(0.0, 0.5-0.5*N[2]))+c.sun_rgb*0.16*max(0.0, float(N@hv))**26
+    K = np.array([0, 0.015, 0.04, 0.075, 0.115, 0.16, 0.30, 0.315, 0.62, 0.632, 0.94, 1.0]); R = np.where(K < 0.16, np.clip(1-(np.maximum(0.16-K, 0)/0.16)**1.9, 0, 1)**0.80, 1.0); R[-1] = 0.93; M = [0, 0, 0, 0, 0, 1, 2, 1, 2, 1, 2]; th = np.linspace(-math.pi/2, math.pi/2, 11)
+    for j in range(n):
+        x = max(0.0, t-j/n*0.5/FPS); p = m.P(x); g = p-m.P(max(0, x-0.012)) if x > 0.012 else m.P(0.012)-m.P(0); g = g/max(np.linalg.norm(g), 1e-6); v = (c.ro-p)/np.linalg.norm(c.ro-p); e1 = np.cross(g, v); q = np.linalg.norm(e1)
+        if q < 1e-3: continue
+        e1 /= q; e2 = np.cross(e1, g); at = lambda k, r, a: c.px(p-g*(ln*k)+(e1*math.sin(a)+e2*math.cos(a))*(w*0.5*r)); z = []; fins = []
+        for i in range(4):      # 尾翼、（大弹）前舵：四片，十字
+            a = math.pi/4+i*math.pi/2+0.18; d = e1*math.sin(a)+e2*math.cos(a); N = np.cross(d, g); N = N if N@v > 0 else -N
+            for k0, k1, k2, k3, r in ([(1.0, 0.86, 0.90, 0.985, 3.3)]+([(0.285, 0.235, 0.25, 0.28, 2.5)] if big else [])): fins.append((float(d@v), np.array([c.px(p-g*(ln*k)+d*(w*0.5*rr))[0][0] for k, rr in ((k0, 0.9), (k1, 0.9), (k2, r), (k3, r))]), sh(A[1]*0.9, N)))
+        z += [(q_, c_) for f, q_, c_ in sorted(fins, key=lambda f: f[0]) if f < 0]
+        if g@v < 0: z.append((np.array([at(1.0, 0.93, a)[0][0] for a in np.linspace(0, 2*math.pi, 16)]), np.array([0.015, 0.014, 0.013])*c.sky_rgb))
+        for i in range(len(K)-1):
+            sl = (R[i+1]-R[i])*w*0.5/max((K[i+1]-K[i])*ln, 1e-6); E0 = [at(K[i], R[i], a)[0][0] for a in th]; E1 = [at(K[i+1], R[i+1], a)[0][0] for a in th]
+            for l in range(10): a = 0.5*(th[l]+th[l+1]); N = e1*math.sin(a)+e2*math.cos(a)+g*sl; N /= np.linalg.norm(N); z.append((np.array([E0[l], E0[l+1], E1[l+1], E1[l]]), sh(A[M[i]], N)))
+        z += [(q_, c_) for f, q_, c_ in sorted(fins, key=lambda f: f[0]) if f >= 0]; subs.append(z)
+    if subs: paint(c, subs, D)
+def jet(c, p, g, w, L, k, T, seed):
+    """发动机尾焰：里面一道白芯，外面一层橙黄，往后收细，抖着的"""
+    v = p-c.ro; e = float(np.linalg.norm(np.cross(g, v/np.linalg.norm(v)))); k = k*(0.16+0.84*min(1.0, e*1.6)); L = L*(0.85+0.25*wob(T, 3+seed, 14)); n = 7; x = np.linspace(0, 1, n+1); A = p-g[None]*(L*x[:-1])[:, None]; E = p-g[None]*(L*x[1:])[:, None]; f = (1-x[:-1])[:, None]; c.lines(A, E, np.array([9.0, 3.4, 0.9])*(0.25+0.75*f)+np.array([0, 3.0, 1.6])*f*f, w*(2.1-1.35*x[:-1]), k*(0.35+0.9*f[:, 0])); m = 4; c.lines(A[:m], E[:m], (30, 25, 17), w*(1.0-0.17*np.arange(m)), k*np.linspace(1.3, 0.35, m)); glowball(c, p-g*L*0.12, w*1.9, (1, 0.82, 0.55), 7*k); glowball(c, p-g*L*0.2, w*11, (1, 0.68, 0.36), 0.22*k)
 def fly(c, m, T, seed=0):
     t = T-m.T0
     if t < -0.5/FPS or t > m.dur+m.life*4: return
@@ -417,18 +452,21 @@ def fly(c, m, T, seed=0):
         if len(nr) > 1:
             x2 = np.linspace(tt[nr[0]], tt[nr[-1]], 72); ag = np.interp(x2, tt, age); tube(c, np.stack([np.interp(x2, tt, P[:, k]) for k in range(3)], 1), m.r0*0.9+m.rg*np.sqrt(np.maximum(ag, 0)), np.exp(-ag/m.life)*np.clip(ag*28, 0, 1), m.alb, sig=1.4, seed=3+seed)
     if 0 <= t < m.dur:
-        p = m.P(t); g = p-m.P(max(0, t-0.012)) if t > 0.012 else m.P(0.012)-m.P(0); g = g/max(np.linalg.norm(g), 1e-6); c.lines([p-g*m.ln], [p], (0.33, 0.33, 0.32), m.w, 1.0, mode=1)
-        if t >= m.ign: f = min(1.0, (t-m.ign)/0.05); c.lines([p-g*(m.ln*2.1+0.4*wob(T, 3+seed, 14))], [p-g*m.ln*0.95], (14, 8, 4), m.w*1.7, 1.5*f, fade=(0.0, 1.0)); glowball(c, p-g*m.ln*1.1, 0.55*m.inten, (1, 0.75, 0.45), 24*f); c.fl.append((p-g*m.ln*1.4, 700*m.inten*f, (1, 0.7, 0.4)))
+        p = m.P(t); g = p-m.P(max(0, t-0.012)) if t > 0.012 else m.P(0.012)-m.P(0); g = g/max(np.linalg.norm(g), 1e-6); D_ = np.linalg.norm(p-c.ro); body(c, m, t, m.ln > 2.5) if D_ < 400 else c.lines([p-g*m.ln], [p], (0.33, 0.33, 0.32), m.w, 1.0, mode=1)
+        if t >= m.ign: f = min(1.0, (t-m.ign)/0.05); st = 1+1.6*math.exp(-(t-m.ign)/0.10); jet(c, p-g*m.ln*0.98, g, m.w*(1.0 if m.ln > 2.5 else 1.15), m.ln*1.05*st, f*(1.0 if D_ < 400 else 1.6), T, seed); c.fl.append((p-g*m.ln*1.4, 700*m.inten*f, (1, 0.7, 0.4)))
 def missiles2(c, T):
     ms = allmsl()
     for i, m in enumerate(ms): fly(c, m, T, 11+i*5)
     for e in B.MSL:      # 直升机发射的一下
         t = T-e["T"]
-        if 0 <= t < 0.7: g0 = UN[e["who"]].hull(e["T"])[:3, 1]; q0 = e["muz"]; glowball(c, q0-g0*0.6, 0.7, (1, 0.72, 0.42), 40*math.exp(-(t/0.10)**2)); puffs(c, q0-g0[None]*np.linspace(0.5, 5, 12)[:, None], np.full(12, t+0.05), 0.35, 1.8, WHITE, 0.5*math.exp(-t/0.5), 1.4, seed=20+e["n"]); c.fl.append((q0-g0*1.2, 900*math.exp(-(t/0.1)**2), (1, 0.72, 0.42)))
+        if 0 <= t < 0.7: g0 = UN[e["who"]].hull(e["T"])[:3, 1]; q0 = e["muz"]; glowball(c, q0-g0*0.6, 0.30, (1, 0.76, 0.46), 16*math.exp(-(t/0.10)**2)); glowball(c, q0-g0*0.6, 1.7, (1, 0.70, 0.40), 0.5*math.exp(-(t/0.12)**2)); puffs(c, q0-g0[None]*np.linspace(0.5, 5, 12)[:, None], np.full(12, t+0.05), 0.35, 1.8, WHITE, 0.5*math.exp(-t/0.5), 1.4, seed=20+e["n"]); c.fl.append((q0-g0*1.2, 900*math.exp(-(t/0.1)**2), (1, 0.72, 0.42)))
     for i, T0 in enumerate(B.HQ):      # 红旗弹射：车顶一股灰白的气
         t = T-T0; m = ms[len(B.MSL)+i]; p0 = m.P(0)
         if 0 <= t < 4.5: n = 16; z = np.linspace(0.0, 1.0, n); puffs(c, p0[None]+np.stack([WN[0]*t*0.7*z+0.4*np.sin(z*9+i), 0.4*np.cos(z*7+i), z*(3.0+5.0*(1-math.exp(-t/0.5)))], 1), np.full(n, t+0.05), 0.55, 2.0, (0.66, 0.65, 0.63), 0.42*math.exp(-t/1.1), 4.6, seed=31+i*17)
-        if t-m.ign > 0 and t-m.ign < 0.25: q = m.P(m.ign); glowball(c, q-np.array([0, 0, 2.4]), 1.7, (1, 0.76, 0.46), 46*math.exp(-((t-m.ign)/0.07)**2)); c.fl.append((q-np.array([0, 0, 3.0]), 5200*math.exp(-((t-m.ign)/0.08)**2), (1, 0.72, 0.42)))
+        if m.ign-0.20 < t < m.ign+0.30:      # 点火前弹头侧面几下小喷口，把弹身拨过去
+            e = t-m.ign+0.20; q = m.P(t)-np.array([0, 0, 0.45]); h = m.P(m.ign+0.6)-m.P(m.ign); h = -np.array([h[0], h[1], 0])/max(np.linalg.norm(h[:2]), 1e-6); c.lines([q], [q+h*min(1.6, 14*e)], tuple(np.array(WHITE)*(c.sun_rgb*0.5+c.sky_rgb*0.7)), 0.16+0.5*e, 0.55*math.exp(-e/0.16), fade=(1.0, 0.0), mode=1)
+        if 0 <= t-m.ign < 2.6: e = t-m.ign; q = m.P(m.ign)-np.array([0, 0, 3.2]); r_ = np.random.RandomState(5+i); o = r_.randn(14, 3)*np.array([0.55, 0.55, 0.5]); puffs(c, q+o*(1+2.2*(1-math.exp(-e/0.35)))-np.array([0, 0, 1.0])*(1-math.exp(-e/0.4))*2.2+WN*0.8*e, np.full(14, e+0.04), 0.35, 1.7, (0.66, 0.65, 0.63), 0.40*math.exp(-e/0.9), 2.8, seed=61+i*9)
+        if t-m.ign > 0 and t-m.ign < 0.25: q = m.P(m.ign); glowball(c, q-np.array([0, 0, 3.0]), 0.42, (1, 0.80, 0.50), 15*math.exp(-((t-m.ign)/0.07)**2)); c.fl.append((q-np.array([0, 0, 3.0]), 5200*math.exp(-((t-m.ign)/0.08)**2), (1, 0.72, 0.42)))
     t = T-B.HQ2[0]
     if 0 <= t < 6: x, y = B.HQ2[1]; p = ms[-1].P(99); c.explosion(1+t*30*1.5, p, 7.0, 1.3, sig=0.8, alb=(0.34, 0.27, 0.20), fire=3.0*math.exp(-(t/0.18)**2), shadow=0.4, glow=1.0*math.exp(-t/0.12), cool=float(1-0.9*ss(t, 0.15, 0.7)), colors=FIREBALL, base=0.5); chunks(c, B.HQ2[0], p, 160, 8, 40, 2.6, 77, col=(0.30, 0.22, 0.16), w=0.12, up=0.8)
 class KaWreck:
@@ -503,7 +541,7 @@ def relight(c, N, A):
         if I < 1: continue
         d = np.asarray(p, np.float32)-P; r2 = (d*d).sum(-1)+0.6; q = I/r2; ok = (q > 0.02) & (c.S < 0.9)
         if not ok.any(): continue
-        l = d[ok]/np.sqrt(r2[ok])[:, None]; n = N[ok]; cs = np.clip((l*n).sum(-1), 0, 1)*0.9+0.1; c.C[ok] += A[ok]*(q[ok]*cs*0.16)[:, None]*np.array(col, np.float32)
+        l = d[ok]/np.sqrt(r2[ok])[:, None]; n = N[ok]; cs = np.clip((l*n).sum(-1), 0, 1)*0.9+0.1; add = np.zeros(q.shape, np.float32); add[ok] = q[ok]*cs*0.16; add = np.minimum(add, cv2.medianBlur(add, 5)*1.5+0.002); c.C[ok] += A[ok]*add[ok][:, None]*np.array(col, np.float32)      # 桨叶拖影边上的深度是花的，单个跳出来的亮点压掉
 
 # ================================================================ 每一帧
 CFG = dict(beta=0.000135, hs=170.0, z0=0.0, amb=0.86, k=1.0, scat=0.20, g=0.62, warm=(0.0, 0.0, 0.0), ex=0.55, gain=(1.02, 1.0, 0.975), sat=1.18, power=1.26, off=0.0, bloom=0.06, streak=0.004, vig=0.26, grain=0.0075, split=0.55, ca=0.0004)
