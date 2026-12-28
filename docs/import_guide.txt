@@ -46,7 +46,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
 
   12-28 G 第一百零九包（全面大战场：照宣传片重调景观、弹药窗口、吊舱画面、烟）：
     没有新模型要导。以前导入过 M270 的，删不删都行（游戏里已经没有这辆车）。
-    〔这一包的文件〕构建标记 @@TAG@@
+    〔这一包的文件〕构建标记 12-28 02:29 124d50b6
       · RobloxTotalBattlefield.rbxlx（主地点）、ScriptsUpdate.rbxmx（只换脚本）；第一百零八包的东西都在里面
       · 雾冠河谷、赤桥雪谷两个地点文件没动，还是第一百零八包的
     一、景观（阿哈加尔）
