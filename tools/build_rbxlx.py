@@ -166,6 +166,33 @@ services[-1].kids.append(Item('Atmosphere', 'Atmosphere', props=[('float', 'Dens
     ('float', 'Glare', '0.36'), ('Color3', 'Color', rgb(214, 201, 181)), ('Color3', 'Decay', rgb(150, 144, 136))]))
 # 新版（2022）材质（同 tools/build.luau 的说明：没写就是旧版材质，体素地形的自定义沙色发白、和外面零件拼的地形对不上）
 services.append(Item('MaterialService', 'MaterialService', props=[('bool', 'Use2022MaterialsXml', 'true')]))
+# 用户以前「导入 3D」传上去的原模型：编号从他带模型的地点文件里抄出来（tools/models/imported.py → models/imported_ids.json），照原样写进来
+def imported_models():
+    import json
+    path = os.path.join(ROOT, 'models', 'imported_ids.json')
+    if not os.path.isfile(path):
+        return None
+    tab = json.load(open(path, encoding='utf-8'))
+    url = lambda i: f'<url>rbxassetid://{i}</url>'
+    v3 = lambda v: ''.join(f'<{a}>{x}</{a}>' for a, x in zip('XYZ', v))
+    tags = ('X', 'Y', 'Z', 'R00', 'R01', 'R02', 'R10', 'R11', 'R12', 'R20', 'R21', 'R22')
+    top = Item('Folder', 'ImportedModels')
+    for name, q in tab.items():
+        r, g, b = q['col']
+        it = Item('MeshPart', name, props=[
+            ('bool', 'Anchored', 'true'), ('bool', 'CanCollide', 'false'), ('bool', 'CanQuery', 'false'), ('bool', 'CanTouch', 'false'),
+            ('CoordinateFrame', 'CFrame', ''.join(f'<{a}>{x}</{a}>' for a, x in zip(tags, q['cf']))),
+            ('Color3uint8', 'Color3uint8', str(0xFF000000 | r << 16 | g << 8 | b)), ('token', 'Material', str(q['mat'])), ('float', 'Transparency', str(q['tr'])),
+            ('bool', 'DoubleSided', 'true' if q['ds'] else 'false'), ('Content', 'MeshId', url(q['mesh'])), ('Vector3', 'InitialSize', v3(q['init'])), ('Vector3', 'size', v3(q['size'])),
+            ('token', 'RenderFidelity', str(q['rf'])), ('token', 'CollisionFidelity', '2')] + ([('Content', 'TextureID', url(q['tex']))] if q['tex'] else []))
+        if 'sa' in q:
+            maps = (('c', 'ColorMap'), ('n', 'NormalMap'), ('r', 'RoughnessMap'), ('m', 'MetalnessMap'))
+            it.kids.append(Item('SurfaceAppearance', 'SurfaceAppearance', props=[('token', 'AlphaMode', str(q['sa'].get('a', 0)))] + [('Content', n, url(q['sa'][k])) for k, n in maps if q['sa'].get(k)]))
+        top.kids.append(it)
+    print(f'以前导入过的原模型：{len(top.kids)} 块')
+    return top
+
+
 # 微电影质感的原模型（12-27 用户「以及你做的载具和飞机的质感」）：tools/models/filmtex.py 烘贴图、cloudup.py 传到用户自己的 Roblox 账号，编号记在 models/film_ids.json。
 #   这里照编号写成零件：ServerStorage.ImportedModels.V_<键> / A_<键> 里一块块的 MeshPart + SurfaceAppearance，名字和手动导入的一样——
 #   开服时 Main/Imports.lua 照旧收进 ReplicatedStorage.Imported，打开地点文件就有真模型，不用再「导入 3D」。
@@ -214,7 +241,11 @@ def film_models():
     return top
 
 
-film = film_models()
+film, old = film_models(), imported_models()
+if old and film:   # 同一型号有影片质感那份的用影片那份
+    have = {k.name for k in film.kids}
+    old.kids = [k for k in old.kids if k.name.split('__')[0] not in have] + film.kids
+film = old or film
 if film:
     sst = by.get('ServerStorage')
     if sst is None:
