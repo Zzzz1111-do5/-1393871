@@ -8,6 +8,8 @@
 --   · 疏密按地形：风把沙吹走、石头留在沙丘之间的洼地里——低的地方密，丘顶、陡坡上几乎没有（28 格一块查一次坡度和高低）
 --   · 每格有没有、几颗、多大、朝哪按格子号查随机数（同一个地方每次都一样，来回飞不会变）；路、基地、盐沼、菜园里没有
 --   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线，只给较大的投影
+--   12-28（用户「导入模型他整体画质观感也不够好 和3a差距很大」）：导入过 models/rocks/rocks.glb 的，大一点的那些（零点八格以上）换成真石头的网格——
+--     「圆石头」「大块的石头」自带的最远那一档（一百来个三角形）缩小了摆，表面用官方的砂岩（Surf.lua）；小的照旧零件。没导入照旧全用零件
 --   12-01 晚 用户「碎石子可以做流体优化」——照流式加载那一套做（同一天另一个对话给房子、本机摆的石头做了「平滑的 streaming」）：
 --   · 镜头走一两格只补走进圈的那几条、收走出圈的那几条（原来每过一格把三千来格整个重扫一遍、重排队）；一下子换了地方才整圈重扫
 --   · 新摆出来的那一格淡入（Client/Stream.lua 的 G.fadeIn），不一颗颗蹦出来；进场时身边那一圈一次摆满，不淡
@@ -39,10 +41,46 @@ function Pebbles.init(G)
   local function key(i, k) return (i + 65536) * 131072 + (k + 65536) end
 
   -- 颜色、材质：多数和沙子一个色相、暗两三档的沙岩；一成多是晒黑的（沙漆）
-  local TONE = { RGB(160, 122, 84), RGB(144, 110, 77), RGB(172, 134, 93), RGB(130, 101, 74), RGB(152, 118, 86), RGB(118, 94, 71) }
-  local VARN = { RGB(88, 71, 58), RGB(98, 78, 61), RGB(80, 67, 57) }
+  --   12-28：跟着沙色一起压暗一档
+  local TONE = { RGB(138, 109, 80), RGB(125, 99, 74), RGB(148, 119, 88), RGB(114, 91, 70), RGB(132, 106, 81), RGB(104, 85, 67) }
+  local VARN = { RGB(80, 67, 57), RGB(90, 74, 61), RGB(73, 63, 55) }
+  -- 真石头的网格（Imports.lua 收进 ReplicatedStorage.Imported.Rocks）：陆续传到，没齐之前先用零件
+  local RS = game:GetService("ReplicatedStorage")
+  local Surf = require(script.Parent:WaitForChild("Surf"))
+  local MESH = { { "rkround", "round" }, { "rkboulder", "boulder" } }
+  local meshes, meshTry = nil, -1e9
+  local function meshSet()
+    if meshes then return meshes end
+    if now() - meshTry < 3 then return nil end
+    meshTry = now()
+    local okM, RM = pcall(function() return require(RS:FindFirstChild("RockMeta")) end)
+    local f = RS:FindFirstChild("Imported")
+    f = f and f:FindFirstChild("Rocks")
+    if not okM or not f then return nil end
+    local out = {}
+    for _, m in ipairs(MESH) do
+      local kf = f:FindFirstChild(m[1])
+      local p = kf and kf:FindFirstChild("P_" .. m[1] .. "__L")
+      local L = RM[m[2]] and RM[m[2]].lods.L
+      if p and L and p:IsA("BasePart") then
+        local s0 = V(L.s[1], L.s[2], L.s[3])
+        out[#out + 1] = { part = p, size = s0 / math.max(s0.X, s0.Y, s0.Z) }
+      end
+    end
+    if #out == 0 then return nil end
+    Surf.warm("sandstone")
+    meshes = out
+    return out
+  end
+  local kindOf = setmetatable({}, { __mode = "k" })
   local function newPart(kind)
-    local p = Instance.new(kind)
+    local p
+    if type(kind) == "number" then
+      p = meshes[kind].part:Clone()
+      p.Name = "Stone"
+      p.Material = MAT.Sandstone
+    else p = Instance.new(kind) end
+    kindOf[p] = kind
     p.Anchored = true
     p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
     p.CastShadow = false
@@ -65,7 +103,7 @@ function Pebbles.init(G)
   local function park(p)
     moveL[#moveL + 1] = p
     moveCF[#moveCF + 1] = PARK
-    local kind = p.ClassName
+    local kind = kindOf[p] or p.ClassName
     free[kind] = free[kind] or {}
     table.insert(free[kind], p)
   end
@@ -166,17 +204,27 @@ function Pebbles.init(G)
     local u = rnd(i, k, 50 + q)
     local kind = (u < 0.42) and "CornerWedgePart" or ((u < 0.74) and "WedgePart" or "Part")
     if s > 0.7 then kind = (u < 0.7) and "Part" or "WedgePart" end   -- 大的不用角锥：单独一个尖角立着，看着像插在地里的黑三角
+    local ms = s > 0.8 and meshSet() or nil
+    if ms then kind = 1 + floor(rnd(i, k, 55 + q) * #ms) % #ms end
     local p = take(kind)
     if not p then return list end
     local sx, sy, sz = s * (0.82 + 0.45 * rnd(i, k, 60 + q)), s * (0.58 + 0.4 * rnd(i, k, 70 + q)), s * (0.78 + 0.45 * rnd(i, k, 80 + q))
+    if ms then   -- 真石头：照模型自己的长宽高，三个方向再各差一点；比零件的大三成（零件是实心方块，网格四角是空的）
+      local z = ms[kind].size * (s * 1.3)
+      sx, sy, sz = z.X * (0.85 + 0.35 * rnd(i, k, 60 + q)), z.Y * (0.75 + 0.35 * rnd(i, k, 70 + q)), z.Z * (0.85 + 0.35 * rnd(i, k, 80 + q))
+    end
     p.Size = V(sx, sy, sz)
-    p.CastShadow = not G.mobile and s >= 1.15
+    p.CastShadow = not G.mobile and s >= (ms and 0.8 or 1.0)
     local dark = rnd(i, k, 90 + q) < 0.14
     local pal = dark and VARN or TONE
-    p.Color = pal[1 + floor(rnd(i, k, 95 + q) * #pal) % #pal]
-    p.Material = (dark or rnd(i, k, 97 + q) < 0.45) and MAT.Slate or MAT.Sandstone
+    local col = pal[1 + floor(rnd(i, k, 95 + q) * #pal) % #pal]
+    if ms then Surf.dress(p, "sandstone", col:Lerp(RGB(190, 160, 126), 0.35))
+    else
+      p.Color = col
+      p.Material = (dark or rnd(i, k, 97 + q) < 0.45) and MAT.Slate or MAT.Sandstone
+    end
     moveL[#moveL + 1] = p
-    moveCF[#moveCF + 1] = CF(x, y - sy * 0.12, z)
+    moveCF[#moveCF + 1] = CF(x, y - sy * (ms and -0.06 or 0.12), z)
       * CFrame.Angles((rnd(i, k, 100 + q) - 0.5) * 0.9, rnd(i, k, 110 + q) * 6.283, (rnd(i, k, 120 + q) - 0.5) * 0.9)
     list = list or {}
     list[#list + 1] = p

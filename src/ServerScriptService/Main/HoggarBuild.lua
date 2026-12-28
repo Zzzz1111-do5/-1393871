@@ -56,7 +56,8 @@ function HoggarBuild.build(World, root, G)
     return t
   end
   -- 近景的岩面与远处的简化形状共用同一底色，按编号固定，不影响地图随机数。
-  local tones = { RGB(176, 126, 86), RGB(188, 142, 96), RGB(166, 122, 91), RGB(155, 113, 82), RGB(181, 135, 99) }
+  --   12-28：整套压暗一档（太阳压低以后石头的侧面正对着太阳，原来那套晒得发白）
+  local tones = { RGB(150, 111, 80), RGB(160, 124, 89), RGB(142, 108, 83), RGB(133, 101, 77), RGB(155, 119, 91) }
   local nMesh, nBall = 0, 0
   for _, q in ipairs(Map.ROCKS or {}) do
     local m = RM[q.k]
@@ -112,6 +113,18 @@ function HoggarBuild.build(World, root, G)
   G.hoggarRocks = function() return { n = #(Map.ROCKS or {}), mesh = nMesh, ball = nBall } end   -- 测试用
   if nMesh == 0 and #(Map.ROCKS or {}) > 0 then
     warn("[阿哈加尔] 未导入 rocks.glb，使用简化岩石。可在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
+  end
+
+  ---------------------------------------------------------------- 烧毁的坦克（Map.HULKS，12-28）：看不见的碰撞体——车身一块、炮塔一块，按钢甲挡炮弹；画面在客户端（Scars.lua）
+  local hf = folder("Hulks", sf)
+  for _, q in ipairs(Map.HULKS or {}) do
+    local base = Map.hulkCF(q)
+    for i, b in ipairs({ { V(9.6, 4.6, 19), CF(0, 2.6, 0) }, q.off and { V(6.4, 1.2, 6.4), CF(0, 5.2, -1) } or { V(6.6, 2.6, 8), CF(0, 6.1, -1) } }) do
+      local p = part(hf, b[1], base * b[2], RGB(60, 52, 46), MAT.Metal, nil, true)
+      p.Name = "Hulk_" .. q.id .. "_" .. i
+      p.Transparency = 1
+      p.CastShadow = false
+    end
   end
 
   local n = 0

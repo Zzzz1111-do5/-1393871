@@ -70,7 +70,7 @@ local PLAIN = HT.PLAIN
 Map.PLAIN = PLAIN
 Map.ZONE = HT.ZONE     -- 交战区半边长（11200）：出了界读秒（Armor.lua），没有墙（12-06 以前 HoggarBuild.lua 在这里立了一圈看不见的墙）
 -- 客户端远处那圈平地（Scenery.lua）：沉在沙丘最低处的底下
-Map.FAR = { color = Color3.fromRGB(238, 192, 112), mat = "Sand", y = PLAIN - 16 }
+Map.FAR = { color = Color3.fromRGB(table.unpack(HT.COLORS.Sand)), mat = "Sand", y = PLAIN - 16 }
 Map.FAR_N = 14
 Map.BUILD = "HoggarBuild"   -- 开服时摆东西的模块（ServerScriptService.Main.HoggarBuild，World.build 调）
 
@@ -476,6 +476,76 @@ do
   end
 end
 Map.ROCK_N = #ROCKS
+
+---------------------------------------------------------------- 打过仗的地方（12-28 第一百零八包）
+--   用户「这个游戏的整体让没有震撼3a拟真大作的感觉 / 要那种震撼3a拟真坦克对战的感觉」：图上除了沙子、石头什么都没有，看不出这里在打仗。
+--   两边出生点到据点、据点到据点的路上（错开正路两百来格，不挡进攻的路线）各有一处先前打过的战场：一到三辆烧毁的坦克、一片弹坑、履带印；
+--   · Map.HULKS：烧毁的坦克 { id, x, y, z, k = "hulk", v 哪一型（VehDefs 的型号）, side, yaw, tur 炮塔朝哪（相对车身）, off 炮塔掀掉没有,
+--     r 占地半径, h 高, top 顶, gy 地面高 }——和石头登记在同一张格子表里：寻路绕开、挡视线、挡炮弹（服务器摆的碰撞体：HoggarBuild.lua），画面在客户端（Scars.lua）
+--   · Map.SCARS：一处处战场 { x, z, y, r 多大一片, smoke 还在冒烟（几公里外看得见的烟柱）, seed }
+--   摆的位置只用自己的随机数，不动上面石头、下面仙人掌的序列
+local HULKS, SCARS = {}, {}
+Map.HULKS, Map.SCARS = HULKS, SCARS
+do
+  local R = rng(55127)
+  local TAU = math.pi * 2
+  local node = { atk = Map.BASES.atk, def = Map.BASES.def, A = P_A, B = P_B, C = P_C, D = P_D, E = P_E }
+  local LEGS = { { "atk", "A", 0.56 }, { "atk", "D", 0.5 }, { "A", "B", 0.5 }, { "A", "C", 0.45 }, { "B", "C", 0.52 }, { "C", "D", 0.5 },
+    { "B", "E", 0.5 }, { "C", "E", 0.5 }, { "D", "E", 0.5 }, { "def", "E", 0.54 }, { "def", "B", 0.42 } }
+  local TYPES = { atk = { "t72b3", "type59", "bmp1", "ztz96", "t64b" }, def = { "m1a1", "m60a3", "leo1a5", "m2a3", "m1a1" } }
+  local function addHulk(x, z, v, side, yaw)
+    local gy = heightAt(x, z)
+    local q = { id = #HULKS + 1, x = x, y = gy, z = z, k = "hulk", v = v, side = side, yaw = yaw, r = 9.5, h = 8, gy = gy, top = gy + 8,
+      tur = (R() - 0.5) * 2.4, off = R() < 0.35, seed = floor(R() * 1e6) }
+    HULKS[q.id] = q
+    local key = qkey(floor(x / QCELL), floor(z / QCELL))
+    local l = qgrid[key]
+    if not l then l = {} qgrid[key] = l end
+    table.insert(l, q)
+    return q
+  end
+  for li, L in ipairs(LEGS) do
+    local a, b2 = node[L[1]], node[L[2]]
+    local dx, dz = b2.x - a.x, b2.z - a.z
+    local len = sqrt(dx * dx + dz * dz)
+    local bx, bz, bs = nil, nil, 1e9
+    for _ = 1, 14 do   -- 离正路 170～520 格，挑最平的一处
+      local t = L[3] + (R() - 0.5) * 0.16
+      local o = (170 + R() * 350) * ((R() < 0.5) and -1 or 1)
+      local x, z = a.x + dx * t - dz / len * o, a.z + dz * t + dx / len * o
+      local sl = slopeAt(x, z)
+      if sl < bs and not inBase(x, z, 500) and not nearPoint(x, z, 170) and not rockAt(x, z, 34) then bx, bz, bs = x, z, sl end
+    end
+    if bx and bs < 0.3 then
+      local S = { x = bx, z = bz, y = heightAt(bx, bz), r = 90 + R() * 70, smoke = li % 3 == 1, seed = floor(R() * 1e6), hulks = {} }
+      SCARS[#SCARS + 1] = S
+      local n = 1 + floor(R() * 2.4)
+      local a0 = R() * TAU
+      for i = 1, n do
+        for _ = 1, 6 do
+          local an = a0 + i * TAU / n + (R() - 0.5) * 0.9
+          local d = ((n == 1) and 0 or 34) + R() * S.r * 0.75
+          local x, z = bx + cos(an) * d, bz + sin(an) * d
+          if slopeAt(x, z) < 0.34 and not rockAt(x, z, 14) and not nearPoint(x, z, 60) then
+            local side = ((i + li) % 2 == 0) and "atk" or "def"
+            local list = TYPES[side]
+            S.hulks[#S.hulks + 1] = addHulk(x, z, list[1 + floor(R() * #list) % #list], side, R() * TAU).id
+            break
+          end
+        end
+      end
+    end
+  end
+end
+-- 残骸的底座（贴着坡、埋进沙里半格多）：服务器的碰撞体、客户端画的都照它摆
+function Map.hulkCF(q)
+  local e = 7
+  local gx = (heightAt(q.x + e, q.z) - heightAt(q.x - e, q.z)) / (2 * e)
+  local gz = (heightAt(q.x, q.z + e) - heightAt(q.x, q.z - e)) / (2 * e)
+  local up = Vector3.new(-gx, 1, -gz).Unit
+  local f0 = Vector3.new(-sin(q.yaw), 0, -cos(q.yaw))
+  return CFrame.fromMatrix(Vector3.new(q.x, q.gy - 0.6, q.z), f0:Cross(up).Unit, up)
+end
 -- 寻路、视线：石头挡路、挡视线（房子没有了）
 function Map.navBlocked(x, z) return rockAt(x, z, 10) ~= nil end
 function Map.segBlocked(ax, az, bx, bz, pad)

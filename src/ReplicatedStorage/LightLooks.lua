@@ -27,7 +27,8 @@ local L = {}
 
 -- 参与混合的字段（DayNight 每次更新都按这张表插值）
 L.KEYS = { "bright", "amb", "oamb", "top", "bot", "diff", "spec", "exp", "shadow", "dens", "off", "acol", "adec", "glare", "haze",
-  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge", "fogcA", "fogsA", "fogeA" }
+  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge", "fogcA", "fogsA", "fogeA",
+  "veil", "veilK", "bandUp", "bandK", "glow", "glowK", "cloud", "cloudCover", "cloudDens" }
 -- 字段 → 设到哪（文档、测试用）
 L.PROP = { bright = "Lighting.Brightness", amb = "Lighting.Ambient", oamb = "Lighting.OutdoorAmbient", top = "Lighting.ColorShift_Top",
   bot = "Lighting.ColorShift_Bottom", diff = "Lighting.EnvironmentDiffuseScale", spec = "Lighting.EnvironmentSpecularScale",
@@ -92,22 +93,33 @@ SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192
 -- 暖色留给日照和沙地反光。背光面吃灰蓝色天光，白色物体不再被日光和全屏滤色反复染黄。
 -- 沙子用哑光，降低高光溢出；远山靠距离雾分层，保留地平线和近处纹理。
 local HOGGAR = {}
--- 12-27：太阳从头顶挪到三十四度高、斜着扫过沙脊（Config.DayNight 的钟点 + 下面 LAT 的 hoggar）：平地受的光只剩原来的六成，亮度提到 4.1 补回来——
---   迎光坡和原来的平地一样亮，平地暗两成，背光坡暗一半：沙丘有了起伏，整片也不再发白；背光面、影子里靠偏冷的天光托着
-HOGGAR.day = { bright = 4.1, amb = RGB(32, 35, 43), oamb = RGB(98, 108, 126), top = RGB(255, 236, 206), bot = RGB(108, 86, 64),
-  diff = 0.52, spec = 0.32, exp = -0.16, shadow = 0.18, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
-  glare = 0.4, haze = 0.8, bloomI = 0.18, bloomS = 16, bloomT = 1.65, rays = 0.035, raysSpread = 0.48,
-  ccB = 0, ccC = 0.105, ccS = 0.035, ccTint = RGB(255, 253, 249) }
+-- 12-28 第一百零八包（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」「导入模型他整体画质观感也不够好 和3a差距很大」）：
+--   真机截图量过——沙地 (229,189,119)，向阳坡和背阴坡只差百分之四，天是 (121,189,220) 的假日蓝：一整片金黄顶着一整片天蓝，沙纹、坡、车身上的
+--   铆钉全被顶光抹平了。模型、贴图都不差，差在光。现在：
+--   · 太阳压到二十三度高（Config.DayNight.lockDay 7.75），斜着擦过沙面：Roblox 自带沙子贴图里的沙纹一道道立起来，车拖着长影子，沙丘向阳背阴差一倍
+--   · 平地受的直射少了，亮度提上去补；背光面靠灰蓝的天光、沙地反上来的暖光托着，看得清车
+--   · 沙色压暗压灰一档（HoggarTerrain.COLORS），整个画面去掉一点饱和、加一点反差：战场的土黄，不是度假的金黄
+--   · 天上罩一层尘（veil / band / glow，Client/HazeBand.lua）：天顶灰蓝、往下一点点化成土白，太阳周围一大片光
+HOGGAR.day = { bright = 5.5, amb = RGB(40, 41, 46), oamb = RGB(117, 121, 130), top = RGB(255, 228, 193), bot = RGB(124, 97, 70),
+  diff = 0.5, spec = 0.4, exp = 0, shadow = 0.13, dens = 0.1, off = 0.14, acol = RGB(206, 200, 188), adec = RGB(128, 146, 164),
+  glare = 0.4, haze = 0.8, bloomI = 0.26, bloomS = 22, bloomT = 1.55, rays = 0.055, raysSpread = 0.62,
+  ccB = 0, ccC = 0.13, ccS = -0.06, ccTint = RGB(255, 251, 245),
+  veil = RGB(132, 146, 160), veilK = 0.36, bandUp = 38, bandK = 0.93, glow = RGB(255, 240, 212), glowK = 1,
+  cloud = RGB(236, 228, 216), cloudCover = 0.42, cloudDens = 0.3 }
 HOGGAR.dusk = { bright = 2.45, amb = RGB(30, 28, 37), oamb = RGB(107, 94, 111), top = RGB(255, 158, 97), bot = RGB(106, 69, 52),
   diff = 0.46, spec = 0.34, exp = 0.04, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
   glare = 0.8, haze = 0.8, bloomI = 0.32, bloomS = 22, bloomT = 1.35, rays = 0.105, raysSpread = 0.75,
-  ccB = 0, ccC = 0.105, ccS = 0.055, ccTint = RGB(255, 244, 234) }
+  ccB = 0, ccC = 0.12, ccS = -0.02, ccTint = RGB(255, 244, 234),
+  veil = RGB(168, 132, 122), veilK = 0.3, bandUp = 34, bandK = 0.9, glow = RGB(255, 206, 150), glowK = 1.15,
+  cloud = RGB(250, 190, 150), cloudCover = 0.44, cloudDens = 0.34 }
 HOGGAR.night = { bright = 1.9, amb = RGB(13, 15, 22), oamb = RGB(43, 48, 63), top = RGB(176, 188, 216), bot = RGB(16, 15, 19),
   diff = 0.25, spec = 0.42, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
   glare = 0, haze = 0.45, bloomI = 0.46, bloomS = 24, bloomT = 1.16, rays = 0, raysSpread = 0.5,
-  ccB = 0, ccC = 0.09, ccS = -0.12, ccTint = RGB(237, 242, 255) }
+  ccB = 0, ccC = 0.09, ccS = -0.12, ccTint = RGB(237, 242, 255),
+  veil = RGB(20, 24, 34), veilK = 0.08, bandUp = 16, bandK = 0.8, glow = RGB(150, 166, 204), glowK = 0,
+  cloud = RGB(66, 72, 88), cloudCover = 0.38, cloudDens = 0.43 }
 HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 120), acol = RGB(230, 184, 150),
-  adec = RGB(138, 96, 86), glare = 0.7, rays = 0.08, ccS = 0.035, ccTint = RGB(255, 247, 244) })
+  adec = RGB(138, 96, 86), glare = 0.7, rays = 0.08, ccS = -0.03, ccTint = RGB(255, 247, 244), veil = RGB(158, 150, 158), glow = RGB(255, 222, 184), glowK = 0.95 })
 
 -- 阿哈加尔的距离雾（12-01 夜，用户截图「远处一片蓝」「在1600米 能够看到全部的景象」）：这张图 65 公里见方，飞机在几公里高往外看几十公里。
 --   Roblox 的大气（Atmosphere）没有「多远起雾、多远雾满」这种控制，而且是把远处的东西往「它背后那块天」上融——地平线以下背后是天空盒的
@@ -121,11 +133,12 @@ HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 
 --     两百来米起一点一点变淡，一公里 6%、三公里两成多、五公里三分之一，十三公里化进地平线；颜色偏冷的灰白，近处暖、远处冷，沙脊一层层分得开。
 --     （fogc / fogs / foge；地平线上再叠一层往上淡掉的薄霾：Client/HazeBand.lua）
 --     飞起来以后照旧看得远、颜色统一：镜头越高越接近原来那套（fogcA / fogsA / fogeA，DayNight 按高度掺）
-HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(203, 209, 212), 600, 36000
+--     12-28：霾换成风沙天的土白（原来偏冷的灰白接着天蓝），和沙、和压低的太阳是一个色调；雾满的地方挪近一点（三万四千格）
+HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(209, 200, 186), 500, 34000
 HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(226, 168, 130), 500, 32000
 HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(220, 190, 172), 400, 28000
 HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 900, 60000
-HOGGAR.day.fogcA, HOGGAR.day.fogsA, HOGGAR.day.fogeA = RGB(198, 211, 224), 8000, 88000
+HOGGAR.day.fogcA, HOGGAR.day.fogsA, HOGGAR.day.fogeA = RGB(202, 206, 208), 8000, 88000
 HOGGAR.dusk.fogcA, HOGGAR.dusk.fogsA, HOGGAR.dusk.fogeA = RGB(232, 170, 128), 1200, 88000
 HOGGAR.dawn.fogcA, HOGGAR.dawn.fogsA, HOGGAR.dawn.fogeA = RGB(226, 190, 170), 1200, 88000
 HOGGAR.night.fogcA, HOGGAR.night.fogsA, HOGGAR.night.fogeA = RGB(16, 18, 26), 1200, 88000
@@ -172,6 +185,7 @@ MISTFALL.dawn = with(MISTFALL.dusk, { top = RGB(255, 204, 170), acol = RGB(226, 
 --   · 主菜单：夜里，月光很弱，靠火堆的光；雾从二十格起、把废墟背后吞掉
 --   三处都用距离雾（同阿哈加尔）：大气会把远处的东西往天空盒深蓝的下半截上融
 local function still(v) return { day = v, dusk = v, dawn = v, night = v } end
+local CLEAR = { cloud = RGB(244, 242, 238), cloudCover = 0.38, cloudDens = 0.43 }   -- 机库、停机坪也是晴天：云少
 local HANGAR = still({ bright = 2.55, amb = RGB(82, 84, 90), oamb = RGB(120, 128, 140), top = RGB(255, 234, 204), bot = RGB(70, 65, 58),
   diff = 0.5, spec = 0.6, exp = 0.05, shadow = 0.2, dens = 0.1, off = 0.1, acol = RGB(206, 204, 196), adec = RGB(150, 140, 124),
   glare = 0, haze = 0.5, bloomI = 0.26, bloomS = 24, bloomT = 1.4, rays = 0.05, raysSpread = 0.6,
@@ -185,6 +199,7 @@ local MENU = still({ bright = 1.1, amb = RGB(20, 20, 25), oamb = RGB(34, 38, 50)
   glare = 0, haze = 0.4, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0, raysSpread = 0.5,
   ccB = 0, ccC = 0.14, ccS = -0.04, ccTint = RGB(255, 246, 236), fogc = RGB(34, 26, 24), fogs = 16, foge = 150 })
 
+for _, P in ipairs({ HANGAR, APRON }) do for k, v in pairs(CLEAR) do P.day[k] = v end end   -- 四份是同一张表
 L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR, vermilion = VERMILION, mistfall = MISTFALL, hangar = HANGAR, apron = APRON, menu = MENU }
 L.LEGACY_FOG = { hoggar = true, hangar = true, apron = true, menu = true }   -- 这些不用 Atmosphere、用 Lighting 的距离雾
 L.CLOCK = { hangar = 7.72, apron = 8.05, menu = 21.4 }   -- 钉住的钟点（只是这三处画面用的，战场的钟点照走）
@@ -197,6 +212,12 @@ for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR, VERMILION, MISTFALL, HANGAR, APR
     if v.fogs == nil then v.fogs = 900 end
     if v.foge == nil then v.foge = 100000 end
     if v.fogcA == nil then v.fogcA, v.fogsA, v.fogeA = v.fogc, v.fogs, v.foge end   -- 没写飞起来那一套的：和地面上一样
+    -- 天上的尘、太阳的光（HazeBand.lua，只有用距离雾的图画）、云：没写的照原来
+    if v.veil == nil then v.veil, v.veilK = v.fogc, 0 end
+    if v.bandUp == nil then v.bandUp, v.bandK = 11, 0.86 end
+    if v.glow == nil then v.glow, v.glowK = v.top, 0 end
+    if v.cloud == nil then v.cloud = (k == "night") and RGB(66, 72, 88) or ((k == "day") and RGB(244, 242, 238) or RGB(247, 209, 186)) end
+    if v.cloudCover == nil then v.cloudCover, v.cloudDens = 0.64, 0.56 end
   end
 end
 

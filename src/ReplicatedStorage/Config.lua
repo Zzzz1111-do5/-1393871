@@ -89,7 +89,9 @@ Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraC
 --   12-27（用户「整个游戏各种细节跟观感全部拉满」）：11 点的太阳有 75° 高（太阳按 6 点升、18 点落走），几乎在头顶——沙丘迎光、背光两面
 --     只差一成多，整片沙子平平的一块亮黄，影子缩在脚底下。钟点换到上午八点半前后：太阳三十多度高，沙脊一面亮一面暗、石头和车拖出长影子。
 --     lockBy：各图自己的钟点（纬度不一样，同一个钟点太阳高度不同；都调到 34～38°）；训练场 rangeClock 太阳 43° 高
-Config.DayNight = { lockNight = false, lockDay = 8.6, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
+--   12-28（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」）：再早一点，7 点 45——太阳二十三度高：沙纹立起来、影子拖两三倍车长，
+--     沙丘一面亮一面暗（平地的直射少了三成，LightLooks 把亮度提上去补）。别的图照旧
+Config.DayNight = { lockNight = false, lockDay = 7.75, lockBy = { vermilion = 8.5, mistfall = 8.4, snow = 9 }, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 9 }
 Config.RallyBack = 200   -- 守方集结点：据点后面多远（格，150～250），守方在这里出生（用户：出生点跟着战线走）
 Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方向多远（格，200～300），第一波以后攻方在这里出生（Round.lua）
 

@@ -312,9 +312,10 @@ function Warfx.init(G)
   -- 上色：钟点的颜色再按暴风雨压暗（原来暴风雨按开局那一刻的夜色插，白天下过一场雨云就一直是深灰蓝的）
   local function paintClouds()
     if not clouds then return end
-    -- 沙漠晴天下留出蓝天，云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
-    local desert = G.lightKey == "hoggar" or G.lightKey == "hangar" or G.lightKey == "apron"   -- 机库、停机坪也是晴天
-    local cover, density = desert and 0.38 or 0.64, desert and 0.43 or 0.56
+    -- 盖多少、多厚按各图的光照表（LightLooks 的 cloud / cloudCover / cloudDens，DayNight 混好放在 G.cloudNow）；
+    --   云和天气共用这一层，切回训练场 / 雨停都恢复本区基础云量
+    local L = G.cloudNow
+    local cover, density = L and L.cloudCover or 0.64, L and L.cloudDens or 0.56
     clouds.Cover = cover + (0.9 - cover) * cloudStorm
     clouds.Density = density + (0.82 - density) * cloudStorm
     clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm)
@@ -328,7 +329,7 @@ function Warfx.init(G)
     local key = dk + tw * 3
     if tintLook == G.lightKey and math.abs(key - tintK) < 0.02 then return end
     tintK, tintLook = key, G.lightKey
-    cloudCol = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
+    cloudCol = (G.cloudNow and G.cloudNow.cloud) or RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
     paintClouds()
   end
   pcall(stepCloudTint)   -- 进来就按现在的钟点上色
@@ -408,7 +409,8 @@ function Warfx.init(G)
 
   ---------------------------------------------------------------- 远处的炮声
   -- 战地那种「远处还在打」的底噪：每隔 7～16 秒，镜头外三四千格（作战区外、海那边）随机一个方向一声低沉的闷响（放慢、只留低音、长回声），
-  --   有时候连着两三声（一轮齐射）。只有声音：不画东西（画了会让人以为那边有人）
+  --   有时候连着两三声（一轮齐射）。12-28 起地平线上跟着看得见（Scars.lua 的 G.farFlash：几下闪光、扬起来的尘柱）——先看见闪、
+  --   过几秒才听见响；都在交战区外面，不会让人以为那边有人
   local rumbleAt = os.clock() + 8
   local rumbles = 0
   G.rumbleCount = function() return rumbles end   -- 测试用
@@ -420,13 +422,16 @@ function Warfx.init(G)
     local a = math.random() * 2 * math.pi
     local p = camPos() + V(math.cos(a), 0, math.sin(a)) * (3200 + math.random() * 1800)
     local n = (math.random() < 0.35) and math.random(2, 3) or 1
+    local d0 = 0
+    local far = G.farFlash and G.farFlash(n)   -- 往哪边（单位向量）、晚几秒响
+    if far then p, d0 = camPos() + far.dir * 3600, far.delay end
     for i = 1, n do
       local FB = G.realCut and G.realCut("farBoom", 0.95, 1)   -- 真的远处炮声（SoundLib farBoom）；没载上照旧放慢的爆炸
       if FB then
-        FB.delay = (i - 1) * (0.5 + math.random() * 0.6)
+        FB.delay = d0 + (i - 1) * (0.5 + math.random() * 0.6)
         FB.echo = { 0.42, 0.3, -12 }
         G.sfx({ FB }, p, { rmin = 2500, rmax = 9000 })
-      else G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = (i - 1) * (0.5 + math.random() * 0.6) } },
+      else G.sfx({ { id = EXP, vol = 0.55, s = { 0.4, 0.48 }, reg = { 0, 2.2 }, eq = { 10, -6, -26 }, echo = { 0.42, 0.45, -8 }, delay = d0 + (i - 1) * (0.5 + math.random() * 0.6) } },
         p, { rmin = 2500, rmax = 9000 }) end
     end
     rumbles += 1

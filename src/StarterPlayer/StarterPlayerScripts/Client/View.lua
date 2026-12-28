@@ -1571,6 +1571,8 @@ function View.init(G)
           for _, sa in ipairs(part:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
           pcall(function() part.TextureID = "" end)
           part.Color = Color3.fromRGB(40, 38, 36)
+          -- 12-28：不是一整块平的黑——烧过的钢甲（官方的锈铁表面染黑，Surf.lua）：起皮、发白的灰、锈斑都有
+          if G.surf then G.surf.dress(part, "rust", (it[2] == "hull" or it[2] == "wheel") and Color3.fromRGB(116, 102, 92) or Color3.fromRGB(98, 87, 79)) end
         elseif part:IsA("BasePart") then part.Color = part.Color:Lerp(Color3.new(0.05, 0.05, 0.05), 0.65) end
       end
       for _, pe in ipairs(M.dust) do pe.Enabled = false end

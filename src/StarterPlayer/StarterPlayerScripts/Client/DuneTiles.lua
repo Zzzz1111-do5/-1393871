@@ -89,7 +89,7 @@ function DuneTiles.init(G)
 
   local sets = nil
   local folder = nil
-  local SANDC = Color3.fromRGB(238, 192, 112)
+  local SANDC = Color3.fromRGB(198, 168, 106)
   local SANDC0 = SANDC   -- 服务器设的原色
   -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
