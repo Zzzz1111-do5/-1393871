@@ -105,16 +105,20 @@ T.runUntil(function()
   for _, e in ipairs(G.aiVehicles) do if e.alive then n = n + 1 end end
   return n >= 2
 end, 12, 0.25)
-R.run(1)   -- 刚摆出来的那一下在坡上会往下坐一点（半秒里停住）
+-- 派在出车位上的先往前开四五十格让出车位、再停下等开战（AIVeh.lua think）：看三秒，没有跑出去打的
+--   （原来这里查「一辆都没在动」：只有刚摆出来的那一瞬间对，晚看半秒就不对了）
 do
-  local nAi, movingAi = 0, 0
-  for _, e in ipairs(G.aiVehicles) do
+  local seen = {}
+  for _, e in ipairs(G.aiVehicles) do if e.alive then seen[e] = e.root.Position end end
+  R.run(3)
+  local nAi, away = 0, 0
+  for e, q0 in pairs(seen) do
     if e.alive then
       nAi = nAi + 1
-      if math.abs((e.ai and e.ai.v) or 0) > 0.5 then movingAi = movingAi + 1 end
+      if (e.root.Position - q0).Magnitude > 70 then away = away + 1 end
     end
   end
-  check(G.round.phase == "prep" and nAi >= 2 and movingAi == 0, string.format("准备阶段电脑车也出来了（%d 辆）、原地待命（在开的 %d 辆）", nAi, movingAi))
+  check(G.round.phase == "prep" and nAi >= 2 and away == 0, string.format("准备阶段电脑车也出来了（%d 辆）、只让出车位（跑远的 %d 辆）", nAi, away))
 end
 local br = G.treeRoundBr()
 check(math.abs(br - myBr) < 0.01, string.format("本局战斗等级 = 我阵容里最高的 %.1f（%.1f）", myBr, br))
