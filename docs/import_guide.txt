@@ -46,7 +46,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
 
   12-28 G 第一百一十五包（全面大战场：99A 炮长镜）：
     什么都不用导。带着前面几包的全部东西，直接用这一份就行。
-    〔这一包的文件〕构建标记 @TAG@
+    〔这一包的文件〕构建标记 12-28 12:25 239d7faa
       · RobloxTotalBattlefield.rbxl（主地点，后缀 rbxl）
     一、99A 开高倍镜：准心下面那排距离短横，原来拉成了横贯全屏的长线，现在是正常的小短横，数字对着刻度
 
