@@ -469,12 +469,19 @@ def blast(c, T):
         def P(x): return p+D_*v*x*(1-0.12*x)+(b_*np.sin(x*9+i)+n_*np.cos(x*9+i))*1.3*x+np.array([0, 0, -4.9*x*x*0.55])
         x1 = min(d, L_); tt = np.linspace(0, x1, 60); Q = np.array([P(x) for x in tt]); ag = d-tt; Q = Q+WN[None]*ag[:, None]*0.8; tube(c, Q, 0.16+0.60*np.sqrt(ag), 0.9*np.exp(-ag/1.3)*np.clip(ag*20, 0, 1), (0.62, 0.60, 0.57), sig=1.1, seed=40+i) if d < 5 else None
         if d < L_: q = P(d); g = P(d)-P(d-0.015); g /= np.linalg.norm(g); c.lines([q-g*2.6], [q], (13, 7, 3), 0.22, 1.3, fade=(0.0, 1.0)); glowball(c, q-g*1.2, 0.35, (1, 0.72, 0.42), 14); c.fl.append((q, 700, (1, 0.7, 0.4)))
+def wash(q, sd):
+    """模拟盒子是方的：吹起来的沙收成一圈毛边的圆"""
+    nz, ny, nx = q["d"].shape; X = np.linspace(-1, 1, nx)[None]; Y = np.linspace(-1, 1, ny)[:, None]; n = 0.5*np.sin(5*X+sd)+0.5*np.sin(6*Y-1.7*sd)+0.35*np.sin(9*X-7*Y+2.3*sd); return dict(q, d=(q["d"]*(1-ss(np.hypot(X, Y)+0.08*n, 0.40, 0.95))[None]).astype(np.float32))
 def helis(c, T):
-    """旋翼下洗"""
+    """旋翼下洗：悬停时一圈沙罩在底下；飞得快的时候沙留在后面的地上，一路散掉"""
     for i, k_ in enumerate(("Z1", "Z2", "Z3", "Z4", "KA1", "KA2")):
         if (i < 4) != (T > 200) or (i == 4 and T > B.KADOWN): continue
-        H = UN[k_]; p = H.p(T); v = H.p(T+0.1)-H.p(T-0.1); z = float(land()(p[0], p[1])); h = p[2]-z
-        if h < 32 and inview(c, p, 34): f = (1-ss(h, 11, 32))*(1-ss(np.linalg.norm(v)*5, 6, 24 if i < 4 else 70))*ss(np.linalg.norm(p-c.ro), 38, 95); c.vol(sim("downwash").at(T*24+i*37, loop=20, soft=0.2), (p[0], p[1], z-0.1), np.eye(3), 0.20*float(f), DUSTC, shadow=0.35) if f > 0.03 else None
+        H = UN[k_]; spd = lambda x: float(np.linalg.norm(H.p(x+0.1)-H.p(x-0.1))*5); D_ = sim("downwash"); p = H.p(T); z = float(land()(p[0], p[1])); f = (1-ss(p[2]-z, 11, 32))*(1-ss(spd(T), 7, 14))*ss(np.linalg.norm(p-c.ro), 38, 95)
+        if f > 0.03 and inview(c, p, 34): c.vol(wash(D_.at(T*24+i*37, loop=20, soft=0.2), i+1), (p[0], p[1], z-0.1), np.eye(3), 0.20*float(f), DUSTC, shadow=0.35)
+        for k in range(int(math.floor((T-3.6)/0.4)), int(math.floor(T/0.4))+1):
+            Tk = k*0.4; a = T-Tk; p = H.p(Tk); z = float(land()(p[0], p[1])); f = (1-ss(p[2]-z, 11, 32))*ss(spd(Tk), 7, 14)*ss(a, 0, 0.35)*(1-ss(a, 0.8, 3.6))*ss(np.linalg.norm(p-c.ro), 24, 60)
+            if f < 0.04 or not inview(c, p, 34): continue
+            q = wash(D_.at(a*22+12+k*7, loop=20, soft=0.2), k*1.3+i); g = 1+0.20*a; c.vol(dict(q, h=q["h"]*g, lo=np.asarray(q["lo"])*g), np.array([p[0], p[1], z-0.1])+WN*0.7*a, R2(k*2.1), 0.085*float(f)/g, DUSTC, shadow=0.3)
 def autocannon(c, T, S):
     """BMPT 双 30 毫米炮：短点射压住沙沿，掩护另外两辆掉头"""
     u = UN["V6"]
