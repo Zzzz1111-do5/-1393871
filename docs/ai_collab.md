@@ -1575,6 +1575,20 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零八包（12-28）**：整体画质（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」「不是积木的问题 导入模型他整体画质观感也不够好 和3a差距很大」）。构建标记 `12-28 01:56 340c24a`。
+  - **先弄清的事**：拿 12-19 的真机截图（带模型那版）量颜色——沙 (229,189,119)、向阳背阴只差 4%，天 (121,189,220)。模型和贴图不差，差在顶光把沙纹、坡、车身细节全抹平了。
+    按「真的沙丘高度 + 导入的 GLB + Roblox 自带沙子贴图」在 Blender 里搭过预览，照那个定的光。
+  - **光**：`Config.DayNight.lockDay = 7.76`（太阳 23°）；`LightLooks` 的 `HOGGAR.day`；多了 `veil / veilK / bandUp / bandK / glow / glowK`（天上的尘、太阳的光）和 `cloud / cloudCover / cloudDens`（云，`Warfx` 用）。
+    沙色只有一张表 `HoggarTerrain.COLORS`，体素、远处网格、零件都从它来；要调沙色改这里，里外的比例（`FAR_K`、设置里的「交战区沙色」）不要动。
+  - **天**：`Client/HazeBand.lua` 重写，用 Beam 不用 BillboardGui（BillboardGui 和粒子谁先画 Roblox 不保证，霾会盖掉近处的烟）。
+  - **`Client/Surf.lua`**：运行时拼 SurfaceAppearance。贴图编号来自官方文档 Materials 页「Asset and property reference」那张表（全部内置材质的颜色 / 法线 / 金属 / 粗糙度，公开的）。
+    `Surf.dress(零件, "sandstone" | "rust" | "rock", 颜色)`，没建好先排队，建不成照旧。以后想给什么东西换写实表面就加一项 `SETS`，不用导模型。
+    MaterialVariant 的贴图脚本改不了（PluginSecurity），只能写进地点文件；Decal 现在也能带法线 / 粗糙度，脚本能设。
+  - **`Client/Scars.lua`** + `MapHoggar` 的 `Map.HULKS / Map.SCARS / Map.hulkCF` + `HoggarBuild`（碰撞体）：旧战场。残骸登记在石头那张格子表里，寻路、视线、炮弹都认。
+    烟柱 = 17 条 Beam 叠的（`STRANDS`），贴近 380～900 格淡掉换成粒子；`G.farFlash` 给 `Warfx` 的远处炮声配闪光。
+  - **`Client/Opening.lua`**：开场镜头，主循环里跟在 `mslcam` 后面混镜头。测试里按一下键快进。
+  - 模拟器 `rbx.lua` 加了 `Content.fromUri`、`CreateSurfaceAppearanceAsync`（`R.surfaceOk = true` 才成）；`match.lua` 查电脑车那一项改成「只让出车位」（原来只在刚摆出来那一瞬间对，第一百零七包上也一样）。
+  - 没在真 Roblox 里看过。要看的：Beam 三万格外画不画得出、最宽能到多少；`CreateSurfaceAppearanceAsync` 线上能不能用公开贴图；低太阳下手机的阴影。
 - **B 第一百零七包（12-27）**：细节和观感第二包（用户「瞄准镜不够拟真硬核感」「不要抢戏 游戏的重点在对局上」「远近景画面立体感」「整套ui 增强代入感」）。构建标记 `12-27 20:47 c34f46f`。
   - **炮长镜**：分划、读数全在 `Client/SightArt.lua`（`ART[样子](c)`，坐标单位像素、原点屏幕正中）；哪辆车哪种镜子、镜片颜色、弹种代号在 `SightDefs.lua`（`S.REAL / S.REAL_TREE / S.REAL_VEH / S.GLASS / S.LETTER / S.PLATE`，`S.look = "real"` 总开关）。
     `GunSight.lua` 只剩遮罩（`Mask` 层 + `Stop` 光阑）、对焦、跟踪框。要加一种镜子：`S.REAL` 加一项、`ART` 加一个函数、`S.PLATE` 写型号。

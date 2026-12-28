@@ -44,6 +44,29 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-28 B 第一百零八包（全面大战场：整体画质、战场的样子）：
+    没有新模型要导。带导入模型的那一版照样只换脚本就行；新模块三个：Surf、Scars、Opening（都在客户端 Client 里）。
+    〔这一包的文件〕构建标记 12-28 01:56 340c24a
+      · RobloxTotalBattlefield.rbxlx（主地点）、ScriptsUpdate.rbxmx（只换脚本）
+      · TotalBattlefield_Mistfall.rbxl（雾冠河谷）、TotalBattlefield_VermilionPass.rbxl（赤桥雪谷）：脚本换成这一版，地图没动
+    一、光和颜色（阿哈加尔）
+      太阳压到二十三度高：沙纹一道道立起来，车和石头拖着长影子，沙丘一面亮一面暗
+      沙色从亮金黄压成土黄，交战区里外一起变；天不再是艳蓝，罩了一层尘，太阳周围一大片光；远处化进土白的霾里
+      正对太阳看画面压暗一点，背着太阳提一点
+    二、战场
+      进攻路线旁边十一处打过仗的地方：二十来辆烧毁的坦克（能当掩体，炮弹打不穿，电脑车会绕开）、弹坑、烧黑的地
+      几处还在烧；交战区外一圈浓烟柱，几公里外看得见
+      远处的炮声前，地平线上先闪几下、扬起尘柱
+    三、表面
+      石头统一换成砂岩（带法线和粗糙度，用的是 Roblox 官方公开的材质贴图，不用上传）；打爆的车烧成锈铁，不再是一块平的黑
+      近处的仙人掌带棱、蒙着沙；导入过石头模型的，大一点的碎石也是真石头
+    四、镜头
+      进场先从高处看一眼整片战场，六秒落到自己车后面，按任意键快进
+      主炮开火车外震得更实、眼前亮一下；机炮不变
+    五、画面都是在电脑模拟里看的，没在真的 Roblox 里看过；天、烟柱、石头的表面最值得先看一眼
+      · 天看着还是艳蓝的一片：Client/HazeBand.lua 那几条光带没画出来
+      · 石头还是原来的贴图：AssetService:CreateSurfaceAppearanceAsync 没成（Surf.stat 里 fail 会加一），照旧用模型自己的，不影响玩
+
   12-27 B 第一百零七包（全面大战场：细节和观感 二——瞄准镜、战斗画面、远近层次、整套界面）：
     没有新模型要导。
     〔这一包的文件〕构建标记 12-27 20:47 c34f46f
