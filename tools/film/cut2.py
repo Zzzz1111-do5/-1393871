@@ -18,7 +18,10 @@ def frames(k, n):
     c = f"{F}/clip/{k}.mp4"; h = shots2.SH[k].hgt
     if not os.path.exists(c): c = f"{F}/clip_old/{k}.mp4"      # 正在重出的先用上一版
     if os.path.exists(c):
-        G = grade.Grade(k, c, h > 1000) if A.get("grade", "1") == "1" else (lambda x, i: x)
+        gc = f"{F}/gclip/{k}.mp4"; G = lambda x, i: x
+        if A.get("grade", "1") == "1":      # 调好的那份比原片新就直接用
+            if os.path.exists(gc) and os.path.getmtime(gc) > os.path.getmtime(c): c = gc
+            else: G = grade.Grade(k, c, h > 1000)
         p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", c, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE); m = W*h*3; i = 0
         while i < n:
             b = p.stdout.read(m)
