@@ -187,7 +187,8 @@ function Scars.init(G)
   local function flatCF(x, z, lift, yaw)
     local n = normalAt(x, z)
     local r = n:Cross(V(sin(yaw), 0, cos(yaw))).Unit
-    return CFrame.fromMatrix(V(x, Map.height(x, z), z) + n * lift, r, n)
+    local y = (G.groundSkin and Map.skinTop) and Map.skinTop(x, z) or Map.height(x, z)
+    return CFrame.fromMatrix(V(x, y, z) + n * lift, r, n)
   end
   local CM = require(script.Parent:WaitForChild("CraterMesh"))
   local function crater(f, x, z, rc, seed)

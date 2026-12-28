@@ -44,6 +44,17 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-28 G 第一百一十包（全面大战场：微电影的天空、平滑沙丘、沙纹、真石头，打开就有）：
+    什么都不用导。用 Studio 打开点开始就行，进机库以后十来秒内陆续换上。
+    〔这一包的文件〕构建标记 @TAG@
+      · RobloxTotalBattlefield.rbxlx（主地点）、ScriptsUpdate.rbxmx（只换脚本）
+    一、地面：整张图从脚下到天边是一张平滑的沙丘，没有一圈圈的棱；近处有风吹出来的沙纹，沙脊亮、洼地暗
+    二、天：影片战斗段那张真实的天，太阳压到十七度，沙丘一面亮一面暗、影子拖得长
+    三、石头：实物扫描的七种，碰撞也是真外形
+    四、弹坑：一圈翻起来的沙、熏黑的坑底
+    五、只在 Studio 里有。上线的游戏里 Roblox 不让把没审核的素材藏在脚本里，那边照旧是原来的样子；要上线得把这些传成你账号里的素材
+    六、要是没换上：按 F7，截「现场烘焙」那一行给我
+
   12-28 G 第一百零九包（全面大战场：照宣传片重调景观、弹药窗口、吊舱画面、烟）：
     没有新模型要导。以前导入过 M270 的，删不删都行（游戏里已经没有这辆车）。
     〔这一包的文件〕构建标记 12-28 02:29 124d50b6

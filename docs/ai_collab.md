@@ -1575,6 +1575,21 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **G 第一百一十包（12-28）**：打开地点文件就有的微电影天空、平滑沙丘、沙纹、扫描的石头、弹坑（用户「景观效果和宣传片差距很大」「我需要一款各方面细节顶级的游戏」；用户每次都是新打开文件，从来没有导入的模型）。构建标记 `@TAG@`。
+  - **现场烘焙**（`ReplicatedStorage/Bake.lua`）：Roblox 2026-05 全面开放的 `AssetService:CreateDataModelContentAsync` 把可改的网格 / 图片「烤」成静态内容——不占可改网格的内存预算（12-01 那次整片地形没画出来就是预算满了）、
+    有远近档，能给 MeshPart、SurfaceAppearance、Sky 用。**只在 Studio 里开**：Roblox 的规矩是别把没审核的素材藏在脚本里带上线，上线要传成正式素材；上线的游戏、接口用不了时全部走原来那条路。
+    服务器 `World.probeArt()` 开服真烤一小块试，成了设 workspace 属性 `BakeArt = true`、`DuneDrop = 0.8`、`RockArt`；想关掉设 `BakeArtOff = true`。F7 面板有一行「现场烘焙：天空 / 沙纹 / 石头」。
+  - **平滑沙丘**（`Client/DuneBake.lua` → `DuneTiles.lua` 当成导入的摆）：照 `DuneTile` 的高度表现拼，FI 96² / HI 64² / LO 20² / XL 8² 四种粗细，一种只占一张可改网格。交战区里盖在体素上面，体素沉 0.8 格（`Map.voxelHeight`）只管碰撞——
+    体素坡上那一圈圈的棱（对偶网格器，每格一个顶点，占有率只管「冒出来多少」，改不掉）从此看不见。看得见的地面 = `Map.skinTop`（就是那张三角面，不是地形函数）：车的贴地、履带印、弹着点、碎石、弹坑、镜头都问它（赤桥雪谷 `G.groundSkin` 那一套）。
+    大片深浅在顶点色里（沙脊亮、洼地灰、背风坡黄），沙纹是一张贴图（`tools/models/sandart.py`，几十列波叠出来的，会分叉），盖一半、透一半（SurfaceAppearance 的 Overlay + 半透明颜色图才看得见顶点色）。
+  - **真天空**（`tools/models/skyart.py` → `SkyArt.lua`）：影片战斗段那张 HDRI，走影片自己的显示曲线再除掉游戏的调色。**六个面的朝向**：Ft −Z、Lf **+X**、Bk +Z、Rt **−X**；Up 上沿朝 +X、Dn 上沿朝 −X（九套公开天空盒量接缝 + 开发者论坛 939151 的截图脚本；
+    官方文档那张示意图的上下两面差半圈；`tools/snow/sky.py` 里 Rt/Lf 是反的，以后重烘雪山的天要改）。
+  - **太阳 17°**（`Config.DayNight.lockBake.hoggar = 7.3`，只在 BakeArt 时）+ `LightLooks.HOGGAR.low`。亮度模型又改了一次：Roblox 自带的沙子贴图 alpha 0.87——有一成三不吃材质色，所以体素沙永远偏黄；反照率 = 贴图 (0.70,0.68,0.64) ×（0.13 + 0.87 × 颜色），画面 = 反照率 × 0.7 × 光，切平在 1。
+  - **压缩格式**：图 `ImgCodec.lua`（8×8 余弦 + 分层 + Zstd，六面天空一共 170 KB，沙纹 170 KB）、网格 `MeshCodec.lua`（差分 + 分层 + Zstd，约 11 字节一个顶点）；打包在 `tools/models/imgcodec.py`、`meshcodec.py`。两边都用官方 Luau（npm 的 luau-web）对过答案。
+  - **石头**（`RockBake.lua`、`RockArt.lua` 385 KB）：没导入也用实物扫描的七种，服务器拿中档烤成真外形的碰撞体。**顺手修的**：`Map.rockVoxOn` 原来看 `Imported.Rocks` 在不在，Imports 开服先把空文件夹建好了——石头写进体素那条路从来没生效，现在看里头有没有东西。
+  - **弹坑**（`Client/CraterMesh.lua`）：盖着网格的地方服务器不挖体素（`Battle.lua` 只记 `VpScorch`），客户端摆烤好的弹坑网格；战场上原来那些八个球围一圈的坑也换成它。
+  - 测试：`dunebake.lua`（网格每个顶点、`skinTop` 对地形）、`bakefull.lua "py=<有 zstandard 的 python>"`（开服到炸坑整条走一遍）；`hoggar.lua` 那条「圆球看得见」改成按石头长没长在地形里算。模拟器补了 `CreateDataModelContentAsync`、`BatchSetValues` 等。
+  - **没在真的 Studio 里看过**：接口照官方文档写，每一步判空；最值得看的是 F7 那一行和输出窗口「现场烘焙能用 / 用不了」。
 - **G 第一百零九包（12-28）**：接 B 的第一百零八包（整包合进来）。构建标记 `12-28 02:29 124d50b6`。用户在电脑前边玩边发的实拍和原话：「m270删了」「然后这个太卡通」（弹药窗口）
   「景观效果和宣传片差距很大」「我需要一款各方面细节顶级的游戏」「烟雾和pod做的也不真实」。
   - **真机曝光对出来了**（以后调光照这个算，`LightLooks.HOGGAR.day` 上面写着）：两张实拍（B 第一百零六包的光、第一百零八包的光）逐点量，

@@ -34,7 +34,24 @@ check(G.duneTiles.on, "用上了（" .. tostring(G.duneTiles.why) .. "，" .. t 
 check(G.duneTiles.n == 169, "十三乘十三块都摆上了：" .. G.duneTiles.n)
 check(G.groundSkin == true, "看得见的地面归网格管")
 local top, margin = Map.skinTop(500, 500)
-check(math.abs(top - Map.height(500, 500) - 0.02) < 1e-6 and margin > 0.75, string.format("Map.skinTop：正好在地形函数上，比体素高 %.2f 格", margin))
+check(math.abs(top - Map.height(500, 500) - 0.02) < 0.65 and margin > 0.75, string.format("Map.skinTop：贴着地形函数（差 %.2f），比体素高 %.2f 格", top - Map.height(500, 500), margin))
+-- 印子、车、石子落在看得见的那张三角面上：拿跟前一块的三角形重心对
+do
+  local w, m = 0, 0
+  for _, c in pairs(G.duneTiles.cells) do
+    if c.part and c.set == "FI" then
+      local mesh, cf = R.bakedOf[c.rec.part], c.part.CFrame
+      for i = 3, 90, 11 do
+        for k = 5, 88, 13 do
+          local a, b, d = cf * mesh.pos[i * 97 + k + 1], cf * mesh.pos[i * 97 + k + 2], cf * mesh.pos[(i + 1) * 97 + k + 1]
+          local x, y, z = (a.X + b.X + d.X) / 3, (a.Y + b.Y + d.Y) / 3, (a.Z + b.Z + d.Z) / 3
+          w, m = math.max(w, math.abs(Map.skinTop(x, z) - y)), m + 1
+        end
+      end
+    end
+  end
+  check(m > 300 and w < 0.005, string.format("Map.skinTop 就是看得见的那张三角面（%d 处，最多差 %.4f 格）", m, w))
+end
 local bad, worst, n, fi = 0, 0, 0, 0
 for _, c in pairs(G.duneTiles.cells) do
   if c.part then

@@ -227,6 +227,28 @@ function DuneTiles.init(G)
     return i0 >= center[1] - R_XL and i1 <= center[1] + R_XL and k0 >= center[2] - R_XL and k1 <= center[2] + R_XL
   end
 
+  -- 现在摆着的那块网格在 (x, z) 处多高（跟前的 FI 96 格、HI 64 格；再远的不管，返回 nil）：照拼的时候同一种切法（DuneBake.lua：对角线从 (i, k+1) 到 (i+1, k)）
+  local CUT = { FI = 96, HI = 64 }
+  local function surfaceAt(x, z)
+    local i, k = floor(x / PS), floor(z / PS)
+    local c = cells[ck(i, k)]
+    local n = c and c.part and CUT[c.set]
+    if not n then return nil end
+    local s = PS / n
+    local u, v = (x - i * PS) / s, (z - k * PS) / s
+    local a, b = min(floor(u), n - 1), min(floor(v), n - 1)
+    u, v = u - a, v - b
+    local x0, z0 = i * PS + a * s, k * PS + b * s
+    local h = Map.height
+    if u + v < 1 then
+      local o = h(x0, z0)
+      return o + (h(x0 + s, z0) - o) * u + (h(x0, z0 + s) - o) * v
+    end
+    local o = h(x0 + s, z0 + s)
+    return o + (h(x0, z0 + s) - o) * (1 - u) + (h(x0 + s, z0) - o) * (1 - v)
+  end
+  state.top = surfaceAt   -- 测试用
+
   -- Studio 里：没导入（远处是零件拼的，有棱角）、网格精度不是 Precise——只在输出窗口说一声
   --   （12-04 用户「文字太尴尬了」：原来在屏幕上方挂一大行 15 秒；用户每次都是新打开的游戏文件，每次都看见）
   local hinted = {}
@@ -248,7 +270,7 @@ function DuneTiles.init(G)
     -- 现场烤的：体素沉下去了就平着地形函数摆；没沉（地点文件里早就烘好了地形）就抬高半格多，盖住体素坡上的棱
     local drop = tonumber(workspace:GetAttribute("DuneDrop")) or 0
     state.sink = sets.baked and ((drop >= 0.7) and -0.02 or -0.6) or SINK
-    if sets.baked and Map.SKIN then Map.SKIN.lift, Map.SKIN.drop = -state.sink, drop end
+    if sets.baked and Map.SKIN then Map.SKIN.lift, Map.SKIN.drop, Map.SKIN.at = -state.sink, drop, surfaceAt end
     state.edge = R_XL * PS
     state.why = "好了"
     -- 网格精度：三档是自己做的，要 Precise（Roblox 不再按距离减面）；P_ 开头的网格插件会自动改，没装插件的在这里提醒
@@ -315,7 +337,7 @@ function DuneTiles.init(G)
         end
         if not center or center[1] ~= ci or center[2] ~= ck0 then plan(ci, ck0) end
         -- 镜头跟前三乘三块换成细的（贴着地面时；飞高了看不出来）：没烤好先用着原来的，烤好了再换
-        if sets.baked and p.Y - Map.height(p.X, p.Z) < 900 then
+        if sets.baked and p.Y - Map.height(p.X, p.Z) < (G.fly and 80 or 900) then
           for a = -1, 1 do
             for b = -1, 1 do
               local c = cells[ck(center[1] + a, center[2] + b)]

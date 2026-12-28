@@ -106,8 +106,9 @@ function Map.skinCovers() return true end
 -- 看得见的地面多高、比体素高出多少（赤桥雪谷同一套：Drive.lua 的 terrainLift、View.lua 的履带印、Fx.lua 的焦痕）；石头跟前照旧打射线（石头长在体素里）
 function Map.skinTop(x, z)
   local S = Map.SKIN
-  if Map.rockAt and Map.rockAt(x, z, 3) then return heightAt(x, z) + S.lift, 0 end
-  return heightAt(x, z) + S.lift, S.lift + S.drop
+  local y = (S.at and S.at(x, z) or heightAt(x, z)) + S.lift   -- S.at：这一处现在摆着的那块网格的面（三角形是平的，和地形函数差一两分米）
+  if Map.rockVoxOn and Map.rockAt and Map.rockAt(x, z, 3) then return y, 0 end
+  return y, S.lift + S.drop
 end
 Map.terrain = Map.terrain or heightAt
 -- 落在看得见的地面底下一点点的位置（射线打到的是沉下去的体素）抬上来；没沉的时候原样

@@ -22,7 +22,7 @@ function BakeArt.init(G)
   local function ticker()
     local at = os.clock()
     return function()
-      if os.clock() - at > (G.preload and 0.010 or 0.003) then
+      if os.clock() - at > ((G.preload and 0.012) or (G.lightKey == "hoggar" and 0.003) or 0.007) then   -- 在机库、加载画面里多占一点，战场上少占
         task.wait()
         at = os.clock()
       end
@@ -50,9 +50,10 @@ function BakeArt.init(G)
     local s = Lighting:FindFirstChildOfClass("Sky")
     if s then
       LL.setSky(s, G.lightKey or "hoggar")
-      -- 太阳的方位对一下：换过去以后隔一会儿看一眼（钟点钉在 7.3）
-      task.delay(2, function()
-        if G.lightKey ~= "hoggar" or not LL.BAKED then return end
+      -- 太阳的方位对一下：进了战场（钟点钉在 7.3）隔一会儿看一眼，对过一次就不看了
+      task.spawn(function()
+        repeat task.wait(2) until G.lightKey == "hoggar" and math.abs(Lighting.ClockTime - 7.3) < 0.1
+        if not LL.BAKED then return end
         local ok, d = pcall(function() return Lighting:GetSunDirection() end)
         if ok and typeof(d) == "Vector3" and d.Y > 0.05 and math.abs(d.X) + math.abs(d.Z) > 0.1 then
           local off = (math.deg(math.atan2(-d.Z, d.X)) - SUN_AZ + 180) % 360 - 180
@@ -142,11 +143,17 @@ function BakeArt.init(G)
     if begun or workspace:GetAttribute("BakeArt") ~= true or not Map.BAKE_ART then return end
     begun = true
     if LL.useLow then LL.useLow() end   -- 太阳压到十七度：光照换成配它的那一套
+    st.busy = true
     task.spawn(function()
+      -- 沙丘网格先烤（DuneTiles / DuneBake 那边）：最显眼的先出来
+      local DB = require(script.Parent:WaitForChild("DuneBake"))
+      local t0 = os.clock()
+      while not DB.sets and not DB.why and os.clock() - t0 < 25 do task.wait(0.1) end
       for _, f in ipairs({ sand, rocks, sky }) do
         local ok, err = pcall(f)
         if not ok then warn("[全面大战场] 现场烘焙出错：" .. tostring(err)) end
       end
+      st.busy = false
     end)
   end
   go()

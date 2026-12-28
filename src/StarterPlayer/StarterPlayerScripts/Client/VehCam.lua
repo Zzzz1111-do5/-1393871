@@ -72,6 +72,11 @@ function VehCam.init(G)
     end
     if len < s.len then s.len += (len - s.len) * (1 - math.exp(-dt * 22)) else s.len += (len - s.len) * (1 - math.exp(-dt * 2.5)) end
     local camPos = base + want * (s.len / o.dist) + s.push * 0.4
+    -- 看得见的地面是体素上面那层平滑网格（DuneTiles.lua）：上面那条射线打的是沉下去的体素，贴着缓坡时镜头会从沙子底下往外看——按网格的面抬上来
+    if G.groundSkin and G.Map and G.Map.skinTop then
+      local gy = G.Map.skinTop(camPos.X, camPos.Z)
+      if gy and camPos.Y < gy + 1.6 and camPos.Y > gy - 12 then camPos = V(camPos.X, gy + 1.6, camPos.Z) end
+    end
     -- 歪：世界的「上」往车身的「上」靠两成
     local upV = V(0, 1, 0)
     if o.up3 then
