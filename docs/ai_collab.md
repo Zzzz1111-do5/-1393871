@@ -1575,6 +1575,18 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第一百零七包（12-27）**：细节和观感第二包（用户「瞄准镜不够拟真硬核感」「不要抢戏 游戏的重点在对局上」「远近景画面立体感」「整套ui 增强代入感」）。构建标记 `12-27 20:47 c34f46f`。
+  - **炮长镜**：分划、读数全在 `Client/SightArt.lua`（`ART[样子](c)`，坐标单位像素、原点屏幕正中）；哪辆车哪种镜子、镜片颜色、弹种代号在 `SightDefs.lua`（`S.REAL / S.REAL_TREE / S.REAL_VEH / S.GLASS / S.LETTER / S.PLATE`，`S.look = "real"` 总开关）。
+    `GunSight.lua` 只剩遮罩（`Mask` 层 + `Stop` 光阑）、对焦、跟踪框。要加一种镜子：`S.REAL` 加一项、`ART` 加一个函数、`S.PLATE` 写型号。
+    会动的整块动：`SC` 距离表往下滑、`BC` 下降表尺往上滑、`DL` 距离盘转；不要每帧重画。防空镜（`fam.aa`）、望远镜没动。
+  - **战斗画面**：规矩是平时几乎看不见、要紧的时候亮几秒。`Client/TopLine.lua` 顶上那一行（`Hud.lua` 用）；`UiKit.K.point / K.hudTag` 没有底牌；`GunSight.tape3` 车外方位刻度转视角才出来；`WtTank.lua` 的 `Disc / Ring / Rpm / PlateBg` 没有了。
+    战斗画面上不要再加底牌、方框、条；没有底牌的字用米白 `TH.C.TEXT` 加描边。
+  - **远近层次**：`LightLooks` 每套光多了 `fogcA / fogsA / fogeA`（飞起来用的空气），`fogc / fogs / foge` 是贴地的；`DayNight.lua` 按高度混，吊舱和热像用飞起来那套。`Client/HazeBand.lua` 天边一圈；开镜时 `FarBlur` 对焦 200、只虚近处。
+  - **界面底子**：`ReplicatedStorage/UiKit.lua`（`G.Kit`：`K.button / K.dialog / K.frameUp / K.section / K.icon …`），颜色在 `Theme.lua`。按钮的字在里面的 `Label` 上，不在按钮自己的 `Text`；测试读字用 `T.say(控件)`。
+    页面：`HangarUi`（机库主页）、`WtSpawn`（重生选车页）、`WtMap`（大地图）、`WtBattle`（结算）、`CrewUi`（乘员透视图）、`VehSpec`（参数表，数都从实战用的表里读）、`VehProfile`（剪影图）、`WtAmmo / WtSkin / ModTree / LoadoutWin / Settings / CoinShop`。
+  - **地图**：`ReplicatedStorage/MapRelief.lua` 照高度算明暗，`MapUI.lua` 拿带渐变的色条拼；不建 `EditableImage`（正式服里画不出来）。`mapSatState / mapTilePx` 没有了，`minitiles.lua` 删了，`minimap.lua` 重写。
+  - `Hud.lua` 顶栏重做时删掉了 `local t`，第一次出生的任务提示那几行还在用——会让战斗画面停止刷新，已修；改这个文件以后一定跑 `syntax.lua`。
+  - 还没换新样子的：步兵用的主菜单（`Menu`）、旧的结算卡（`UI.lua` 的 `results`，只有非战雷模式用）。
 - **B 第一百零六包（12-27）**：细节和观感（用户「把整个游戏各种细节跟观感全部拉满」，分几包，这是第一包）。构建标记 `12-27 09:18 ec1f4d08`。
   - **大厅的布景**：`Client/HangarSet.lua`（新）`Set.ground(m, at)` 机库、`Set.air(m, at)` 停机坪、`Set.sun(d)` 光束朝向；`HangarStage.lua` 只管镜头、转台、景深（`Stage.lens()`，`FarBlur` 读它）。
     两块面不许贴在一起（频闪）：改完跑 `hangarzfight.lua`。
