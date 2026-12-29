@@ -87,6 +87,8 @@ function Scars.init(G)
         if grp == "turret" or grp == "kit" or grp == "aps" then cf, col = tF * off, BURN.turret
         elseif grp == "gun" then cf, col = gF * off, BURN.gun
         elseif grp == "rws" then cf, col = rF * off, BURN.turret
+        elseif grp == "las" then cf, col = tF * CF(M.laspiv) * off, BURN.turret
+        elseif grp == "lah" then cf, col = tF * CF(M.laspiv + M.lahpiv) * off, BURN.turret
         elseif grp == "wheel" then
           local w = M.wheels and M.wheels[idx]
           cf, col = B * ((w and CF(w.x, w.r, w.z)) or CF()) * off, BURN.wheel

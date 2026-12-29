@@ -12,7 +12,10 @@ def pbr(name, d, ext="png", tint=None):
     """c n r m 四张 → 材质；tint：颜色再乘一个（线性）"""
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; T = lambda f, s: (lambda n: (setattr(n, "image", img(f"{d}/{f}.{ext}", s)), n)[1])(t.nodes.new("ShaderNodeTexImage")); c = T("c", True); out = c.outputs[0]
     if tint is not None: x = t.nodes.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*tint, 1); t.links.new(out, x.inputs[6]); out = x.outputs[2]
-    t.links.new(out, b.inputs["Base Color"]); n = T("n", False); k = t.nodes.new("ShaderNodeNormalMap"); t.links.new(n.outputs[0], k.inputs[1]); t.links.new(k.outputs[0], b.inputs["Normal"]); t.links.new(T("r", False).outputs[0], b.inputs["Roughness"]); t.links.new(T("m", False).outputs[0], b.inputs["Metallic"]); return m
+    t.links.new(out, b.inputs["Base Color"]); n = T("n", False); k = t.nodes.new("ShaderNodeNormalMap"); t.links.new(n.outputs[0], k.inputs[1]); t.links.new(k.outputs[0], b.inputs["Normal"]); t.links.new(T("r", False).outputs[0], b.inputs["Roughness"]); t.links.new(T("m", False).outputs[0], b.inputs["Metallic"]); cull(t, b); return m
+def cull(t, b):
+    """背面不画（同游戏）：原模型有的外皮正反贴着两张面"""
+    o = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL"); g = t.nodes.new("ShaderNodeNewGeometry"); x = t.nodes.new("ShaderNodeMixShader"); tr = t.nodes.new("ShaderNodeBsdfTransparent"); t.links.new(g.outputs["Backfacing"], x.inputs[0]); t.links.new(b.outputs[0], x.inputs[1]); t.links.new(tr.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0])
 def flat(name, col, rough=.6, metal=0): m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*col, 1); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal; return m
 def mesh(name, P, N, UV, mat, S=1.0):
     """三角形汤 → 物体；模型坐标 y 朝上 → Blender z 朝上；UV 的 v 往下 → 翻过来"""
@@ -34,9 +37,17 @@ def kit(out, o):
 def palette(C, k=4):
     """漆面零件的染色归成几种（游戏里一种颜色一块网格）"""
     import cv2; X = np.cbrt(np.maximum(C, 1e-4)).astype(np.float32); k = min(k, len(np.unique(np.round(X, 2), axis=0))); cv2.setRNGSeed(2); _, l, _ = cv2.kmeans(X, k, None, (3, 60, 1e-4), 4, cv2.KMEANS_PP_CENTERS); l = l.reshape(-1); return l, np.stack([np.median(C[l == i], 0) for i in range(k)])
+def single(c, e):
+    """正反叠着两张的外皮：只留朝外看得见的那张（打包时也是这么去的）"""
+    q = np.round(c.P.mean(1)/.0015).astype(np.int64); _, inv, cnt = np.unique(q, axis=0, return_inverse=True, return_counts=True); inv = inv.reshape(-1); two = np.where(cnt[inv] > 1)[0]; keep = np.ones(len(c.P), bool)
+    if not len(two): return keep
+    R = e.Rays(c.P[~np.isin(c.k, ["era"])]); d = e.cosdirs(c.n[two], 32, np.random.default_rng(1)); f = np.zeros(len(two))
+    for w in [(1/3, 1/3, 1/3)]+[(a, b, 1-a-b) for a in (.06, .3, .6, .88) for b in (.06, .35, .7) if a+b < .95]: f = np.maximum(f, R.free(np.repeat((c.P[two]*np.array(w)[None, :, None]).sum(1)+c.n[two]*.004, 32, 0), d.reshape(-1, 3), 30.).reshape(-1, 32).mean(1))
+    best = np.zeros(len(cnt)); np.maximum.at(best, inv[two], f); keep[two] = (f >= best[inv[two]]-1e-9) & (f > .01); return keep
 def veh(key, out, o):
     import vehdet as vd; c = vd.load(key, True) if o.get("det", "1") != "0" else vd.Car(key); [print("  !", w) for w in c.warn]; sc = reset(); light(sc, float(o.get("az", 235)), float(o.get("el", 30)), 4.4, .85); d = f"{vd.FT}/veh_{key}"; ok = c.k != "era"
     if o.get("hide"): import re; ok &= np.array([re.match(o["hide"], g) is None for g in c.g])
+    ok &= single(c, vd.e)
     m = pbr("base", d, "jpg"); q = ok & ~c.flat; mesh("base", c.P[q], c.N[q], c.UV[q], m)
     for col in np.unique(c.gc[ok & c.flat], axis=0): q = ok & c.flat & (c.gc == col).all(1); mesh("flat", c.P[q], c.N[q], c.UV[q], flat("f", vd.e.srgb2lin(col/255), .25 if col.sum() < 180 else .6))
     if c.items or c.lines:

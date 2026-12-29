@@ -11,7 +11,7 @@ R.zstd = TEST_ARGS:match("py=(%S+)") or "python3"
 T.mapName, T.wtMode, T.matchMode, T.farMesh = "hoggar", true, true, true
 R.workspace:SetAttribute("FarMeshCfg", "7,6,10")
 R.workspace:SetAttribute("DuneTilesCfg", "2,3,5")
-local KEYS = { "veh_type59", "veh_pantsir", "veh_t72b3", "veh_ztz99a2", "air_z10", "air_x47b_v4", "air_gj11", "sto_stores" }
+local KEYS = { "kit_veh", "veh_type59", "veh_pantsir", "veh_t72b3", "veh_ztz99a2", "air_z10", "air_x47b_v4", "air_gj11", "sto_stores" }
 do   -- 地点文件里的 ServerStorage.Art（tools/build_rbxlx.py 同样切成一段段 Base64）
   local A64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
   local function b64(s)
@@ -74,10 +74,11 @@ local IM, IA = R.require(RS.ImportedMeta), R.require(RS.ImportedAir)
 local function boxes(parts)
   local o = {}
   for _, p in pairs(parts) do
-    if p.k ~= "int" and p.k ~= "cav" and p.k ~= "inside" and p.k ~= "era" and not p.old then
+    if p.k ~= "int" and p.k ~= "cav" and p.k ~= "inside" and p.k ~= "era" and not p.old and not p.det then   -- det：后加的细节零件（天线会高出去）
       local c, s = V3.new(p.c[1], p.c[2], p.c[3]), V3.new(p.s[1], p.s[2], p.s[3]) * 0.5
-      local b = o[p.g]
-      if b then b[1], b[2] = b[1]:Min(c - s), b[2]:Max(c + s) else o[p.g] = { c - s, c + s } end
+      local g = (p.g == "Las" or p.g == "LasH") and "Turret" or p.g   -- 99A 的激光装置是打包时从炮塔上拆出来的
+      local b = o[g]
+      if b then b[1], b[2] = b[1]:Min(c - s), b[2]:Max(c + s) else o[g] = { c - s, c + s } end
     end
   end
   return o
@@ -165,6 +166,31 @@ for _, it in ipairs({ { "type59" }, { "pantsir" }, { "t72b3" }, { "ztz99a", "ztz
       local a, b = (f * sh.offR).Position, (f * sh.offL).Position
       check(math.abs(a.Y - lk.c.Y) < 1e-3 and math.abs(b.Y - lk.c.Y) < 1e-3 and math.abs(a.X + b.X) < 1e-3, id .. "：履带板贴地那段的高度和原来的履带一样，左右对称")
     end
+  end
+  -- 细节零件（KitMesh.lua）：漆面的染了色、帆布工具这些不染，跟着自己那一组
+  local nd, tinted, nat = 0, 0, 0
+  for _, x in ipairs(M.parts) do
+    if x[1]:GetAttribute("Det") then
+      nd = nd + 1
+      if x[1]:GetAttribute("KitTint") then tinted = tinted + 1 elseif x[1]:GetAttribute("KitNat") then nat = nat + 1 end
+      if not x[1]:FindFirstChildOfClass("SurfaceAppearance") then nd = -99 end
+    end
+  end
+  if id == "ztz99a2" then
+    check(nd >= 6 and tinted > 0 and nat > 0 and tinted + nat == nd, string.format("%s：细节零件 %d 块（漆面 %d、本色 %d）", id, nd, tinted, nat))
+    -- 炮塔顶的激光压制装置：底座、机头各成一组，被照到就转过去
+    local las, lah = 0, 0
+    for _, x in ipairs(M.parts) do if x[2] == "las" then las = las + 1 elseif x[2] == "lah" then lah = lah + 1 end end
+    check(M.laspiv ~= nil and M.lahpiv ~= nil and las > 0 and lah > 0, string.format("99A：激光装置的底座 %d 块、机头 %d 块", las, lah))
+    if C.lasStep then
+      local v, tF = { M = M }, R.CFrame.new(100, 5, 100)
+      v.lasAt, v.lasTill = V3.new(400, 60, 100), 1e18
+      local bF, hF, mv
+      cli(function() for _ = 1, 90 do bF, hF, mv = C.lasStep(v, M, tF, 1 / 30, false, false) end end)
+      local to = (V3.new(400, 60, 100) - hF.Position).Unit
+      check(hF.LookVector:Dot(to) > 0.995 and not mv, string.format("99A：被右边的激光照到，三秒内机头对准（差 %.1f 度）", math.deg(math.acos(math.min(1, hF.LookVector:Dot(to))))))
+      check(math.abs(bF.LookVector.Y) < 1e-6, "99A：底座只绕竖轴转")
+    else check(false, "LasHead 没装上") end
   end
   if id == "t72b3" then   -- 原来和车身粘在一块的车轮：打包时拆开了，转得起来
     local nw, road = 0, 0

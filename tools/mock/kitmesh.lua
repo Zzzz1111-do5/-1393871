@@ -60,4 +60,4 @@ for id in (TEST_ARGS:match("veh=(%S+)") or "m2a3"):gmatch("[%w_]+") do
     check(mp == 0, id .. "：贴图坐标都在图里")
   end
 end
-()
+T.summary()

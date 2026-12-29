@@ -112,6 +112,18 @@ class B:
         a = np.arange(6)*np.pi/3; e_ = "edge" if mat in PAINT else mat; T = lambda k, yy: [c+R@np.array([r*k*math.cos(t), yy, -r*k*math.sin(t)]) for t in a]; L0, L1, L2 = T(1, y0), T(1, y0+h*.82), T(.84, y0+h)
         for i in range(6): j = (i+1) % 6; s.poly([L0[i], L0[j], L1[j], L1[i]], mat); s.poly([L1[i], L1[j], L2[j], L2[i]], e_, [(20+i*9, 5), (28+i*9, 5), (28+i*9, 12), (20+i*9, 12)])
         s.poly(L2, mat)
+    def band(s, P, w, t, mat="paint", ax=(1, 0, 0), edge=None):
+        """弯成形的扁铁 / 带子：P 是外皮中线上的点，ax 是带子宽的方向"""
+        P = [np.asarray(p, float) for p in P]; ax = U(ax); g = s.sm(); e_ = edge or ("edge" if mat in PAINT else mat); W, H = REG[mat][2:]; u = 3.0+s.r.rand()*30; m = len(P); D = [U(P[min(i+1, m-1)]-P[max(i-1, 0)]) for i in range(m)]; N = [U(np.cross(ax, d)) for d in D]; h = min(w*1000, H-4)
+        for i in range(m-1):
+            a, b, na, nb_ = P[i], P[i+1], N[i], N[i+1]; l = np.linalg.norm(b-a)*1000; u = 3.0 if u+l > W-3 else u; x = ax*w/2; s.poly([a-x, a+x, b+x, b-x], mat, [(u, 2), (u, 2+h), (u+l, 2+h), (u+l, 2)], g)
+            for sg in (-1, 1): q = [a+x*sg, a+x*sg-na*t, b+x*sg-nb_*t, b+x*sg]; s.poly(q if sg > 0 else q[::-1], e_, None)
+            u += l
+    def small(s, c, y=(0, 1, 0), r=.0085, h=.006, mat="paint", tw=0.3):
+        """最省面的六角头"""
+        R = frame(y); a = np.arange(6)*np.pi/3+tw; T = lambda k, yy: [np.asarray(c, float)+R@np.array([r*k*math.cos(t), yy, -r*k*math.sin(t)]) for t in a]; lo, up = T(1.12, 0), T(.94, h); e_ = "edge" if mat in PAINT else mat
+        for i in range(6): j = (i+1) % 6; s.poly([lo[i], lo[j], up[j], up[i]], e_, [(20+i*9, 5), (28+i*9, 5), (28+i*9, 13), (20+i*9, 13)])
+        s.poly(up, mat)
     def rivet(s, c=(0, 0, 0), y=(0, 1, 0), r=.009, mat="paint", n=7): s.lathe([(r, 0), (r*.92, r*.34, mat), (r*.62, r*.62, mat), (0, r*.72, mat)], n, mat, c, frame(y), 60)
     def add(s, o, c=(0, 0, 0), R=None, k=1.0):
         """把另一堆面搬过来"""
@@ -168,10 +180,10 @@ def grab40(): return _grab(.42, .075, .009, 13)
 @part
 def step():
     """蹬车的脚蹬：扁钢弯的"""
-    b = B(14); w = .035; P = [(-.13, 0), (-.13, .15), (-.11, .17), (.11, .17), (.13, .15), (.13, 0)]
-    for (x0, y0), (x1, y1) in zip(P[:-1], P[1:]): d = np.array([x1-x0, y1-y0, 0]); l = np.linalg.norm(d); b.box(((x0+x1)/2, (y0+y1)/2, 0), (l+.006, .009, w), "paint", .002, frame(np.cross([0, 0, 1.0], d), d))
-    for x in np.linspace(-.09, .09, 7): b.box((x, .176, 0), (.008, .004, w), "edge", .001)
-    for sg in (-1, 1): b.box((sg*.13, .006, 0), (.05, .012, w+.02), "paint", .002); b.bolt((sg*.147, .012, 0), af=.017, h=.007)
+    b = B(14); b.band([(-.17, .003, 0), (-.134, .003, 0), (-.130, .012, 0), (-.130, .150, 0), (-.118, .166, 0), (-.100, .172, 0), (.100, .172, 0), (.118, .166, 0), (.130, .150, 0), (.130, .012, 0), (.134, .003, 0), (.17, .003, 0)], .036, .008, ax=(0, 0, -1))
+    b.band([(.121, .012, 0), (.121, .148, 0), (.112, .160, 0), (.098, .164, 0), (-.098, .164, 0), (-.112, .160, 0), (-.121, .148, 0), (-.121, .012, 0)], .036, .0005, ax=(0, 0, 1))
+    for x in np.linspace(-.085, .085, 6): b.box((x, .174, 0), (.007, .004, .034), "edge", 0)
+    for sg in (-1, 1): b.small((sg*.152, .003, 0), r=.010, h=.008)
     return b
 @part
 def liftring():
@@ -214,10 +226,9 @@ def cableeye():
     b = B(20); b.tube(arc((.060, .018, 0), X, Z, .040, 0, 345, 17), .0135, 8, "steel", closed=True); b.lathe([(.016, 0), (.021, .008), (.019, .085), (.0145, .105)], 10, "steel", (.016, .018, 0), frame(-X)); return b
 @part
 def cableclamp():
-    """压钢缆的卡子：座、压板、蝶形螺母"""
-    b = B(21); b.box((0, .004, 0), (.040, .008, .105), "paint", .002); P = arc((0, .018, 0), Z, Y, .021, -10, 190, 9)
-    for p, q in zip(P[:-1], P[1:]): d = q-p; b.box((p+q)/2, (.034, .0045, np.linalg.norm(d)+.002), "paint", .001, frame(np.cross(d, X), X))
-    for sg in (-1, 1): b.bolt((0, .008, sg*.040), af=.017, h=.007)
+    """压钢缆的卡子：座、压板、两颗螺栓"""
+    b = B(21); b.box((0, .004, 0), (.040, .008, .105), "paint", .0); b.band([(0, .008, .048), (0, .012, .026)]+arc((0, .018, 0), Z, Y, .0215, 15, 165, 7)+[(0, .012, -.026), (0, .008, -.048)], .034, .0045)
+    for sg in (-1, 1): b.small((0, .010, sg*.039), r=.0095, h=.008)
     return b
 # ================================================================ 随车工具（都躺着，连卡箍）
 def _clip(b, x, w=.055, h=.045):
@@ -309,8 +320,8 @@ def horn(): b = B(58); b.lathe([(.022, 0), (.022, .05), (.030, .075), (.052, .10
 def antbase():
     """天线座：法兰、弹簧、绝缘子"""
     b = B(59); b.lathe([(.060, 0), (.060, .010), (.050, .014, "edge"), (.040, .014), (.034, .050), (.030, .055, "black"), (.030, .075, "black"), (.018, .080, "black"), (.016, .082, "dark"), (.016, .150, "dark"), (.011, .158, "steel"), (.009, .200, "steel"), (0, .200, "steel")], 14, "paint", crease=30)
-    for i in range(6): a = i*np.pi/3; b.bolt((.049*math.cos(a), .012, .049*math.sin(a)), af=.012, h=.006, washer=False)
-    b.tube([(.021*math.cos(t), .082+.0660*t/(10*np.pi), .021*math.sin(t)) for t in np.linspace(0, 10*np.pi, 61)], .0042, 5, "steel"); return b
+    for i in range(6): a = i*np.pi/3; b.small((.049*math.cos(a), .012, .049*math.sin(a)), r=.007, h=.005)
+    b.tube([(.021*math.cos(t), .082+.0660*t/(10*np.pi), .021*math.sin(t)) for t in np.linspace(0, 10*np.pi, 41)], .0042, 4, "steel"); return b
 @part
 def lwr():
     """激光告警探头：斜切小盒，三面小窗"""
@@ -324,11 +335,10 @@ def gps():
 @part
 def hinge():
     b = B(71)
-    for sg in (-1, 1): b.box((0, .005, sg*.036), (.125, .010, .052), "paint", .002)
-    b.cyl((-.066, .014, 0), X, .0105, .132, 10, "paint")
-    for x in (-.022, .022): b.lathe([(.0112, 0), (.0112, .002, "dark")], 10, "dark", (x, .014, 0), frame(X))
+    for sg in (-1, 1): b.box((0, .005, sg*.036), (.125, .010, .052), "paint", .002, skip="d")
+    b.cyl((-.066, .014, 0), X, .0105, .132, 8, "paint", .001)
     for sx in (-1, 1):
-        for sz in (-1, 1): b.bolt((sx*.040, .010, sz*.040), af=.014, h=.006, washer=False)
+        for sz in (-1, 1): b.small((sx*.040, .010, sz*.040), r=.008, h=.006)
     return b
 @part
 def latch():
@@ -478,12 +488,12 @@ def logstrap():
 def mudflap():
     """挡泥胶皮：上沿一条压铁"""
     b = B(111); b.box((0, .007, .16), (.46, .014, .32), "rubber", .003); b.box((0, .017, .024), (.46, .007, .045), "paint", .002)
-    for x in np.linspace(-.20, .20, 6): b.bolt((x, .020, .024), af=.017, h=.007)
+    for x in np.linspace(-.20, .20, 6): b.small((x, .020, .024), r=.010, h=.007)
     return b
 @part
 def wiper(): b = B(112); b.cyl((0, 0, 0), Y, .012, .022, 8, "black"); b.box((.070, .020, 0), (.15, .005, .010), "black", .001); b.box((.13, .012, 0), (.006, .010, .15), "black", .001); return b
 @part
-def conduitclip(): b = B(113); b.box((0, .0025, 0), (.022, .005, .058), "paint", .001); P = arc((0, .010, 0), Z, Y, .0125, 0, 180, 7); [b.box((p+q)/2, (.018, .003, np.linalg.norm(q-p)+.001), "paint", .0006, frame(np.cross(q-p, X), X)) for p, q in zip(P[:-1], P[1:])]; b.bolt((0, .005, .021), af=.012, h=.005, washer=False); return b
+def conduitclip(): b = B(113); b.band([(0, .003, .030), (0, .004, .014)]+arc((0, .010, 0), Z, Y, .0125, 20, 160, 5)+[(0, .004, -.014), (0, .003, -.030)], .018, .003); b.small((0, .003, .023), r=.006, h=.004); return b
 @part
 def junction():
     """接线盒，出两个插头"""
@@ -633,6 +643,37 @@ def wingcan():
     b = B(154); b.box((0, .006, 0), (.40, .012, .20), "paint", .002)
     for sx in (-1, 1): b.box((sx*.198, .06, 0), (.006, .12, .19), "paint", .001)
     b.box((0, .06, -.098), (.40, .03, .005), "paint", .001); b.box((0, .06, .098), (.40, .03, .005), "paint", .001); return b
+@part
+def snorkel():
+    """潜渡用的通气筒：横绑在炮塔后面"""
+    b = B(160); r = .100; b.lathe([(r*.86, -.92, "dark"), (r*.86, -.95, "dark"), (r, -.95), (r+.012, -.94), (r+.012, -.90), (r, -.89), (r, -.30), (r+.008, -.29), (r+.008, -.26), (r, -.25), (r, .30), (r+.008, .31), (r+.008, .34), (r, .35), (r, .88), (r+.014, .89), (r+.014, .95), (r*.5, .955), (0, .955)], 18, "paint", (0, .125, 0), frame(X), 34)
+    for x in (-.55, .55):
+        P = [np.array([x, .125+(r+.004)*math.cos(t), (r+.004)*math.sin(t)]) for t in np.linspace(-.85*np.pi, .85*np.pi, 15)]
+        for p, q in zip(P[:-1], P[1:]): b.box((p+q)/2, (.040, .004, np.linalg.norm(q-p)+.003), "steel", .0008, frame(np.cross(q-p, X), X))
+        b.box((x, .012, 0), (.060, .024, .11), "paint", .003); b.box((x, .235, 0), (.030, .020, .045), "steel", .003)
+    return b
+@part
+def meshfloor():
+    """储物筐底：编织网加角钢边"""
+    b = B(161); w, d = .64, .32; b.box((0, .004, 0), (w-.02, .004, d-.02), "grille", 0)
+    for sg in (-1, 1): b.box((0, .006, sg*(d/2-.008)), (w, .014, .016), "paint", .002); b.box((sg*(w/2-.008), .006, 0), (.016, .014, d-.03), "paint", .002)
+    return b
+@part
+def helmet():
+    """坦克帽 / 头盔挂在筐边"""
+    b = B(162); b.lathe([(.118, 0), (.128, .02), (.124, .07), (.100, .115), (.055, .140), (0, .147)], 16, "canvas", crease=60); b.box((0, .03, -.118), (.12, .04, .03), "canvas", .01); return b
+@part
+def fueldrum():
+    """二百升油桶：滚筋、桶盖"""
+    b = B(163); r = .285; L = .44; b.lathe([(0, -L+.02), (r-.02, -L+.02), (r-.015, -L), (r, -L), (r, -L*.36), (r+.014, -L*.33), (r, -L*.30), (r, L*.30), (r+.014, L*.33), (r, L*.36), (r, L), (r-.015, L), (r-.02, L-.02), (0, L-.02)], 22, "paint", (0, r, 0), frame(X), 34); b.cyl((L-.02, r+.18, .06), X, .032, .018, 10, "paint"); b.cyl((L-.02, r-.10, -.14), X, .018, .014, 8, "steel"); return b
+@part
+def sidelamp():
+    """车首的灯组：两只灯共一个护栏"""
+    b = B(164); b.box((0, .006, 0), (.34, .012, .15), "paint", .003)
+    for x, r in ((-.080, .070), (.085, .055)): b.lathe([(0, -.070), (r*.62, -.062), (r*.95, -.03), (r, .012), (r*.96, .020, "edge"), (r*.88, .020), (r*.86, .008, "steel")], 16, "paint", (x, .012+r+.012, 0), frame(-Z), 34); b.lathe([(r*.87, .008, "clear"), (r*.5, .016, "clear"), (0, .018, "clear")], 16, "clear", (x, .012+r+.012, 0), frame(-Z), 60)
+    for x in (-.165, .165): b.tube([(x, .012, .070), (x, .185, .050), (x, .195, -.05), (x, .012, -.095)], .0068, 6, "paint")
+    for y, z in ((.192, -.045), (.100, -.074)): b.tube([(-.165, y, z), (.165, y, z)], .0062, 6, "paint")
+    b.tube([(0, .195, .0), (0, .192, -.045), (0, .012, -.095)], .0060, 6, "paint"); return b
 _mesh = {}
 def get(k):
     """零件 → (P, N, UV, 漆面?)"""

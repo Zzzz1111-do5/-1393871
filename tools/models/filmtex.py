@@ -199,7 +199,7 @@ def air_paint(col, O, bev, ao, rough=0.42, metal=0.15, line=0.6, px=0.01):
     x, y, z = O.T; u = y; v = np.abs(x) + z * 0.9; row = np.floor(v / 0.62); u2 = u - (row % 2) * 0.5 * 1.25; cx = np.floor(u2 / 1.25); fu = (u2 / 1.25 - cx) * 1.25; fv = (v / 0.62 - row) * 0.62; e = np.minimum(np.minimum(fu, 1.25 - fu), np.minimum(fv, 0.62 - fv)); w = 0.006; g = np.clip((w * 0.5 + px * 0.5 - e) / px, 0, 1) * np.minimum(1.0, w / px + 0.35)
     t = (np.sin(row * 12.9898 + cx * 78.233) * 43758.5453) % 1; c = col * mix(np.full(len(col), line, np.float32), np.ones(3), (0.93 + 0.11 * t)[:, None] * np.ones(3)); c = mix(g * line * 0.75, c, c * 0.35); n = noise(O, 0.9, 5, 0.65); n2 = noise(O, (6.0, 0.5, 6.0), 4, 0.6); c = mix(ss(n2, 0.5, 0.8) * 0.28, c, col * 0.55); c = c * ss(n, 0.3, 0.7, 0.88, 1.08)[:, None]; m = ss(bev, 0.3, 0.9) * ss(noise(O, 30, 3, 0.6), 0.5, 0.65) * 0.35; c = mix(m, c, (0.30, 0.30, 0.30)); return c, ss(n, 0.3, 0.7, rough - 0.07, rough + 0.08) + g * 0.2, np.full(len(c), metal, np.float32) + m * 0.5, -g
 RX = dict(glass=re.compile(r"glass|glsaa|lens|optic|window|mirror|visor|canopy|Color_J13|Corrogated_Shiny", re.I), light=re.compile(r"light(?!_?gr[ae]y)|lamp", re.I), rubber=re.compile(r"rubber|tire|tyre", re.I), track=re.compile(r"track|chain|gusen", re.I), metal=re.compile(r"chrome|steel|barrel|noz|exhaust", re.I))
-CAR = dict(ztz99a2=[(r"sdsd", dict(rough=0.78, dust=0.62, wear=0.75)), (r"Type-99tank", dict(rgb=(0.075, 0.085, 0.045), rough=0.78, dust=0.6)), (r"133009", dict(rgb=(0.05, 0.055, 0.035), rough=0.6, dust=0.65)), (r"A07", dict(rgb=(0.35, 0.012, 0.01), rough=0.25, dust=0.35, wear=0)), (r"D0", dict(rgb=(0.45, 0.40, 0.22), rough=0.25, dust=0.35, wear=0))],
+CAR = dict(ztz99a2=[(r"sdsd", dict(rough=0.78, dust=0.62, wear=0.75)), (r"Type-99tank", dict(rgb=(0.075, 0.085, 0.045), rough=0.78, dust=0.6)), (r"133009", dict(rgb=(0.05, 0.055, 0.035), rough=0.6, dust=0.65)), (r"A07", dict(rgb=(0.36, 0.014, 0.010), rough=0.45, dust=0.30, wear=0.2)), (r"D0", dict(rgb=(0.62, 0.36, 0.045), rough=0.45, dust=0.30, wear=0.2))],
            t90m=[(r".", dict(rough=0.68, dust=0.70, wear=0.6))],
            # F-16 的风挡和机身同一张贴图：按位置（|x|、最低 y、z 前后）加深浅认
            # 座舱盖：这些原模型是实心的浅色塑料，换成深色玻璃（座舱盖那几块里只有这种材质是玻璃，别的是边框）
@@ -426,7 +426,7 @@ def shape(kind, key, size=2048, log=print, skin=None):
                 l, m = kept[q, v_][0]; ch[ix] = l + nc; nc += m
         r3 = np.where(real)[0]; cr = ch[r3]; ax = np.zeros((nc, 3)); np.add.at(ax, cr, n[r3] * A[r3][:, None]); ax /= np.linalg.norm(ax, axis=1, keepdims=True) + 1e-12; up = np.where(np.abs(ax[:, 1:2]) < 0.9, np.array([[0., 1, 0]]), np.array([[0, 0, -1.]])); uu = np.cross(up, ax); uu /= np.linalg.norm(uu, axis=1, keepdims=True); vv = np.cross(ax, uu)      # 从外面看：u 向右、v 向上
         P2 = np.stack([(P[r3] * uu[cr][:, None]).sum(-1), (P[r3] * vv[cr][:, None]).sum(-1)], -1) * S; an = np.radians(np.arange(0, 90, 5)); Rr = np.stack([np.cos(an), np.sin(an)], 1); ai, lo, wh = _rects(P2, cr, nc, Rr); v90 = np.zeros(nc); np.maximum.at(v90, cr, vis[r3]); hid = v90 <= 0; HB = 10
-        w = np.select([v90 < 0.03, v90 < 0.1], [0.55, 0.8], 1.0); q = np.zeros(nc, int); q[cr] = r3; w = w * np.where(kd[q] == "inside", 0.5, 1) * np.array([0.85 if re.match(r"^W\d", x) else 1 for x in gu])[gid[q]]; pad = 2 if size <= 2048 else 3; sh_ = np.where(~hid)[0]; s, pos_, box_ = pack(np.concatenate([wh[sh_], [[1e-6, 1e-6]]]), np.concatenate([w[sh_], [1.0]]), size, pad, HB); pos = np.zeros((nc, 2), int); box = np.full((nc, 2), HB); pos[:] = pos_[-1]; pos[sh_] = pos_[:-1]; box[sh_] = box_[:-1]
+        w = np.select([v90 < 0.03, v90 < 0.1], [0.55, 0.8], 1.0); q = np.zeros(nc, int); q[cr] = r3; w = w * np.where((kd[q] == "inside") & (v90 < 0.1), 0.5, 1) * np.array([0.85 if re.match(r"^W\d", x) else 1 for x in gu])[gid[q]]; pad = 2 if size <= 2048 else 3; sh_ = np.where(~hid)[0]; s, pos_, box_ = pack(np.concatenate([wh[sh_], [[1e-6, 1e-6]]]), np.concatenate([w[sh_], [1.0]]), size, pad, HB); pos = np.zeros((nc, 2), int); box = np.full((nc, 2), HB); pos[:] = pos_[-1]; pos[sh_] = pos_[:-1]; box[sh_] = box_[:-1]
         X = P2[..., 0] * Rr[ai[cr], 0][:, None] + P2[..., 1] * Rr[ai[cr], 1][:, None]; Y = -P2[..., 0] * Rr[ai[cr], 1][:, None] + P2[..., 1] * Rr[ai[cr], 0][:, None]; eff = w * s; lim = ((box - 1 - 2 * pad) / np.maximum(wh * eff[:, None], 1e-9)).min(1); eff = eff * np.minimum(lim, 1)      # 太长的片单独缩一点；看不见的缩进小格子
         x = (X - lo[cr, 0][:, None]) * eff[cr][:, None] + pos[cr, 0][:, None] + pad + 0.5; y = size - ((Y - lo[cr, 1][:, None]) * eff[cr][:, None] + pos[cr, 1][:, None] + pad + 0.5); T2 = np.zeros((NT, 3, 2)); T2[r3] = np.stack([x, y], -1); T2 = np.take_along_axis(T2[own], cor[..., None], 1); rv = r3[~hid[cr]]; rv = rv[np.lexsort((-vis[rv], cov[rv] > 0))];
         a_, x_ = _raster(T2[rv] / 2, hs_, hs_, rv.astype(np.int32)); b_, y_ = _raster(T2[rv][::-1] / 2, hs_, hs_, rv[::-1].astype(np.int32)); at = lambda i, w: (P[i] * np.stack([1 - w[:, 0] - w[:, 1], w[:, 0], w[:, 1]], 1)[..., None]).sum(1); k = (a_ >= 0) & (b_ >= 0) & (a_ != b_); d_ = np.linalg.norm(at(a_[k], x_[k]) - at(b_[k], y_[k]), axis=1) > np.maximum(0.05, 3.0 / (eff[ch[a_[k]]] * S)); e_ = np.stack([a_[k][d_], b_[k][d_]], 1); lap = 100 * len(e_) / max((a_ >= 0).sum(), 1)
@@ -465,7 +465,7 @@ def shape(kind, key, size=2048, log=print, skin=None):
     if os.environ.get("FTAO"): np.savez(os.environ["FTAO"], p=p[::7], nn=nn[::7], ao=ao[::7], t=t[::7], P=P, n=n, CN=CN, allP=allP, T2=T2, ch=ch, v90=v90, vis=vis, wh=wh, eff=eff, pos=pos, box=box, own=own, bi=bi); raise SystemExit
     log(f"遮蔽，{time.time() - t0:.1f}s")
     G_ = locals(); return {k: G_[k] for k in KEEP2}
-KEEP2 = "veh M t NT key mask gid kd skin trk heli O nn fl size n ct Rr ei kind info B T bi P CN dup mats own A gu pre ao sharp ai same T2 cen bev UV uu vv t0 u0 h mpp p".split()
+KEEP2 = "veh M t NT key mask gid kd skin trk heli O nn fl size n ct Rr ei kind info B T bi P CN vis dup mats own A gu pre ao sharp ai same T2 cen bev UV uu vv t0 u0 h mpp p".split()
 def bake(kind, key, size=2048, log=print, skin=None):
     """几何那一半（拆片、排版、棱边、明暗：慢）+ 上色那一半。FTCACHE=目录：几何那一半存下来，改颜色时不用重算"""
     d = os.environ.get("FTCACHE"); f = d and f"{d}/{kind}_{key}_{size}.pkl"
@@ -476,9 +476,9 @@ def bake(kind, key, size=2048, log=print, skin=None):
         if f: import pickle; os.makedirs(d, exist_ok=True); pickle.dump(C, open(f, "wb"), 4)
     return colour(C, log)
 def colour(C, log):
-    veh, M, t, NT, key, mask, gid, kd, skin, trk, heli, O, nn, fl, size, n, ct, Rr, ei, kind, info, B, T, bi, P, CN, dup, mats, own, A, gu, pre, ao, sharp, ai, same, T2, cen, bev, UV, uu, vv, t0, u0, h, mpp, p = (C[k] for k in KEEP2)
+    veh, M, t, NT, key, mask, gid, kd, skin, trk, heli, O, nn, fl, size, n, ct, Rr, ei, kind, info, B, T, bi, P, CN, vis, dup, mats, own, A, gu, pre, ao, sharp, ai, same, T2, cen, bev, UV, uu, vv, t0, u0, h, mpp, p = (C[k] for k in KEEP2)
     # 颜色
-    col = np.zeros((len(t), 3), np.float32); rg = np.zeros(len(t), np.float32); mt = rg.copy(); hh = rg.copy(); mi = M[t]; wheel = np.array([bool(re.match(r"^W\d", x)) for x in gu])[gid[t]]; ink = kd[t] == "inside"; gunq = np.zeros(NT, np.float32)
+    col = np.zeros((len(t), 3), np.float32); rg = np.zeros(len(t), np.float32); mt = rg.copy(); hh = rg.copy(); mi = M[t]; wheel = np.array([bool(re.match(r"^W\d", x)) for x in gu])[gid[t]]; ink = (kd[t] == "inside") & (vis[t] < 0.06); gunq = np.zeros(NT, np.float32)
     for q_ in [i for i, x in enumerate(gu) if veh and re.match(r"^Gun", x)]:      # 细长的炮管落一层沙：微电影里那两辆厚，别的薄一点（看得见迷彩）；导弹筒、并排的高炮不算
         z_ = gid == q_; f_ = z_ & (cen[:, 2] < np.percentile(cen[z_, 2], 1) * 0.5 + np.percentile(cen[z_, 2], 99) * 0.5); w_ = np.ptp(P[f_].reshape(-1, 3), 0) if f_.any() else np.ones(3) * 9
         if max(w_[0], w_[1]) < 2.4 and w_[2] > 4.5: gunq[z_] = GUNQ.get(key, 0.36)
@@ -521,6 +521,10 @@ def colour(C, log):
         tk = trk[t[k]]; wk = wheel[k]
         if win is not None and win[k].any():
             z_ = win[k]; g_ = k[z_]; col[g_] = (0.014, 0.019, 0.022); rg[g_] = 0.07; mt[g_] = 0.0; k, src, tk, wk = k[~z_], src[~z_], tk[~z_], wk[~z_]
+        if veh and SK.get("blueglass"):      # 原贴图把车窗画成一块蓝：换成深色玻璃
+            z_ = (src[:, 2] > src[:, 0] * 1.18) & (src[:, 2] > src[:, 1] * 1.02) & (src[:, 2] > 0.03)
+            if z_.any(): g_ = k[z_]; col[g_] = (0.014, 0.019, 0.022); rg[g_] = 0.07; mt[g_] = 0.0; k, src, tk, wk = k[~z_], src[~z_], tk[~z_], wk[~z_]
+            if not len(k): continue
         if gz:
             z_ = np.array([x.startswith(gz) for x in gu])[gid[t[k]]]
             if "box" in gm: bx = gm["box"]; z_ = z_ & (np.abs(p[k, 0]) < bx[0]) & (p[k, 1] > bx[1]) & (p[k, 2] > bx[2]) & (p[k, 2] < bx[3]) & (src.mean(1) < gm["dark"])
@@ -562,7 +566,7 @@ def colour(C, log):
             elif kc == "metal": rg[k] = 0.4; mt[k] = 0.6
             if "front" in oa: q = k[cen[t[k], 2] < oa["front"]]; col[q] = (0.012, 0.018, 0.024); rg[q] = 0.08; mt[q] = 0.0; hh[q] = 0
     if key == "ztz99a2":      # 和微电影里的 99A 一样：炮塔两侧车号、军徽
-        z = O[:, 2]; yv = O[:, 1]; nx = nn[:, 0]; out_ = np.abs(O[:, 0]) > 1.0; k = np.where(np.array([x == "Turret" for x in gu])[gid[t]])[0]; n2 = noise(O[k], 34, 4, 0.65); d = clipimg(number("101"), (yv[k] + 0.859) * np.sign(nx[k]) / 0.92 + 0.5, (z[k] - 2.02) / 0.36 + 0.5); f = d[:, 3] * out_[k] * ss(np.abs(nx[k]), 0.55, 0.7) * ss(n2, 0.26, 0.42, 0.25, 0.95) * 0.85; col[k] = mix(f, col[k], (0.72, 0.70, 0.64)); d = clipimg(star(), (yv[k] - 1.156) * np.sign(nx[k]) / 0.56 + 0.5, (z[k] - 1.885) / 0.56 + 0.5); f = d[:, 3] * ss(np.abs(nx[k]), 0.15, 0.3) * ss(n2, 0.22, 0.36, 0.55, 1.0) * 0.9; col[k] = mix(f, col[k], srgb2lin(d[:, :3]))
+        z = O[:, 2]; yv = O[:, 1]; nx = nn[:, 0]; out_ = np.abs(O[:, 0]) > 1.33; k = np.where(np.array([x == "Turret" for x in gu])[gid[t]])[0]; n2 = noise(O[k], 34, 4, 0.65); d = clipimg(number("101"), (yv[k] + 0.859) * np.sign(nx[k]) / 0.92 + 0.5, (z[k] - 2.02) / 0.36 + 0.5); f = d[:, 3] * out_[k] * ss(np.abs(nx[k]), 0.55, 0.7) * ss(n2, 0.26, 0.42, 0.25, 0.95) * 0.85; col[k] = mix(f, col[k], (0.72, 0.70, 0.64));      # 军徽：原模型两侧各有一枚（A07 红、D0 黄），不再另印——印上去和它错开，成了重影（用户 12-29「99a的那个图标有bug」）
     g_ = col @ np.array([0.2126, 0.7152, 0.0722], np.float32); tn = TONE["veh" if veh else "heli" if heli else "jet"]; col = np.maximum(g_[:, None] + (col - g_[:, None]) * tn[0], 0) * tn[1]
     # 游戏里没有间接光的明暗：遮蔽乘进颜色（暗处略偏暖）
     f = 0.22 + 0.78 * ao ** (0.9 if veh else 0.7); col = col * f[:, None] ** np.array([0.96, 1.0, 1.04], np.float32)

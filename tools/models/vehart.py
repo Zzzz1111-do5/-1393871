@@ -42,7 +42,7 @@ def gather(kind, key, log):
     src = SAME.get(key, (key,))[0]; info = meta(kind)["m"][src]; pre = ("V_" if kind == "veh" else "A_") + src + "__"; d = f"{SRC}/{kind}_{key}"; col = json.load(open(d + "/parts.json")); trk, vl = named(); trk = trk.get(key, set()); glow = set(info.get("glow") or {}); G = {}; T = []
     for name, P, N, UV in read_glb(d + "/model.glb"):
         nm = name[len(pre):]; p = info["parts"].get(nm); c = col.get(name, dict(c=[128, 128, 128], t=0))
-        if p is None or p.get("old") or p.get("k") in ("cav", "int", "inside") or not len(P): continue
+        if p is None or p.get("old") or p.get("k") in ("cav", "int") or not len(P): continue      # inside：挖内腔时划进车内的，里头有外皮（99A 的炮塔顶、首上，M1A2 的炮塔顶）——留着，看不见的下面自己会去掉；坐进车里时照旧藏
         a = p.get("a"); flat = not c["t"]; clear = p.get("k") == "glass" or (a is not None and a < 0.97); own = nm in vl or nm in glow or p.get("k") in ("era", "radar") or key in ("aft", "tvc"); gk = (p["g"], "trk" if nm in trk else None, nm if own else None, tuple(json.dumps(p.get(x), sort_keys=True) for x in KEEP), (tuple(c["c"]), round(a, 2) if a is not None else (0.35 if p.get("k") == "glass" else None)) if flat or clear else None)
         q = G.setdefault(gk, dict(id=len(G), g=p["g"], trk=nm in trk, src=[], flat=flat or clear, col=c["c"], a=(a if a is not None else 0.35) if clear else None, k=p.get("k"), meta={x: p[x] for x in KEEP if p.get(x) is not None}, own=own, eg=p.get("eg"))); q["src"].append(nm); q.setdefault("cw", []).append((max(float(np.prod(vec(p["s"]))), 1e-6) ** (2 / 3), c["c"])); T.append((P, N, UV, np.full(len(P), q["id"])))
     P, N, UV, g = (np.concatenate(x) for x in zip(*T)); G2 = list(G.values())
@@ -50,9 +50,23 @@ def gather(kind, key, log):
         if not q["flat"]: q["col"] = [int(round(sum(w * c[i] for w, c in q["cw"]) / sum(w for w, _ in q["cw"]))) for i in range(3)]
     if kind == "veh" and not trk: G2 = belt(key, G2, P, g, log)
     if kind == "veh" and not info.get("wheels"): G2, w = unfuse(key, info, G2, P, g, log); info = dict(info, art_wheels=w)
+    if kind == "veh": G2 = detrack(key, G2, P, g, log)
     if kind == "veh" and key in MOVE: G2, las = carve(key, G2, P, g, log); info = dict(info, art_las=las)
     G = {i: q for i, q in enumerate(G2)}
     n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); a = np.linalg.norm(n, axis=1); ok = a > 1e-7; G = list(G.values()); log(f"{len(T)} 块 → {len(G)} 组，{ok.sum()} 面"); return info, G, P[ok], N[ok], UV[ok], g[ok], (n / np.maximum(a, 1e-12)[:, None])[ok], a[ok] / 2
+
+def detrack(key, G, P, g, log):
+    """履带组里混进来的车身件（M26 翼子板上的储物箱、99A 发动机舱盖的格栅板）：整件比履带上沿高出 11 厘米以上的还给车体——履带一转这一组是要藏起来的"""
+    t = loops().get(key); C = looppath(t) if t else None; body_ = next((q for q in G if q["g"] == "Body" and not q["trk"] and not q["flat"]), None)
+    if C is None or body_ is None: return G
+    top = C[:, 1].max(); tot = 0
+    for q in [q for q in G if q["trk"]]:
+        ix = np.where(g == q["id"])[0]
+        if not len(ix): continue
+        _, i = np.unique(np.round(P[ix].reshape(-1, 3) / 0.002).astype(np.int64), axis=0, return_inverse=True); l, k = cc(i.reshape(-1, 3)); y = P[ix][..., 1]; lo = np.full(k, 1e9); hi = -lo; np.minimum.at(lo, l, y.min(1)); np.maximum.at(hi, l, y.max(1)); bad = ((lo + hi) / 2 > top + 0.30)[l]
+        if bad.any() and not bad.all(): G = G + [dict(q, id=len(G), trk=False, src=[f"Unt{len(G)}"], own=False, meta={}, k=None)]; g[ix[bad]] = len(G) - 1; tot += bad.sum()
+    if tot: log(f"履带组里混进来的车身件还给车体：{tot} 面")
+    return G
 
 # 炮塔顶上自己会转的装置：方盒子（米，x0 x1 y0 y1 z0 z1）里的整件拆出来单独一组——底座转、机头俯仰；转轴（米）
 MOVE = dict(ztz99a2=[("Las", (-.67, -.21, 2.27, 2.57, .47, .91), (-.436, 2.33, .690)), ("LasH", (-.72, -.16, 2.55, 2.80, .45, .86), (-.436, 2.672, .690))])

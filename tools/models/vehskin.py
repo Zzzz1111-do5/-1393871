@@ -72,20 +72,21 @@ OD, KHAKI, TANW = (92, 88, 58), (150, 130, 94), (178, 156, 116)
 cloth = lambda col, k=1.0: dict(kind="cloth", col=col, k=k)
 SKIN = dict(
     m2a3=dict(gain=3.5, con=.10, mul=(1, 1.05, .84), mat=[(r"03_-_Default", cloth((116, 104, 72)))]),
-    m109=dict(gain=2.6, con=.10, camo="nato_us", seed=14, paint=r".", keep=3.0, black=.22), pzh2000=dict(gain=2.2, con=.12, camo="nato", seed=15, paint=r".", keep=3.0, black=.22), m163=dict(con=.2, camo="merdc", seed=21, paint=r".", keep=3.2, black=.20), patriot=dict(con=.2), stryker=dict(con=.15, paint=r"riwp_(tan|606250)", base=(92, 96, 66), keep=9, black=.10), hmmwv=dict(con=.2),
+    m109=dict(gain=2.6, con=.10, camo="nato_us", seed=14, paint=r".", keep=3.0, black=.22), pzh2000=dict(mul=(1.12, 1.0, .82), gain=2.2, con=.12, camo="nato", seed=15, paint=r".", keep=3.0, black=.22), m163=dict(con=.2, camo="merdc", seed=21, paint=r".", keep=3.2, black=.20), patriot=dict(con=.2), stryker=dict(con=.15, paint=r"riwp_(tan|606250)", base=(92, 96, 66), keep=9, black=.10), hmmwv=dict(con=.2),
     t3485=dict(paint=r"Tank_Material|Tires", base=(84, 90, 56), marks=[("312", "RL", (.05, 1.90), .34, WHITE, dict(font="lib", g="Turret", min=.6))]),
     chiha=dict(paint=r"Material\.015", camo="ija", seed=2, marks=[("12", "RL", (-.12, 1.82), .30, WHITE, dict(font="lib", g="Turret", min=.4)), ("@star", "F", (0, 1.16), .20, YEL)]),
     chinu=dict(paint=r"Imphen", camo="ija2", seed=4, marks=[("@star", "F", (0, 1.30), .22, YEL), ("307", "RL", (-.62, 2.05), .28, WHITE, dict(font="lib", g="Turret", min=.4))]),
     type74=dict(paint=r"t74tanque|t74japo|t74canion", camo="jgsdf", seed=3, mat=[(r"ORUGA|cadena", dict(kind="track")), (r"cristal", dict(kind="glass")), (r"mango", dict(kind="wood")), (r"^material$|_material$", dict(kind="paint"))], marks=[("95-4312", "B", (-.75, 1.05), .12, WHITE, dict(font="oswald"))]),
     bmp2=dict(paint=r"body_c|turret_c", camo="ru3", seed=6, marks=[("327", "RL", (-2.25, 1.36), .30, WHITE, dict(font="lib", min=1.0))]),
     m60a3=dict(paint=r"M60carc|M60will|M60base|M60tel", camo="merdc", seed=5, mat=[(r"M60glass", dict(kind="glass")), (r"M60gum", dict(kind="rubber")), (r"M60chan", dict(kind="track"))], marks=[("@star", "RL", (-.15, 2.22), .34, BLACK, dict(g="Turret", min=.6)), ("B-24", "RL", (-2.55, 1.32), .16, BLACK, dict(font="oswald", min=1.0))]),
-    t625=dict(paint=r"", only=0, camo="pla", seed=7, keep=3.2, black=.14, marks=[("SK306", "RL", (1.05, 2.12), .27, WHITE, dict(font="oswald", min=1.0))]),
+    t625=dict(paint=r"", blueglass=1, camo="pla", seed=7, keep=3.2, black=.14, marks=[("SK306", "RL", (1.05, 2.12), .27, WHITE, dict(font="oswald", min=1.0))]),
     nasams=dict(paint=r"us_camo|cabin_c|body_c", camo="nato_us", seed=8, keep=2.4), adats=dict(paint=r"uk_c", camo="nato", seed=9, keep=2.4),
     leo2a6=dict(paint=r"Down|material_2|Tank_3|Tank_katok|^material$|_material$", camo="nato", seed=11, keep=2.8, black=.20), gepard1a2=dict(camo="nato", seed=12, paint=r".", keep=2.8, black=.30),
     leclerc=dict(sat=.58, mul=(.96, 1.0, .84)),
     leo2a7v=dict(mul=(.98, 1.08, .74)), m26=dict(mul=(.92, 1.05, .66)), m42=dict(mul=(.95, 1.04, .80)), strela1=dict(yellow=(86, 92, 62)),
     pz3j=dict(mul=(.80, .90, .78)), pz4h=dict(mul=(.92, 1.0, .88)), tiger1=dict(mul=(.92, .98, .82)), type10=dict(mul=(.95, 1.07, .80)),
-    type59=dict(gain=1.9, marks=[("503", "RL", (-.05, 1.70), .27, WHITE, dict(font="lib", g="Turret", min=.5))]),
+    bmpt=dict(bag=(1.45, (.35, 1.35), (-1.6, 3.2), (88, 90, 60))),
+    type59=dict(gain=1.9, mul=(.70, .80, .58), marks=[("503", "RL", (-.05, 1.70), .27, WHITE, dict(font="lib", g="Turret", min=.5))]),
 )
 def rule(key, name):
     for r, d in SKIN.get(key, {}).get("mat", []):
@@ -96,6 +97,8 @@ def recolor(key, name, src, tex, P, n, g, seedless=False):
     S = SKIN.get(key, {}); c = src
     if "sat" in S: l = (c@LUM)[:, None]; c = np.maximum(l+(c-l)*S["sat"], 0)
     if "mul" in S: c = c*np.array(S["mul"], np.float32)
+    if "bag" in S:      # 侧面的软包反应装甲：原贴图是浅灰，换成绿帆布（明暗留着）
+        x, (z0, z1), (f0, f1), col = S["bag"]; l = c@LUM; ch = (c.max(1)-c.min(1))/np.maximum(c.max(1), 1e-3); q = (np.abs(P[:, 0]) > x) & (P[:, 2] > z0) & (P[:, 2] < z1) & (P[:, 1] > f0) & (P[:, 1] < f1); a = (q*(1-ss(ch, .20, .34))*ss(l, .07, .14)).astype(np.float32); r = float(np.median(l[a > .5])) if (a > .5).any() else .2; new = lin(col)*(np.clip(l/r, .3, 1.8)**1.2)[:, None]; c = c*(1-a[:, None])+new*a[:, None]
     if "yellow" in S: q = (c[:, 0] > .18) & (c[:, 1] > .12) & (c[:, 2] < c[:, 0]*.30); l = c[q]@LUM; c = c.copy(); c[q] = lin(S["yellow"])*np.clip(l/max(l.mean() if q.any() else 1, 1e-4), .4, 1.6)[:, None]
     if ("camo" in S or "base" in S) and re.search(S.get("paint", "."), name):
         l = c@LUM; new = CAMO[S["camo"]](P, S.get("seed", 1)) if "camo" in S else np.tile(lin(S["base"]), (len(P), 1))

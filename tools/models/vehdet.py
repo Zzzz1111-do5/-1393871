@@ -78,6 +78,7 @@ class Car:
         o, d = (np.asarray(v, float) for v in at); u = vk.frame(-d); out = []
         for i in range(n): t = a0+2*np.pi*i/n; out.append(s.put(kit, (o+u[:, 0]*r*math.cos(t)+u[:, 2]*r*math.sin(t), d), u[:, 0]*-math.sin(t)+u[:, 2]*math.cos(t) if along == "tan" else "x", g=g, **{"sit": False, "quiet": True, **kw}))
         return out
+    def big(s, i): x = np.ptp(s.ext(i["k"]), axis=0)*i["s"]; return float(np.sort(x)[1])      # 第二长的那一边：杆子、把手算小件
     def ext(s, kit): P = vk.get(kit)[0].reshape(-1, 3); return np.stack([P.min(0), P.max(0)])
     def row(s, kit, a, b, n=None, pitch=None, **kw):
         """从 a 到 b 等距摆一排"""
@@ -194,8 +195,12 @@ class Car:
                 if hk[0] and hn[0]@y > .95: s.items.append(dict(k=kit, g=body, p=h_[0], R=vk.frame(y, a)@vk.rot([0, 1, 0], (out*37) % 60), s=1.0, t=None)); out += 1
         s.log(f"  {body} 薄板上的螺栓 {out} 颗"); return out
     # ---------------------------------------------------------------- 颜色
-    def color(s, P, n, g):
-        """这个位置车漆的颜色（线性）：往里打一条线取贴图；取一小片的平均"""
+    def color(s, P, n, g, size=None):
+        """这个位置车漆的颜色（线性）：往里打一条线取贴图；取一小片的平均。大件（箱子、油桶）取一大片里亮的那些的平均——贴着角落的暗影不算它的漆色"""
+        if size is not None and (np.asarray(size) > .22).any():
+            big = np.asarray(size) > .22; out = np.zeros((len(P), 3), np.float32); g = np.asarray(g, object); k = np.where(~big)[0]
+            if len(k): out[k] = s.color(P[k], n[k], g[k])
+            k = np.where(big)[0]; m = 28; rng = np.random.default_rng(4); a = rng.random((len(k), m))*2*np.pi; rr = np.sqrt(rng.random((len(k), m)))*np.clip(np.asarray(size)[k]*1.1, .3, .9)[:, None]; x = np.cross(n[k], np.where(np.abs(n[k][:, 1:2]) < .9, [[0., 1, 0]], [[1., 0, 0]])); x /= np.linalg.norm(x, axis=1, keepdims=True)+1e-9; z = np.cross(x, n[k]); Q = P[k][:, None]+x[:, None]*(rr*np.cos(a))[..., None]+z[:, None]*(rr*np.sin(a))[..., None]+n[k][:, None]*.10; c = s.color(Q.reshape(-1, 3), np.repeat(n[k], m, 0), np.repeat(g[k], m), None).reshape(len(k), m, 3); l = c@np.array([.2126, .7152, .0722]); w = (l >= np.quantile(l, .5, axis=1, keepdims=True))[..., None]; out[k] = (c*w).sum(1)/w.sum(1); return out
         out = np.zeros((len(P), 3), np.float32); cnt = np.zeros(len(P)); J = [(0, 0), (.03, 0), (-.03, 0), (0, .03), (0, -.03)]
         for b in sorted(set(g)):
             k = np.where(np.asarray(g) == b)[0]; x = np.cross(n[k], np.where(np.abs(n[k][:, 1:2]) < .9, [[0., 1, 0]], [[1., 0, 0]])); x /= np.linalg.norm(x, axis=1, keepdims=True)+1e-9; z = np.cross(x, n[k]); R, ix = s.rays(b)
@@ -209,7 +214,7 @@ class Car:
         """零件和线 → 三角形（米）、法线、贴图坐标、漆面?、颜色（漆面的染色）、组"""
         o = [[], [], [], [], [], []]
         if s.items:
-            pc = s.color(np.array([i["p"] for i in s.items]), np.array([i["R"][:, 1] for i in s.items]), [i["g"] for i in s.items])
+            pc = s.color(np.array([i["p"] for i in s.items]), np.array([i["R"][:, 1] for i in s.items]), [i["g"] for i in s.items], [s.big(i) for i in s.items])
             for i, c in zip(s.items, pc): P, N, T, M = vk.get(i["k"]); R = i["R"]; m = len(P); [a.append(b) for a, b in zip(o, ((P*i["s"])@R.T+i["p"], N@R.T, T, M, np.tile(i["t"] if i["t"] is not None else c, (m, 1)), np.full(m, i["g"], object)))]
         for l in s.lines:
             P, N, T, M, at = strip(l); c = s.color(at, np.repeat(l["n"][:1], len(at), 0) if l["n"] is None else l["n"][np.clip(np.linspace(0, len(l["n"])-1, len(at)).round().astype(int), 0, None)], [l["g"]]*len(at)) if M.any() else np.zeros((len(at), 3)); m = len(P); sid = np.minimum(np.arange(m)*len(at)//max(m, 1), len(at)-1); [a.append(b) for a, b in zip(o, (P, N, T, M, c[sid], np.full(m, l["g"], object)))]
@@ -228,7 +233,7 @@ class Car:
             sets.append((P[q], N[q], T[q], np.where(M[q][:, None], C[q]/.70, 1.0)))
         off = 0
         for P, *_ in sets:
-            z = ((P.max(1) > lo) & (P.min(1) < hi)).all(1); Q = np.where(z[:, None, None], P, 1e6); X, Y, Z = pj(Q); X = np.where(z[:, None], X, 0); Y = np.where(z[:, None], Y, 0); ras3(X, Y, Z, off, I, B, zb); off += len(P)
+            z = ((P.max(1) > lo) & (P.min(1) < hi)).all(1) & (np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])[:, c]*sc > 0); Q = np.where(z[:, None, None], P, 1e6); X, Y, Z = pj(Q); X = np.where(z[:, None], X, 0); Y = np.where(z[:, None], Y, 0); ras3(X, Y, Z, off, I, B, zb); off += len(P)
         img = np.full((h, w, 3), .83, np.float32); L = np.array([.35, .75, -.55]) if view != "rear" else np.array([.35, .75, .55]); L = L/np.linalg.norm(L); off = 0; ktex = _kt(kt)
         for j, (P, N, T, C) in enumerate(sets):
             m = (I >= off) & (I < off+len(P)); i = I[m]-off; b_ = B[m]; w3 = np.stack([b_[:, 0], b_[:, 1], 1-b_[:, 0]-b_[:, 1]], 1)[..., None]; uv = (T[i]*w3).sum(1); n = (N[i]*w3).sum(1); n /= np.linalg.norm(n, axis=1, keepdims=True)+1e-9
@@ -239,6 +244,19 @@ class Car:
         for v in np.arange(np.ceil(lo[a]/st)*st, hi[a], st): x = int(40+((v-lo[a]) if sa > 0 else (hi[a]-v))*k); cv2.line(img, (x, 20), (x, h-40), (150, 90, 40) if abs(v) < 1e-6 else (200, 180, 160), 1); cv2.putText(img, f"{v:.1f}", (x-12, h-24), 0, .42, (0, 0, 160), 1, cv2.LINE_AA)
         for v in np.arange(np.ceil(lo[b]/st)*st, hi[b], st): y = int(20+((v-lo[b]) if sb > 0 else (hi[b]-v))*k); cv2.line(img, (40, y), (w-20, y), (150, 90, 40) if abs(v) < 1e-6 else (200, 180, 160), 1); cv2.putText(img, f"{v:.1f}", (4, y+4), 0, .42, (0, 0, 160), 1, cv2.LINE_AA)
         cv2.putText(img, f"{s.key} {view} -> {'xyz'[a]} ^ {'xyz'[b]}", (50, 15), 0, .5, (0, 0, 0), 1, cv2.LINE_AA); return img
+def persp(c, w=640, h=400, yaw=40, pitch=18, dist=.8, fov=28, at=None):
+    """透视小样（带细节）：太阳 + 天光，没有影子；快，用来找飘着、插错的零件"""
+    ok = c.k != "era"; sets = [(c.P[ok], c.N[ok], c.UV[ok], None)]
+    if c.items or c.lines: P, N, T, M, C, G = c.tri(); sets.append((P, N, T, np.where(M[:, None], C/.70, 1.0)))
+    lo, hi = c.P[ok].reshape(-1, 3).min(0), c.P[ok].reshape(-1, 3).max(0); lo[2] = max(lo[2], -5.0); at = (lo+hi)/2*[1, .92, 1] if at is None else np.asarray(at, float); R = np.linalg.norm(hi-lo)/2; D = R/math.tan(math.radians(fov/2))*dist; y, p = math.radians(yaw), math.radians(pitch); f = -np.array([math.sin(y)*math.cos(p), math.sin(p), -math.cos(y)*math.cos(p)]); eye = at-f*D; r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r); u = np.cross(r, f); W, H = 2*w, 2*h; k = W/2/math.tan(math.radians(fov/2)); I = np.full((H, W), -1, np.int64); B = np.zeros((H, W, 2)); zb = np.full((H, W), -1e9); off = 0; Zs = []
+    for P, *_ in sets: q = P-eye; z = q@f; front = (z > .1).all(1) & ((np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])*(eye-P[:, 0])).sum(1) > 0); X = np.where(front[:, None], W/2+k*(q@r)/np.maximum(z, .1), 0); Y = np.where(front[:, None], H/2-k*(q@u)/np.maximum(z, .1), 0); ras3(X, Y, 1/np.maximum(z, .1), off, I, B, zb); off += len(P); Zs.append(1/np.maximum(z, .1))
+    img = np.empty((H, W, 3), np.float32); img[:] = (.42, .33, .24); L = r*-.55+u*.62-f*.55; L /= np.linalg.norm(L); off = 0; kt = _kt()
+    for j, (P, N, T, C) in enumerate(sets):
+        m = (I >= off) & (I < off+len(P)); i = I[m]-off; b = np.stack([B[m][:, 0], B[m][:, 1], 1-B[m].sum(1)], 1)*1.0; iz = Zs[j][i]; b = b*0+np.stack([B[m][:, 0], B[m][:, 1], 1-B[m][:, 0]-B[m][:, 1]], 1); g = b/np.maximum(1/iz, 1e-6); g /= g.sum(1, keepdims=True); g = g[..., None]; uv = (T[i]*g).sum(1); n = (N[i]*g).sum(1); n /= np.linalg.norm(n, axis=1, keepdims=True)+1e-9
+        if j == 0: t = c.tex; col = t[np.clip((uv[:, 1]*t.shape[0]).astype(int), 0, t.shape[0]-1), np.clip((uv[:, 0]*t.shape[1]).astype(int), 0, t.shape[1]-1)]; fl = c.flat[ok][i]; col = np.where(fl[:, None], e.srgb2lin(c.gc[ok][i]/255), col)
+        else: col = kt[np.clip((uv[:, 1]*TEX).astype(int), 0, TEX-1), np.clip((uv[:, 0]*TEX).astype(int), 0, TEX-1)]*C[i]
+        img[m] = col*(1.9*np.clip(n@L, 0, 1)+.55+.35*np.clip(n[:, 1], -1, 1))[:, None]*[1.06, 1, .9]; off += len(P)
+    img = img/(1+img*.35); return (e.lin2srgb(np.clip(img, 0, 1)).reshape(h, 2, w, 2, 3).mean((1, 3))*255).astype(np.uint8)[..., ::-1].copy()
 _ktx = {}
 def _kt(d=None):
     d = d or os.environ.get("KITTEX", "/tmp/kittex")
@@ -280,7 +298,7 @@ def _pal(C, w, k=5):
 def pack(c, k=5):
     """→ (DT1 字节, { g 组名, t 漆色（sRGB 0..1，乘在零件库的浅灰漆上） })"""
     import struct; names = list(vk.K); it = c.items; ln = [l for l in c.lines if len(l["p"]) >= 2]; near = lambda C, pal: ((np.cbrt(np.maximum(C, 1e-4))[:, None]-np.cbrt(pal)[None])**2).sum(-1).argmin(1); pc = np.zeros((0, 3))
-    if it: pc = c.color(np.array([i["p"] for i in it]), np.array([i["R"][:, 1] for i in it]), [i["g"] for i in it]); pc = np.array([i["t"] if i["t"] is not None else q for i, q in zip(it, pc)], float); w = np.array([vk.get(i["k"])[3].sum() for i in it], float)
+    if it: pc = c.color(np.array([i["p"] for i in it]), np.array([i["R"][:, 1] for i in it]), [i["g"] for i in it], [c.big(i) for i in it]); pc = np.array([i["t"] if i["t"] is not None else q for i, q in zip(it, pc)], float); w = np.array([vk.get(i["k"])[3].sum() for i in it], float)
     pal = _pal(pc[w > 0], w[w > 0], k) if it and (w > 0).any() else np.full((1, 3), .3); out = []
     for l in ln:      # 漆面的线（焊缝）跨过迷彩的边：照底下的颜色断开
         L = dict(l)
@@ -307,8 +325,18 @@ def kitpack(qc=80, qn=64):
     def put(b): nonlocal off; blob.append(b); off += len(b); return [off-len(b), len(b)]
     J = dict(v=1, kind="kit", key="veh", parts=[], mesh=put(ic.pack(mesh)), kit=K, names=list(vk.K), reg={k: list(v) for k, v in REG.items()}, tex=TEX, lines=[dict(name=k, **(dict(paint=True) if k in PAINT else {}), **(dict(wrap=True) if k in ("cable", "rope", "strap") else {})) for k in LINES]); J["img"] = [dict(c=put(ic.pack(ic.rgb(c, qc, qc-10))), n=put(ic.pack(ic.raw([n[..., 0], n[..., 1]], [ic.table(qn)]*2))), r=put(ic.pack(ic.raw([r], [ic.table(60)]))), m=put(ic.pack(ic.raw([m], [ic.table(60)]))))]
     j = json.dumps(J, separators=(",", ":")).encode(); b = b"VA1"+struct.pack("<I", len(j))+j+b"".join(blob); open(f"{ROOT}/models/art/kit_veh.art", "wb").write(b); print(f"零件库：{len(K)} 种 {n0} 面，{len(b)//1024}K（网格 {J['mesh'][1]//1024}K 色 {J['img'][0]['c'][1]//1024}K 法线 {J['img'][0]['n'][1]//1024}K）")
+def buried(c):
+    """埋在车体里头、转到哪都看不见的零件 → 每个零件露出来多少（只跟自己这一组比：炮塔会转开）"""
+    f = np.ones(len(c.items)); rng = np.random.default_rng(5); m, k = 24, 14
+    for g in {i["g"] for i in c.items}:
+        ix = [j for j, i in enumerate(c.items) if i["g"] == g]; R, _ = c.rays(g); Q = []; D = []
+        for j in ix: i = c.items[j]; P, N, *_ = vk.get(i["k"]); q = rng.integers(0, len(P), m); Q.append(np.repeat((P[q].mean(1)*i["s"])@i["R"].T+i["p"]+N[q, 0]@i["R"].T*.004, k, 0)); D.append(e.cosdirs(N[q, 0]@i["R"].T, k, rng).reshape(-1, 3))
+        t, _ = R.hit(np.concatenate(Q), np.concatenate(D), 6.0); f[ix] = (~np.isfinite(t)).reshape(len(ix), -1).mean(1)
+    return f
 def load(key, tex=True, log=print):
-    import vehdet_cars as vc; c = Car(key, log, tex); vc.dress(c); return c
+    import vehdet_cars as vc; c = Car(key, log, tex); vc.dress(c); f = buried(c); c.lost = [f"{i['k']} {np.round(i['p'], 2)} {i['g']}" for i, x in zip(c.items, f) if x < .025]; c.items = [i for i, x in zip(c.items, f) if x >= .025]
+    if c.lost: log(f"  埋在里头去掉 {len(c.lost)} 个")
+    return c
 if __name__ == "__main__":
     cmd = sys.argv[1]; o = dict(a.split("=", 1) for a in sys.argv[2:] if "=" in a); pos = [a for a in sys.argv[2:] if "=" not in a]
     if cmd == "kit": kitpack()
@@ -317,4 +345,6 @@ if __name__ == "__main__":
         for k in pos: c = load(k, True, lambda *a: None); b, J = pack(c); print(k, len(c.items), len(c.lines), "→", len(ic.pack(b)), "字节", J["g"], J["t"])
     if cmd == "view":
         c = load(pos[0]) if o.get("det", "1") != "0" else Car(pos[0]); box = [float(x) if x else None for x in o["box"].split(",")] if "box" in o else None; I = [c.ortho(v, int(o.get("w", 1100)), box, o.get("hide"), o.get("det", "1") != "0", o.get("only")) for v in o.get("views", "top").split(",")]; w = max(i.shape[1] for i in I); cv2.imwrite(pos[1], np.vstack([cv2.copyMakeBorder(i, 0, 0, 0, w-i.shape[1], cv2.BORDER_CONSTANT, value=(255, 255, 255)) for i in I]), [1, 88]); [print("  !", x) for x in c.warn]
+        if o.get("stat"):
+            import collections; q = collections.Counter(); [q.update({i["k"]: len(vk.get(i["k"])[0])}) for i in c.items]; [q.update({"线 "+l["k"]: len(strip(l)[0])}) for l in c.lines]; print("  面数", q.most_common(16))
         if c.items or c.lines: P = c.tri(); print(f"{pos[0]}：零件 {len(c.items)} 个、线 {len(c.lines)} 条，共 {len(P[0])} 面")

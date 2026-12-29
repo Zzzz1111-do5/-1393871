@@ -1106,6 +1106,19 @@ function View.init(G)
     local fly = G.fly
     if fly and fly.eo and fly.tgp and fly.tgp.em == em then farPut = false end
     v.farPut = farPut   -- 测试看
+    -- 细节零件（KitMesh.lua：螺栓、把手、工具、背囊……）：看上去五百米开外的车，这些只剩不到一两个像素——那么远先不画，省下十几次绘制；
+    --   开镜放大了按放大后的远近算，自己的车一直画
+    if M.detL == nil then
+      M.detL = {}
+      for _, it in ipairs(M.parts) do if it[1]:GetAttribute("Det") then M.detL[#M.detL + 1] = it[1] end end
+    end
+    if #M.detL > 0 then
+      local seen = own or camD * ((viewLook and (pos - camPos):Dot(viewLook) > camD * viewCos) and viewK or 1) < ((M.detOff and 1300) or 1450)
+      if seen == (M.detOff == true) then
+        M.detOff = not seen
+        for _, p in ipairs(M.detL) do p.LocalTransparencyModifier = seen and 0 or 1 end
+      end
+    end
     -- 小零件的影子（见 add）：自己的车、120 格以内投，160 格外不投；变了才成批改
     if v.smallSh then
       local want = own and true or camD < (v.smallShOn and 160 or 120)
@@ -1277,7 +1290,10 @@ function View.init(G)
         end
       end
     end
-    local still = not plowMoving and not aglMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
+    -- 炮塔顶的激光压制装置（99A，LasHead.lua）：跟着乘员看的方向 / 搜索 / 被照到时对准来向
+    local laF, lhF, lasMoving = nil, nil, false
+    if M.laspiv and G.lasStep then laF, lhF, lasMoving = G.lasStep(v, M, tF, dt, own, farPut) end
+    local still = not plowMoving and not aglMoving and not lasMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
       and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
       and (not M.legs or math.abs((v.legK or 0) - (v.putLeg or -1)) < 1e-4)   -- 支腿在收 / 放（车停着不动也得接着摆）
@@ -1339,6 +1355,8 @@ function View.init(G)
           cf = (br and br ~= 0) and (gF * CF(0, 0, br) * off) or (gF * off)
         elseif grp == "rws" then cf = (rF or tF) * off
         elseif grp == "rwg" then cf = (rgF or rF or tF) * off
+        elseif grp == "las" then cf = (laF or tF * CF(M.laspiv)) * off
+        elseif grp == "lah" then cf = (lhF or tF * CF(M.laspiv + M.lahpiv)) * off
         elseif grp == "aps" then   -- Trophy 发射器：拦截时转向来袭弹那边（ArmorFx 写 v.apsYaw[j]）
           local j = it[4]
           local ya = v.apsYaw and v.apsYaw[j] or 0

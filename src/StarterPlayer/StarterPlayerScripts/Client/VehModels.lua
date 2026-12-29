@@ -235,6 +235,8 @@ function VehModels.build(d, team, mods, paint)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
     local rpiv = info.rws and info.rws.p and v3o(info.rws.p) or nil
     local rgpiv = info.rws and info.rws.g and v3o(info.rws.g) or nil
+    local laspiv = info.las and info.las.p and v3o(info.las.p) or nil
+    local lahpiv = laspiv and v3o(info.las.g) or nil
     -- 坦克不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）：原模型里拆出来的机枪（RwsGun）不画，
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
@@ -355,6 +357,9 @@ function VehModels.build(d, team, mods, paint)
           wi = (p.g == "Agl1") and 1 or 2
           grp, off = "agl", CF(c - d.agl.piv[wi])
           hasAgl = true
+        elseif (p.g == "Las" or p.g == "LasH") and laspiv then   -- 炮塔顶的激光压制装置（99A，LasHead.lua）：底座转、机头俯仰
+          grp, off = (p.g == "Las") and "las" or "lah", CF(c - ((p.g == "Las") and laspiv or lahpiv))
+        elseif p.g == "Las" or p.g == "LasH" then grp, off = "turret", CF(c - tpiv)
         elseif p.g == "Rws" and rpiv then grp, off = "rws", CF(c - rpiv)
         elseif p.g == "RwsGun" and rgpiv then grp, off = "rwg", CF(c - rgpiv)
         elseif p.g == "Rws" or p.g == "RwsGun" then grp, off = "turret", CF(c - tpiv)   -- 元数据里没写转轴的车顶机枪：至少跟着炮塔转（原来落到车体上，转炮塔它不动；用户 11-29「机枪不会旋转」）
@@ -505,7 +510,7 @@ function VehModels.build(d, team, mods, paint)
       end
     end
     extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl, legs = legs, tubeCaps = tubeCaps, ammoVis = ammoVis,
-      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
+      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, laspiv = laspiv and (laspiv - tpiv) or nil, lahpiv = laspiv and (lahpiv - laspiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
   if not ikey then
@@ -1245,7 +1250,7 @@ function VehModels.build(d, team, mods, paint)
   end
 
   return { model = m, parts = parts, wheels = wheels, dust = dust, exhaust = exhaust, fire = fire, black = black, def = d, lamps = lamps,
-    imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
+    imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, laspiv = extra.laspiv, lahpiv = extra.lahpiv, carve = extra.carve,
     nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
     agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
     legs = extra.legs,   -- 切出来的支腿（爱国者）：View 按展开程度绕铰链摆（leg 组）
@@ -1359,6 +1364,8 @@ function VehModels.pose(M, d)
     elseif grp == "gun" then cf = gF * off
     elseif grp == "rws" then cf = rF * off
     elseif grp == "rwg" then cf = rgF * off
+    elseif grp == "las" then cf = tF * CF(M.laspiv) * off
+    elseif grp == "lah" then cf = tF * CF(M.laspiv) * CF(M.lahpiv) * off
     elseif grp == "aps" then cf = tF * ((M.apsPiv and M.apsPiv[idx]) or CF()) * off   -- Trophy 发射器（不转）
     elseif grp == "kit" then cf = kF * off
     elseif grp == "wheel" then
