@@ -5927,7 +5927,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-28 12:25 239d7faa"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-29 12:30 89f6b253"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -16999,6 +16999,239 @@ return {
     </Item>
     <Item class="ModuleScript" referent="40">
       <Properties>
+        <string name="Name">KitMesh</string>
+        <ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- 全面大战场——载具细节零件（12-29 第一百一十六包，用户「把地面模型给我优化做到极致 所有现实中的那种细节」）
+--   所有地面载具共用一份零件库（models/art/kit_veh.art：螺栓、把手、工具、拖缆索眼、潜望镜、备用履带板、帆布包……八九十种，tools/models/vehkit.py），
+--   每辆车的包里只带一张摆法表（tools/models/vehdet.py：哪个零件、装在哪个组、朝哪、染什么漆色）和一些线（焊缝、钢缆、管线）。这里照表拼成几块网格。
+--   KM.open(buffer) → { ni, nl, k, g, t, s, cf…（零件）, lk, lg, lt, lr, lp（线） }；KM.build(kit, D, tick, emit)：每个「组 × 漆色」拼一块（超过一万九千面就再开一块），emit(组号, 漆色号（0 = 本来的颜色）, q, c, s)
+--   q 和 MeshCodec 的 MC.piece 一样（相对 c、绕 Y 转了半圈），直接喂 MC.build2。
+local KM = {}
+local V3, V2 = Vector3.new, Vector2.new
+local MAX = 19800
+
+function KM.open(b)
+  if not b or buffer.len(b) < 10 or buffer.readstring(b, 0, 3) ~= "DT1" then return nil end
+  local ru8, ru16 = buffer.readu8, buffer.readu16
+  local ni, nl, np = ru16(b, 4), ru16(b, 6), ru16(b, 8)
+  local p = 10
+  local function bytes(n)
+    local t = table.create(n)
+    for i = 0, n - 1 do t[i + 1] = ru8(b, p + i) end
+    p += n
+    return t
+  end
+  local function shorts(n)   -- 低字节一层、高字节一层，带符号
+    local t = table.create(n)
+    for i = 0, n - 1 do
+      local v = ru8(b, p + i) + ru8(b, p + n + i) * 256
+      t[i + 1] = (v >= 32768) and v - 65536 or v
+    end
+    p += 2 * n
+    return t
+  end
+  local D = { ni = ni, nl = nl }
+  D.k, D.g, D.t, D.s = bytes(ni), bytes(ni), bytes(ni), bytes(ni)
+  local a, c, e = shorts(ni), shorts(ni), shorts(ni)
+  local x, y, z = shorts(ni), shorts(ni), shorts(ni)
+  local cf = table.create(ni)
+  for i = 1, ni do
+    local qx, qy, qz = a[i] / 32767, c[i] / 32767, e[i] / 32767
+    cf[i] = CFrame.new(x[i] / 1000, y[i] / 1000, z[i] / 1000, qx, qy, qz, math.sqrt(math.max(0, 1 - qx * qx - qy * qy - qz * qz)))
+  end
+  D.cf = cf
+  D.lk, D.lg, D.lt, D.lr, D.ln = bytes(nl), bytes(nl), bytes(nl), bytes(nl), bytes(nl)
+  x, y, z = shorts(np), shorts(np), shorts(np)
+  local nu, nv = bytes(np), bytes(np)
+  D.lp, D.lnv = table.create(nl), table.create(nl)
+  local o = 0
+  for l = 1, nl do
+    local n = D.ln[l]
+    local P, N = table.create(n), table.create(n)
+    local sx, sy, sz = 0, 0, 0
+    for i = 1, n do   -- 一条线里后一点记的是和前一点的差
+      sx, sy, sz = sx + x[o + i], sy + y[o + i], sz + z[o + i]
+      P[i] = V3(sx / 1000, sy / 1000, sz / 1000)
+      local u, w = (nu[o + i] - 128) / 127, (nv[o + i] - 128) / 127
+      local h = 1 - math.abs(u) - math.abs(w)
+      if h < 0 then u, w = (1 - math.abs(w)) * ((u >= 0) and 1 or -1), (1 - math.abs(u)) * ((w >= 0) and 1 or -1) end
+      N[i] = V3(u, h, w).Unit
+    end
+    D.lp[l], D.lnv[l] = P, N
+    o += n
+  end
+  return D
+end
+
+-- 线的截面（同 vehdet.py 的 strip）：焊缝一道鼓起的窄条，板缝一条平带，别的是六边的圆管
+local WELD = { { -1.0, -0.10 }, { -0.55, 0.50 }, { 0.55, 0.50 }, { 1.0, -0.10 } }
+local WELDN = { { -0.75, 0.66 }, { -0.35, 0.94 }, { 0.35, 0.94 }, { 0.75, 0.66 } }
+local SEAM, SEAMN = { { -1, 0 }, { 1, 0 } }, { { 0, 1 }, { 0, 1 } }
+local TUBE = {}
+for i = 0, 6 do
+  local t = i * math.pi / 3 - math.pi / 2
+  TUBE[i + 1] = { math.cos(t), math.sin(t) }
+end
+
+function KM.build(kit, D, tick, emit)
+  tick = tick or function() end
+  local m, K, REG, TEX = kit.mesh, kit.kit, kit.reg, kit.tex
+  local X, Y, Z, NX, NY, NZ, TU, TV, W, F = m.X, m.Y, m.Z, m.NX, m.NY, m.NZ, m.TU, m.TV, m.W, m.F
+  -- 分堆：组 × 漆色
+  local B, order = {}, {}
+  local function bucket(g, t)
+    local id = g * 256 + t
+    local q = B[id]
+    if not q then
+      q = { g = g, t = t, it = {}, ln = {} }
+      B[id] = q
+      order[#order + 1] = q
+    end
+    return q
+  end
+  for i = 1, D.ni do
+    local r = K[D.k[i] + 1]
+    if r then
+      if r[2] > 0 then table.insert(bucket(D.g[i], D.t[i]).it, { i, r[1], r[2] }) end
+      if r[4] > 0 then table.insert(bucket(D.g[i], 0).it, { i, r[3], r[4] }) end
+    end
+  end
+  for l = 1, D.nl do table.insert(bucket(D.lg[l], kit.lines[D.lk[l] + 1].paint and D.lt[l] or 0).ln, l) end
+  for _, q in ipairs(order) do
+    local P, nrm, uv, vi, wi = {}, {}, {}, {}, {}
+    local np, nc, n = 0, 0, 0
+    local lx, ly, lz, hx, hy, hz = math.huge, math.huge, math.huge, -math.huge, -math.huge, -math.huge
+    local function flush()
+      if n == 0 then return end
+      local cx, cy, cz = (lx + hx) / 2, (ly + hy) / 2, (lz + hz) / 2
+      for i = 1, np do
+        local v = P[i]
+        P[i] = V3(cx - v.X, v.Y - cy, cz - v.Z)
+      end
+      emit(q.g, q.t, { pos = P, nrm = nrm, uv = uv, vi = vi, wi = wi, nf = n // 3 }, V3(cx, cy, cz), V3(math.max(hx - lx, 0.02), math.max(hy - ly, 0.02), math.max(hz - lz, 0.02)))
+      P, nrm, uv, vi, wi = {}, {}, {}, {}, {}
+      np, nc, n = 0, 0, 0
+      lx, ly, lz, hx, hy, hz = math.huge, math.huge, math.huge, -math.huge, -math.huge, -math.huge
+    end
+    local function point(v)
+      np += 1
+      P[np] = v
+      if v.X < lx then lx = v.X end
+      if v.X > hx then hx = v.X end
+      if v.Y < ly then ly = v.Y end
+      if v.Y > hy then hy = v.Y end
+      if v.Z < lz then lz = v.Z end
+      if v.Z > hz then hz = v.Z end
+      return np
+    end
+    for _, r in ipairs(q.it) do
+      if n / 3 + r[3] > MAX then flush() end
+      local cf, s = D.cf[r[1]], D.s[r[1]] / 100
+      local mp, mc = {}, {}
+      for f = r[2], r[2] + r[3] - 1 do
+        local o = f * 3
+        local w1, w2, w3 = F[o + 1], F[o + 2], F[o + 3]
+        local a, b, c = W[w1], W[w2], W[w3]
+        if a ~= b and b ~= c and c ~= a then
+          for i = o + 1, o + 3 do
+            local w = F[i]
+            local k = mc[w]
+            if not k then
+              nc += 1
+              k = nc
+              mc[w] = k
+              local v = cf:VectorToWorldSpace(V3(NX[w], NY[w], NZ[w]))
+              nrm[k] = V3(-v.X, v.Y, -v.Z)
+              uv[k] = V2(TU[w], TV[w])
+            end
+            local p = W[w]
+            local v = mp[p]
+            if not v then
+              v = point(cf * V3(X[p] * s, Y[p] * s, Z[p] * s))
+              mp[p] = v
+            end
+            n += 1
+            vi[n], wi[n] = v, k
+          end
+        end
+      end
+      tick()
+    end
+    for _, l in ipairs(q.ln) do
+      local L = kit.lines[D.lk[l] + 1]
+      local pts, ns, r = D.lp[l], D.lnv[l], D.lr[l] / 10000 * 2.8
+      local reg = REG[L.name]
+      local x0, y0, w, h = reg[1], reg[2], reg[3], reg[4]
+      local prof, pn = TUBE, TUBE
+      if L.name == "weld" then prof, pn = WELD, WELDN elseif L.name == "seam" then prof, pn = SEAM, SEAMN end
+      local c, np0 = #prof - 1, #pts
+      local vh = h - 4
+      if prof == TUBE and not L.wrap then vh = math.min(vh, 2 * math.pi * r / 2.8 * 1000) end
+      -- 每一点的截面
+      local ring, rn = table.create(np0), table.create(np0)
+      for i = 1, np0 do
+        local d = pts[math.min(i + 1, np0)] - pts[math.max(i - 1, 1)]
+        d = (d.Magnitude > 1e-6) and d.Unit or V3(0, 0, 1)
+        local a = ns[i]:Cross(d)
+        a = (a.Magnitude > 1e-6) and a.Unit or V3(1, 0, 0)
+        local b = d:Cross(a)
+        local A, N = table.create(c + 1), table.create(c + 1)
+        for j = 1, c + 1 do
+          A[j] = pts[i] + a * (prof[j][1] * r) + b * (prof[j][2] * r)
+          N[j] = a * pn[j][1] + b * pn[j][2]
+        end
+        ring[i], rn[i] = A, N
+      end
+      local u = 2
+      for i = 1, np0 - 1 do
+        local len = (pts[i + 1] - pts[i]).Magnitude / 2.8 * 1000
+        local cut = math.max(1, math.ceil(len / (w - 6)))
+        for s = 0, cut - 1 do
+          if n / 3 + c * 2 > MAX then flush() end
+          local a, b, ln = s / cut, (s + 1) / cut, len / cut
+          if u + ln > w - 2 then u = (ln > w * 0.5) and 2 or 2 + ((i - 1) * 37 + s * 11) % 7 * (w - 6 - ln) / 8 end
+          local v0, c0 = np, nc
+          for e = 0, 1 do
+            local f = (e == 0) and a or b
+            for j = 1, c + 1 do
+              point(ring[i][j]:Lerp(ring[i + 1][j], f))
+              nc += 1
+              local nn = rn[i][j]:Lerp(rn[i + 1][j], f)
+              nn = (nn.Magnitude > 1e-6) and nn.Unit or V3(0, 1, 0)
+              nrm[nc] = V3(-nn.X, nn.Y, -nn.Z)
+              uv[nc] = V2((x0 + u + e * ln) / TEX, (y0 + 2 + vh * (j - 1) / c) / TEX)
+            end
+          end
+          for j = 1, c do   -- 截面绕着走的方向和前进方向定了正面：从外面看是逆时针
+            local A1, B1 = j, c + 1 + j
+            for _, t in ipairs({ { A1, A1 + 1, B1 + 1 }, { A1, B1 + 1, B1 } }) do
+              local g1, g2, g3 = P[v0 + t[1]], P[v0 + t[2]], P[v0 + t[3]]
+              local gn = (g2 - g1):Cross(g3 - g1)
+              local on = nrm[c0 + t[1]]
+              local ok = gn.X * -on.X + gn.Y * on.Y + gn.Z * -on.Z >= 0
+              for e = 1, 3 do
+                local z = ok and t[e] or t[4 - e]
+                n += 1
+                vi[n], wi[n] = v0 + z, c0 + z
+              end
+            end
+          end
+          u += ln
+        end
+      end
+      tick()
+    end
+    flush()
+  end
+end
+
+return KM
+]]></ProtectedString>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="41">
+      <Properties>
         <string name="Name">Lang</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- Roblox全面大战场——界面文字。服务器给客户端发的是文字编号和参数，各人按自己的语言显示
@@ -19592,11 +19825,11 @@ return Lang
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="Folder" referent="41">
+    <Item class="Folder" referent="42">
       <Properties>
         <string name="Name">LangPacks</string>
       </Properties>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">de</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2053 / 2933 条）
@@ -21998,7 +22231,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">es</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2067 / 2933 条）
@@ -24422,7 +24655,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">fr</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2068 / 2933 条）
@@ -26847,7 +27080,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">ja</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2142 / 2933 条）
@@ -29358,7 +29591,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">ko</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2142 / 2933 条）
@@ -31869,7 +32102,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">pt</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2068 / 2933 条）
@@ -34295,7 +34528,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">ru</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2140 / 2933 条）
@@ -36802,7 +37035,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">zh-TW</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：zh-TW 的译文（OpenCC s2twp 从简体转）
@@ -40167,7 +40400,7 @@ return {
         </Properties>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="50">
+    <Item class="ModuleScript" referent="51">
       <Properties>
         <string name="Name">LightLooks</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -40517,7 +40750,7 @@ return L
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="51">
+    <Item class="ModuleScript" referent="52">
       <Properties>
         <string name="Name">Map</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -40685,7 +40918,7 @@ return Map
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="52">
+    <Item class="ModuleScript" referent="53">
       <Properties>
         <string name="Name">MapHoggar</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -41564,7 +41797,7 @@ return Map
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="53">
+    <Item class="ModuleScript" referent="54">
       <Properties>
         <string name="Name">MapMistfall</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -42023,7 +42256,7 @@ return Map
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="54">
+    <Item class="ModuleScript" referent="55">
       <Properties>
         <string name="Name">MapPaint</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -42215,7 +42448,7 @@ return MapPaint
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="55">
+    <Item class="ModuleScript" referent="56">
       <Properties>
         <string name="Name">MapRange</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -42470,7 +42703,7 @@ return R
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="56">
+    <Item class="ModuleScript" referent="57">
       <Properties>
         <string name="Name">MapRelief</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -42615,7 +42848,7 @@ return Relief
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="57">
+    <Item class="ModuleScript" referent="58">
       <Properties>
         <string name="Name">MapVermilion</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -43255,7 +43488,7 @@ return Map
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="58">
+    <Item class="ModuleScript" referent="59">
       <Properties>
         <string name="Name">MedAnim</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -43313,7 +43546,7 @@ return D
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="59">
+    <Item class="ModuleScript" referent="60">
       <Properties>
         <string name="Name">MedDefs</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -43606,7 +43839,7 @@ return D
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="60">
+    <Item class="ModuleScript" referent="61">
       <Properties>
         <string name="Name">MedMap</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -43797,7 +44030,7 @@ return M
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="61">
+    <Item class="ModuleScript" referent="62">
       <Properties>
         <string name="Name">MeshCodec</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -44208,7 +44441,7 @@ return MC
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="62">
+    <Item class="ModuleScript" referent="63">
       <Properties>
         <string name="Name">MistfallH</string>
         <ProtectedString name="Source"><![CDATA[-- 《雾冠河谷》的高度表（tools/mistfall/mist_place.py data 生成，别手改）：704 行（从北往南）× 832 列（从西往东），4 格一格；
@@ -44922,7 +45155,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="63">
+    <Item class="ModuleScript" referent="64">
       <Properties>
         <string name="Name">MistfallMat</string>
         <ProtectedString name="Source"><![CDATA[-- 《雾冠河谷》的地表材质（mist_place.py data 生成）：704 行，每行一段一段存——两个字符 = （连着几格 − 1）× 8 + 材质序号；
@@ -45636,7 +45869,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="64">
+    <Item class="ModuleScript" referent="65">
       <Properties>
         <string name="Name">MistfallMeta</string>
         <ProtectedString name="Source"><![CDATA[-- 《雾冠河谷》：codex 的工程里量出来的东西（mist_place.py data 生成，别手改）。高都是游戏的高（水面 0 = 它的 20 格）
@@ -50020,7 +50253,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="65">
+    <Item class="ModuleScript" referent="66">
       <Properties>
         <string name="Name">MistfallTerrain</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -50149,11 +50382,11 @@ return T
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="Folder" referent="66">
+    <Item class="Folder" referent="67">
       <Properties>
         <string name="Name">OpticMesh</string>
       </Properties>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">acog</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50237,7 +50470,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">at4</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50258,7 +50491,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">atacr</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50314,7 +50547,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="70">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">binoc</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50335,7 +50568,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">c4</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50356,7 +50589,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">grip_afg</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50391,7 +50624,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">grip_rvg</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50419,7 +50652,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">ifak</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50440,7 +50673,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">ip_asq</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50461,7 +50694,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">ip_asq2</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50482,7 +50715,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">ip_can</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50503,7 +50736,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="79">
         <Properties>
           <string name="Name">ip_canopy</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50524,7 +50757,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="80">
         <Properties>
           <string name="Name">ip_cdu</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50552,7 +50785,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="81">
         <Properties>
           <string name="Name">ip_cdus</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50615,7 +50848,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">ip_chg125</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50643,7 +50876,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="82">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">ip_cvc</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50664,7 +50897,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="83">
+      <Item class="ModuleScript" referent="84">
         <Properties>
           <string name="Name">ip_dseat</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50685,7 +50918,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="84">
+      <Item class="ModuleScript" referent="85">
         <Properties>
           <string name="Name">ip_ext</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50706,7 +50939,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="85">
+      <Item class="ModuleScript" referent="86">
         <Properties>
           <string name="Name">ip_gauges</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50755,7 +50988,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="86">
+      <Item class="ModuleScript" referent="87">
         <Properties>
           <string name="Name">ip_grip</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50776,7 +51009,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="87">
+      <Item class="ModuleScript" referent="88">
         <Properties>
           <string name="Name">ip_he125</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50825,7 +51058,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="88">
+      <Item class="ModuleScript" referent="89">
         <Properties>
           <string name="Name">ip_lamp</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50853,7 +51086,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="89">
+      <Item class="ModuleScript" referent="90">
         <Properties>
           <string name="Name">ip_lever</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50881,7 +51114,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="90">
+      <Item class="ModuleScript" referent="91">
         <Properties>
           <string name="Name">ip_m829</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50958,7 +51191,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="91">
+      <Item class="ModuleScript" referent="92">
         <Properties>
           <string name="Name">ip_m829lo</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51035,7 +51268,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="92">
+      <Item class="ModuleScript" referent="93">
         <Properties>
           <string name="Name">ip_mon</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51056,7 +51289,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="93">
+      <Item class="ModuleScript" referent="94">
         <Properties>
           <string name="Name">ip_pedals</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51084,7 +51317,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="94">
+      <Item class="ModuleScript" referent="95">
         <Properties>
           <string name="Name">ip_peri</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51105,7 +51338,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="95">
+      <Item class="ModuleScript" referent="96">
         <Properties>
           <string name="Name">ip_r125</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51126,7 +51359,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="96">
+      <Item class="ModuleScript" referent="97">
         <Properties>
           <string name="Name">ip_radio</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51147,7 +51380,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="97">
+      <Item class="ModuleScript" referent="98">
         <Properties>
           <string name="Name">ip_radio2</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51168,7 +51401,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="98">
+      <Item class="ModuleScript" referent="99">
         <Properties>
           <string name="Name">ip_stick</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51210,7 +51443,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="99">
+      <Item class="ModuleScript" referent="100">
         <Properties>
           <string name="Name">ip_sw</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51287,7 +51520,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="100">
+      <Item class="ModuleScript" referent="101">
         <Properties>
           <string name="Name">ip_swheel</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51308,7 +51541,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="101">
+      <Item class="ModuleScript" referent="102">
         <Properties>
           <string name="Name">ip_tab</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51329,7 +51562,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="102">
+      <Item class="ModuleScript" referent="103">
         <Properties>
           <string name="Name">ip_tsh</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51350,7 +51583,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="103">
+      <Item class="ModuleScript" referent="104">
         <Properties>
           <string name="Name">ip_yoke</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51371,7 +51604,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="104">
+      <Item class="ModuleScript" referent="105">
         <Properties>
           <string name="Name">m1014</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51392,7 +51625,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="105">
+      <Item class="ModuleScript" referent="106">
         <Properties>
           <string name="Name">m17</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51455,7 +51688,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="106">
+      <Item class="ModuleScript" referent="107">
         <Properties>
           <string name="Name">m224</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51483,7 +51716,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="107">
+      <Item class="ModuleScript" referent="108">
         <Properties>
           <string name="Name">m249</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51504,7 +51737,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="108">
+      <Item class="ModuleScript" referent="109">
         <Properties>
           <string name="Name">m40a5</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51539,7 +51772,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="109">
+      <Item class="ModuleScript" referent="110">
         <Properties>
           <string name="Name">m67</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51560,7 +51793,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="110">
+      <Item class="ModuleScript" referent="111">
         <Properties>
           <string name="Name">mag_drum</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51588,7 +51821,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="111">
+      <Item class="ModuleScript" referent="112">
         <Properties>
           <string name="Name">mag_hex30</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51616,7 +51849,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="112">
+      <Item class="ModuleScript" referent="113">
         <Properties>
           <string name="Name">mag_pmag20</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51637,7 +51870,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="113">
+      <Item class="ModuleScript" referent="114">
         <Properties>
           <string name="Name">mag_pmag40</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51658,7 +51891,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="114">
+      <Item class="ModuleScript" referent="115">
         <Properties>
           <string name="Name">mp7</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51714,7 +51947,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="115">
+      <Item class="ModuleScript" referent="116">
         <Properties>
           <string name="Name">muz_brake</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51735,7 +51968,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="116">
+      <Item class="ModuleScript" referent="117">
         <Properties>
           <string name="Name">muz_comp</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51756,7 +51989,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="117">
+      <Item class="ModuleScript" referent="118">
         <Properties>
           <string name="Name">opt_acog6</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51840,7 +52073,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="118">
+      <Item class="ModuleScript" referent="119">
         <Properties>
           <string name="Name">opt_holo</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51882,7 +52115,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="119">
+      <Item class="ModuleScript" referent="120">
         <Properties>
           <string name="Name">opt_rds</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51910,7 +52143,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="120">
+      <Item class="ModuleScript" referent="121">
         <Properties>
           <string name="Name">opt_romeo</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51959,7 +52192,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="121">
+      <Item class="ModuleScript" referent="122">
         <Properties>
           <string name="Name">qbs09</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52008,7 +52241,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="122">
+      <Item class="ModuleScript" referent="123">
         <Properties>
           <string name="Name">qbu88</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52078,7 +52311,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="123">
+      <Item class="ModuleScript" referent="124">
         <Properties>
           <string name="Name">qbz191</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52106,7 +52339,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="124">
+      <Item class="ModuleScript" referent="125">
         <Properties>
           <string name="Name">qcw05</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52155,7 +52388,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="125">
+      <Item class="ModuleScript" referent="126">
         <Properties>
           <string name="Name">qjy88</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52218,7 +52451,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="126">
+      <Item class="ModuleScript" referent="127">
         <Properties>
           <string name="Name">qsz92</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52288,7 +52521,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="127">
+      <Item class="ModuleScript" referent="128">
         <Properties>
           <string name="Name">qw2</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52351,7 +52584,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="128">
+      <Item class="ModuleScript" referent="129">
         <Properties>
           <string name="Name">rpg7</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52372,7 +52605,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="129">
+      <Item class="ModuleScript" referent="130">
         <Properties>
           <string name="Name">stinger</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52407,7 +52640,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="130">
+      <Item class="ModuleScript" referent="131">
         <Properties>
           <string name="Name">sup_socom</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52428,7 +52661,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="131">
+      <Item class="ModuleScript" referent="132">
         <Properties>
           <string name="Name">sup_sr8</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52449,7 +52682,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="132">
+      <Item class="ModuleScript" referent="133">
         <Properties>
           <string name="Name">sup_wrap</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52470,7 +52703,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="133">
+      <Item class="ModuleScript" referent="134">
         <Properties>
           <string name="Name">tac_light</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52491,7 +52724,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="134">
+      <Item class="ModuleScript" referent="135">
         <Properties>
           <string name="Name">tac_peq</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52554,7 +52787,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="135">
+      <Item class="ModuleScript" referent="136">
         <Properties>
           <string name="Name">wrench</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -52576,7 +52809,7 @@ return {
         </Properties>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="136">
+    <Item class="ModuleScript" referent="137">
       <Properties>
         <string name="Name">OpticsMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -53246,7 +53479,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="137">
+    <Item class="ModuleScript" referent="138">
       <Properties>
         <string name="Name">PicAtlas</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -53774,7 +54007,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="138">
+    <Item class="ModuleScript" referent="139">
       <Properties>
         <string name="Name">Radars</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -54059,7 +54292,7 @@ return RD
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="139">
+    <Item class="ModuleScript" referent="140">
       <Properties>
         <string name="Name">Rcs</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -54443,7 +54676,7 @@ return RC
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="140">
+    <Item class="ModuleScript" referent="141">
       <Properties>
         <string name="Name">RockArt</string>
         <ProtectedString name="Source"><![CDATA[-- 实物扫描的七种大石头，每种三档（H 近、M 中、L 远）：tools/models/rockart.py 生成，别手改；格式见 MeshCodec.lua。署名见 models/rocks/credits.txt（CC BY 4.0）
@@ -54473,7 +54706,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="141">
+    <Item class="ModuleScript" referent="142">
       <Properties>
         <string name="Name">RockBake</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -54547,7 +54780,7 @@ return RB
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="142">
+    <Item class="ModuleScript" referent="143">
       <Properties>
         <string name="Name">RockMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -54580,7 +54813,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="143">
+    <Item class="ModuleScript" referent="144">
       <Properties>
         <string name="Name">RockRelief</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -54598,7 +54831,7 @@ return { n = 40,
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="144">
+    <Item class="ModuleScript" referent="145">
       <Properties>
         <string name="Name">RtsDefs</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -55185,7 +55418,7 @@ return D
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="145">
+    <Item class="ModuleScript" referent="146">
       <Properties>
         <string name="Name">RtsMap</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -55717,7 +55950,7 @@ return M
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="146">
+    <Item class="ModuleScript" referent="147">
       <Properties>
         <string name="Name">SandArt</string>
         <ProtectedString name="Source"><![CDATA[-- 沙地的风纹（高度图，四边接得上）：tools/models/sandart.py 生成，别手改；格式见 ImgCodec.lua
@@ -55727,7 +55960,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="147">
+    <Item class="ModuleScript" referent="148">
       <Properties>
         <string name="Name">SceneryMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -55772,7 +56005,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="148">
+    <Item class="ModuleScript" referent="149">
       <Properties>
         <string name="Name">SightDefs</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -56194,7 +56427,7 @@ return S
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="149">
+    <Item class="ModuleScript" referent="150">
       <Properties>
         <string name="Name">SkyArt</string>
         <ProtectedString name="Source"><![CDATA[-- 微电影里那张天（Poly Haven「table_mountain_1_puresky」，CC0）切成的天空盒六个面：tools/models/skyart.py 生成，别手改；格式见 ImgCodec.lua
@@ -56209,7 +56442,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="150">
+    <Item class="ModuleScript" referent="151">
       <Properties>
         <string name="Name">SnowCredits</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -56229,7 +56462,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="151">
+    <Item class="ModuleScript" referent="152">
       <Properties>
         <string name="Name">SnowMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -56261,7 +56494,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="152">
+    <Item class="ModuleScript" referent="153">
       <Properties>
         <string name="Name">SoundLib</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -56679,7 +56912,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="153">
+    <Item class="ModuleScript" referent="154">
       <Properties>
         <string name="Name">StoreMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -56746,7 +56979,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="154">
+    <Item class="ModuleScript" referent="155">
       <Properties>
         <string name="Name">StorePics</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -56822,7 +57055,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="155">
+    <Item class="ModuleScript" referent="156">
       <Properties>
         <string name="Name">TankMods</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -57505,7 +57738,7 @@ return TM
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="156">
+    <Item class="ModuleScript" referent="157">
       <Properties>
         <string name="Name">TechTree</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -58001,7 +58234,7 @@ return TT
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="157">
+    <Item class="ModuleScript" referent="158">
       <Properties>
         <string name="Name">Theme</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -58282,7 +58515,7 @@ return Theme
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="158">
+    <Item class="ModuleScript" referent="159">
       <Properties>
         <string name="Name">TrackLoops</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -58336,7 +58569,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="159">
+    <Item class="ModuleScript" referent="160">
       <Properties>
         <string name="Name">UiKit</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -59422,7 +59655,7 @@ return K
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="160">
+    <Item class="ModuleScript" referent="161">
       <Properties>
         <string name="Name">VariantLooks</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -59511,7 +59744,7 @@ return { get = function(id) return L[id] end, all = L }
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="161">
+    <Item class="ModuleScript" referent="162">
       <Properties>
         <string name="Name">VehCollide</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -59786,7 +60019,7 @@ return C
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="162">
+    <Item class="ModuleScript" referent="163">
       <Properties>
         <string name="Name">VehDefs</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -61264,7 +61497,7 @@ return VehDefs
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="163">
+    <Item class="ModuleScript" referent="164">
       <Properties>
         <string name="Name">VehPics</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -61385,7 +61618,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="164">
+    <Item class="ModuleScript" referent="165">
       <Properties>
         <string name="Name">VermilionFar</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -61833,7 +62066,7 @@ return { OUT = 18432, tiles = {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="165">
+    <Item class="ModuleScript" referent="166">
       <Properties>
         <string name="Name">VermilionFlora</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -63189,7 +63422,7 @@ tiles = {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="166">
+    <Item class="ModuleScript" referent="167">
       <Properties>
         <string name="Name">VermilionH1</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -63701,7 +63934,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="167">
+    <Item class="ModuleScript" referent="168">
       <Properties>
         <string name="Name">VermilionH2</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -64214,7 +64447,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="168">
+    <Item class="ModuleScript" referent="169">
       <Properties>
         <string name="Name">VermilionH3</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -65226,7 +65459,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="169">
+    <Item class="ModuleScript" referent="170">
       <Properties>
         <string name="Name">VermilionH4</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -66239,7 +66472,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="170">
+    <Item class="ModuleScript" referent="171">
       <Properties>
         <string name="Name">VermilionH5</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -67515,7 +67748,7 @@ FAR = {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="171">
+    <Item class="ModuleScript" referent="172">
       <Properties>
         <string name="Name">VermilionMat</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -69526,7 +69759,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="172">
+    <Item class="ModuleScript" referent="173">
       <Properties>
         <string name="Name">VermilionMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -69847,7 +70080,7 @@ lamps = {{-1013.6,202.1,-3511.2},{-1005.2,44.2,21.6},{-1005.2,46.5,-21.6},{-968.
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="173">
+    <Item class="ModuleScript" referent="174">
       <Properties>
         <string name="Name">VermilionTerrain</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -70051,7 +70284,7 @@ return T
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="174">
+    <Item class="ModuleScript" referent="175">
       <Properties>
         <string name="Name">VillageMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -70072,7 +70305,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="175">
+    <Item class="ModuleScript" referent="176">
       <Properties>
         <string name="Name">WeaponModels</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -70478,7 +70711,7 @@ return WM
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="176">
+    <Item class="ModuleScript" referent="177">
       <Properties>
         <string name="Name">WinterMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -70522,7 +70755,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="177">
+    <Item class="ModuleScript" referent="178">
       <Properties>
         <string name="Name">WreckMeta</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -70548,7 +70781,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="178">
+    <Item class="ModuleScript" referent="179">
       <Properties>
         <string name="Name">WreckPhys</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -70814,7 +71047,7 @@ return WP
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="179">
+    <Item class="ModuleScript" referent="180">
       <Properties>
         <string name="Name">WtCrew</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -70872,7 +71105,7 @@ return C
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="180">
+    <Item class="ModuleScript" referent="181">
       <Properties>
         <string name="Name">WtDamage</string>
         <ProtectedString name="Source"><![CDATA[--!native
@@ -72595,7 +72828,7 @@ return W
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="181">
+    <Item class="ModuleScript" referent="182">
       <Properties>
         <string name="Name">WtMg</string>
         <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/wt/mgtable.py，数据是战雷官方维基各车型页：tools/wt/units.json）——不要手改，改生成器再跑
@@ -72816,7 +73049,7 @@ return {
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="182">
+    <Item class="ModuleScript" referent="183">
       <Properties>
         <string name="Name">WtMissiles</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -72947,7 +73180,7 @@ return M
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="183">
+    <Item class="ModuleScript" referent="184">
       <Properties>
         <string name="Name">WtModTrees</string>
         <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/wt/modtrees.py，数据是战雷官方维基各车型页：tools/wt/units.json）——不要手改，改生成器再跑
@@ -74702,7 +74935,7 @@ return T
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="184">
+    <Item class="ModuleScript" referent="185">
       <Properties>
         <string name="Name">WtMods</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -75090,7 +75323,7 @@ return M
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="185">
+    <Item class="ModuleScript" referent="186">
       <Properties>
         <string name="Name">WtOptics</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -75232,7 +75465,7 @@ return O
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="186">
+    <Item class="ModuleScript" referent="187">
       <Properties>
         <string name="Name">WtPhys</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -75865,7 +76098,7 @@ return WtPhys
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="187">
+    <Item class="ModuleScript" referent="188">
       <Properties>
         <string name="Name">WtShells</string>
         <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/wt/modtrees.py，数据是战雷官方维基各车型页：tools/wt/units.json）——不要手改，改生成器再跑
@@ -76236,7 +76469,7 @@ return S
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="188">
+    <Item class="ModuleScript" referent="189">
       <Properties>
         <string name="Name">WtSkins</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -76272,7 +76505,7 @@ return S
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="189">
+    <Item class="ModuleScript" referent="190">
       <Properties>
         <string name="Name">Zones</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -76341,17 +76574,17 @@ return Z
 ]]></ProtectedString>
       </Properties>
     </Item>
-    <Item class="Folder" referent="190">
+    <Item class="Folder" referent="191">
       <Properties>
         <string name="Name">UnitModels</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="191">
+  <Item class="ServerScriptService" referent="192">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="192">
+    <Item class="Script" referent="193">
       <Properties>
         <string name="Name">Main</string>
         <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -76782,7 +77015,7 @@ end)
 print("[全面大战场] " .. Config.Version .. "（脚本构建 " .. tostring(Config.Build) .. "）服务器启动" .. ((#G.bootErrors > 0) and ("（有 " .. #G.bootErrors .. " 处出错，见上面的警告）") or ""))
 ]]></ProtectedString>
       </Properties>
-      <Item class="ModuleScript" referent="193">
+      <Item class="ModuleScript" referent="194">
         <Properties>
           <string name="Name">AIAir</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -77582,7 +77815,7 @@ return AIAir
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="194">
+      <Item class="ModuleScript" referent="195">
         <Properties>
           <string name="Name">AIVeh</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -78586,7 +78819,7 @@ return AIVeh
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="195">
+      <Item class="ModuleScript" referent="196">
         <Properties>
           <string name="Name">Air</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -80813,7 +81046,7 @@ return Air
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="196">
+      <Item class="ModuleScript" referent="197">
         <Properties>
           <string name="Name">Aps</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -80952,7 +81185,7 @@ return Aps
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="197">
+      <Item class="ModuleScript" referent="198">
         <Properties>
           <string name="Name">Armor</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -82476,7 +82709,7 @@ return Armor
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="198">
+      <Item class="ModuleScript" referent="199">
         <Properties>
           <string name="Name">Armory</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -83553,7 +83786,7 @@ return Armory
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="199">
+      <Item class="ModuleScript" referent="200">
         <Properties>
           <string name="Name">ArtServe</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -83630,7 +83863,7 @@ return Art
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="200">
+      <Item class="ModuleScript" referent="201">
         <Properties>
           <string name="Name">Battle</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -84174,7 +84407,7 @@ return Battle
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="201">
+      <Item class="ModuleScript" referent="202">
         <Properties>
           <string name="Name">Depots</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -84799,7 +85032,7 @@ return Depots
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="202">
+      <Item class="ModuleScript" referent="203">
         <Properties>
           <string name="Name">Economy</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -84959,7 +85192,7 @@ return Economy
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="203">
+      <Item class="ModuleScript" referent="204">
         <Properties>
           <string name="Name">Ents</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -85837,7 +86070,7 @@ return Ents
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="204">
+      <Item class="ModuleScript" referent="205">
         <Properties>
           <string name="Name">Era</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -86073,7 +86306,7 @@ return Era
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="205">
+      <Item class="ModuleScript" referent="206">
         <Properties>
           <string name="Name">FOB</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -87300,7 +87533,7 @@ return FOB
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="206">
+      <Item class="ModuleScript" referent="207">
         <Properties>
           <string name="Name">FarLod</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -87444,7 +87677,7 @@ return FarLod
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="207">
+      <Item class="ModuleScript" referent="208">
         <Properties>
           <string name="Name">Forts</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -88674,7 +88907,7 @@ return Forts
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="208">
+      <Item class="ModuleScript" referent="209">
         <Properties>
           <string name="Name">GroundRadar</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -88757,7 +88990,7 @@ return GroundRadar
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="209">
+      <Item class="ModuleScript" referent="210">
         <Properties>
           <string name="Name">HoggarBuild</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -88904,7 +89137,7 @@ return HoggarBuild
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="210">
+      <Item class="ModuleScript" referent="211">
         <Properties>
           <string name="Name">Imports</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -89155,7 +89388,7 @@ return Imports
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="211">
+      <Item class="ModuleScript" referent="212">
         <Properties>
           <string name="Name">Kit</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -89458,6 +89691,7 @@ function Kit.init(G)
     local tn = now()
     if tn < (t.lwsPingT or 0) then return true end
     t.lwsPingT = tn + 2.5
+    G.fx({ k = "lased", id = t.id, p = from })   -- 激光压制装置转过去对准（客户端 LasHead.lua）
     local az = TM.bearing(t.root.CFrame * CF(0, -t.def.H / 2, 0), 0, from)
     local D = t.driver
     if D and D.pl then
@@ -89495,6 +89729,7 @@ function Kit.init(G)
       local d = (tp - s.pos).Magnitude
       if d > 2400 then return false end   -- 告警器看得到的距离（激光照射一开始就报，这里按导弹进到约 850 米）
       s.lws = true
+      G.fx({ k = "lased", id = t.id, p = s.pos })
       local az = TM.bearing(t.root.CFrame * CF(0, -t.def.H / 2, 0), 0, s.pos)
       local D = t.driver
       if D and D.pl then
@@ -89521,7 +89756,7 @@ return Kit
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="212">
+      <Item class="ModuleScript" referent="213">
         <Properties>
           <string name="Name">Med</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -89877,7 +90112,7 @@ end
 return Med
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="213">
+        <Item class="ModuleScript" referent="214">
           <Properties>
             <string name="Name">AI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -90162,7 +90397,7 @@ return AI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="214">
+        <Item class="ModuleScript" referent="215">
           <Properties>
             <string name="Name">Sim</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -91221,7 +91456,7 @@ return Sim
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="215">
+      <Item class="ModuleScript" referent="216">
         <Properties>
           <string name="Name">MistfallBuild</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -91298,7 +91533,7 @@ return MistfallBuild
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="216">
+      <Item class="ModuleScript" referent="217">
         <Properties>
           <string name="Name">Nav</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -91611,7 +91846,7 @@ return Nav
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="217">
+      <Item class="ModuleScript" referent="218">
         <Properties>
           <string name="Name">Nuke</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -91917,7 +92152,7 @@ return Nuke
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="218">
+      <Item class="ModuleScript" referent="219">
         <Properties>
           <string name="Name">Passes</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -92002,7 +92237,7 @@ return Passes
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="219">
+      <Item class="ModuleScript" referent="220">
         <Properties>
           <string name="Name">Places</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -92247,7 +92482,7 @@ return Places
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="220">
+      <Item class="ModuleScript" referent="221">
         <Properties>
           <string name="Name">Range</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -92520,7 +92755,7 @@ return Range
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="221">
+      <Item class="ModuleScript" referent="222">
         <Properties>
           <string name="Name">Rewind</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -92767,7 +93002,7 @@ return Rewind
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="222">
+      <Item class="ModuleScript" referent="223">
         <Properties>
           <string name="Name">Round</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -94313,7 +94548,7 @@ return Round
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="223">
+      <Item class="ModuleScript" referent="224">
         <Properties>
           <string name="Name">Rts</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -94642,7 +94877,7 @@ end
 return Rts
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="224">
+        <Item class="ModuleScript" referent="225">
           <Properties>
             <string name="Name">AI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -95520,7 +95755,7 @@ return AI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="225">
+        <Item class="ModuleScript" referent="226">
           <Properties>
             <string name="Name">Capital</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -96038,7 +96273,7 @@ return Capital
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="226">
+        <Item class="ModuleScript" referent="227">
           <Properties>
             <string name="Name">Combat</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -96708,7 +96943,7 @@ return Combat
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="227">
+        <Item class="ModuleScript" referent="228">
           <Properties>
             <string name="Name">Econ</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -97362,7 +97597,7 @@ return Econ
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="228">
+        <Item class="ModuleScript" referent="229">
           <Properties>
             <string name="Name">Net</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -97891,7 +98126,7 @@ return Net
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="229">
+        <Item class="ModuleScript" referent="230">
           <Properties>
             <string name="Name">Path</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -98186,7 +98421,7 @@ return Path
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="230">
+        <Item class="ModuleScript" referent="231">
           <Properties>
             <string name="Name">Sim</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -98821,7 +99056,7 @@ return Sim
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="231">
+        <Item class="ModuleScript" referent="232">
           <Properties>
             <string name="Name">Unit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -100021,7 +100256,7 @@ return Unit
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="232">
+      <Item class="ModuleScript" referent="233">
         <Properties>
           <string name="Name">Shop</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -100120,7 +100355,7 @@ return Shop
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="233">
+      <Item class="ModuleScript" referent="234">
         <Properties>
           <string name="Name">SnowRange</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -100410,7 +100645,7 @@ return SR
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="234">
+      <Item class="ModuleScript" referent="235">
         <Properties>
           <string name="Name">Store</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -100797,7 +101032,7 @@ return Store
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="235">
+      <Item class="ModuleScript" referent="236">
         <Properties>
           <string name="Name">Tactical</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -101025,7 +101260,7 @@ return Tactical
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="236">
+      <Item class="ModuleScript" referent="237">
         <Properties>
           <string name="Name">Tech</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -102757,7 +102992,7 @@ return Tech
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="237">
+      <Item class="ModuleScript" referent="238">
         <Properties>
           <string name="Name">TerrainBake</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -102804,7 +103039,7 @@ end
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="238">
+      <Item class="ModuleScript" referent="239">
         <Properties>
           <string name="Name">Trees</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -103035,7 +103270,7 @@ return Trees
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="239">
+      <Item class="ModuleScript" referent="240">
         <Properties>
           <string name="Name">VermilionBuild</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -103619,7 +103854,7 @@ return VermilionBuild
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="240">
+      <Item class="ModuleScript" referent="241">
         <Properties>
           <string name="Name">Weapons</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -104515,7 +104750,7 @@ return Weapons
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="241">
+      <Item class="ModuleScript" referent="242">
         <Properties>
           <string name="Name">World</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -106443,7 +106678,7 @@ return World
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="242">
+      <Item class="ModuleScript" referent="243">
         <Properties>
           <string name="Name">Wt</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -107767,7 +108002,7 @@ return Wt
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="243">
+      <Item class="ModuleScript" referent="244">
         <Properties>
           <string name="Name">WtAir</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -108076,7 +108311,7 @@ return WtAir
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="244">
+      <Item class="ModuleScript" referent="245">
         <Properties>
           <string name="Name">WtMatch</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -108779,15 +109014,15 @@ return WtMatch
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="245">
+  <Item class="StarterPlayer" referent="246">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="246">
+    <Item class="StarterPlayerScripts" referent="247">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="247">
+      <Item class="LocalScript" referent="248">
         <Properties>
           <string name="Name">Client</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -108968,7 +109203,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "VehArt", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "BakeArt", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "HazeBand", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "SimFx", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "VehSpec", "VehProfile", "TechUI", "HangarArt", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "Scars", "Opening", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "SfxMix", "EngineSnd", "VehSnd", "VehCam", "MapUI", "UI", "Menu", "Play", "VehArt", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "BakeArt", "HoggarFar", "Pebbles", "VermilionView", "MistfallView", "Hud", "HazeBand", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "SimFx", "KillFx", "Warfx", "VehHud", "ArmorFx", "LasHead", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "VehSpec", "VehProfile", "TechUI", "HangarArt", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "VehFx", "CmFx", "EnvFx", "Scars", "Opening", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "AirSound", "Bombsight", "Radar", "AirMarks", "WtFlight", "MslMarks", "Marks", "Interior", "Shock", "DeathFx", "Coins", "UiSnd", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -109053,7 +109288,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="249">
           <Properties>
             <string name="Name">AaFcs</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -110289,7 +110524,7 @@ return AaFcs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="250">
           <Properties>
             <string name="Name">AirAudio</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -110525,7 +110760,7 @@ return M
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="251">
           <Properties>
             <string name="Name">AirFire</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -110736,7 +110971,7 @@ return AirFire
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">AirFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -111134,7 +111369,7 @@ return AirFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">AirHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -111932,7 +112167,7 @@ return AirHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">AirMarks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -112212,7 +112447,7 @@ return AirMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">AirModels</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -115037,7 +115272,7 @@ return AM
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">AirMotion</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115194,7 +115429,7 @@ return Motion
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">AirSound</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -115531,7 +115766,7 @@ return AirSound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">ArmorFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -116071,7 +116306,7 @@ return ArmorFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Armory</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -117135,7 +117370,7 @@ return Armory
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">ArtyView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -117412,7 +117647,7 @@ return ArtyView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">BakeArt</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117581,7 +117816,7 @@ return BakeArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">BigRocks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117817,7 +118052,7 @@ return BigRocks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Bombsight</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -118124,7 +118359,7 @@ return Bombsight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Chute</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -118282,7 +118517,7 @@ return Chute
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">CmFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -118675,7 +118910,7 @@ return CmFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">Coach</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119336,7 +119571,7 @@ return Coach
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">CoinShop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119589,7 +119824,7 @@ return CoinShop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">Coins</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119704,7 +119939,7 @@ return Coins
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">CraterMesh</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119857,7 +120092,7 @@ return CM
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">CrewUi</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120383,7 +120618,7 @@ return CrewUi
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">DayNight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -120928,7 +121163,7 @@ return DayNight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">DeathFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -121398,7 +121633,7 @@ return DeathFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">Drive</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -125049,7 +125284,7 @@ return Drive
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">DuneBake</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -125406,7 +125641,7 @@ return DB
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">DuneTiles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -125792,7 +126027,7 @@ return DuneTiles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">EngineSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126356,7 +126591,7 @@ return EngineSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">EnvFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -126569,7 +126804,7 @@ return EnvFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">FarBoom</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126846,7 +127081,7 @@ return FarBoom
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127039,7 +127274,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">FarSee</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127358,7 +127593,7 @@ return FarSee
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -133132,7 +133367,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133496,7 +133731,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">FuncIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133690,7 +133925,7 @@ return FuncIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -138612,7 +138847,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139891,7 +140126,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -140427,7 +140662,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">HangarArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -140600,7 +140835,7 @@ return HangarArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="287">
+        <Item class="ModuleScript" referent="288">
           <Properties>
             <string name="Name">HangarSet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142086,7 +142321,7 @@ return Set
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142487,7 +142722,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="289">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">HangarUi</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143147,7 +143382,7 @@ return HangarUi
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="290">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -143870,7 +144105,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="291">
+        <Item class="ModuleScript" referent="292">
           <Properties>
             <string name="Name">HazeBand</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144034,7 +144269,7 @@ return HazeBand
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="292">
+        <Item class="ModuleScript" referent="293">
           <Properties>
             <string name="Name">HoggarFar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -145795,7 +146030,7 @@ return HoggarFar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="293">
+        <Item class="ModuleScript" referent="294">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -146868,7 +147103,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="294">
+        <Item class="ModuleScript" referent="295">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147563,7 +147798,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="295">
+        <Item class="ModuleScript" referent="296">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -150502,7 +150737,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="296">
+        <Item class="ModuleScript" referent="297">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151216,7 +151451,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="297">
+        <Item class="ModuleScript" referent="298">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151761,7 +151996,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="298">
+        <Item class="ModuleScript" referent="299">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151914,7 +152149,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="299">
+        <Item class="ModuleScript" referent="300">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154061,7 +154296,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="300">
+        <Item class="ModuleScript" referent="301">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -155137,7 +155372,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="301">
+        <Item class="ModuleScript" referent="302">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157943,7 +158178,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="302">
+        <Item class="ModuleScript" referent="303">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158216,7 +158451,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="303">
+        <Item class="ModuleScript" referent="304">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158549,7 +158784,121 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="304">
+        <Item class="ModuleScript" referent="305">
+          <Properties>
+            <string name="Name">LasHead</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——炮塔顶上的激光压制装置（99A 的 JD-3；用户 12-29「99a那个激光照射能动」）
+--   原来和炮塔焊死成一块；现在拆成两组（tools/models/vehart.py 的 MOVE）：底座绕竖轴转（las）、机头俯仰（lah），转轴在元数据 las = { p 底座, g 机头 }（VehArt.lua 从包里带出来）。
+--   · 自己开的：跟着乘员看的方向转（镜头朝哪它朝哪，转速有限、起停有缓冲）；
+--   · 别人的：慢慢地左右搜索，停一停、看一看，换个方向；
+--   · 被敌方激光照到（测距、照射、驾束弹：服务器 Kit.lua 广播 lased）：快速甩过去对准激光来的方向，盯四五秒；
+--   · 压制成功（服务器广播 dazzle）：镜头亮起来，一道很淡的绿光照向来袭方向，一秒多就收。
+--   G.lasStep(v, M, tF, dt, own, far) → 底座、机头的 CFrame，还在不在转（View.lua 每帧摆零件时叫）
+local LasHead = {}
+
+function LasHead.init(G)
+  local CF, V = CFrame.new, Vector3.new
+  local FAST, SLOW, SCAN = 170, 75, 26      -- 告警、跟着看、搜索时的转速（度 / 秒）
+  local LO, HI = -8, 60                      -- 机头俯仰的上下限
+  G.fxExtra = G.fxExtra or {}
+
+  local function turn(cur, want, rate, dt)   -- 转角走近路；快到了慢下来，不是一下子停死
+    local d = (want - cur + 180) % 360 - 180
+    local k = rate * math.clamp(math.abs(d) / 9, 0.12, 1) * dt
+    return cur + math.clamp(d, -k, k), math.abs(d)
+  end
+
+  G.lasStep = function(v, M, tF, dt, own, far)
+    local base = tF * CF(M.laspiv)
+    if v.wrecked then   -- 车没了：停在最后的样子，机头耷拉下来
+      v.lasP = (v.lasP or 0) + (LO - (v.lasP or 0)) * math.min(1, dt * 2)
+      local bF = base * CFrame.Angles(0, -math.rad(v.lasY or 0), 0)
+      return bF, bF * CF(M.lahpiv) * CFrame.Angles(math.rad(v.lasP), 0, 0), false
+    end
+    local now = os.clock()
+    v.lasY, v.lasP = v.lasY or 0, v.lasP or 0
+    local wy, wp, rate = v.lasWy or 0, v.lasWp or 0, SCAN
+    local dir = nil
+    if v.lasAt and now < (v.lasTill or 0) then
+      dir, rate = v.lasAt - base.Position, FAST
+    elseif own then
+      local cam = workspace.CurrentCamera
+      if cam then dir, rate = cam.CFrame.LookVector, SLOW end
+    elseif not far and now >= (v.lasNext or 0) then   -- 换个方向搜索
+      v.lasNext = now + 2.5 + math.random() * 4.5
+      wy, wp = (math.random() - 0.5) * 210, math.random() * 14 - 2
+    end
+    if dir and dir.Magnitude > 1e-3 then
+      local l = tF:VectorToObjectSpace(dir.Unit)
+      if V(l.X, 0, l.Z).Magnitude > 0.05 then wy = math.deg(math.atan2(l.X, -l.Z)) end
+      wp = math.deg(math.asin(math.clamp(l.Y, -1, 1)))
+    end
+    wp = math.clamp(wp, LO, HI)
+    v.lasWy, v.lasWp = wy, wp
+    local dy, dp
+    v.lasY, dy = turn(v.lasY, wy, rate, dt)
+    v.lasP, dp = turn(v.lasP, wp, rate * 0.6, dt)
+    local bF = base * CFrame.Angles(0, -math.rad(v.lasY), 0)
+    return bF, bF * CF(M.lahpiv) * CFrame.Angles(math.rad(v.lasP), 0, 0), dy > 0.05 or dp > 0.05
+  end
+
+  -- 被激光照到：甩过去对准（服务器 Kit.lua lwsPing）
+  G.fxExtra.lased = function(e)
+    local v = e.id and G.viewById and G.viewById(e.id)
+    if v and v.M and v.M.laspiv and typeof(e.p) == "Vector3" then
+      v.lasAt, v.lasTill = e.p, os.clock() + 4.8
+    end
+  end
+
+  -- 压制：镜头亮、一道淡淡的绿光（空气里的尘照出来的，看得见一点就够，不是科幻片的光剑）
+  local old = G.fxExtra.dazzle
+  G.fxExtra.dazzle = function(e)
+    local v = e.id and G.viewById and G.viewById(e.id)
+    local M = v and v.M
+    if not (M and M.laspiv and v.tF) then
+      if old then old(e) end
+      return
+    end
+    task.spawn(function()
+      local host = Instance.new("Part")
+      host.Anchored, host.CanCollide, host.CanQuery, host.CanTouch = true, false, false, false
+      host.Transparency, host.Size = 1, V(0.1, 0.1, 0.1)
+      host.Parent = G.fxFolder or workspace
+      local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+      a0.Parent, a1.Parent = host, host
+      local lamp = Instance.new("PointLight")
+      lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = Color3.fromRGB(150, 255, 190), 9, 0, false
+      lamp.Parent = host
+      local bm = Instance.new("Beam")
+      bm.Attachment0, bm.Attachment1 = a0, a1
+      bm.Width0, bm.Width1, bm.FaceCamera, bm.Segments = 0.22, 1.6, true, 1
+      bm.Color = ColorSequence.new(Color3.fromRGB(150, 255, 196))
+      bm.LightEmission, bm.LightInfluence = 1, 0
+      bm.Parent = host
+      local t0 = os.clock()
+      while os.clock() - t0 < 1.35 do
+        local x = (os.clock() - t0) / 1.35
+        local k = math.min(1, x * 9) * (1 - math.clamp((x - 0.72) / 0.28, 0, 1)) * (0.82 + 0.18 * math.sin(x * 90))
+        if not v.tF or v.wrecked then break end
+        local bF = v.tF * CF(M.laspiv) * CFrame.Angles(0, -math.rad(v.lasY or 0), 0)
+        local hF = bF * CF(M.lahpiv) * CFrame.Angles(math.rad(v.lasP or 0), 0, 0)
+        host.CFrame = hF * CF(0, 0, -(M.lasMuz or 0.62))
+        a1.Position = V(0, 0, -420)
+        lamp.Brightness = 2.2 * k
+        bm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.34 * k), NumberSequenceKeypoint.new(0.25, 1 - 0.12 * k), NumberSequenceKeypoint.new(1, 1) })
+        task.wait()
+      end
+      host:Destroy()
+    end)
+  end
+end
+
+return LasHead
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="306">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -159642,7 +159991,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="305">
+        <Item class="ModuleScript" referent="307">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -160314,7 +160663,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="306">
+        <Item class="ModuleScript" referent="308">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -160591,7 +160940,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="307">
+        <Item class="ModuleScript" referent="309">
           <Properties>
             <string name="Name">Med</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160706,7 +161055,7 @@ end
 return Med
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="308">
+          <Item class="ModuleScript" referent="310">
             <Properties>
               <string name="Name">Anim</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161199,7 +161548,7 @@ return Anim
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="309">
+          <Item class="ModuleScript" referent="311">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161317,7 +161666,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="310">
+          <Item class="ModuleScript" referent="312">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161536,7 +161885,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="311">
+          <Item class="ModuleScript" referent="313">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161898,7 +162247,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="312">
+          <Item class="ModuleScript" referent="314">
             <Properties>
               <string name="Name">Troops</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162444,7 +162793,7 @@ return Troops
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="313">
+          <Item class="ModuleScript" referent="315">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162859,7 +163208,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="314">
+          <Item class="ModuleScript" referent="316">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -163185,7 +163534,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="315">
+        <Item class="ModuleScript" referent="317">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -163518,7 +163867,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="316">
+        <Item class="ModuleScript" referent="318">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -163842,7 +164191,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="317">
+        <Item class="ModuleScript" referent="319">
           <Properties>
             <string name="Name">MistfallView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164504,7 +164853,7 @@ return MistfallView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="318">
+        <Item class="ModuleScript" referent="320">
           <Properties>
             <string name="Name">ModTree</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -165084,7 +165433,7 @@ return ModTree
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="319">
+        <Item class="ModuleScript" referent="321">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -165541,7 +165890,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="320">
+        <Item class="ModuleScript" referent="322">
           <Properties>
             <string name="Name">MslMarks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -165782,7 +166131,7 @@ return MslMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="321">
+        <Item class="ModuleScript" referent="323">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -166242,7 +166591,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="322">
+        <Item class="ModuleScript" referent="324">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166871,7 +167220,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="323">
+        <Item class="ModuleScript" referent="325">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167560,7 +167909,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="324">
+        <Item class="ModuleScript" referent="326">
           <Properties>
             <string name="Name">ObjectiveView</string>
             <ProtectedString name="Source"><![CDATA[-- 出击页、大地图共用服务器的据点状态。突破为单向进度，统治和征服为带方向的控制值。
@@ -167600,7 +167949,7 @@ return ObjectiveView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="325">
+        <Item class="ModuleScript" referent="327">
           <Properties>
             <string name="Name">OobWarn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167689,7 +168038,7 @@ return OobWarn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="326">
+        <Item class="ModuleScript" referent="328">
           <Properties>
             <string name="Name">Opening</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -167862,7 +168211,7 @@ return Opening
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="327">
+        <Item class="ModuleScript" referent="329">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -168171,7 +168520,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="328">
+        <Item class="ModuleScript" referent="330">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -168658,7 +169007,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="329">
+        <Item class="ModuleScript" referent="331">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169074,7 +169423,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="330">
+        <Item class="ModuleScript" referent="332">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169778,7 +170127,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="331">
+        <Item class="ModuleScript" referent="333">
           <Properties>
             <string name="Name">PodPanel</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -169880,7 +170229,7 @@ return PodPanel
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="332">
+        <Item class="ModuleScript" referent="334">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -171055,7 +171404,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="333">
+        <Item class="ModuleScript" referent="335">
           <Properties>
             <string name="Name">RockFaces</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -171237,7 +171586,7 @@ return RockFaces
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="334">
+        <Item class="ModuleScript" referent="336">
           <Properties>
             <string name="Name">Rts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -171405,7 +171754,7 @@ end
 return Rts
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="335">
+          <Item class="ModuleScript" referent="337">
             <Properties>
               <string name="Name">BldArt</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173060,7 +173409,7 @@ return Art
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="336">
+          <Item class="ModuleScript" referent="338">
             <Properties>
               <string name="Name">Blds</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173480,7 +173829,7 @@ return Blds
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="337">
+          <Item class="ModuleScript" referent="339">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173646,7 +173995,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="338">
+          <Item class="ModuleScript" referent="340">
             <Properties>
               <string name="Name">Capital</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175079,7 +175428,7 @@ return Capital
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="339">
+          <Item class="ModuleScript" referent="341">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -175739,7 +176088,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="340">
+          <Item class="ModuleScript" referent="342">
             <Properties>
               <string name="Name">Guide</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176019,7 +176368,7 @@ return Guide
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="341">
+          <Item class="ModuleScript" referent="343">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176614,7 +176963,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="342">
+          <Item class="ModuleScript" referent="344">
             <Properties>
               <string name="Name">Lobby</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177228,7 +177577,7 @@ return Lobby
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="343">
+          <Item class="ModuleScript" referent="345">
             <Properties>
               <string name="Name">Look</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177367,7 +177716,7 @@ return Look
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="344">
+          <Item class="ModuleScript" referent="346">
             <Properties>
               <string name="Name">Mini</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177656,7 +178005,7 @@ return Mini
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="345">
+          <Item class="ModuleScript" referent="347">
             <Properties>
               <string name="Name">Prefs</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177827,7 +178176,7 @@ return Prefs
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="346">
+          <Item class="ModuleScript" referent="348">
             <Properties>
               <string name="Name">Title</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177929,7 +178278,7 @@ return Title
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="347">
+          <Item class="ModuleScript" referent="349">
             <Properties>
               <string name="Name">Touch</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -178202,7 +178551,7 @@ return Touch
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="348">
+          <Item class="ModuleScript" referent="350">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179145,7 +179494,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="349">
+          <Item class="ModuleScript" referent="351">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179950,7 +180299,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="350">
+          <Item class="ModuleScript" referent="352">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -180349,7 +180698,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="351">
+        <Item class="ModuleScript" referent="353">
           <Properties>
             <string name="Name">Scars</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -180441,6 +180790,8 @@ function Scars.init(G)
         if grp == "turret" or grp == "kit" or grp == "aps" then cf, col = tF * off, BURN.turret
         elseif grp == "gun" then cf, col = gF * off, BURN.gun
         elseif grp == "rws" then cf, col = rF * off, BURN.turret
+        elseif grp == "las" then cf, col = tF * CF(M.laspiv) * off, BURN.turret
+        elseif grp == "lah" then cf, col = tF * CF(M.laspiv + M.lahpiv) * off, BURN.turret
         elseif grp == "wheel" then
           local w = M.wheels and M.wheels[idx]
           cf, col = B * ((w and CF(w.x, w.r, w.z)) or CF()) * off, BURN.wheel
@@ -180976,7 +181327,7 @@ return Scars
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="352">
+        <Item class="ModuleScript" referent="354">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -182352,7 +182703,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="353">
+        <Item class="ModuleScript" referent="355">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -183282,7 +183633,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="354">
+        <Item class="ModuleScript" referent="356">
           <Properties>
             <string name="Name">SfxMix</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -183523,7 +183874,7 @@ return SfxMix
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="355">
+        <Item class="ModuleScript" referent="357">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -184126,7 +184477,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="356">
+        <Item class="ModuleScript" referent="358">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -184215,7 +184566,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="357">
+        <Item class="ModuleScript" referent="359">
           <Properties>
             <string name="Name">SightArt</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -185309,7 +185660,7 @@ return SightArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="358">
+        <Item class="ModuleScript" referent="360">
           <Properties>
             <string name="Name">SimFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -185774,7 +186125,7 @@ return SimFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="359">
+        <Item class="ModuleScript" referent="361">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -185959,7 +186310,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="360">
+        <Item class="ModuleScript" referent="362">
           <Properties>
             <string name="Name">Surf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -186049,7 +186400,7 @@ return Surf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="361">
+        <Item class="ModuleScript" referent="363">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -186505,7 +186856,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="362">
+        <Item class="ModuleScript" referent="364">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -187146,7 +187497,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="363">
+        <Item class="ModuleScript" referent="365">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -188490,7 +188841,7 @@ function TechUI.init(G)
   local function zoneOf(d, tp, grp, pos)
     if grp == "wheel" or grp == "seg" then return nil end
     if grp == "gun" then return "tur", "f" end
-    if grp == "turret" or grp == "rws" or grp == "rwg" or grp == "kit" or grp == "aps" then
+    if grp == "turret" or grp == "rws" or grp == "rwg" or grp == "las" or grp == "lah" or grp == "kit" or grp == "aps" then
       local ts = (d.turret and d.turret.size) or Vector3.new(7, 2, 7)
       local tz, tx = (pos.Z - tp.Z) / math.max(ts.Z / 2, 0.5), (pos.X - tp.X) / math.max(ts.X / 2, 0.5)
       if tz < -0.4 then return "tur", "f" elseif tz > 0.55 then return "tur", "r" elseif math.abs(tx) > 0.6 then return "tur", (tz < 0) and "sf" or "s" end
@@ -189381,7 +189732,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="364">
+        <Item class="ModuleScript" referent="366">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -189846,7 +190197,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="365">
+        <Item class="ModuleScript" referent="367">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -189967,7 +190318,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="366">
+        <Item class="ModuleScript" referent="368">
           <Properties>
             <string name="Name">TopLine</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -190121,7 +190472,7 @@ return TopLine
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="367">
+        <Item class="ModuleScript" referent="369">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -190476,7 +190827,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="368">
+        <Item class="ModuleScript" referent="370">
           <Properties>
             <string name="Name">TrianglePair</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -190512,7 +190863,7 @@ return tri
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="369">
+        <Item class="ModuleScript" referent="371">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -191978,7 +192329,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="370">
+        <Item class="ModuleScript" referent="372">
           <Properties>
             <string name="Name">UiSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -192250,7 +192601,7 @@ return UiSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="371">
+        <Item class="ModuleScript" referent="373">
           <Properties>
             <string name="Name">VehArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -192268,6 +192619,7 @@ function VehArt.init(G)
   local Bake = require(RS:WaitForChild("Bake"))
   local Codec = require(RS:WaitForChild("ImgCodec"))
   local MC = require(RS:WaitForChild("MeshCodec"))
+  local KM = require(RS:WaitForChild("KitMesh"))
   local VM = require(script.Parent:WaitForChild("VehModels"))
   local AM = require(script.Parent:WaitForChild("AirModels"))
   local Http = game:GetService("HttpService")
@@ -192293,41 +192645,70 @@ function VehArt.init(G)
     return out
   end
 
+  -- 一张图集 → SurfaceAppearance；不成返回 nil、原因
+  local function surface(q, blob, tick)
+    local px, w, h = Codec.color(Codec.planes(blob(q.c), tick), tick)
+    local c = Bake.image(w, h, px)
+    px, w, h = Codec.normal(Codec.planes(blob(q.n), tick), tick)
+    local n = Bake.image(w, h, px)
+    px, w, h = Codec.gray(Codec.planes(blob(q.r), tick)[1], tick)
+    local r = Bake.image(w, h, px)
+    px, w, h = Codec.gray(Codec.planes(blob(q.m), tick)[1], tick)
+    local m = Bake.image(w, h, px)
+    px = nil
+    if not (c and n and r and m) then return nil, "贴图烤不成：" .. tostring(Bake.fail) end
+    local sa = Bake.surface({ ColorMap = c, NormalMap = n, RoughnessMap = r, MetalnessMap = m })
+    if not sa then return nil, "表面拼不成：" .. tostring(Bake.fail) end
+    sa.Name = "SurfaceAppearance"
+    return sa
+  end
+  local function unpack1(raw)   -- 一个包 → 头、取数据块的函数
+    local nj = buffer.readu32(raw, 3)
+    return Http:JSONDecode(buffer.readstring(raw, 7, nj)), function(r)
+      local b = buffer.create(r[2])
+      buffer.copy(b, 0, raw, 7 + nj + r[1], r[2])
+      return Codec.unzip(b)
+    end
+  end
+  -- 细节零件库（螺栓、工具、拖缆、备件……，KitMesh.lua）：所有地面载具共用一份，头一次用到时装；不成就不装细节、车照样有
+  local kit = nil
+  local function kitPack(tick)
+    if kit ~= nil then return kit or nil end
+    kit = false
+    local ok, why = pcall(function()
+      local raw = RS:WaitForChild("ArtGet", 15):InvokeServer("kit_veh")
+      if typeof(raw) ~= "buffer" or buffer.len(raw) < 16 or buffer.readstring(raw, 0, 3) ~= "VA1" then error("没要到零件库", 0) end
+      local J, blob = unpack1(raw)
+      local sa, err = surface(J.img[1], blob, tick)
+      if not sa then error(err, 0) end
+      kit = { mesh = MC.open2(blob(J.mesh), tick), kit = J.kit, reg = J.reg, tex = J.tex, lines = J.lines, surf = sa }
+    end)
+    if not ok then
+      kit = false
+      warn("[全面大战场] 载具细节零件库装不成：" .. tostring(why))
+    end
+    return kit or nil
+  end
+
   local function load(name, kind, key, folder)
     local RF = RS:WaitForChild("ArtGet", 15)
     if not RF then return "服务器没开" end
     local raw = RF:InvokeServer(name)
     if typeof(raw) ~= "buffer" or buffer.len(raw) < 16 or buffer.readstring(raw, 0, 3) ~= "VA1" then return "没要到数据" end
     local tick = Bake.ticker(G, 3)
-    local nj = buffer.readu32(raw, 3)
-    local J = Http:JSONDecode(buffer.readstring(raw, 7, nj))
-    local function blob(r)
-      local b = buffer.create(r[2])
-      buffer.copy(b, 0, raw, 7 + nj + r[1], r[2])
-      return Codec.unzip(b)
-    end
+    local J, blob = unpack1(raw)
     -- 表面：一两三张图集
     local surf = {}
     for i, q in ipairs(J.img) do
-      local px, w, h = Codec.color(Codec.planes(blob(q.c), tick), tick)
-      local c = Bake.image(w, h, px)
-      px, w, h = Codec.normal(Codec.planes(blob(q.n), tick), tick)
-      local n = Bake.image(w, h, px)
-      px, w, h = Codec.gray(Codec.planes(blob(q.r), tick)[1], tick)
-      local r = Bake.image(w, h, px)
-      px, w, h = Codec.gray(Codec.planes(blob(q.m), tick)[1], tick)
-      local m = Bake.image(w, h, px)
-      px = nil
-      if not (c and n and r and m) then return "贴图烤不成：" .. tostring(Bake.fail) end
-      local sa = Bake.surface({ ColorMap = c, NormalMap = n, RoughnessMap = r, MetalnessMap = m })
-      if not sa then return "表面拼不成：" .. tostring(Bake.fail) end
-      sa.Name = "SurfaceAppearance"
+      local sa, why = surface(q, blob, tick)
+      if not sa then return why end
       surf[i] = sa
     end
     -- 网格
     local mesh = MC.open2(blob(J.mesh), tick)
     if not mesh then return "网格解不开" end
     local ins = J.inst and insts(blob(J.inst), J.ni) or {}
+    local det = J.det and KM.open(blob(J.det.b)) or nil   -- 细节零件的摆法表
     raw = nil
     local pre = (kind == "sto") and "" or (PRE[kind] .. key .. "__")   -- 机载弹那一包：块名本来就是全的
     local made, parts, bad, going = {}, {}, nil, 0
@@ -192369,6 +192750,44 @@ function VehArt.init(G)
       parts[p.n] = meta(p)
       if p.p and p.p.k == "era" then bricks[#bricks + 1] = p else one(p) end
       if bad then return bad end
+    end
+    -- 细节：每个「组 × 漆色」一块，跟着那一组转（炮塔上的跟炮塔、炮上的跟炮）
+    local K = det and kitPack(tick) or nil
+    if K then
+      local n = 0
+      KM.build(K, det, tick, function(g, t, q, c, s)
+        n += 1
+        local nm = "Det" .. n
+        local em = Bake.newMesh()
+        if not em then return end
+        MC.build2(em, q, tick)
+        while going >= 4 do task.wait() end
+        going += 1
+        task.spawn(function()
+          local mp = Bake.part(em, nil, Enum.RenderFidelity.Automatic)
+          pcall(function() em:Destroy() end)
+          going -= 1
+          if not mp then return end
+          mp.Name = pre .. nm
+          mp:SetAttribute("Art", true)
+          mp:SetAttribute("Det", true)
+          mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+          local sa = K.surf:Clone()
+          if t > 0 then   -- 漆面：染成装的那个地方的漆色
+            local T = J.det.t[t]
+            local col = Color3.new(T[1], T[2], T[3])
+            pcall(function() sa.Color = col end)
+            mp:SetAttribute("KitTint", col)
+            mp.Color = col
+          else
+            mp:SetAttribute("KitNat", true)
+            mp.Color = Color3.fromRGB(92, 84, 70)
+          end
+          sa.Parent = mp
+          parts[nm] = { g = J.det.g[g + 1], c = { c.X, c.Y, c.Z }, s = { s.X, s.Y, s.Z }, det = true }
+          made[nm] = mp
+        end)
+      end)
     end
     while going > 0 do task.wait() end
     if bad then return bad end
@@ -192418,6 +192837,7 @@ function VehArt.init(G)
       M.m[key] = info
     end
     info.parts = parts
+    if J.las then info.las = J.las end   -- 炮塔顶上会转的激光压制装置（99A 的 JD-3）：底座、机头的转轴（VehModels 的 las / lah 组）
     if J.wheels then info.wheels = J.wheels end   -- 原来和车身粘在一块的车轮，打包时拆开了（vehart.py unfuse）：转、颠照它
     local trk = {}
     for _, p in ipairs(J.parts) do if p.trk then trk[#trk + 1] = p.n end end
@@ -192554,7 +192974,7 @@ return VehArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="372">
+        <Item class="ModuleScript" referent="374">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -192665,7 +193085,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="373">
+        <Item class="ModuleScript" referent="375">
           <Properties>
             <string name="Name">VehFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -193377,7 +193797,7 @@ return VehFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="374">
+        <Item class="ModuleScript" referent="376">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -194676,7 +195096,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="375">
+        <Item class="ModuleScript" referent="377">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -194916,6 +195336,8 @@ function VehModels.build(d, team, mods, paint)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
     local rpiv = info.rws and info.rws.p and v3o(info.rws.p) or nil
     local rgpiv = info.rws and info.rws.g and v3o(info.rws.g) or nil
+    local laspiv = info.las and info.las.p and v3o(info.las.p) or nil
+    local lahpiv = laspiv and v3o(info.las.g) or nil
     -- 坦克不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）：原模型里拆出来的机枪（RwsGun）不画，
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
@@ -195036,6 +195458,9 @@ function VehModels.build(d, team, mods, paint)
           wi = (p.g == "Agl1") and 1 or 2
           grp, off = "agl", CF(c - d.agl.piv[wi])
           hasAgl = true
+        elseif (p.g == "Las" or p.g == "LasH") and laspiv then   -- 炮塔顶的激光压制装置（99A，LasHead.lua）：底座转、机头俯仰
+          grp, off = (p.g == "Las") and "las" or "lah", CF(c - ((p.g == "Las") and laspiv or lahpiv))
+        elseif p.g == "Las" or p.g == "LasH" then grp, off = "turret", CF(c - tpiv)
         elseif p.g == "Rws" and rpiv then grp, off = "rws", CF(c - rpiv)
         elseif p.g == "RwsGun" and rgpiv then grp, off = "rwg", CF(c - rgpiv)
         elseif p.g == "Rws" or p.g == "RwsGun" then grp, off = "turret", CF(c - tpiv)   -- 元数据里没写转轴的车顶机枪：至少跟着炮塔转（原来落到车体上，转炮塔它不动；用户 11-29「机枪不会旋转」）
@@ -195157,7 +195582,10 @@ function VehModels.build(d, team, mods, paint)
       local tc = RGB(LK.tint[1], LK.tint[2], LK.tint[3])
       for _, it in ipairs(parts) do
         local sa = it[1]:FindFirstChildOfClass("SurfaceAppearance")
-        if sa then pcall(function() sa.Color = tc end) end
+        if sa and not it[1]:GetAttribute("KitNat") then
+          local k = it[1]:GetAttribute("KitTint")
+          pcall(function() sa.Color = k and Color3.new(k.R * tc.R, k.G * tc.G, k.B * tc.B) or tc end)
+        end
       end
     end
     -- 火箭炮打过的管口（M270，12-11 第七十六包）：原模型的管口露着火箭头、和管子是同一块网格（藏不掉）——每个管口备一块黑的短圆柱
@@ -195183,7 +195611,7 @@ function VehModels.build(d, team, mods, paint)
       end
     end
     extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl, legs = legs, tubeCaps = tubeCaps, ammoVis = ammoVis,
-      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
+      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, laspiv = laspiv and (laspiv - tpiv) or nil, lahpiv = laspiv and (lahpiv - laspiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
   if not ikey then
@@ -195923,7 +196351,7 @@ function VehModels.build(d, team, mods, paint)
   end
 
   return { model = m, parts = parts, wheels = wheels, dust = dust, exhaust = exhaust, fire = fire, black = black, def = d, lamps = lamps,
-    imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
+    imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, laspiv = extra.laspiv, lahpiv = extra.lahpiv, carve = extra.carve,
     nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
     agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
     legs = extra.legs,   -- 切出来的支腿（爱国者）：View 按展开程度绕铰链摆（leg 组）
@@ -196037,6 +196465,8 @@ function VehModels.pose(M, d)
     elseif grp == "gun" then cf = gF * off
     elseif grp == "rws" then cf = rF * off
     elseif grp == "rwg" then cf = rgF * off
+    elseif grp == "las" then cf = tF * CF(M.laspiv) * off
+    elseif grp == "lah" then cf = tF * CF(M.laspiv) * CF(M.lahpiv) * off
     elseif grp == "aps" then cf = tF * ((M.apsPiv and M.apsPiv[idx]) or CF()) * off   -- Trophy 发射器（不转）
     elseif grp == "kit" then cf = kF * off
     elseif grp == "wheel" then
@@ -196051,7 +196481,7 @@ end
 return VehModels]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="376">
+        <Item class="ModuleScript" referent="378">
           <Properties>
             <string name="Name">VehProfile</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -196252,7 +196682,7 @@ return VehProfile
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="377">
+        <Item class="ModuleScript" referent="379">
           <Properties>
             <string name="Name">VehSnd</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -196559,7 +196989,7 @@ return VehSnd
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="378">
+        <Item class="ModuleScript" referent="380">
           <Properties>
             <string name="Name">VehSpec</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -196728,7 +197158,7 @@ return VehSpec
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="379">
+        <Item class="ModuleScript" referent="381">
           <Properties>
             <string name="Name">VermilionView</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -197992,7 +198422,7 @@ return VermilionView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="380">
+        <Item class="ModuleScript" referent="382">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -199030,7 +199460,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="381">
+        <Item class="ModuleScript" referent="383">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -199475,7 +199905,11 @@ function View.init(G)
       if cm and cm.tint then
         for _, it in ipairs(M.parts) do
           local sa = it[1]:FindFirstChildOfClass("SurfaceAppearance")
-          if sa then pcall(function() sa.Color = cm.tint end) end
+          if sa and not it[1]:GetAttribute("KitNat") then   -- 细节零件（KitMesh.lua）：漆面自己有一层底色，乘上去；工具、帆布不染
+            local k, c = it[1]:GetAttribute("KitTint"), cm.tint
+            if k then c = Color3.new(k.R * c.R, k.G * c.G, k.B * c.B) end
+            pcall(function() sa.Color = c end)
+          end
         end
       end
       -- 贴花（⑯）：战术号码（炮塔两侧白字）、国徽（车体两侧）——接到零件表后面，跟着炮塔 / 车体走
@@ -200137,6 +200571,19 @@ function View.init(G)
     local fly = G.fly
     if fly and fly.eo and fly.tgp and fly.tgp.em == em then farPut = false end
     v.farPut = farPut   -- 测试看
+    -- 细节零件（KitMesh.lua：螺栓、把手、工具、背囊……）：看上去五百米开外的车，这些只剩不到一两个像素——那么远先不画，省下十几次绘制；
+    --   开镜放大了按放大后的远近算，自己的车一直画
+    if M.detL == nil then
+      M.detL = {}
+      for _, it in ipairs(M.parts) do if it[1]:GetAttribute("Det") then M.detL[#M.detL + 1] = it[1] end end
+    end
+    if #M.detL > 0 then
+      local seen = own or camD * ((viewLook and (pos - camPos):Dot(viewLook) > camD * viewCos) and viewK or 1) < ((M.detOff and 1300) or 1450)
+      if seen == (M.detOff == true) then
+        M.detOff = not seen
+        for _, p in ipairs(M.detL) do p.LocalTransparencyModifier = seen and 0 or 1 end
+      end
+    end
     -- 小零件的影子（见 add）：自己的车、120 格以内投，160 格外不投；变了才成批改
     if v.smallSh then
       local want = own and true or camD < (v.smallShOn and 160 or 120)
@@ -200308,7 +200755,10 @@ function View.init(G)
         end
       end
     end
-    local still = not plowMoving and not aglMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
+    -- 炮塔顶的激光压制装置（99A，LasHead.lua）：跟着乘员看的方向 / 搜索 / 被照到时对准来向
+    local laF, lhF, lasMoving = nil, nil, false
+    if M.laspiv and G.lasStep then laF, lhF, lasMoving = G.lasStep(v, M, tF, dt, own, farPut) end
+    local still = not plowMoving and not aglMoving and not lasMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
       and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
       and (not M.legs or math.abs((v.legK or 0) - (v.putLeg or -1)) < 1e-4)   -- 支腿在收 / 放（车停着不动也得接着摆）
@@ -200370,6 +200820,8 @@ function View.init(G)
           cf = (br and br ~= 0) and (gF * CF(0, 0, br) * off) or (gF * off)
         elseif grp == "rws" then cf = (rF or tF) * off
         elseif grp == "rwg" then cf = (rgF or rF or tF) * off
+        elseif grp == "las" then cf = (laF or tF * CF(M.laspiv)) * off
+        elseif grp == "lah" then cf = (lhF or tF * CF(M.laspiv + M.lahpiv)) * off
         elseif grp == "aps" then   -- Trophy 发射器：拦截时转向来袭弹那边（ArmorFx 写 v.apsYaw[j]）
           local j = it[4]
           local ya = v.apsYaw and v.apsYaw[j] or 0
@@ -200996,7 +201448,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="382">
+        <Item class="ModuleScript" referent="384">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -201932,7 +202384,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="383">
+        <Item class="ModuleScript" referent="385">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -202573,7 +203025,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="384">
+        <Item class="ModuleScript" referent="386">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -203975,7 +204427,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="385">
+        <Item class="ModuleScript" referent="387">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -205941,7 +206393,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="386">
+        <Item class="ModuleScript" referent="388">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -207123,7 +207575,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="387">
+        <Item class="ModuleScript" referent="389">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -207790,7 +208242,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="388">
+        <Item class="ModuleScript" referent="390">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -208059,7 +208511,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="389">
+        <Item class="ModuleScript" referent="391">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -208698,7 +209150,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="390">
+        <Item class="ModuleScript" referent="392">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -208827,7 +209279,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="391">
+        <Item class="ModuleScript" referent="393">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -209127,7 +209579,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="392">
+        <Item class="ModuleScript" referent="394">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -210423,7 +210875,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="393">
+        <Item class="ModuleScript" referent="395">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -212332,7 +212784,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="394">
+        <Item class="ModuleScript" referent="396">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -212537,7 +212989,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="395">
+        <Item class="ModuleScript" referent="397">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -212835,7 +213287,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="396">
+        <Item class="ModuleScript" referent="398">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -212987,7 +213439,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="397">
+        <Item class="ModuleScript" referent="399">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -213584,7 +214036,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="398">
+        <Item class="ModuleScript" referent="400">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -215202,7 +215654,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="399">
+        <Item class="ModuleScript" referent="401">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -215579,7 +216031,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="400">
+        <Item class="ModuleScript" referent="402">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -215686,7 +216138,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="401">
+        <Item class="ModuleScript" referent="403">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -215931,7 +216383,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="402">
+        <Item class="ModuleScript" referent="404">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -217742,7 +218194,7 @@ return XrayOwn
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="403">
+  <Item class="Workspace" referent="405">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="StreamingEnabled">true</bool>
@@ -217752,7 +218204,7 @@ return XrayOwn
       <token name="StreamOutBehavior">1</token>
       <token name="StreamingIntegrityMode">1</token>
     </Properties>
-    <Item class="Terrain" referent="404">
+    <Item class="Terrain" referent="406">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>
@@ -217761,7 +218213,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="Lighting" referent="405">
+  <Item class="Lighting" referent="407">
     <Properties>
       <string name="Name">Lighting</string>
       <float name="Brightness">3</float>
@@ -217783,7 +218235,7 @@ return XrayOwn
       <token name="LightingStyle">0</token>
       <bool name="PrioritizeLightingQuality">false</bool>
     </Properties>
-    <Item class="Sky" referent="406">
+    <Item class="Sky" referent="408">
       <Properties>
         <string name="Name">Sky</string>
         <Content name="SkyboxBk"><url>rbxassetid://6444884337</url></Content>
@@ -217795,7 +218247,7 @@ return XrayOwn
         <float name="SunAngularSize">11</float>
       </Properties>
     </Item>
-    <Item class="Atmosphere" referent="407">
+    <Item class="Atmosphere" referent="409">
       <Properties>
         <string name="Name">Atmosphere</string>
         <float name="Density">0.125</float>
@@ -217807,7 +218259,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="MaterialService" referent="408">
+  <Item class="MaterialService" referent="410">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>

@@ -1578,7 +1578,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **G 第一百一十五包（12-28）**：99A 炮长镜高倍（10×）下，准心下面的距离短横横贯全屏。构建标记 `12-28 12:25 239d7faa`。
   - `SightArt.lua` 的 `dropScale` 里 `line` 是「屏高的几分之几」，99A 那只镜子给成了像素；改成 `/1080`，`hole = 0`（短横中间不留空）。
   - 是做三分钟新片时把游戏的瞄准镜导出来（`tools/mock/sightdump.lua`，存成 JSON）才看见的。
-- **G 第一百一十六包（12-29）**：地面载具细节、99A 激光装置。构建标记 `@TAG@`。
+- **G 第一百一十六包（12-29）**：地面载具细节、99A 激光装置。构建标记 `12-29 12:30 89f6b253`。
   - 细节：共用零件库 `models/art/kit_veh.art`（`tools/models/vehkit.py`，改了要跑 `vehdet.py kit`）+ 每辆车一张摆法表（`tools/models/vehdet_cars.py`，58 辆全有）打进 `veh_*.art`；游戏里 `ReplicatedStorage/KitMesh.lua` 按「组 × 漆色」拼网格。看上去约五百米开外的别人的车不画这些零件（`View.lua`，开镜按放大后的距离）。
   - 贴图：11 辆换回 `livery.py` 改色之前的原贴图（别再跑 `livery.py`）；没贴图的迷彩、编号在 `tools/models/vehskin.py`。
   - 修：打包时把含外壳的「内部」零件丢掉（第 111 包起的破洞）；外壳被归到履带组。

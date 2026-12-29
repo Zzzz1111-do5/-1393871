@@ -46,7 +46,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
 
   12-29 G 第一百一十六包（全面大战场：地面载具细节、99A 激光装置）：
     什么都不用导。带着前面几包的全部东西，直接用这一份就行。
-    〔这一包的文件〕构建标记 @TAG@
+    〔这一包的文件〕构建标记 12-29 12:30 89f6b253
       · RobloxTotalBattlefield.rbxl（主地点，后缀 rbxl）
     一、地面载具 58 辆：焊缝、螺栓、把手、拖缆、工具、背囊、灯具、挡泥胶皮这些都加上了
     二、M2A3、斯特赖克、悍马等 11 辆原来整张贴图被刷成一个色，换回原贴图；本来就没贴图的补了迷彩和编号

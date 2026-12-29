@@ -297,6 +297,11 @@ if ART:
         with open(x, 'w', encoding='utf-8', newline='\n') as f:
             f.write('<roblox version="4">\n' + '\n'.join(s.xml(1) for s in services) + '\n</roblox>\n')
         subprocess.run([exe, x, big], check=True)
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'tools')); import rbxl_repack
+        print('无损重压：%.1f MB → %.1f MB' % tuple(v / 1e6 for v in rbxl_repack.repack(big)))
+    except ImportError:
+        print('（没装 zstandard：跳过无损重压，文件会大两三 MB）')
     print(f'写好了 {os.path.relpath(big, ROOT)}：带 {len(box.kids)} 个包（真模型、体积烟火，{total / 1e6:.0f} MB）')
 
 # 只换脚本的更新包（同 tools/build.luau）：ScriptsUpdate.rbxmx，一个 ScriptsUpdate 文件夹，里面按服务分好

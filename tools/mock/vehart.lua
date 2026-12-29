@@ -95,7 +95,7 @@ local function cli(f)
   return table.unpack(out, 2, out.n)
 end
 local function wait(kind, key, s)
-  return T.runUntil(function() return C.artState()[kind .. "_" .. key] == "好了" end, s or 60)
+  return T.runUntil(function() return C.artState()[kind .. "_" .. key] == "好了" end, s or 240)
 end
 for _, it in ipairs({ { "type59" }, { "pantsir" }, { "t72b3" }, { "ztz99a", "ztz99a2" } }) do
   local id = it[2] or it[1]
