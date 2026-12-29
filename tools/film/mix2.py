@@ -146,6 +146,11 @@ def battle():
     s = at("p01"); t0 = s["t0"]+1.36-s["T0"]+.06
     for i, (a, g) in enumerate(((0.0, 1.0), (.24, -3), (.55, 0), (1.0, -3))): boom(t0+a, 1.0-.08*i, .06, -.2+.15*i, 310+i, g, sand_=False); clank(t0+a+.03, -11, .1*i, 8, .5, 5000)
     for i, a in enumerate((.30, .80)): put("fx", fade(tubefire(1.7, 330+i, 220, 3800, .02, .9)*(1+.4*np.sin(2*math.pi*9*tt(1.7))).astype(np.float32), .004, .3), t0+a, -10-3*i, np.linspace(-.1, .7-1.2*i, int(1.7*SR)), .7, i)
+    s = at("s26"); t0 = s["t0"]+233.04-s["T0"]+120/C      # 第二辆：被炮弹直接命中，一百二十米外
+    for i, (a, g) in enumerate(((0.0, 1.5), (.24, -2), (.55, 1), (1.0, -2))): boom(t0+a, 1.25-.08*i, .12, -.35+.08*i, 340+i, g, sand_=False); clank(t0+a+.03, -14, -.3, 8, .5, 5000)
+    for i, a in enumerate((.30, .80)): put("fx", fade(tubefire(1.7, 350+i, 220, 3400, .02, .9)*(1+.4*np.sin(2*math.pi*9*tt(1.7))).astype(np.float32), .004, .3), t0+a, -13-3*i, np.linspace(-.3, .6-.9*i, int(1.7*SR)), .7, i)
+    s = at("h05"); t = s["t0"]+Q["kadown"]-s["T0"]+210/C      # 上旋翼甩出去：一圈一圈的呼呼声越来越慢；尾梁断开的撕裂声
+    x = nz(flt(noise(2.3, 361), 110, 950)); q = np.arange(len(x))/SR; put("fx", fade((x*(.5+.5*np.sin(2*math.pi*(15.3*q-2.1*q*q)))**3*np.exp(-q/1.0)).astype(np.float32), .02, .5), t+.22, -13, np.linspace(0, .35, len(x)), .6, 5); clank(t+.04, -9, .1, 9, .5, 4600); clank(t+.30, -13, .2, 8, .5, 5200); clank(t+.95, -18, .3, 6, .5, 5200)
     # 防空弹离筒、打中侦察机
     s = at("s22")
     for i, T0 in enumerate(Q["sam"]):
