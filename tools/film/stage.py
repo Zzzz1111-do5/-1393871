@@ -82,6 +82,10 @@ _js = {}
 def info(k):
     if k not in _js: _js[k] = json.load(open(f"{PF}/{k}.json"))
     return _js[k]
+def stray(d):
+    """99A 的履带网格里混进了一块不是履带的零件，跟着履带转就成了飘在车头前面的一节：离履带中线远得不像话的整块收成一个点"""
+    q = np.round(d["s"], 4); bad = np.isin(q, np.unique(q[np.hypot(*d["loc"].T) > 0.24]))
+    if bad.any(): d["loc"] = d["loc"].copy(); d["x"] = d["x"].copy(); d["loc"][bad] = 0; d["x"][bad] = d["x"][bad].mean()
 class Rig:
     """一辆车在 Blender 里的样子；near：离镜头近，履带一节一节走、天线会晃"""
     TRK = {}
@@ -104,7 +108,7 @@ class Rig:
         else: j = info(k); s.w = {n: (np.array(q["c"]), q["r"]) for n, q in j["wheels"].items()}; s.ant = {}
         if "trackL" in s.o and near:
             f = PF+f"/{k}_track.npz"; z = Rig.TRK.setdefault(k, np.load(f))
-            for sd in ("L", "R"): o = s.o["track"+sd]; o.data = o.data.copy(); s.tr[sd] = {q: z[q+sd] for q in ("x", "loc", "s", "loop", "ang", "len")}; o.shape_key_add(name="a"); o.shape_key_add(name="b")
+            for sd in ("L", "R"): o = s.o["track"+sd]; o.data = o.data.copy(); s.tr[sd] = {q: z[q+sd] for q in ("x", "loc", "s", "loop", "ang", "len")}; o.shape_key_add(name="a"); o.shape_key_add(name="b"); stray(s.tr[sd])
     def pose(s, T):
         u = s.u; P = u.pose(T); M = P["hull"]; r = {k: P[k] for k in ("hull", "turret", "gun") if k in s.o}; od = u.odo(T); f = min(1, abs(u.v(T))/8)
         for k, (c, rr) in s.w.items(): r[k] = M@B.tr(*c)@B.rx(-od/rr)
