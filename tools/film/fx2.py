@@ -45,7 +45,8 @@ def base(S, src, i, w, h):
             if k not in ((src, a), (src, b)): _pl.pop(k)
         for k in (a, b):
             if (src, k) not in _pl: _pl[(src, k)] = exr(f"{src}/bg{k:04d}.exr", True)
-        P = _pl[(src, a)] if a == b else reproj.between(_pl[(src, a)], _pl[(src, b)], S.cam(a/FPS), S.cam(b/FPS), S.cam(i/FPS), (i-a)/(b-a))
+        P = _pl[(src, a)] if a == b else reproj.between(_pl[(src, a)], _pl[(src, b)], *[reproj.mid(S, q/FPS, FPS, S.shutter) for q in (a, b, i)], (i-a)/(b-a))
+        if a != b: P = reproj.smear(P, S, i, a, b, FPS, S.shutter)
     else:
         k = J["plate"]
         if (src, k) not in _pl: _pl.clear(); _pl[(src, k)] = exr(f"{src}/plate{k}.exr")
@@ -57,9 +58,10 @@ def base(S, src, i, w, h):
     for j, (x0, y0, x1, y1) in enumerate(J["rects"]):
         p = f"{src}/{i0:04d}_{j}.exr"
         if not os.path.exists(p): continue
-        c = exr(p); ch, cw = c["M"].shape; ch, cw = min(ch, Hp-y0), min(cw, Wp-x0); c = {n_: a_[:ch, :cw] for n_, a_ in c.items()}; sl = (slice(y0, y0+ch), slice(x0, x0+cw)); o = q["C"][sl]; d = np.abs(c["C"]-o).mean(-1)/(o.mean(-1)+0.02); d = np.maximum(cv2.GaussianBlur(d, (0, 0), 1.6), 0.9*(np.abs(c["M"]-q["M"][sl]) > 0.004*q["M"][sl]+1e-6)); w_ = cv2.GaussianBlur(cv2.dilate(ss(d, 0.035, 0.10).astype(np.float32), np.ones((5, 5), np.uint8)), (0, 0), 2.0); e = np.ones((ch, cw), np.float32); n = 8
+        c = exr(p); ch, cw = c["M"].shape; ch, cw = min(ch, Hp-y0), min(cw, Wp-x0); c = {n_: a_[:ch, :cw] for n_, a_ in c.items()}; sl = (slice(y0, y0+ch), slice(x0, x0+cw)); o = q["C"][sl]; d = np.abs(c["C"]-o).mean(-1)/(o.mean(-1)+0.02); dz = (np.abs(c["M"]-q["M"][sl]) > 0.004*q["M"][sl]+1e-6).astype(np.float32); d = np.maximum(cv2.GaussianBlur(d, (0, 0), 1.6), 0.9*dz); w_ = cv2.GaussianBlur(cv2.dilate(ss(d, 0.035, 0.10).astype(np.float32), np.ones((5, 5), np.uint8)), (0, 0), 2.0); e = np.ones((ch, cw), np.float32); n = min(90, cw//4, ch//4) if "bg" in J else 8
         for a, on in ((0, y0 > 0), (1, y1 < Hp), (2, x0 > 0), (3, x1 < Wp)):
             if on: t = np.clip(np.arange(cw if a > 1 else ch)/n, 0, 1); t = t[::-1] if a in (1, 3) else t; e *= (t[None] if a > 1 else t[:, None]).astype(np.float32)
+        if "bg" in J: w_ = np.maximum(w_*e, cv2.GaussianBlur(cv2.dilate((c["M"] < 0.5*q["M"][sl]).astype(np.float32), np.ones((9, 9), np.uint8)), (0, 0), 2.5)); e = 1.0      # 推算背景的镜头：飞机、车本身硬贴，四周的地面宽宽地化开，看不出方框
         w_ = (np.clip(w_*1.15, 0, 1)*e)[..., None]; q["C"][sl] = o*(1-w_)+c["C"]*w_; b = w_[..., 0] > 0.5
         for n_ in ("M", "N", "A"): r = q[n_][sl]; r[b] = c[n_][b]
     if "bg" in J: return q
@@ -569,9 +571,9 @@ def relight(c, N, A):
     P, _ = world(c)
     for p, I, col in c.fl:
         if I < 1: continue
-        d = np.asarray(p, np.float32)-P; r2 = (d*d).sum(-1)+0.6; q = I/r2; ok = (q > 0.02) & (c.S < 0.9)
+        d = np.asarray(p, np.float32)-P; r2 = (d*d).sum(-1)+0.6; q = I/r2; q = q/(1+q/34.0); ok = (q > 0.02) & (c.S < 0.9)      # 火球不是一个点：贴得再近也有个上限，照不成一片死白
         if not ok.any(): continue
-        l = d[ok]/np.sqrt(r2[ok])[:, None]; n = N[ok]; cs = np.clip((l*n).sum(-1), 0, 1)*0.9+0.1; add = np.zeros(q.shape, np.float32); add[ok] = q[ok]*cs*0.16; add = np.minimum(add, cv2.medianBlur(add, 5)*1.5+0.002); c.C[ok] += A[ok]*add[ok][:, None]*np.array(col, np.float32)      # 桨叶拖影边上的深度是花的，单个跳出来的亮点压掉
+        l = d[ok]/np.sqrt(r2[ok])[:, None]; n = N[ok]; cs = np.clip((l*n).sum(-1), 0, 1)*0.9+0.1; add = np.zeros(q.shape, np.float32); add[ok] = q[ok]*cs*0.16; add = cv2.GaussianBlur(np.minimum(add, cv2.medianBlur(add, 5)*1.5+0.002), (0, 0), 0.8); c.C += A*(add*(c.S < 0.9))[..., None]*np.array(col, np.float32)      # 桨叶拖影边上的深度是花的，单个跳出来的亮点压掉
 
 # ================================================================ 每一帧
 CFG = dict(beta=0.000135, hs=170.0, z0=0.0, amb=0.86, k=1.0, scat=0.20, g=0.62, warm=(0.0, 0.0, 0.0), ex=0.55, gain=(1.02, 1.0, 0.975), sat=1.18, power=1.26, off=0.0, bloom=0.06, streak=0.004, vig=0.26, grain=0.0075, split=0.55, ca=0.0004)

@@ -40,3 +40,18 @@ def between(A, B, ca, cb, ct, k):
     k3 = np.ones((3, 3), np.uint8); e = (cv2.dilate(Z, k3) > cv2.erode(Z, k3)*1.06+0.25).astype(np.float32); e = cv2.GaussianBlur(cv2.dilate(e, k3), (0, 0), 0.8)[..., None]*0.85      # 推出来的轮廓没有抗锯齿：沿着边抹半个像素，和真渲的那些帧一样软（不然隔一帧闪一下）
     for n in ("C", "A"): out[n] = out[n]*(1-e)+cv2.GaussianBlur(out[n], (0, 0), 0.75)*e
     out["M"] = np.minimum(Z/MF, 1.0).astype(np.float32); m = cv2.remap(A["M"], *S[0], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); m2 = cv2.remap(B["M"], *S[1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); out["M"] = np.where(a0, m, m2).astype(np.float32); return out
+def mid(S, t, fps, sh=0.5):
+    """渲染器的运动模糊是从快门头走直线到快门尾：画面落在这两个机位的中间，不是正中那一刻的机位（镜头抖得快的时候差好几个像素）"""
+    (a, la), (b, lb) = S.cam(t-sh/2/fps), S.cam(t+sh/2/fps); a, b = np.array(a, float), np.array(b, float); m = (a+b)/2; u, _, v = np.linalg.svd(m[:3, :3]); m[:3, :3] = u@v; return m, (la+lb)/2
+def smear(P, S, i, a, b, fps, sh=0.5):
+    """推算出来的背景补上这一帧自己的运动模糊：镜头抖一下、甩一下的时候，两头那两张没有这一下，不补的话飞机周围真渲的那一块是糊的、外面是清楚的，看得出方框"""
+    h, w = P["M"].shape; D = (P["M"]*MF).astype(np.float32); D = np.where(D > MF*0.985, 9e4, D).astype(np.float32); K = lambda t: cam(np.array(S.cam(t)[0]), S.cam(t)[1], w, h); Kt = cam(*mid(S, i/fps, fps, sh), w, h)
+    def flow(t):
+        o = []
+        for q in (t-sh/2/fps, t+sh/2/fps): mu, mv, dq = [np.empty((h, w), np.float32) for _ in range(3)]; _back(D, *Kt, *K(q), mu, mv, dq); o.append((mu, mv))
+        return o[1][0]-o[0][0], o[1][1]-o[0][1]
+    fx, fy = flow(i/fps); L = np.hypot(fx, fy); k = (i-a)/max(b-a, 1); L0 = (1-k)*np.hypot(*flow(a/fps))+k*np.hypot(*flow(b/fps)); e = np.sqrt(np.maximum(L*L-L0*L0, 0)); m = float(np.percentile(e, 98))
+    if m < 0.8: return P
+    q = (e/np.maximum(L, 1e-3)).astype(np.float32); ux, uy = fx*q, fy*q; n = int(np.clip(m/1.4, 2, 15))*2+1; Y, X = np.mgrid[0:h, 0:w].astype(np.float32); C = np.zeros_like(P["C"])
+    for j in range(n): t = (j+0.5)/n-0.5; C += cv2.remap(P["C"], X+ux*t, Y+uy*t, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)/n
+    return dict(P, C=C)
