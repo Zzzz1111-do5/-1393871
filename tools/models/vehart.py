@@ -50,8 +50,21 @@ def gather(kind, key, log):
         if not q["flat"]: q["col"] = [int(round(sum(w * c[i] for w, c in q["cw"]) / sum(w for w, _ in q["cw"]))) for i in range(3)]
     if kind == "veh" and not trk: G2 = belt(key, G2, P, g, log)
     if kind == "veh" and not info.get("wheels"): G2, w = unfuse(key, info, G2, P, g, log); info = dict(info, art_wheels=w)
+    if kind == "veh" and key in MOVE: G2, las = carve(key, G2, P, g, log); info = dict(info, art_las=las)
     G = {i: q for i, q in enumerate(G2)}
     n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); a = np.linalg.norm(n, axis=1); ok = a > 1e-7; G = list(G.values()); log(f"{len(T)} 块 → {len(G)} 组，{ok.sum()} 面"); return info, G, P[ok], N[ok], UV[ok], g[ok], (n / np.maximum(a, 1e-12)[:, None])[ok], a[ok] / 2
+
+# 炮塔顶上自己会转的装置：方盒子（米，x0 x1 y0 y1 z0 z1）里的整件拆出来单独一组——底座转、机头俯仰；转轴（米）
+MOVE = dict(ztz99a2=[("Las", (-.67, -.21, 2.27, 2.57, .47, .91), (-.436, 2.33, .690)), ("LasH", (-.72, -.16, 2.55, 2.80, .45, .86), (-.436, 2.672, .690))])
+def carve(key, G, P, g, log):
+    out = {}
+    for nm, b, piv in MOVE[key]:
+        ix = np.where(np.isin(g, [q["id"] for q in G if q["g"] == "Turret" and q["k"] is None]))[0]; _, i = np.unique(np.round(P[ix].reshape(-1, 3) / 0.002).astype(np.int64), axis=0, return_inverse=True); l, k = cc(i.reshape(-1, 3)); X = P[ix].reshape(-1, 3) / 2.8; lt = np.repeat(l, 3); hi = np.full((k, 3), -1e9); lo = -hi; np.maximum.at(hi, lt, X); np.minimum.at(lo, lt, X); ok = (lo > [b[0], b[2], b[4]]).all(1) & (hi < [b[1], b[3], b[5]]).all(1); f = ok[l]
+        for q in [q for q in G if q["g"] == "Turret" and q["k"] is None]:
+            z = f & (g[ix] == q["id"])
+            if z.any(): G = G + [dict(q, id=len(G), g=nm, src=[f"{nm}{len(G)}"], own=False, meta={}, trk=False)]; g[ix[z]] = len(G) - 1
+        out["p" if nm == "Las" else "g"] = [round(x * 2.8, 4) for x in piv]; log(f"  {nm} 拆出来 {f.sum()} 面")
+    return G, out
 
 def loops():
     t = open(os.path.join(ROOT, "src/ReplicatedStorage/TrackLoops.lua"), encoding="utf-8").read(); return {m.group(1): m.group(2) for m in re.finditer(r"\n  (\w+) = (\{[^\n]*\})", t)}
@@ -265,6 +278,17 @@ def maps(d, UVs, at, new, R, K):
         q = o["n"] / 127.5 - 1; q /= np.linalg.norm(q, axis=-1, keepdims=True) + 1e-6; o["n"] = (q[..., :2] + 1) * 127.5; o["r"] = cv2.resize(o["r"], (512, 512), interpolation=cv2.INTER_AREA); o["m"] = cv2.resize(o["m"], (256, 256), interpolation=cv2.INTER_AREA); o["cover"] = C1; out.append(o)
     return out
 
+def contact(det, P, N, UV, at, im, log, far=0.62, m=14):
+    """零件底下、旁边的暗影：每个像素往外打短射线，被零件挡住多少就暗多少（贴图是现成的，不重烘）"""
+    from filmtex import _raster
+    T = det.tri()[0] * 2.8; R = Rays(T); rng = np.random.default_rng(7); from scipy.spatial import cKDTree
+    kd = cKDTree(np.concatenate([T.reshape(-1, 3), T.mean(1)])[::2]); tot = 0
+    for k, o in enumerate(im):
+        f = at == k; I, Bc = _raster((UV[f] * N1).astype(np.float64), N1, N1, np.arange(f.sum(), dtype=np.int32)); M = I >= 0; t = I[M]; b = Bc[M]; w = np.stack([1 - b[:, 0] - b[:, 1], b[:, 0], b[:, 1]], 1)[..., None]; p = (P[f][t] * w).sum(1); n = (N[f][t] * w).sum(1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; near = np.where(kd.query(p, distance_upper_bound=far)[0] < far)[0]; oc = np.zeros(len(p), np.float32)
+        for j in range(0, len(near), 60000): z = near[j:j + 60000]; d = cosdirs(n[z], m, rng); oc[z] = 1 - R.free(np.repeat(p[z] + n[z] * 0.012, m, 0), d.reshape(-1, 3), far).reshape(-1, m).mean(1)
+        A = np.zeros((N1, N1), np.float32); A[M] = oc; W = M.astype(np.float32); g = cv2.GaussianBlur(A, (0, 0), 0.8) / np.maximum(cv2.GaussianBlur(W, (0, 0), 0.8), 1e-3); g[~M] = 0; o["c"] = o["c"] * (1 - 0.72 * np.clip(g, 0, 1))[..., None] ** 0.55; tot += (oc > 0.05).sum()
+    log(f"零件的暗影：{tot} 个像素")
+
 # ---------------------------------------------------------------- 一辆
 def flat3(a): return [round(float(x), 4) for x in a]
 def make(kind, key, K=None, log=print, qc=62, qn=45):
@@ -302,6 +326,10 @@ def make(kind, key, K=None, log=print, qc=62, qn=45):
     if K is None: K = 3 if area > 0.30 else 2
     at = np.full(len(lab), -1); new = np.zeros_like(Q[2]); im = []
     if tx.any(): at[tx], new[tx], R = repack(Q[2][tx], H[tx], K, log); im = maps(f"{SRC}/{kind}_{key}", None, at[tx], new[tx], R, K)
+    det = None
+    if kind == "veh":      # 细节：摆法照 vehdet_cars.py；零件在车身上压出来的一圈暗影画进贴图
+        import vehdet; vehdet.FT = SRC; det = vehdet.load(key, True, log); [log("  !", x) for x in det.warn]; det = det if det.items or det.lines else None
+        if det and tx.any(): contact(det, Q[0][tx], Q[1][tx], new[tx], at[tx], im, log)
     # 每段按图分开（同一段用两张图的拆两份），排好顺序，压
     pcs = {}; F = []; f0 = 0
     for s in ids:
@@ -354,6 +382,8 @@ def make(kind, key, K=None, log=print, qc=62, qn=45):
     if lk: J["link"] = dict(L=round(lk["L"], 4), y=round(lk["y0"], 4), z=round(lk["z"], 4), x=round(lk["x"], 4))
     if key in SAME: J["src"] = SAME[key][0]      # 换涂装借的谁的外形
     if ib: J["inst"] = put(ic.pack(ib))
+    if det: b_, d_ = vehdet.pack(det); J["det"] = dict(d_, b=put(ic.pack(b_)), n=[len(det.items), len(det.lines)])      # 细节零件：摆法表（游戏里 KitMesh.lua 照着拼）
+    if info.get("art_las"): J["las"] = info["art_las"]
     if info.get("art_wheels"): J["wheels"] = info["art_wheels"]      # 从车身上拆出来的轮子：补进元数据，转、颠都照它
     if wh: J["wheel"] = {w: dict(r=r, **({"fl": 1} if fl else {}), c=flat3(c)) for w, (r, fl, c) in wh.items()}
     J["img"] = [dict(c=put(ic.pack(ic.rgb(o["c"], qc, qc - 10))), n=put(ic.pack(ic.raw([o["n"][..., 0], o["n"][..., 1]], [ic.table(qn)] * 2))), r=put(ic.pack(ic.raw([o["r"]], [ic.table(50)]))), m=put(ic.pack(ic.raw([o["m"]], [ic.table(50)])))) for o in im]

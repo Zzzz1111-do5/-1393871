@@ -13,6 +13,7 @@ function VehArt.init(G)
   local Bake = require(RS:WaitForChild("Bake"))
   local Codec = require(RS:WaitForChild("ImgCodec"))
   local MC = require(RS:WaitForChild("MeshCodec"))
+  local KM = require(RS:WaitForChild("KitMesh"))
   local VM = require(script.Parent:WaitForChild("VehModels"))
   local AM = require(script.Parent:WaitForChild("AirModels"))
   local Http = game:GetService("HttpService")
@@ -38,41 +39,70 @@ function VehArt.init(G)
     return out
   end
 
+  -- 一张图集 → SurfaceAppearance；不成返回 nil、原因
+  local function surface(q, blob, tick)
+    local px, w, h = Codec.color(Codec.planes(blob(q.c), tick), tick)
+    local c = Bake.image(w, h, px)
+    px, w, h = Codec.normal(Codec.planes(blob(q.n), tick), tick)
+    local n = Bake.image(w, h, px)
+    px, w, h = Codec.gray(Codec.planes(blob(q.r), tick)[1], tick)
+    local r = Bake.image(w, h, px)
+    px, w, h = Codec.gray(Codec.planes(blob(q.m), tick)[1], tick)
+    local m = Bake.image(w, h, px)
+    px = nil
+    if not (c and n and r and m) then return nil, "贴图烤不成：" .. tostring(Bake.fail) end
+    local sa = Bake.surface({ ColorMap = c, NormalMap = n, RoughnessMap = r, MetalnessMap = m })
+    if not sa then return nil, "表面拼不成：" .. tostring(Bake.fail) end
+    sa.Name = "SurfaceAppearance"
+    return sa
+  end
+  local function unpack1(raw)   -- 一个包 → 头、取数据块的函数
+    local nj = buffer.readu32(raw, 3)
+    return Http:JSONDecode(buffer.readstring(raw, 7, nj)), function(r)
+      local b = buffer.create(r[2])
+      buffer.copy(b, 0, raw, 7 + nj + r[1], r[2])
+      return Codec.unzip(b)
+    end
+  end
+  -- 细节零件库（螺栓、工具、拖缆、备件……，KitMesh.lua）：所有地面载具共用一份，头一次用到时装；不成就不装细节、车照样有
+  local kit = nil
+  local function kitPack(tick)
+    if kit ~= nil then return kit or nil end
+    kit = false
+    local ok, why = pcall(function()
+      local raw = RS:WaitForChild("ArtGet", 15):InvokeServer("kit_veh")
+      if typeof(raw) ~= "buffer" or buffer.len(raw) < 16 or buffer.readstring(raw, 0, 3) ~= "VA1" then error("没要到零件库", 0) end
+      local J, blob = unpack1(raw)
+      local sa, err = surface(J.img[1], blob, tick)
+      if not sa then error(err, 0) end
+      kit = { mesh = MC.open2(blob(J.mesh), tick), kit = J.kit, reg = J.reg, tex = J.tex, lines = J.lines, surf = sa }
+    end)
+    if not ok then
+      kit = false
+      warn("[全面大战场] 载具细节零件库装不成：" .. tostring(why))
+    end
+    return kit or nil
+  end
+
   local function load(name, kind, key, folder)
     local RF = RS:WaitForChild("ArtGet", 15)
     if not RF then return "服务器没开" end
     local raw = RF:InvokeServer(name)
     if typeof(raw) ~= "buffer" or buffer.len(raw) < 16 or buffer.readstring(raw, 0, 3) ~= "VA1" then return "没要到数据" end
     local tick = Bake.ticker(G, 3)
-    local nj = buffer.readu32(raw, 3)
-    local J = Http:JSONDecode(buffer.readstring(raw, 7, nj))
-    local function blob(r)
-      local b = buffer.create(r[2])
-      buffer.copy(b, 0, raw, 7 + nj + r[1], r[2])
-      return Codec.unzip(b)
-    end
+    local J, blob = unpack1(raw)
     -- 表面：一两三张图集
     local surf = {}
     for i, q in ipairs(J.img) do
-      local px, w, h = Codec.color(Codec.planes(blob(q.c), tick), tick)
-      local c = Bake.image(w, h, px)
-      px, w, h = Codec.normal(Codec.planes(blob(q.n), tick), tick)
-      local n = Bake.image(w, h, px)
-      px, w, h = Codec.gray(Codec.planes(blob(q.r), tick)[1], tick)
-      local r = Bake.image(w, h, px)
-      px, w, h = Codec.gray(Codec.planes(blob(q.m), tick)[1], tick)
-      local m = Bake.image(w, h, px)
-      px = nil
-      if not (c and n and r and m) then return "贴图烤不成：" .. tostring(Bake.fail) end
-      local sa = Bake.surface({ ColorMap = c, NormalMap = n, RoughnessMap = r, MetalnessMap = m })
-      if not sa then return "表面拼不成：" .. tostring(Bake.fail) end
-      sa.Name = "SurfaceAppearance"
+      local sa, why = surface(q, blob, tick)
+      if not sa then return why end
       surf[i] = sa
     end
     -- 网格
     local mesh = MC.open2(blob(J.mesh), tick)
     if not mesh then return "网格解不开" end
     local ins = J.inst and insts(blob(J.inst), J.ni) or {}
+    local det = J.det and KM.open(blob(J.det.b)) or nil   -- 细节零件的摆法表
     raw = nil
     local pre = (kind == "sto") and "" or (PRE[kind] .. key .. "__")   -- 机载弹那一包：块名本来就是全的
     local made, parts, bad, going = {}, {}, nil, 0
@@ -114,6 +144,44 @@ function VehArt.init(G)
       parts[p.n] = meta(p)
       if p.p and p.p.k == "era" then bricks[#bricks + 1] = p else one(p) end
       if bad then return bad end
+    end
+    -- 细节：每个「组 × 漆色」一块，跟着那一组转（炮塔上的跟炮塔、炮上的跟炮）
+    local K = det and kitPack(tick) or nil
+    if K then
+      local n = 0
+      KM.build(K, det, tick, function(g, t, q, c, s)
+        n += 1
+        local nm = "Det" .. n
+        local em = Bake.newMesh()
+        if not em then return end
+        MC.build2(em, q, tick)
+        while going >= 4 do task.wait() end
+        going += 1
+        task.spawn(function()
+          local mp = Bake.part(em, nil, Enum.RenderFidelity.Automatic)
+          pcall(function() em:Destroy() end)
+          going -= 1
+          if not mp then return end
+          mp.Name = pre .. nm
+          mp:SetAttribute("Art", true)
+          mp:SetAttribute("Det", true)
+          mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+          local sa = K.surf:Clone()
+          if t > 0 then   -- 漆面：染成装的那个地方的漆色
+            local T = J.det.t[t]
+            local col = Color3.new(T[1], T[2], T[3])
+            pcall(function() sa.Color = col end)
+            mp:SetAttribute("KitTint", col)
+            mp.Color = col
+          else
+            mp:SetAttribute("KitNat", true)
+            mp.Color = Color3.fromRGB(92, 84, 70)
+          end
+          sa.Parent = mp
+          parts[nm] = { g = J.det.g[g + 1], c = { c.X, c.Y, c.Z }, s = { s.X, s.Y, s.Z }, det = true }
+          made[nm] = mp
+        end)
+      end)
     end
     while going > 0 do task.wait() end
     if bad then return bad end
@@ -163,6 +231,7 @@ function VehArt.init(G)
       M.m[key] = info
     end
     info.parts = parts
+    if J.las then info.las = J.las end   -- 炮塔顶上会转的激光压制装置（99A 的 JD-3）：底座、机头的转轴（VehModels 的 las / lah 组）
     if J.wheels then info.wheels = J.wheels end   -- 原来和车身粘在一块的车轮，打包时拆开了（vehart.py unfuse）：转、颠照它
     local trk = {}
     for _, p in ipairs(J.parts) do if p.trk then trk[#trk + 1] = p.n end end

@@ -440,7 +440,11 @@ function View.init(G)
       if cm and cm.tint then
         for _, it in ipairs(M.parts) do
           local sa = it[1]:FindFirstChildOfClass("SurfaceAppearance")
-          if sa then pcall(function() sa.Color = cm.tint end) end
+          if sa and not it[1]:GetAttribute("KitNat") then   -- 细节零件（KitMesh.lua）：漆面自己有一层底色，乘上去；工具、帆布不染
+            local k, c = it[1]:GetAttribute("KitTint"), cm.tint
+            if k then c = Color3.new(k.R * c.R, k.G * c.G, k.B * c.B) end
+            pcall(function() sa.Color = c end)
+          end
         end
       end
       -- 贴花（⑯）：战术号码（炮塔两侧白字）、国徽（车体两侧）——接到零件表后面，跟着炮塔 / 车体走

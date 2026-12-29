@@ -476,7 +476,10 @@ function VehModels.build(d, team, mods, paint)
       local tc = RGB(LK.tint[1], LK.tint[2], LK.tint[3])
       for _, it in ipairs(parts) do
         local sa = it[1]:FindFirstChildOfClass("SurfaceAppearance")
-        if sa then pcall(function() sa.Color = tc end) end
+        if sa and not it[1]:GetAttribute("KitNat") then
+          local k = it[1]:GetAttribute("KitTint")
+          pcall(function() sa.Color = k and Color3.new(k.R * tc.R, k.G * tc.G, k.B * tc.B) or tc end)
+        end
       end
     end
     -- 火箭炮打过的管口（M270，12-11 第七十六包）：原模型的管口露着火箭头、和管子是同一块网格（藏不掉）——每个管口备一块黑的短圆柱

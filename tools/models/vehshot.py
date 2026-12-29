@@ -31,7 +31,20 @@ def kit(out, o):
         if x+w > W: x = 0; y -= row+.10; row = 0
         off = np.array([x-lo[0], 0, -y-lo[2]]); [mesh(k, P[q]+off, N[q], T[q], m) for q, m in ((M, pm), (~M, rm)) if q.any()]; x += w+.09; row = max(row, d); mx = max(mx, x)
     cx, cy = mx/2, (y-row)/2; R = max(mx, -(y-row)*1.45)*.56; f = float(o.get("fov", 24)); D = R/math.tan(math.radians(f/2)); e = math.radians(float(o.get("pitch", 50))); cam(sc, (cx, cy-D*math.cos(e), D*math.sin(e)), (cx, cy, 0), f, int(o.get("w", 1800)), int(o.get("h", 1300))); shoot(sc, out, int(o.get("spp", 32)))
+def palette(C, k=4):
+    """漆面零件的染色归成几种（游戏里一种颜色一块网格）"""
+    import cv2; X = np.cbrt(np.maximum(C, 1e-4)).astype(np.float32); k = min(k, len(np.unique(np.round(X, 2), axis=0))); cv2.setRNGSeed(2); _, l, _ = cv2.kmeans(X, k, None, (3, 60, 1e-4), 4, cv2.KMEANS_PP_CENTERS); l = l.reshape(-1); return l, np.stack([np.median(C[l == i], 0) for i in range(k)])
+def veh(key, out, o):
+    import vehdet as vd; c = vd.load(key, True) if o.get("det", "1") != "0" else vd.Car(key); [print("  !", w) for w in c.warn]; sc = reset(); light(sc, float(o.get("az", 235)), float(o.get("el", 30)), 4.4, .85); d = f"{vd.FT}/veh_{key}"; ok = c.k != "era"
+    if o.get("hide"): import re; ok &= np.array([re.match(o["hide"], g) is None for g in c.g])
+    m = pbr("base", d, "jpg"); q = ok & ~c.flat; mesh("base", c.P[q], c.N[q], c.UV[q], m)
+    for col in np.unique(c.gc[ok & c.flat], axis=0): q = ok & c.flat & (c.gc == col).all(1); mesh("flat", c.P[q], c.N[q], c.UV[q], flat("f", vd.e.srgb2lin(col/255), .25 if col.sum() < 180 else .6))
+    if c.items or c.lines:
+        P, N, T, M, C, G = c.tri(); mesh("nat", P[~M], N[~M], T[~M], pbr("kit", KT)); l, pal = palette(C[M]); ix = np.where(M)[0]
+        for i, t in enumerate(pal): mesh(f"pt{i}", P[ix[l == i]], N[ix[l == i]], T[ix[l == i]], pbr(f"pt{i}", KT, tint=np.clip(t/.70, 0, 1.4)))
+        print(f"细节 {len(P)} 面，漆色 {len(pal)} 种")
+    g = ground(0, 80); t = g.data.materials[0].node_tree; b = t.nodes["Principled BSDF"]; n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 90; n.inputs["Detail"].default_value = 8; bp = t.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .5; bp.inputs["Distance"].default_value = .02; t.links.new(n.outputs[0], bp.inputs["Height"]); t.links.new(bp.outputs[0], b.inputs["Normal"]); lo, hi = c.P[ok].reshape(-1, 3).min(0), c.P[ok].reshape(-1, 3).max(0); at = [float(x) for x in o["at"].split(",")] if "at" in o else [(lo[0]+hi[0])/2, (lo[1]+hi[1])/2*.9, (lo[2]+hi[2])/2]; R = np.linalg.norm(hi-lo)/2; f = float(o.get("fov", 28)); D = R/math.tan(math.radians(f/2))*float(o.get("dist", .8)); y, p = math.radians(float(o.get("yaw", 40))), math.radians(float(o.get("pitch", 14))); eye = np.array(at)+D*np.array([math.sin(y)*math.cos(p), math.sin(p), -math.cos(y)*math.cos(p)]); B = lambda v: (v[0], -v[2], v[1]); cam(sc, B(eye), B(at), f, int(o.get("w", 1600)), int(o.get("h", 900))); shoot(sc, out, int(o.get("spp", 24)))
 if __name__ == "__main__":
     o = dict(a.split("=", 1) for a in sys.argv[2:] if "=" in a); p = [a for a in sys.argv[1:] if "=" not in a]
     if p[0] == "kit": kit(p[1], o)
-    else: import vehdet; vehdet.shot(p[1], p[2], o)
+    else: veh(p[1], p[2], o)
