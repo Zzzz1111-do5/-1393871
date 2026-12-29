@@ -13,7 +13,8 @@
 import json, os, re, struct, sys, time
 import numpy as np, numba as nb, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from embed import meta, vec, load_glb, glb_of, used, Rays, cosdirs, weld, fnormal, corner_normals, _find, sstep, srgb2lin, lin2srgb, rotY, lab, comps
+import vehskin
+from embed import Tex, meta, vec, load_glb, glb_of, used, Rays, cosdirs, weld, fnormal, corner_normals, _find, sstep, srgb2lin, lin2srgb, rotY, lab, comps
 OUT = os.environ.get("FILMTEX", "/tmp/filmtex"); S = 1 / 2.8
 
 # ---------------------------------------------------------------- 噪声：和 Blender 的 Noise Texture 同一个算法，花纹跟微电影里一样
@@ -49,6 +50,7 @@ def _noise(P, sx, sy, sz, det, rough, dist):
         out[i] = _fbm(x, y, z, det, rough)
     return out
 def noise(P, scale, det=3, rough=0.55, dist=0.0): s = (scale,) * 3 if np.isscalar(scale) else scale; return _noise(P, float(s[0]), float(s[1]), float(s[2]), float(det), rough, dist)
+vehskin.noise = noise
 def ss(x, lo, hi, a=0.0, b=1.0): t = np.clip((x - lo) / (hi - lo), 0, 1); return a + (b - a) * (t * t * (3 - 2 * t))
 def mix(f, a, b): f = f[:, None] if getattr(f, "ndim", 0) == 1 else f; return a + (np.asarray(b, np.float32) - a) * f
 
@@ -178,7 +180,7 @@ def sample(a, uv):
 # ---------------------------------------------------------------- 漆面公式（系数和 tools/film/nodes.py 一样）
 DUST = np.array([0.50, 0.342, 0.178], np.float32)      # 和游戏里的沙地一个色相（微电影是 0.47 0.325 0.195，那边的太阳更暖）
 TONE = dict(veh=(1.24, np.array([0.985, 1.015, 0.92], np.float32)), heli=(1.2, np.array([1.12, 1.15, 1.05], np.float32)), jet=(1.1, np.array([1.2, 1.2, 1.17], np.float32)))      # 游戏里的环境光偏紫、调色又减了饱和度：贴图先补回来，看上去才和微电影一样绿
-def paint(col, O, Nz, h, bev, ao, rough=0.74, metal=0.0, dust=0.64, wear=0.65, flat=None, grime=0.5, sat=0.9, low=None, soft=False):
+def paint(col, O, Nz, h, bev, ao, rough=0.74, metal=0.0, dust=0.64, wear=0.65, flat=None, grime=0.5, sat=0.9, low=None, soft=False, mud=0.0, soot=None):
     """col 底色（线性）、O 物体坐标（米，z 朝上）、h 离地高度、bev 离棱边多近 0..1 → 颜色、粗糙度、金属度、起伏"""
     n1 = noise(O, 1.7, 4, 0.6); n2 = noise(O, 34, 4, 0.65); n3 = noise(O, 7.5, 5, 0.62, 0.4); g = col @ np.array([0.2126, 0.7152, 0.0722], np.float32); c = g[:, None] + (col - g[:, None]) * sat; c = c * ss(n1, 0.3, 0.7, 0.86, 1.1)[:, None]
     if grime: st = noise(O, (9.0, 9.0, 0.7), 3, 0.6); c = mix(ss(st, 0.52, 0.75) * 0.45 * grime, c, (0.045, 0.038, 0.03))
@@ -187,7 +189,11 @@ def paint(col, O, Nz, h, bev, ao, rough=0.74, metal=0.0, dust=0.64, wear=0.65, f
     up = ss(Nz, 0.35, 0.95)
     kk = np.clip((g + 0.035) / 0.115, 0.42, 1) if soft else 1.0      # 深色漆上同样一层沙看着重得多：越黑落得越薄，迷彩的深色块才留得住
     d = np.maximum(ss(h, 1.25, 0.15), 0 if low is None else low * (0.5 + 0.5 * kk)) * 0.80 + up * 0.42 * kk if flat is None else up * 0.35 + flat
-    d = d + (1 - ao) * 0.25 * kk * (Nz > -0.5); d = d * ss(n3, 0.28, 0.68, 0.45, 1.25) * dust; d = np.minimum(d + ss(n2, 0.45, 0.8) * 0.10 * kk * dust, 0.94); c = mix(d, c, mix(ss(n2, 0.3, 0.7), DUST * 0.86, DUST * 1.1)); r = d * (0.96 - rough) + ss(n3, 0.3, 0.7, rough - 0.08, rough + 0.07); return c, r, m * 0.6 + metal, n2 * 0.5 + d * 0.4
+    d = d + (1 - ao) * 0.25 * kk * (Nz > -0.5); d = d * ss(n3, 0.28, 0.68, 0.45, 1.25) * dust; d = np.minimum(d + ss(n2, 0.45, 0.8) * 0.10 * kk * dust, 0.94); c = mix(d, c, mix(ss(n2, 0.3, 0.7), DUST * 0.86, DUST * 1.1)); r = d * (0.96 - rough) + ss(n3, 0.3, 0.7, rough - 0.08, rough + 0.07); z = n2 * 0.5 + d * 0.4
+    if mud:      # 甩上去的泥：越靠下越多，结成块，往上只剩一点点泥点；朝上的平面攒得厚
+        lw = ss(h, 1.15, 0.22); a_ = noise(O, 9.5, 5, 0.68, 0.5); b_ = noise(O, 62, 3, 0.6); th = 0.70 - 0.24 * lw - 0.05 * up * lw; md = ss(a_, th, th + 0.05) * lw; dr = ss(b_, 0.735 - 0.05 * lw, 0.765 - 0.05 * lw) * ss(h, 1.7, 0.7); q_ = np.clip(np.maximum(md * ss(b_, 0.2, 0.55, 0.55, 1.0), dr * 0.9) * mud, 0, 0.93); c = mix(q_, c, np.array([0.150, 0.100, 0.056], np.float32) * ss(n3, 0.3, 0.7, 0.75, 1.25)[:, None]); r = r + (0.95 - r) * q_; m = m * (1 - q_); z = z + q_ * 0.9
+    if soot is not None: c = mix(soot * ss(n3, 0.2, 0.6, 0.55, 1.0), c, (0.016, 0.015, 0.014)); r = np.maximum(r, 0.8 * soot)
+    return c, r, m * 0.6 + metal, z
 def air_paint(col, O, bev, ao, rough=0.42, metal=0.15, line=0.6, px=0.01):
     """飞机漆面：分块色差 + 面板缝 + 油污；px 每个像素几米（缝比像素细就按比例淡掉）"""
     x, y, z = O.T; u = y; v = np.abs(x) + z * 0.9; row = np.floor(v / 0.62); u2 = u - (row % 2) * 0.5 * 1.25; cx = np.floor(u2 / 1.25); fu = (u2 / 1.25 - cx) * 1.25; fv = (v / 0.62 - row) * 0.62; e = np.minimum(np.minimum(fu, 1.25 - fu), np.minimum(fv, 0.62 - fv)); w = 0.006; g = np.clip((w * 0.5 + px * 0.5 - e) / px, 0, 1) * np.minimum(1.0, w / px + 0.35)
@@ -204,6 +210,19 @@ SAME = dict(gj11=("x47b_v4", (118, 124, 130)), gj2=("mq9_v5", (178, 182, 184)), 
 WHEEL = dict(ztz99a2=[(r"Color_007", dict(rgb=(0.022, 0.021, 0.02), dust=0.95, flat=0.42, wear=0)), (r".", dict(rgb=(0.085, 0.10, 0.055), rough=0.78, dust=0.95, flat=0.50, wear=0.8, grime=1.0))])
 GUNQ = dict(ztz99a2=0.62, t90m=0.62, m26=0.14, pz4h=0.14, t72b3=0.16, t64=0.22)      # 炮管、炮盾落沙：片子里的两种车最重，其余一律 0.36；M26 车身是深橄榄色，重了会像换了根炮管
 TYRE = {"brdm2", "fk2000", "hmmwv", "jltv", "nasams", "pantsir", "patriot", "stryker", "zbl08g", "type87rcv2", "cram", "t625"}      # 轮式车：轮胎上的沙薄一点，看得出是黑胶皮
+WR = {}
+STEELRIM = {"kv1"}      # 全钢的负重轮，没有挂胶
+def tyres(P, gid, gu, key):
+    """每个面是不是负重轮（1）、主动轮 / 诱导轮（2）；顺便量每个轮的轴和半径（WR）"""
+    R = np.zeros((len(gu), 3)); k = np.zeros(len(gu), np.int8); L = []
+    for i, x in enumerate(gu):
+        if not re.match(r"^W\d", x): continue
+        v = P[gid == i].reshape(-1, 3); lo, hi = v.min(0), v.max(0); R[i] = [(lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, max(hi[1] - lo[1], hi[2] - lo[2]) / 2]; L.append((i, lo[1], R[i, 2]))
+    WR[key] = R
+    if key not in TYRE and L:
+        y0 = min(y for _, y, _ in L); big = np.median([r for _, y, r in L if y < y0 + 0.25])
+        for i, y, r in L: k[i] = 1 if y < y0 + 0.25 and r > big * 0.8 else 2
+    return k[gid]
 def own_mat(tab, key, name):
     for r, d in tab.get(key, []):
         if re.search(r, name): return dict(d)
@@ -321,7 +340,7 @@ def windows(P, n, A, pts, ang=12):
     for q in pts: d = np.where(ar > 1.5, np.linalg.norm(ce - np.array(q), axis=1), 9); j = int(d.argmin()); assert d[j] < 0.4, (q, d[j]); g |= l == j
     return g
 INNER = dict(mi24=r"kabina")      # 座舱内壁的材质
-def bake(kind, key, size=2048, log=print, skin=None):
+def shape(kind, key, size=2048, log=print, skin=None):
     """skin：整机换成这个颜色（sRGB，桨叶除外）——攻击-11、攻击-2、直-20 借的外形"""
     t0 = time.time(); rng = np.random.default_rng(5); veh = kind == "veh"; info, B, mats, pre = gather(kind, key, log); T = [b for b in B if b["tex"]]; heli = not veh and any(b["g"].startswith("Rotor") for b in B)
     P = np.concatenate([b["P"] for b in T]); UV = np.concatenate([b["UV"] for b in T]); bi = np.repeat(np.arange(len(T)), [len(b["P"]) for b in T]); M = np.array([b["mat"] for b in T])[bi]; g = np.array([b["g"] for b in T], object)[bi]; kd = np.array([b["k"] or "" for b in T], object)[bi]
@@ -445,11 +464,27 @@ def bake(kind, key, size=2048, log=print, skin=None):
         k = np.where(miss)[0]; o = np.argsort(ct[k], kind="stable"); k = k[o]; cu, f0, cn = np.unique(ct[k], return_index=True, return_counts=True); rk = np.arange(len(k)) - np.repeat(f0, cn); stp = np.maximum(1, np.repeat(cn, cn) // 6); pick = rk % stp == 0; v_ = occl(Rall, k[pick], 24); ci = np.repeat(np.arange(len(cu)), cn); mv = np.bincount(ci[pick], v_, len(cu)) / np.maximum(np.bincount(ci[pick], minlength=len(cu)), 1); ao[k] = mv[ci]
     if os.environ.get("FTAO"): np.savez(os.environ["FTAO"], p=p[::7], nn=nn[::7], ao=ao[::7], t=t[::7], P=P, n=n, CN=CN, allP=allP, T2=T2, ch=ch, v90=v90, vis=vis, wh=wh, eff=eff, pos=pos, box=box, own=own, bi=bi); raise SystemExit
     log(f"遮蔽，{time.time() - t0:.1f}s")
+    G_ = locals(); return {k: G_[k] for k in KEEP2}
+KEEP2 = "veh M t NT key mask gid kd skin trk heli O nn fl size n ct Rr ei kind info B T bi P CN dup mats own A gu pre ao sharp ai same T2 cen bev UV uu vv t0 u0 h mpp p".split()
+def bake(kind, key, size=2048, log=print, skin=None):
+    """几何那一半（拆片、排版、棱边、明暗：慢）+ 上色那一半。FTCACHE=目录：几何那一半存下来，改颜色时不用重算"""
+    d = os.environ.get("FTCACHE"); f = d and f"{d}/{kind}_{key}_{size}.pkl"
+    if f and os.path.isfile(f):
+        import pickle; C = pickle.load(open(f, "rb")); C["skin"] = skin; C["t0"] = time.time(); i_, B_, C["mats"], _ = gather(kind, key, log)
+    else:
+        C = shape(kind, key, size, log, skin)
+        if f: import pickle; os.makedirs(d, exist_ok=True); pickle.dump(C, open(f, "wb"), 4)
+    return colour(C, log)
+def colour(C, log):
+    veh, M, t, NT, key, mask, gid, kd, skin, trk, heli, O, nn, fl, size, n, ct, Rr, ei, kind, info, B, T, bi, P, CN, dup, mats, own, A, gu, pre, ao, sharp, ai, same, T2, cen, bev, UV, uu, vv, t0, u0, h, mpp, p = (C[k] for k in KEEP2)
     # 颜色
     col = np.zeros((len(t), 3), np.float32); rg = np.zeros(len(t), np.float32); mt = rg.copy(); hh = rg.copy(); mi = M[t]; wheel = np.array([bool(re.match(r"^W\d", x)) for x in gu])[gid[t]]; ink = kd[t] == "inside"; gunq = np.zeros(NT, np.float32)
     for q_ in [i for i, x in enumerate(gu) if veh and re.match(r"^Gun", x)]:      # 细长的炮管落一层沙：微电影里那两辆厚，别的薄一点（看得见迷彩）；导弹筒、并排的高炮不算
         z_ = gid == q_; f_ = z_ & (cen[:, 2] < np.percentile(cen[z_, 2], 1) * 0.5 + np.percentile(cen[z_, 2], 99) * 0.5); w_ = np.ptp(P[f_].reshape(-1, 3), 0) if f_.any() else np.ones(3) * 9
         if max(w_[0], w_[1]) < 2.4 and w_[2] > 4.5: gunq[z_] = GUNQ.get(key, 0.36)
+    muz_ = None
+    if veh and (gunq > 0).any():      # 炮口：火药熏黑的一截
+        z_ = gunq > 0; mz = float(np.percentile(P[z_][..., 2], 0.2)); muz_ = np.where(gunq[t] > 0, ss((p[:, 2] - mz) * S, 0.42, 0.0), 0).astype(np.float32) * 0.85
     gunq = gunq[t]
     win = windows(P, n, A, WIN[key])[t] if key in WIN else None
     def jobs():
@@ -462,6 +497,14 @@ def bake(kind, key, size=2048, log=print, skin=None):
                 if os.environ.get("FTRT"): ro = (area(UV[tu] * np.array([wt, ht])).sum() / max(pa.sum(), 1e-9)) ** 0.5; log(f"  材质 {m['name'][:26]:26} 原图 {ht}×{wt}：以前按 {ro:.2f} 缩，应该按 {rt:.2f}，占 {100 * len(k) / len(t):.0f}%" + (" 〈糊〉" if ro > rt * 1.9 and ro > 1.6 else ""))
             for j in range(0, len(k), 600000): yield i, k[j:j + 600000], m, tx, (a[j:j + 600000] if a is not None and a.ndim == 1 else a)
     FT = veh and key not in ("ztz99a2", "t90m")      # 这两种照片子来；别的要认得出原来的涂装
+    SK = vehskin.SKIN.get(key, {}) if veh else {}; gn_ = np.array(gu, dtype=str)[gid[t]] if veh else None; O3 = O; N3 = np.stack([nn[:, 0], -nn[:, 2], nn[:, 1]], 1) if veh else None; tyre = tyres(P, gid, gu, key)[t] if veh else np.zeros(len(t), np.int8)
+    if veh and tyre.any(): c0_ = p; rr_ = WR[key][gid[t]]; tr_ = np.hypot(c0_[:, 1] - rr_[:, 0], c0_[:, 2] - rr_[:, 1]) / np.maximum(rr_[:, 2], 1e-6)
+    if veh:      # 过暗的贴图（布雷德利：漆面只有六十级亮度里的头十级）整张提亮：车身漆面亮的那四分之一对到真漆的反射率
+        q_ = np.arange(0, len(t), 97); l_ = np.zeros(len(q_), np.float32)
+        for i in np.unique(mi[q_]):
+            z_ = mi[q_] == i; tx = mats[i]["tex"]; l_[z_] = ((sample(tx.m[min(2, len(tx.m) - 1)][..., :3].astype(np.float32), u0[q_[z_]]) if tx is not None else np.ones((z_.sum(), 3), np.float32)) * mats[i]["rgb"]) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+        body_ = ~trk[t[q_]] & ~wheel[q_]; hi_ = float(np.percentile(l_[body_], 75)) if body_.any() else 1.0; gain = SK.get("gain") or (min(0.075 / max(hi_, 1e-4), 6.0) if hi_ < 0.03 else 1.0)
+        if gain != 1: log(f"贴图过暗（漆面 {hi_:.4f}），提亮 {gain:.1f} 倍"); mats = [dict(m, rgb=np.asarray(m["rgb"], np.float32) * gain) for m in mats]
     for i, k, m, tx, a in jobs():
         nm = m["name"].replace(pre[:-2], ""); kc = cls(nm); gm = own_mat(CAR, key, m["name"]); gz = gm.get("glass")
         if tx is not None:
@@ -488,20 +531,30 @@ def bake(kind, key, size=2048, log=print, skin=None):
             if veh and tx is not None and c_[0] > c_[2] * 1.5 and l_.mean() > 0.15: q = l_ < 0.06; g_ = k[q]; col[g_] = (0.012, 0.018, 0.024); rg[g_] = 0.08; mt[g_] = 0.0; k, src, tk, wk = k[~q], src[~q], tk[~q], wk[~q]; kc = "paint"
             elif re.search(r"head_?light", nm, re.I): col[k] = src * 0.85; rg[k] = 0.14; mt[k] = 0.0; continue
             else: col[k] = (0.012, 0.018, 0.024); rg[k] = 0.08; mt[k] = 0.0; continue
+        ru = vehskin.rule(key, nm) if veh else None
+        if ru and ru["kind"] == "glass": col[k] = (0.012, 0.018, 0.024); rg[k] = 0.08; mt[k] = 0.0; continue
+        if ru and ru["kind"] == "track": tk = np.ones(len(k), bool)
+        if veh and not (ru and ru["kind"] in ("cloth", "rubber", "wood")): src = vehskin.recolor(key, nm, src, tx is not None, O3[k], N3[k], gn_[k])
         oa = {} if veh or skin is not None else own_mat(CAR, key, m["name"])
         if "rgb" in oa: src = np.tile(np.array(oa["rgb"], np.float32), (len(k), 1))
         if veh or heli:
             def run(q, src, **kw):
                 j = k[q]; src = src[q]
-                if FT: l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); src = src * (np.clip(l_ / m.setdefault("lg", float(np.exp(np.log(l_ + 0.004).mean()))), 0.2, 5) ** 0.28)[:, None]      # 落沙、脏污会把迷彩的深浅往中间挤：先把反差拉开一点，出来正好和原来差不多
-                col[j], rg[j], mt[j], hh[j] = paint(src, O[j], nn[j, 1].astype(np.float32), h[j], bev[j], ao[j], low=gunq[j] if veh else None, soft=FT or heli, **kw)
+                if FT: l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); src = src * (np.clip(l_ / m.setdefault("lg", float(np.exp(np.log(l_ + 0.004).mean()))), 0.2, 5) ** SK.get("con", 0.28))[:, None]      # 落沙、脏污会把迷彩的深浅往中间挤：先把反差拉开一点，出来正好和原来差不多
+                col[j], rg[j], mt[j], hh[j] = paint(src, O[j], nn[j, 1].astype(np.float32), h[j], bev[j], ao[j], low=gunq[j] if veh else None, soft=FT or heli, mud=(0.85 if veh else 0.0), soot=(muz_[j] if muz_ is not None and muz_[j].any() else None), **kw)
             lum = m.setdefault("lum", float(src.mean())); air = dict(rough=0.55, dust=0.12, wear=0.25) if heli else dict(rough=0.74, dust=0.5 if FT else 0.62, wear=0.7)
             if kc == "light": air.update(rough=0.3, dust=0.3, wear=0)
             ow = own_mat(WHEEL, key, m["name"]); oc = own_mat(CAR, key, m["name"]); flat_ = lambda o: np.tile(np.array(o.pop("rgb"), np.float32), (len(src), 1)) if "rgb" in o else src
-            if tk.any(): l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); run(tk, np.array([0.075, 0.066, 0.058], np.float32) * (np.clip(l_ / m.setdefault("tl", float(l_[tk].mean()) + 1e-4), 0.3, 2.4)[:, None] if tx is not None else np.ones((len(src), 1), np.float32)), rough=0.62, dust=0.62, wear=0.9, flat=0.42, grime=0.6, metal=0.25)
+            if tk.any(): l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); run(tk, np.array([0.075, 0.066, 0.058], np.float32) * (np.clip(l_ / m.setdefault("tl", float(l_[tk].mean()) + 1e-4), 0.3, 2.4)[:, None] if tx is not None else np.ones((len(src), 1), np.float32)), rough=0.62, dust=0.52, wear=0.9, flat=0.34, grime=0.6, metal=0.25)
+            if ru and ru["kind"] in ("cloth", "rubber", "wood"):      # 帆布、胶、木头：各用各的颜色，原贴图的明暗留着
+                l_ = src @ np.array([0.2126, 0.7152, 0.0722], np.float32); d_ = np.clip(l_ / max(m.setdefault("cl", float(np.median(l_)) + 1e-4), 1e-4), 0.3, 2.2)[:, None] ** 0.9 if tx is not None else 1.0; c_ = vehskin.lin({"cloth": ru.get("col"), "rubber": (40, 39, 38), "wood": (128, 96, 62)}[ru["kind"]])
+                run(~tk, np.tile(c_, (len(src), 1)) * d_, rough=0.92, dust=0.42, wear=0, grime=0.7); continue
+            q = wk & ~tk & (tyre[k] == 1) & (tr_[k] > 0.865) & (key not in STEELRIM) if tyre.any() else np.zeros(len(k), bool)
+            if q.any(): run(q, np.full((len(src), 3), 0.024, np.float32) * np.clip(src @ np.array([0.2126, 0.7152, 0.0722], np.float32) / 0.05, 0.6, 1.4)[:, None], rough=0.88, dust=0.55, flat=0.20, wear=0, grime=0.4); wk = wk & ~q; tk = tk | False; src = src.copy(); done_ = q
+            else: done_ = np.zeros(len(k), bool)
             q = wk & ~tk
-            if q.any(): dark = kc == "rubber" or lum < 0.035; run(q, flat_(ow), **{**(dict(rough=0.82, dust=0.6, flat=0.2, wear=0, grime=0.6) if key in TYRE else dict(rough=0.8, dust=0.85, flat=0.42, wear=0 if dark else 0.7, grime=1.0)), **ow})
-            q = ~wk & ~tk
+            if q.any(): dark = kc == "rubber" or lum < 0.035; run(q, flat_(ow), **{**(dict(rough=0.82, dust=0.6, flat=0.2, wear=0, grime=0.6) if key in TYRE else dict(rough=0.8, dust=0.70, flat=0.34, wear=0 if dark else 0.7, grime=1.0)), **ow})
+            q = ~wk & ~tk & ~done_
             if q.any(): air.update(oc); run(q, flat_(air), **{**air, **(dict(dust=air["dust"] * 0.35) if ink[k][q].all() else {})})
         else:
             lum = m.setdefault("lum", float((src @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean())); col[k], rg[k], mt[k], hh[k] = air_paint(src, O[k], bev[k], ao[k], px=mpp[k], line=0.6 if lum > 0.02 else 0.0)
@@ -513,10 +566,27 @@ def bake(kind, key, size=2048, log=print, skin=None):
     g_ = col @ np.array([0.2126, 0.7152, 0.0722], np.float32); tn = TONE["veh" if veh else "heli" if heli else "jet"]; col = np.maximum(g_[:, None] + (col - g_[:, None]) * tn[0], 0) * tn[1]
     # 游戏里没有间接光的明暗：遮蔽乘进颜色（暗处略偏暖）
     f = 0.22 + 0.78 * ao ** (0.9 if veh else 0.7); col = col * f[:, None] ** np.array([0.96, 1.0, 1.04], np.float32)
+    # 原模型自带的法线贴图（焊缝、螺栓、板缝）；没有的：颜色贴图里画出来的细缝、螺栓按深浅还原成凹凸（中值滤波减掉大块颜色，迷彩的边不算）
+    pn = np.zeros((len(t), 3), np.float32) if veh else None
+    if veh:
+        e1_, e2_ = P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; d1_, d2_ = UV[:, 1] - UV[:, 0], UV[:, 2] - UV[:, 0]; dt_ = d1_[:, 0] * d2_[:, 1] - d2_[:, 0] * d1_[:, 1]; dt_ = np.where(np.abs(dt_) < 1e-14, np.inf, dt_)[:, None]; Tu = (e1_ * d2_[:, 1:] - e2_ * d1_[:, 1:]) / dt_; Tv = -(e2_ * d1_[:, :1] - e1_ * d2_[:, :1]) / dt_; nz_ = lambda v: v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-12); Tu, Tv = nz_(Tu).astype(np.float32), nz_(Tv).astype(np.float32); area = lambda q: np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 2, 0] - q[:, 0, 0]) * (q[:, 1, 1] - q[:, 0, 1])); nn_ = 0
+        for i in np.unique(mi):
+            m = mats[i]; tx = m.get("nm"); k0 = np.where(mi == i)[0]; amp = 1.0
+            if tx is None and m["tex"] is not None:
+                a = m["tex"].m[0][..., :3]; ht, wt = a.shape[:2]
+                if min(ht, wt) < 256: continue
+                l_ = np.log(np.maximum(a @ np.array([0.2126, 0.7152, 0.0722], np.float32), 0) * gain + 0.012); b8 = np.clip((l_ + 4.5) / 4.6 * 255, 0, 255).astype(np.uint8); ks = max(5, int(round(max(ht, wt) / 1024 * 11)) | 1); th = l_ - cv2.medianBlur(b8, min(ks, 31)).astype(np.float32) / 255 * 4.6 + 4.5; th = cv2.GaussianBlur(np.clip(th, -0.7, 0.45), (0, 0), 0.7 * max(ht, wt) / 1024); gy, gx = np.gradient(np.pad(th, 2, mode="wrap")); kk_ = 0.85 * max(ht, wt) / 1024; tx = Tex(np.stack([-gx[2:-2, 2:-2], gy[2:-2, 2:-2]], -1).astype(np.float32) * kk_)
+            elif tx is None: continue
+            else: nn_ += 1; ht, wt = tx.m[0].shape[:2]; amp = 1.15
+            tu, ti = np.unique(t[k0], return_inverse=True); rf = np.sqrt(area(UV[tu] * np.array([wt, ht])) / np.maximum(area(T2[tu]), 1e-9)); lv = np.clip(np.floor(np.log2(np.maximum(rf, 1)) + 0.4), 0, max(len(tx.m) - 3, 0)).astype(np.int8)[ti]
+            for l_ in np.unique(lv):
+                q = np.where(lv == l_)[0]
+                for j in range(0, len(q), 600000): k = k0[q[j:j + 600000]]; a = sample(tx.m[l_].astype(np.float32), u0[k]) * amp; z = np.sqrt(np.clip(1 - (a ** 2).sum(1), 0.12, 1)); pn[k] = (Tu[t[k]] * a[:, :1] + Tv[t[k]] * a[:, 1:2]) / z[:, None]
+        flp = fl[t]; pn[~np.isfinite(pn).all(1)] = 0; log(f"细节法线：{nn_} 个材质用原模型的法线贴图")
     # 法线：棱边倒圆 + 漆面细起伏（切线空间，x 向右、y 向上）
     Hm = np.zeros((size, size), np.float32); Hm[mask] = hh; gy, gx = np.gradient(Hm); gx, gy = gx[mask], gy[mask]; inn = cv2.erode(mask.astype(np.uint8), np.ones((3, 3), np.uint8))[mask] > 0; kb = 0.10 if veh else 0.35; Nt = np.empty((len(t), 3), np.float32); av_ = n[sharp[:, 0]] + n[sharp[:, 2]]; av_ /= np.linalg.norm(av_, axis=1, keepdims=True) + 1e-9
     for j in range(0, len(t), 600000):
-        z = slice(j, j + 600000); c_ = ct[z]; ang = Rr[ai[c_]]; U = uu[c_] * ang[:, :1] + vv[c_] * ang[:, 1:]; Vv = -uu[c_] * ang[:, 1:] + vv[c_] * ang[:, :1]; e_ = ei[z]; k = (bev[z] > 0) & same[z]; q = nn[z].astype(np.float64); nb_ = q.copy(); nb_[k] += (av_[e_[k]] - n[sharp[e_[k], 0]]) * (bev[z][k] * 0.8)[:, None]
+        z = slice(j, j + 600000); c_ = ct[z]; ang = Rr[ai[c_]]; U = uu[c_] * ang[:, :1] + vv[c_] * ang[:, 1:]; Vv = -uu[c_] * ang[:, 1:] + vv[c_] * ang[:, :1]; e_ = ei[z]; k = (bev[z] > 0) & same[z]; q = nn[z].astype(np.float64); nb_ = q.copy() if pn is None else q + pn[z]; nb_[k] += (av_[e_[k]] - n[sharp[e_[k], 0]]) * (bev[z][k] * 0.8)[:, None]
         tx_ = U - q * (U * q).sum(1, keepdims=True); tx_ /= np.linalg.norm(tx_, axis=1, keepdims=True) + 1e-9; ty_ = np.cross(q, tx_); sg = (ty_ * Vv).sum(1, keepdims=True); ty_ *= np.where(sg < 0, -1, 1); w_ = np.stack([(nb_ * tx_).sum(1) - gx[z] * kb * inn[z], (nb_ * ty_).sum(1) + gy[z] * kb * inn[z], (nb_ * q).sum(1)], 1); Nt[z] = w_ / (np.linalg.norm(w_, axis=1, keepdims=True) + 1e-9)
     # 空白处用最近的像素填满（缩小显示时不渗出别的颜色）
     _, lb = cv2.distanceTransformWithLabels((~mask).astype(np.uint8), cv2.DIST_L2, 3, labelType=cv2.DIST_LABEL_PIXEL); L = np.zeros(lb.max() + 1, np.int64); L[lb[mask]] = np.arange(len(t)); fi = L[lb]; to8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8); maps = dict(c=to8(lin2srgb(col))[fi], n=to8(Nt * 0.5 + 0.5)[fi], r=to8(rg)[fi], m=to8(mt)[fi]); log(f"完成，{time.time() - t0:.1f}s")

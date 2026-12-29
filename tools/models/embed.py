@@ -90,11 +90,18 @@ def load_glb(path):
             if a.ndim == 2: a = a[..., None].repeat(3, 2)
             al = a[..., 3:4].astype(np.float32) / 255 if a.shape[2] == 4 else np.ones(a.shape[:2] + (1,), np.float32); imgs[i] = Tex(np.concatenate([srgb2lin(a[..., 2::-1].astype(np.float32) / 255), al], 2))
         return imgs[i]
+    nrm = {}
+    def imgn(t):
+        """法线贴图 → (x 向右, y 向上) 逐级缩小（没有就是 None）"""
+        if not t: return None
+        i = g["textures"][t["index"]]["source"]
+        if i not in nrm: v = g["bufferViews"][g["images"][i]["bufferView"]]; a = cv2.imdecode(np.frombuffer(bn, np.uint8, offset=v.get("byteOffset", 0), count=v["byteLength"]), 1); nrm[i] = Tex((a[..., 2:0:-1].astype(np.float32) / 127.5 - 1) * float(t.get("scale", 1)))
+        return nrm[i]
     mats = []
     for m in g.get("materials", []):
         p = m.get("pbrMetallicRoughness", {}); f = p.get("baseColorFactor", [1, 1, 1, 1]); t = p.get("baseColorTexture"); tr = (t or {}).get("extensions", {}).get("KHR_texture_transform")
         em = m.get("emissiveFactor", [0, 0, 0])
-        mats.append(dict(name=m.get("name", ""), rgb=np.array(f[:3], np.float32), alpha=f[3], tex=img(g["textures"][t["index"]]["source"]) if t else None, uvset=(t or {}).get("texCoord", 0), tr=tr, blend=m.get("alphaMode") == "BLEND", em=em, two=m.get("doubleSided", False)))
+        mats.append(dict(name=m.get("name", ""), rgb=np.array(f[:3], np.float32), alpha=f[3], tex=img(g["textures"][t["index"]]["source"]) if t else None, uvset=(t or {}).get("texCoord", 0), tr=tr, blend=m.get("alphaMode") == "BLEND", em=em, two=m.get("doubleSided", False), nm=imgn(m.get("normalTexture")) if (m.get("normalTexture") or {}).get("texCoord", 0) == (t or {}).get("texCoord", 0) else None))
     out = {}
     def walk(i, off):
         nd = g["nodes"][i]; o = off + np.array(nd.get("translation", [0, 0, 0]), float); assert "matrix" not in nd and "rotation" not in nd and "scale" not in nd, nd.get("name")
