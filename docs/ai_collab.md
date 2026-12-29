@@ -1578,6 +1578,11 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **G 第一百一十五包（12-28）**：99A 炮长镜高倍（10×）下，准心下面的距离短横横贯全屏。构建标记 `12-28 12:25 239d7faa`。
   - `SightArt.lua` 的 `dropScale` 里 `line` 是「屏高的几分之几」，99A 那只镜子给成了像素；改成 `/1080`，`hole = 0`（短横中间不留空）。
   - 是做三分钟新片时把游戏的瞄准镜导出来（`tools/mock/sightdump.lua`，存成 JSON）才看见的。
+- **G 第一百一十六包（12-29）**：地面载具细节、99A 激光装置。构建标记 `@TAG@`。
+  - 细节：共用零件库 `models/art/kit_veh.art`（`tools/models/vehkit.py`，改了要跑 `vehdet.py kit`）+ 每辆车一张摆法表（`tools/models/vehdet_cars.py`，58 辆全有）打进 `veh_*.art`；游戏里 `ReplicatedStorage/KitMesh.lua` 按「组 × 漆色」拼网格。看上去约五百米开外的别人的车不画这些零件（`View.lua`，开镜按放大后的距离）。
+  - 贴图：11 辆换回 `livery.py` 改色之前的原贴图（别再跑 `livery.py`）；没贴图的迷彩、编号在 `tools/models/vehskin.py`。
+  - 修：打包时把含外壳的「内部」零件丢掉（第 111 包起的破洞）；外壳被归到履带组。
+  - 99A 激光装置拆成 `Las` / `LasH` 两组（`vehart.py` 的 `MOVE`），`Client/LasHead.lua` 控制，服务器 `Kit.lua` 广播 `lased`。测试 `kitmesh.lua`、`vehart.lua`。
 - **G 第一百一十四包（12-28）**：影片级机库（用户「我需要一款各方面细节顶级的游戏」「各个细节在画面……ui上和3a差距较大」）。构建标记 `12-28 09:33 0549f453`。
   - 形状还是 `HangarSet.lua` 那间修理厂房，换掉的是材质、道具、光。`models/art/set_hangar.art`（3.2 MB），客户端 `HangarArt.lua` 装好以后 `Stage.useArt` 换上；没开现场烘焙、装不成照旧是零件拼的那间。
   - **材质**：地面、砖墙、墙裙、瓦楞板、屋顶……用 Poly Haven 的扫描材质（CC0）平铺；道具（油桶、弹药箱、工具车、焊机、压缩机、发电机、油桶壶、千斤顶旁的箱子……30 种 233 件）也是。
