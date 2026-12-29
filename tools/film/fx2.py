@@ -197,9 +197,11 @@ def plume(c, u, T, mpx):
         q["d"] = (q["d"]*w[:, None, :]*wy[:, :, None]).astype(np.float32); q["m"] = None if a < 12 else q.get("m"); q = drag(q, u, T, WR, 6.0, a) if a < 14 else q; c.vol(q, p, WR, 0.95*g*k, BLACK, fire=5.5*g*(k if k > 0.4 else 0), shadow=0.55, glow=0.17*g, colors=FIREBALL)
     q = sim("column").at(T*12+u.seed*41, loop=50, soft=0.08, pl=1 if mpx/c.half > 0.75 else 2 if mpx/c.half > 0.30 else 4); d = q["d"]; nz, ny, nx = d.shape; z = (np.arange(nz)+0.5)*q["h"]; x = q["lo"][0]+(np.arange(nx)+0.5)*q["h"]; age = np.sqrt((np.maximum(x, 0)[None]/3.2)**2+(z[:, None]/6.8)**2); w = ss(a-age, 0.0, 6.0)
     if fine: w = w*ss(z, 9, 22)[:, None]
+    y = q["lo"][1]+(np.arange(ny)+0.5)*q["h"]; sd = u.seed*1.9; xm, zm, ym = x[-1], z[-1], 0.5*(y[0]+y[-1]); hw = 0.5*(y[-1]-y[0])      # 顺风那头、两边、顶上都是毛着边稀下去的：碰到模拟盒子的边会在天上切出一道直边
+    rx = 0.11*np.sin(z*0.052+T*0.05+sd)+0.07*np.sin(z*0.113-T*0.07+2*sd); rz = 0.08*np.sin(x*0.061-T*0.05+sd)+0.05*np.sin(x*0.13+T*0.06+2*sd); w = w*(1-ss(x[None]/xm+rx[:, None], 0.22, 0.90))**1.5*(1-ss(z[:, None]/zm+rz[None], 0.52, 0.92)); wy = 1-ss(np.abs(y-ym)[None]/hw+0.6*rx[:, None], 0.55, 0.94)
     if a > 420: w = w*(0.45+0.55*k)
     r_ = np.random.RandomState(u.seed*13+5).rand(4); big = {"bmp2": 0.72, "brdm2": 0.6, "pantsir": 1.15}.get(getattr(u, "kind", ""), 1.0); s = big*(0.72+0.55*r_[0])*(1.0+0.45*ss(a, 25, 160))
-    if w.max() > 0.02: c.vol(dict(q, d=(d*w[:, None, :]).astype(np.float32), lo=q["lo"]*(1.0 if fine else s), h=q["h"]*(1.0 if fine else s)), p+np.array([0, 0, -1.0])+(WR@np.array([14.0, 2.5, 0.0]) if fine else 0), R2((0.06 if fine else 0.30)*(r_[1]-0.5))@WR@np.diag([1.0, 1.0 if r_[2] > 0.5 else -1.0, 1.0]), (1.0 if fine else 1/s)*(0.72+0.5*r_[3])*(0.55 if fine else 1.1)*min(1.0, k*1.2), (0.038, 0.035, 0.033), shadow=0.55, step=1.0)
+    if w.max() > 0.02: c.vol(dict(q, d=(d*w[:, None, :]*wy[:, :, None]).astype(np.float32), lo=q["lo"]*(1.0 if fine else s), h=q["h"]*(1.0 if fine else s)), p+np.array([0, 0, -1.0])+(WR@np.array([14.0, 2.5, 0.0]) if fine else 0), R2((0.06 if fine else 0.30)*(r_[1]-0.5))@WR@np.diag([1.0, 1.0 if r_[2] > 0.5 else -1.0, 1.0]), (1.0 if fine else 1/s)*(0.72+0.5*r_[3])*(0.55 if fine else 1.1)*min(1.0, k*1.2), (0.038, 0.035, 0.033), shadow=0.55, step=1.0)
 
 # ================================================================ 开炮、弹着
 def drift(name, fr, n, k, hold, soft=0.12):
