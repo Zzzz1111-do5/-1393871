@@ -531,6 +531,9 @@ local function lights()
   ws.Shadows = true
   ws.Parent = w
 
+end
+-- 光柱、光里的灰
+local function air()
   -- 光柱：右边每樘窗一束，柔边贴图，淡
   table.clear(shafts)
   for i = 1, #COLS - 1 do
@@ -1069,12 +1072,29 @@ local function crane()
 end
 
 -- 搭一间：放进 m，原点 at
+-- 影片级机库（HangarArt.lua）用的：厂房本身是烤好的网格，这里只补门外的院子、光柱、灰、照着车的灯（别的灯都算进染色里了）
+function Set.artExtras(m, at)
+  AT, ROOT = at, m
+  yard()
+  air()
+  local function spot(name, x, y, z, tx, ty, tz, angle, range, bright, col, shadow)
+    local h = holder(name, x, y, z)
+    h.CFrame = AT * CFrame.lookAt(V(x, y, z), V(tx, ty, tz))
+    local s = Instance.new("SpotLight")
+    s.Face, s.Angle, s.Range, s.Brightness, s.Color, s.Shadows = Enum.NormalId.Front, angle, range, bright, col, shadow
+    s.Parent = h
+  end
+  spot("KeyLight", -26, 30, -34, 0, 3, 0, 46, 60, 0.9, COOL, true)     -- 左前上方冷一点的补光：背着太阳的那一面不死黑
+  spot("RimLight", 9, 6.6, 31, 0, 4, 4, 70, 46, 1.6, RGB(255, 244, 226), true)   -- 三脚架工作灯打过来的轮廓光
+  ROOT = nil
+end
 function Set.ground(m, at)
   AT, ROOT = at, m
   floor()
   walls()
   yard()
   lights()
+  air()
   crane()
   props()
   ROOT = nil

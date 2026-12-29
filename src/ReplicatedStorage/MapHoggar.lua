@@ -95,7 +95,29 @@ local function heightAt(x, z) return HBASE + DTh(x, z, 0) end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
 function Map.groundAir(x, z) return heightAt(x, z) end
-function Map.voxelHeight(x, z) return heightAt(x, z) end
+-- 12-28 第一百一十包：能现场烘焙平滑沙丘时（World.lua 开服试过），看得见的地面是客户端那层网格、正好在 Map.height 上；体素往下沉 drop 格，只管碰撞、射线——
+--   体素在坡上有高有低（半格上下），不沉就从网格里一片片戳出来。没这一层时 drop = 0，和原来一样
+Map.BAKE_ART = true
+local drop = 0
+function Map.setDrop(v) drop = v or 0 end
+function Map.voxelHeight(x, z) return heightAt(x, z) - drop end
+Map.SKIN = { lift = 0.02, drop = 0 }   -- 客户端 DuneTiles.lua 填：网格比地形函数高多少、体素沉了多少
+function Map.skinCovers() return true end
+-- 看得见的地面多高、比体素高出多少（赤桥雪谷同一套：Drive.lua 的 terrainLift、View.lua 的履带印、Fx.lua 的焦痕）；石头跟前照旧打射线（石头长在体素里）
+function Map.skinTop(x, z)
+  local S = Map.SKIN
+  local y = (S.at and S.at(x, z) or heightAt(x, z)) + S.lift   -- S.at：这一处现在摆着的那块网格的面（三角形是平的，和地形函数差一两分米）
+  if Map.rockVoxOn and Map.rockAt and Map.rockAt(x, z, 3) then return y, 0 end
+  return y, S.lift + S.drop
+end
+Map.terrain = Map.terrain or heightAt
+-- 落在看得见的地面底下一点点的位置（射线打到的是沉下去的体素）抬上来；没沉的时候原样
+function Map.fxTop(p)
+  if drop <= 0 then return p end
+  local y = heightAt(p.X, p.Z)
+  if p.Y < y and p.Y > y - 3.5 then return Vector3.new(p.X, y + 0.02, p.Z) end
+  return p
+end
 function Map.peakLive() return true end
 function Map.isLand() return true end
 local function slopeAt(x, z)
@@ -476,6 +498,87 @@ do
   end
 end
 Map.ROCK_N = #ROCKS
+
+---------------------------------------------------------------- 石头长在地形里（12-28 第一百零九包后，用户实拍里坡上一颗颗光溜溜的「泥球」）
+--   地点里没导入石头模型时，服务器写体素地形的时候按 RockRelief.lua（七种石头实物扫描的高度图）把石头直接写进去：外形是真石头的，
+--   表面是 Roblox 官方的岩石材质，和沙地连成一体。原来那些圆球留着当碰撞体（挡车、挡炮弹、寻路都照旧），看不见。
+--   只管体素那一块里面的（CORE）；再往外照旧
+local RELIEF = nil
+local function relief()
+  if RELIEF == nil then
+    RELIEF = false
+    pcall(function()
+      local D = require(script.Parent:WaitForChild("RockRelief", 5))
+      local B64, n = {}, D.n
+      local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+      for i = 1, 64 do B64[string.byte(abc, i)] = i - 1 end
+      local out = { n = n, k = {} }
+      for _, k in ipairs({ "pile", "butte", "boulder", "pillar", "slab", "column", "round" }) do
+        local e, t, j = D[k], table.create(n * n, 0), 0
+        for i = 1, #e.d, 4 do
+          local a, b, c, d = string.byte(e.d, i, i + 3)
+          local x = B64[a] * 262144 + B64[b] * 4096 + (B64[c] or 0) * 64 + (B64[d] or 0)
+          for s = 16, 0, -8 do
+            j += 1
+            if j <= n * n then t[j] = floor(x / 2 ^ s) % 256 end
+          end
+        end
+        out.k[k] = { t = t, R = e.R, top = e.top }
+      end
+      RELIEF = out
+    end)
+  end
+  return RELIEF or nil
+end
+-- 这块石头写进地形吗（整块都在体素里面）
+function Map.rockInVox(q)
+  local C = HT.CORE
+  local r = q.r * 1.8 + 8
+  return q.x - r > C.x0 and q.x + r < C.x1 and q.z - r > C.z0 and q.z + r < C.z1
+end
+-- 从 (x0, z0) 起 N × N 列里有石头的列：返回 [i * N + k + 1] = 石头顶的高, 同下标的材质名；没有返回 nil
+function Map.rockCols(x0, z0, N, RES)
+  local D = relief()
+  if not D then return nil end
+  local w, n = N * RES, D.n
+  local top, mat, seen = nil, nil, {}
+  for gx = floor((x0 - 260) / QCELL), floor((x0 + w + 260) / QCELL) do
+    for gz = floor((z0 - 260) / QCELL), floor((z0 + w + 260) / QCELL) do
+      for _, q in ipairs(qgrid[qkey(gx, gz)] or {}) do
+        local e = D.k[q.k]
+        local R = e and e.R * q.s
+        if e and not seen[q] and q.x + R * 1.42 > x0 and q.x - R * 1.42 < x0 + w and q.z + R * 1.42 > z0 and q.z - R * 1.42 < z0 + w and Map.rockInVox(q) then
+          seen[q] = true
+          local cy, sy = cos(q.yaw), sin(q.yaw)
+          local t, k = e.t, n / (2 * R)
+          local name = (q.k == "boulder" or q.k == "round" or q.k == "pile") and "Rock" or "Sandstone"
+          local i0, i1 = max(0, floor((q.x - R * 1.42 - x0) / RES)), min(N - 1, floor((q.x + R * 1.42 - x0) / RES))
+          local k0, k1 = max(0, floor((q.z - R * 1.42 - z0) / RES)), min(N - 1, floor((q.z + R * 1.42 - z0) / RES))
+          for i = i0, i1 do
+            local dx = x0 + (i + 0.5) * RES - q.x
+            for kk = k0, k1 do
+              local dz = z0 + (kk + 0.5) * RES - q.z
+              local far = sqrt(dx * dx + dz * dz) / q.r   -- 碰撞体（圆球）外面只留一圈：不然车开到跟前先被抬上碎石
+              -- 转回石头自己的朝向（同 CFrame.Angles(0, yaw, 0) 的逆）
+              local u, v = (cy * dx - sy * dz + R) * k, (sy * dx + cy * dz + R) * k
+              local a, b = floor(u), floor(v)
+              if far < 1.3 and a >= 0 and b >= 0 and a < n and b < n then
+                local c = t[a * n + b + 1]
+                if c > 0 then
+                  local y = q.y + (c - 1) / 254 * e.top * q.s * min(1, (1.34 - far) / 0.24)
+                  local idx = i * N + kk + 1
+                  if not top then top, mat = {}, {} end
+                  if y > (top[idx] or -1e9) then top[idx], mat[idx] = y, name end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return top, mat
+end
 
 ---------------------------------------------------------------- 打过仗的地方（12-28 第一百零八包）
 --   用户「这个游戏的整体让没有震撼3a拟真大作的感觉 / 要那种震撼3a拟真坦克对战的感觉」：图上除了沙子、石头什么都没有，看不出这里在打仗。

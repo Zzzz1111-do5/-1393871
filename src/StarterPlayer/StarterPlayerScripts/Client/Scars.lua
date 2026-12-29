@@ -87,6 +87,8 @@ function Scars.init(G)
         if grp == "turret" or grp == "kit" or grp == "aps" then cf, col = tF * off, BURN.turret
         elseif grp == "gun" then cf, col = gF * off, BURN.gun
         elseif grp == "rws" then cf, col = rF * off, BURN.turret
+        elseif grp == "las" then cf, col = tF * CF(M.laspiv) * off, BURN.turret
+        elseif grp == "lah" then cf, col = tF * CF(M.laspiv + M.lahpiv) * off, BURN.turret
         elseif grp == "wheel" then
           local w = M.wheels and M.wheels[idx]
           cf, col = B * ((w and CF(w.x, w.r, w.z)) or CF()) * off, BURN.wheel
@@ -115,6 +117,7 @@ function Scars.init(G)
       s.Shape = Enum.PartType.Cylinder
       s.CastShadow = false
     end
+    h.real = M.imported ~= nil
     M.model.Name = "Hulk_" .. q.id
     M.model.Parent = root
     return M.model
@@ -174,10 +177,23 @@ function Scars.init(G)
     end
   end
 
+  -- 真模型装好了（VehArt.lua）：跟前那几辆零件拼的残骸换成真的
+  if G.onArt then
+    G.onArt(function(kind)
+      if kind ~= "veh" then return end
+      for _, h in ipairs(hulks) do
+        if h.lod == "near" and not h.real then
+          local d = VD.get(h.q.v)
+          if d and VM.importedFor(d) then setHulk(h, nil) end   -- 下一步 stepHulks 重拼
+        end
+      end
+    end)
+  end
+
   ---------------------------------------------------------------- 弹坑
   local sites = {}
   local function sandCol()   -- 同 DuneTiles / HoggarFar：零件画的沙要乘这一组才和体素对得上
-    local c = (Map.COLORS and Map.COLORS.Sand) or RGB(198, 168, 106)
+    local c = (Map.COLORS and Map.COLORS.Sand) or RGB(222, 189, 138)
     return Color3.new(c.R * 0.85, c.G * 0.745, c.B * 0.545)
   end
   local function normalAt(x, z)
@@ -187,9 +203,12 @@ function Scars.init(G)
   local function flatCF(x, z, lift, yaw)
     local n = normalAt(x, z)
     local r = n:Cross(V(sin(yaw), 0, cos(yaw))).Unit
-    return CFrame.fromMatrix(V(x, Map.height(x, z), z) + n * lift, r, n)
+    local y = (G.groundSkin and Map.skinTop) and Map.skinTop(x, z) or Map.height(x, z)
+    return CFrame.fromMatrix(V(x, y, z) + n * lift, r, n)
   end
+  local CM = require(script.Parent:WaitForChild("CraterMesh"))
   local function crater(f, x, z, rc, seed)
+    if CM.put(flatCF(x, z, 0, rnd(seed, 1) * 6.28), rc, seed, f) then return end   -- 现场烤的弹坑网格（没有就照下面用零件拼）
     local sand = sandCol()
     local lip, dirt = sand:Lerp(RGB(96, 78, 58), 0.22), RGB(88, 72, 56)
     -- 坑底：两层烟的贴图染黑，软边
@@ -369,7 +388,14 @@ function Scars.init(G)
     local VL = G.vfx
     if not (VL and VL.has and VL.has("wfFire")) then return end
     for i, c in ipairs(columns) do
-      if c.live and c.d and c.d < 1500 then
+      -- 12-28 第一百一十三包：火和黑烟换成流体模拟的连续帧（SimFx.lua），没装好的时候照旧粒子
+      if c.live and c.d and c.d < 2600 and G.simFx and G.simFx.hulk and not (c.sim and c.sim.o) then
+        c.sim = G.simFx.hulk(V(c.x, c.y - 3, c.z), 1.35, function() return clamp((2500 - (c.d or 0)) / 700, 0, 1) end)
+      elseif c.sim and c.d and c.d > 2800 then
+        G.simFx.stop(c.sim)
+        c.sim = nil
+      end
+      if c.live and c.d and c.d < 1500 and not (c.sim and c.sim.o) then
         local at = V(c.x, c.y + 1, c.z)
         VL.emit("wfFire", 0.8, VL.upCF(at, V(0, 1, 0)), 2)
         if floor(t / 0.32 + i) % 2 == 0 then VL.emit("wfSmoke", 0.8, VL.upCF(at + V(0, 5, 0), V(0, 1, 0)), 1) end
@@ -508,6 +534,55 @@ function Scars.init(G)
     built = true
   end
   local acc, slow = 0, 0
+  ---------------------------------------------------------------- 打出来的弹坑（平滑沙丘盖着体素的时候：服务器不挖，只记在 workspace 属性 VpScorch 上，见 Battle.lua）
+  --   「第几局:一共几个:x,z,r;x,z,r;…」，只留最近六十个；新一局全收掉
+  local DYN = { gen = nil, seen = 0, parts = {} }
+  local function dynClear()
+    for _, p in ipairs(DYN.parts) do p:Destroy() end
+    table.clear(DYN.parts)
+    DYN.seen = 0
+  end
+  local function syncDyn()
+    if not (Map.BAKE_ART and workspace:GetAttribute("BakeArt") == true) then return end
+    local sv = workspace:GetAttribute("VpScorch")
+    if type(sv) ~= "string" or sv == "" then
+      if DYN.gen ~= nil then dynClear() DYN.gen = nil end
+      return
+    end
+    local gen, total, body = string.match(sv, "^(%d+):(%d+):(.*)$")
+    gen, total = tonumber(gen), tonumber(total)
+    if not gen then return end
+    if gen ~= DYN.gen then
+      dynClear()
+      DYN.gen = gen
+    end
+    local items = {}
+    for item in string.gmatch(body, "[^;]+") do items[#items + 1] = item end
+    for i, item in ipairs(items) do
+      local idx = total - #items + i
+      if idx > DYN.seen then
+        local x, z, r = string.match(item, "^(%-?[%d%.]+),(%-?[%d%.]+),([%d%.]+)$")
+        x, z, r = tonumber(x), tonumber(z), tonumber(r)
+        if x and z and r then
+          local f = Instance.new("Folder")
+          f.Name = "Crater"
+          crater(f, x, z, r * 0.8, floor(x * 3 + z * 7) % 997)
+          f.Parent = root
+          DYN.parts[#DYN.parts + 1] = f
+          while #DYN.parts > 60 do table.remove(DYN.parts, 1):Destroy() end
+        end
+      end
+    end
+    DYN.seen = max(DYN.seen, total)
+    stat.dug = #DYN.parts
+  end
+  workspace:GetAttributeChangedSignal("VpScorch"):Connect(function() pcall(syncDyn) end)
+  local function artOn()
+    if Map.BAKE_ART and workspace:GetAttribute("BakeArt") == true then CM.start() end
+  end
+  artOn()
+  workspace:GetAttributeChangedSignal("BakeArt"):Connect(artOn)
+
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("scars", function(dt)
     acc += dt
     if running and acc >= 0.03 then stepFx(os.clock()) end
@@ -531,11 +606,13 @@ function Scars.init(G)
     local k = G.perfK or 1
     stepHulks(C, zoomOf(cam), k)
     stepSites(C)
+    for _, f in ipairs(DYN.parts) do if f.Parent == nil then f.Parent = root end end   -- 刚进图、场景还没搭好时打出来的坑
     stepColumns(C, k)
     stepFire(os.clock())
   end))
   if G.onMap then
     G.onMap(function()
+      dynClear()
       clear()
       running = false
     end)

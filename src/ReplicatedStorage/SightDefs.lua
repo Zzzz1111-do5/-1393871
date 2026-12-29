@@ -140,7 +140,7 @@ S.look = "real"
 -- 每一种镜子：
 --   art 画法（SightArt.ART）；unit 密位制；stop 镜筒里那圈光阑的半径（屏高；窄屏按宽折算）：圈外全黑，圈里靠边的一段慢慢暗下去；
 --   strip 镜子下沿那条黑的仪表："led" 数码管、"drum" 滚轮读数（老光学镜子没有电的读数），nil 没有这条，读数直接亮在视场里（digits 是它的颜色）；
---   let 弹种代号写哪一套（S.LETTER）；glass 镜片（S.GLASS）；ret 分划本身是亮的（pink 射进来的淡红、cream 淡黄），没有就是刻的黑线
+--   let 弹种代号写哪一套（S.LETTER）；glass 镜片（S.GLASS）；ret 分划本身是亮的（pink 射进来的淡红、cream 淡黄、glow 荧光绿），没有就是刻的黑线
 -- 尺寸、样子的依据：
 --   苏式 1G42 / 1G46：中央尖角 + 两边每 8 密位一个小尖角、中间短竖线，右边 2.7 米目标测距曲线，上面一根横线、穿甲（Б）斜着排、破甲（Н）榴弹（О）竖着排的距离表，
 --     视场下面一条黑的，数码管写弹种 + 距离，左边待发灯（thesovietarmourblog 的 T-80 篇，还有公开的镜内照片）
@@ -166,7 +166,21 @@ S.REAL = {
   vidw = { art = "vid", unit = 6400, stop = 0.83, digits = "green", let = "us", glass = "clear" },
   tzf = { art = "tzf", unit = 6400, stop = 0.525, strip = "drum", let = "de2", glass = "zeiss" },
   m70 = { art = "m70", unit = 6400, stop = 0.57, strip = "drum", let = "us2", glass = "warm" },
+  -- 微电影里 99A 炮长镜那一只（用户 12-27「把宣传片的画质和开镜准心在游戏里实现」）：目镜占满屏高，荧光绿细线，读数写在目镜外的黑边上
+  film = { art = "film", unit = 6000, east = true, stop = 0.552, let = "cn", ret = "glow", glass = "clear" },
 }
+-- 上面 film 的尺寸（1080 屏高时的像素，照 tools/film/fx.py 的 ui_s04）：dot 中心点；bar / vbar 中心左右横杠、下面竖杠从多远到多远；
+--   scale 密位尺从多远画到多远，tick 大 / 小格多高、往下出头几成，num / numY 格子下的数；drop 下降表尺横线的半长（写数的、不写数的）；
+--   colX 两边读数离中心多远（目镜半径的倍数），row 每一行标签离中心多高，lab / val / tag 字号：标签、数、单独一行的状态
+S.FILM = { dot = 4, bar = { 20, 54 }, vbar = { 20, 46 }, scale = { 72, 400 }, tick = { 11, 6, 0.2 }, num = 13, numY = 19, drop = { 13, 7 },
+  colX = 1.4128, row = { -188, -96, -4, 110, 144 }, lab = 17, val = 29, tag = 21 }
+-- 密位尺一格几密位、几格写一个数：格子之间至少 minPx 像素
+function S.filmTicks(pxPerMil, minPx)
+  for _, t in ipairs({ { 0.5, 2 }, { 1, 5 }, { 2, 5 }, { 5, 2 }, { 10, 5 }, { 20, 5 } }) do
+    if t[1] * pxPerMil >= minPx then return t[1], t[2] end
+  end
+  return 50, 2
+end
 -- 镜片：隔着一组玻璃看出去比肉眼暗一档、反差低一点、颜色淡，各国的镀膜、老玻璃各带一点颜色（12-27 用户「有的颜色和透光度不太对」；
 --   照公开的游戏镜内截图用眼睛对的）。tint 乘在画面上，sat / con / bri 是 ColorCorrection 的三项
 --   12-27 晚：原来染得太重、又把对比压低了一成多，画面发闷，远近的层次也没了。现在只带一点颜色，对比回到正的——镜头看远处本来就是反差清楚的
@@ -197,7 +211,7 @@ S.REAL_TREE = {
   ru_t64a = "tpd", ru_t72 = "tpd", ru_t72a = "tpd", ru_t72b = "tpd",
   ru_t64b = "g42", ru_t80b = "g42", ru_t80u = "g42", ru_t90a = "g42", cn_t80u = "g42",
   ru_t72b3 = "sosna", ru_t80bvm = "sosna", ru_t90m = "sosna", ru_bmp2m = "sosna", ru_bmpt = "sosna",
-  cn_96 = "cnf", cn_96a = "cnf", cn_99 = "cnf", cn_96b = "cnv", cn_99a = "cnv", cn_zbd04g = "cnv", cn_zbl08g = "cnv",
+  cn_96 = "cnf", cn_96a = "cnf", cn_99 = "cnf", cn_96b = "cnv", cn_99a = "film", cn_zbd04g = "cnv", cn_zbl08g = "cnv",
   us_m60 = "m105", us_m60a1 = "m105", us_m60a1rise = "m105", us_m551 = "m105", us_m60a3 = "m35", jp_type74 = "m35", jp_type74g = "m35", jp_type87rcv = "m105",
   us_m1 = "gps", us_m1ip = "gps", us_m1a1 = "gps", us_m1a1hc = "gps", us_m1a2 = "gps", us_m1a2sep = "gps", us_m1a2sep2 = "gps", us_m1a2sep3 = "gps",
   us_m2 = "isu", us_m2a2 = "isu", us_m2a3 = "isu",
@@ -212,7 +226,7 @@ S.REAL_VEH = {   -- 没走科技树的（沙盒、电脑车）按型号
   t26 = "tmfd", kv1 = "tmfd", t34m42 = "tmfd", t3485 = "tmfd", su100 = "tmfd",
   t64a = "tpd", t72ural = "tpd", t72a = "tpd", t72b = "tpd", t64b = "g42", t80b = "g42", t80u = "g42", t90a = "g42",
   t72b3 = "sosna", t80bvm = "sosna", t90m = "sosna", bmp2m = "sosna", bmpt = "sosna",
-  ztz96base = "cnf", ztz96a = "cnf", ztz99base = "cnf", ztz96 = "cnv", ztz99a = "cnv", zbd04g = "cnv", zbl08g = "cnv",
+  ztz96base = "cnf", ztz96a = "cnf", ztz99base = "cnf", ztz96 = "cnv", ztz99a = "film", zbd04g = "cnv", zbl08g = "cnv",
   m60 = "m105", m60a1 = "m105", m60a1rise = "m105", m551 = "m105", type87rcv = "m105", m60a3 = "m35", type74 = "m35", type74g = "m35",
   m1 = "gps", m1ip = "gps", m1a1base = "gps", m1a1 = "gps", m1a1hc = "gps", m1a2base = "gps", m1a2sep = "gps", m1a2 = "gps", m1a2sep3 = "gps",
   m2a0 = "isu", m2a2 = "isu", m2a3 = "isu", leo1 = "tem", leo1a1a1 = "tem", kpz70 = "tem", marder1a3 = "tem",

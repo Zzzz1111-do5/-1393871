@@ -297,6 +297,23 @@ function Perf.init(G)
         else
           bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
         end
+        -- 现场烘焙（真天空、沙纹、扫描的石头）成没成：截图里看这一行
+        local ba = G.bakeArt
+        if ba then
+          bits[#bits + 1] = string.format(L("现场烘焙：天空 %s · 沙纹 %s · 石头 %s", "baked art: sky %s · sand %s · rocks %s"), tostring(ba.sky), tostring(ba.sand), tostring(ba.rocks or "没开"))
+            .. (ba.off and string.format(" · 太阳差 %.0f°", ba.off) or "")
+        end
+        if G.hangarArt then bits[#bits + 1] = L("影片级机库：", "film hangar: ") .. tostring(G.hangarArt.why) .. (G.hangarArt.t and string.format(L("（%.0f 秒）", " (%.0f s)"), G.hangarArt.t) or "") end
+        if G.simFx then bits[#bits + 1] = string.format(L("体积烟火：%s，正在放 %d 处", "volumetric fx: %s, %d playing"), tostring(G.simFx.why), G.simFx.count()) end
+        if G.artState then   -- 真模型现场装配（VehArt.lua）：装了几辆、一辆多久、装不成的
+          local st, sa = G.artState()
+          local wait, bad = 0, nil
+          for k, v in pairs(st) do
+            if v == "排着" or v == "在装" then wait += 1 elseif v ~= "好了" then bad = k .. "：" .. v end
+          end
+          bits[#bits + 1] = string.format(L("真模型：装好 %d 辆（每辆 %.1f 秒）、排着 %d 辆%s", "real models: %d ready (%.1f s each), %d queued%s"),
+            sa.n, sa.n > 0 and sa.t / sa.n or 0, wait, bad and (" · " .. bad) or "")
+        end
         local br, faces = G.bigRocks, G.rockFaces
         if br and br.on then
           local lods = br.lods

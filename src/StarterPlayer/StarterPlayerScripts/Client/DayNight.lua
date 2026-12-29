@@ -156,6 +156,10 @@ function DayNight.init(G)
       G.windBase = w
       pcall(function() workspace.GlobalWind = w end)
     end
+    pcall(function()
+      local sky = Lighting:FindFirstChildOfClass("Sky")
+      if sky then LL.setSky(sky, key) end
+    end)
   end
   -- 钟点自己走到 6 点、18 点（日出、日落）时看一眼太阳：进图时判断不了的（"?"）在这儿补上。在写这一次的钟点之前读——
   --   ClockTime 还是上一次更新写的（隔了好几帧）；离地平线超过 4°（sin ≈ 0.07）就退回 23 度（一局只换这一次，打提示）。
@@ -213,6 +217,7 @@ function DayNight.init(G)
   -- 眼睛适应亮处（12-28，只在用距离雾的沙漠图）：低太阳正对着镜头时整个画面压暗一点、背着太阳时提一点点，三分之一秒缓过去——
   --   迎着太阳冲锋和背着太阳守，看着是两种光
   local eyeEv = 0
+  local heatOn = false   -- 眼前是不是热像（烟换个样子：WreckFx.lua）
   local function step(dt)
     acc += dt
     if acc < 0.1 then return end   -- 一秒十次就够顺
@@ -271,6 +276,12 @@ function DayNight.init(G)
     --   车辆的白热高亮（Fly 的 EoHeat，不吃光照）在灰底上跳出来；曝光往下压，地面落在中灰（黑热的地面亮一点）
     local fl1 = G.fly
     local ir = (fl1 ~= nil and fl1.eo == true) and G.podIr or nil
+    local sir = (not ir and (key == "hoggar" or key == "range")) and (G.sightIr or G.opticIr) or nil
+    local heat = ir or G.sightIr or G.opticIr or nil
+    if (heat or heatOn) and G.thermalSmoke then
+      heatOn = heat ~= nil
+      pcall(G.thermalSmoke, heat)
+    end
     pcall(function()
       -- 太阳 / 月亮的位置分步挪：每格 0.02 小时（游戏里 1.2 分钟，现实里一两秒一格，影子挪 0.3°，看不出跳）——
       --   太阳一动整张阴影图都要重算，原来每 0.1 秒挪一下（用户 11-18「一卡一卡的」；11-25「特别卡」）
@@ -285,7 +296,7 @@ function DayNight.init(G)
       end
       do
         local want = 0
-        if LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not sc and cam and not optic and not nv and not ir and vk > 0.5 then
+        if LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not sc and cam and not optic and not nv and not ir and not sir and vk > 0.5 then
           local d = G.sunDirNow and G.sunDirNow()
           local c = d and d:Dot(cam.CFrame.LookVector) or 0
           want = -0.2 * smooth(0.7, 0.985, c) + 0.05 * smooth(0.1, 0.9, -c)
@@ -309,13 +320,22 @@ function DayNight.init(G)
         exp = (ir == "bhot") and -0.2 or -0.5
         put(Lighting, "Brightness", bright)
       end
+      -- 坦克的热像镜（Drive.lua 的 G.sightIr、车里的热像 Interior.lua 的 G.opticIr）：同一个道理（用户 12-02「处理敌载具 路面就用灰色吧 这样看得清」）。
+      --   12-27 起阿哈加尔、训练场的太阳压低了，热像里沙丘向阳背阴差得太多、背阴一片黑：太阳压弱、天光拉满——地面整片灰，车照旧跳出来。
+      --   按真机量出来的曝光规律配（LightLooks.HOGGAR.day）：白热里迎光 / 平地 / 背光约 92 / 78 / 64，黑热约 176 / 166 / 156
+      if sir then
+        bright, diff = 1.1, 0.8
+        amb, oamb = RGB(90, 90, 90), RGB(255, 255, 255)
+        exp = (sir == "bhot") and -0.9 or 0.3
+        put(Lighting, "Brightness", bright)
+      end
       put(Lighting, "Ambient", amb)
       put(Lighting, "OutdoorAmbient", oamb)
       put(Lighting, "ExposureCompensation", exp)
       put(Lighting, "ColorShift_Top", v.top)
       put(Lighting, "ColorShift_Bottom", v.bot)
       put(Lighting, "EnvironmentDiffuseScale", diff)
-      put(Lighting, "EnvironmentSpecularScale", ir and 0 or v.spec)
+      put(Lighting, "EnvironmentSpecularScale", (ir or sir) and 0 or v.spec)
       -- 影子：白天收紧（边缘清楚又不抖）、黄昏软一点、夜里（月光、灯光）更软
       put(Lighting, "ShadowSoftness", v.shadow)
       -- 距离雾（LightLooks 的 fogc / fogs / foge）：有 Atmosphere 在时 Roblox 按大气算远处，这个基本不起作用；
@@ -323,13 +343,13 @@ function DayNight.init(G)
       --   12-27：地面上一套（厚，近景远景一层层分开），飞起来越高越接近另一套（A：看得远、颜色统一）；热像看得透霾，用飞起来那一套
       local fl0 = G.fly
       local podK = (fl0 ~= nil and fl0.eo == true) and 1 or 0
-      local fogA = (ir or podK == 1) and 1 or hk   -- 吊舱画面照旧（12-02「吊舱在白天看东西发白」）
+      local fogA = (ir or sir or podK == 1) and 1 or hk   -- 吊舱画面照旧（12-02「吊舱在白天看东西发白」）
       local fogC = (v.fogc or v.acol):Lerp(v.fogcA or v.fogc or v.acol, fogA)
       local fog0, fog1 = v.fogs or 900, v.foge or 100000
       fog0, fog1 = fog0 + ((v.fogsA or fog0) - fog0) * fogA, fog1 + ((v.fogeA or fog1) - fog1) * fogA
-      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or fogC)
+      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or sir and RGB(172, 172, 172) or fogC)
       --   天上那层尘、太阳的光（HazeBand.lua）跟它一起给：飞起来越高越淡，热像、机库布景里没有
-      G.hazeNow = { col = fogC, k = (LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not LL.stageOf(Map, cam and cam.CFrame.Position) and not ir) and (1 - 0.45 * hk) * (1 - wk) * (1 - 0.7 * podK) or 0, day = vk,
+      G.hazeNow = { col = (LL.LEGACY_FOG and LL.LEGACY_FOG[key]) and fogC or v.acol, k = (LL.LEGACY_FOG and LL.LEGACY_FOG[key] and not LL.stageOf(Map, cam and cam.CFrame.Position) and not ir and not sir) and (1 - 0.45 * hk) * (1 - wk) * (1 - 0.7 * podK) or 0, day = vk,
         veil = v.veil, veilK = v.veilK * (1 - 0.7 * hk), bandUp = v.bandUp, bandK = v.bandK, glow = v.glow, glowK = v.glowK, optic = optic }
       G.cloudNow = v   -- 云的颜色、盖多少（Warfx.lua）
       -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
@@ -353,12 +373,16 @@ function DayNight.init(G)
       atm = atm or atmKept or Instance.new("Atmosphere")
       local dens = v.dens * (1 - 0.5 * hk)
       if nv then dens = math.max(0.035, dens * 0.6) end
-      put(atm, "Density", dens + 0.12 * wk)
+      -- 热像看得透霾、天和远处的地是一片中性的灰；吊舱白天的画面看的是几公里外，霾收到三成多（用户 12-02「吊舱在白天看东西发白」）
+      local fl0 = G.fly
+      local th = ir or sir
+      local see = th and 0.3 or ((fl0 ~= nil and fl0.eo == true) and 0.36 or 1)
+      put(atm, "Density", (dens + 0.12 * wk) * see)
       put(atm, "Offset", v.off)
-      put(atm, "Color", v.acol)
-      put(atm, "Decay", v.adec)
-      put(atm, "Glare", ir and 0 or v.glare * (optic and 0.3 or 1))
-      put(atm, "Haze", (v.haze * (1 - 0.5 * hk) + 1.2 * wk) * (ir and 0.3 or 1))
+      put(atm, "Color", th and RGB(150, 150, 150) or v.acol)
+      put(atm, "Decay", th and RGB(120, 120, 120) or v.adec)
+      put(atm, "Glare", th and 0 or v.glare * (optic and 0.3 or 1))
+      put(atm, "Haze", (v.haze * (1 - 0.5 * hk) + 1.2 * wk) * see)
       if not atm.Parent then atm.Parent = Lighting end
     end)
     pcall(function()
@@ -381,7 +405,7 @@ function DayNight.init(G)
       --   开着夜视只留三成；机器跟不上（自动画质降下来）、手机 / 低画质也关
       local rays = Lighting:FindFirstChild("SunShafts")
       if rays then
-        local ri = v.rays * (nv and 0.3 or 1) * (ir and 0 or 1)
+        local ri = v.rays * (nv and 0.3 or 1) * ((ir or sir) and 0 or 1)
         local on = ri > 0.004 and not optic and not reducePostEffects() and not G.mobile
         if rays.Enabled ~= on then rays.Enabled = on end
         if on then

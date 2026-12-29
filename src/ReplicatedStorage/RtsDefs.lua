@@ -447,11 +447,11 @@ function D.isDay(h) return h >= D.DAY[1] and h < D.DAY[2] end
 --     攻击机用了 A-10C / 苏-25，所以「战斗机」一代换成 F-14A / 歼-8II · 苏-15；近防炮车用了陆盾 2000、防空导弹车用了红旗-17，所以华约防空车二代、三代换成 FK-2000、PGL-625
 D.CAMPS = {
   west = { id = "west", name = "北约", code = "NATO", camo = 1, bld = "west",
-    models = { mbt = { "m1a2", "leo2a6" }, ifv = { "m2a3", "marder1a3" }, spaa = { "gepard1a2", "mshorad" }, mlrs = { "m270" },
+    models = { mbt = { "m1a2", "leo2a6" }, ifv = { "m2a3", "marder1a3" }, spaa = { "gepard1a2", "mshorad" }, mlrs = { "grad" },
       heli = { "ah64d", "tiger" }, jet = { "f16", "f35" },
       recon = { "hmmwv", "jltv" }, td = { "m551" }, samv = { "nasams", "patriot" }, arty = { "m109a7" }, cram = { "cram" },
       scout = { "oh58d", "rah66" }, theli = { "uh60", "ch47" }, uav = { "mq9" }, cas = { "a10c" }, bomber = { "b2" } },
-    sub = { mbt = "M1A2 · 豹 2A6", ifv = "M2A3 · 黄鼠狼", spaa = "猎豹 · M-SHORAD", mlrs = "M270", heli = "AH-64D · 虎", jet = "F-16C · F-35A",
+    sub = { mbt = "M1A2 · 豹 2A6", ifv = "M2A3 · 黄鼠狼", spaa = "猎豹 · M-SHORAD", mlrs = "BM-21", heli = "AH-64D · 虎", jet = "F-16C · F-35A",
       harvester = "重型矿车", mcv = "建设车", rifle = "M4 · G36", at = "标枪", manpads = "毒刺", engineer = "工兵",
       mgun = "M249 · MG4", sniper = "M24 · G22", mortar = "M224 60 毫米", medic = "战地卫生员", sf = "M4A1 · 夜视", recon = "悍马 · JLTV", td = "M551 谢里登",
       samv = "NASAMS · 爱国者", arty = "M109A7", cram = "C-RAM 密集阵", scout = "OH-58D · RAH-66", theli = "UH-60 · CH-47", uav = "MQ-9 死神", cas = "A-10C",

@@ -469,7 +469,7 @@ function Drive.init(G)
       blur.Enabled = false
       clearHl()
       sight.Visible = false
-      G.sightNv = false
+      G.sightNv, G.sightIr = false, nil
       return
     end
     sight.Visible = true
@@ -479,6 +479,7 @@ function Drive.init(G)
     if G.opticsDead and G.opticsDead() and (m == "whot" or m == "bhot") then m = "day" end
     G.sightNv = m == "nv" or m == "ir"   -- 镜里的夜视档：昼夜（DayNight.lua）照夜视仪那样增亮（夜视仪开着镜时让出画面，增亮原来也跟着撤了）
     local thermal = m == "whot" or m == "bhot"
+    G.sightIr = thermal and m or nil   -- 热像档：地面的光压平（DayNight.lua）
     -- 用户 11-27（截图「这个样子」）：全屏，不套圆形目镜 / 热像屏幕框；分划换成 GunSight 画的细线（照真镜子、按密位）
     eyepiece.Visible = false
     screenBox.Visible = false

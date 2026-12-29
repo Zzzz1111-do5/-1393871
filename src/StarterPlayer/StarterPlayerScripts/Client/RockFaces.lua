@@ -101,7 +101,7 @@ function RockFaces.init(G)
     for p in pairs(active) do release(p) end
     table.clear(queue)
   end
-  local function visible(p) return (p.LocalTransparencyModifier or 0) == 0 end
+  local function visible(p) return (p.LocalTransparencyModifier or 0) == 0 and p.Transparency < 1 end   -- 写进地形的石头（圆球只当碰撞体）不管
   local function scan(pos, folder, cap)
     table.clear(queue)
     for _, p in ipairs(folder:GetChildren()) do

@@ -1,8 +1,8 @@
 --!optimize 2
 -- 界面公用部件（用户 12-27：「你现在开始优化这个游戏的整套ui 增强代入感」「目前这套ui做的太不像真正的游戏了」「现在整套ui缺了那种硬核拟真坦克类游戏的感觉」）
---   样子照坦克里真有的设备：哑光军绿黑的控制盒、刻在面板上的米白字和分组线、指示灯、圆表盘、数码管、一字螺钉；
+--   样子照坦克里真有的设备：哑光石墨黑的控制盒、刻在面板上的米白字和分组线、指示灯、圆表盘、数码管；
 --   资料类的页面照技术手册：密排的参数表、三视轮廓图。不用拉丝金属、渐变高光、图标配文字的一排按钮（那是手机应用的样子）。
---   · 面板（K.skin / K.back）：哑光漆 + 细颗粒，几乎不带明暗；K.screws 四角螺钉、K.engrave 一圈刻线
+--   · 面板（K.skin / K.back）：平的哑光漆，几乎不带明暗；K.engrave 一圈刻线
 --   · 指示灯 K.lamp、数码管 K.led、圆表盘 K.dial
 --   · 按钮（K.button）：文字键 + 一盏小灯；图标只给没有字的小键（关闭、加、设置、帮助）
 --   · 图标（K.icon）：Roblox 客户端自带的矢量图标字体 BuilderIcons（一个名字合成一个字形），不上传任何东西
@@ -25,17 +25,19 @@ K.TX = {
 
 ---------------------------------------------------------------- 面板
 -- 底色 + 从上到下的明暗（乘在底色上，压得很轻：哑光漆）+ 透明度 + 颗粒
+-- 12-28 第一百零九包（用户截弹药窗口「这个太卡通」）：四角的螺钉、皮革一样的颗粒、军绿、鼓起来的按钮都收掉——平的石墨灰，
+--   只剩一条很淡的上沿线分出层次；靠字、数据和实物图说话（docs/style.md「不要的东西」）
 K.PL = {
-  panel = { col = RGB(41, 44, 38), m = { 1, 0.95, 0.87 }, t = 0.03, grain = 0.94, hi = 0.86 },   -- 大面板
-  bar = { col = RGB(33, 35, 30), m = { 1, 0.96, 0.9 }, t = 0.02, grain = 0.945, hi = 0.88 },       -- 顶栏、底栏、标题条
-  btn = { col = RGB(59, 62, 53), m = { 1, 0.94, 0.85 }, t = 0.01, grain = 0.95, hi = 0.76 },       -- 按钮（键帽）
-  tab = { col = RGB(66, 69, 59), m = { 1, 0.95, 0.88 }, t = 1, grain = 1, hi = 1 },                -- 页签、导航（平时只有字，放上去才显出底）
-  card = { col = RGB(37, 39, 33), m = { 1, 0.88, 0.72 }, t = 0.03, grain = 0.95, hi = 0.84 },      -- 车卡、物品格
-  well = { col = RGB(13, 14, 12), m = { 0.7, 1, 1 }, t = 0.06, grain = 1, hi = 1 },                -- 凹下去的槽（表窗、输入框、空位）
-  hud = { col = RGB(27, 29, 25), m = { 1, 0.92, 0.82 }, t = 0.2, grain = 1, hi = 0.86 },           -- 战斗画面上的底牌：压得住沙地和天空
-  go = { col = RGB(178, 70, 30), m = { 1, 0.93, 0.8 }, t = 0, grain = 0.95, hi = 0.6 },            -- 全屏唯一的主按钮：红丹底漆的颜色，哑光
-  bad = { col = RGB(128, 44, 34), m = { 1, 0.92, 0.8 }, t = 0.01, grain = 0.95, hi = 0.7 },        -- 危险操作
-  main = { col = RGB(112, 94, 54), m = { 1, 0.93, 0.8 }, t = 0, grain = 0.95, hi = 0.68 },         -- 窗口里这一步该点的那个（研究、购买、放进阵容）：卡其色；全屏的主按钮另有 go
+  panel = { col = RGB(30, 32, 31), m = { 1, 1, 0.96 }, t = 0.03, grain = 1, hi = 0.93 },            -- 大面板
+  bar = { col = RGB(23, 25, 24), m = { 1, 1, 0.97 }, t = 0.02, grain = 1, hi = 0.95 },              -- 顶栏、底栏、标题条
+  btn = { col = RGB(47, 50, 48), m = { 1, 0.98, 0.95 }, t = 0.01, grain = 1, hi = 0.91 },           -- 按钮
+  tab = { col = RGB(58, 61, 58), m = { 1, 1, 0.97 }, t = 1, grain = 1, hi = 1 },                    -- 页签、导航（平时只有字，放上去才显出底）
+  card = { col = RGB(28, 30, 29), m = { 1, 0.97, 0.9 }, t = 0.03, grain = 1, hi = 0.93 },           -- 车卡、物品格
+  well = { col = RGB(14, 15, 15), m = { 0.94, 1, 1 }, t = 0.06, grain = 1, hi = 1 },                -- 凹下去的槽（表窗、输入框、空位）
+  hud = { col = RGB(20, 22, 21), m = { 1, 1, 0.95 }, t = 0.2, grain = 1, hi = 0.94 },               -- 战斗画面上的底牌：压得住沙地和天空
+  go = { col = RGB(150, 62, 32), m = { 1, 0.97, 0.92 }, t = 0, grain = 1, hi = 0.86 },              -- 全屏唯一的主按钮：红丹底漆的颜色，哑光
+  bad = { col = RGB(112, 42, 34), m = { 1, 0.97, 0.92 }, t = 0.01, grain = 1, hi = 0.88 },          -- 危险操作
+  main = { col = RGB(92, 82, 56), m = { 1, 0.98, 0.93 }, t = 0, grain = 1, hi = 0.87 },             -- 窗口里这一步该点的那个（研究、购买、放进阵容）；全屏的主按钮另有 go
 }
 local function gray(k) return Color3.new(k, k, k) end
 local function multSeq(m)
@@ -158,33 +160,6 @@ function K.shadow(o, spread, t, z)
   s.Size, s.Position = UDim2.new(1, spread * 2, 1, spread * 2), UDim2.fromOffset(-spread, -spread + math.floor(spread * 0.22))
   s.ImageTransparency = t or 0.35
   return s
-end
--- 一颗一字螺钉（面板四角）：px 见方，转角按位置给，几颗不一样
-function K.screw(parent, pos, px, rot, z)
-  px = px or 8
-  local f = mk("Frame", parent, "Screw", z or 1)
-  f.AnchorPoint, f.Size, f.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(px, px), pos
-  f.BackgroundColor3 = RGB(82, 84, 74)
-  Theme.corner(f, px)
-  local g = Instance.new("UIGradient")
-  g.Rotation, g.Color = 60, ColorSequence.new(gray(1), gray(0.55))
-  g.Parent = f
-  local s = Instance.new("UIStroke")
-  s.Color, s.Transparency, s.Thickness = RGB(6, 7, 5), 0.25, 1
-  s.Parent = f
-  local slot = mk("Frame", f, "Slot", 1)
-  slot.AnchorPoint, slot.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-  slot.Size, slot.Rotation = UDim2.new(1, -1, 0, math.max(1, math.floor(px / 7 + 0.5))), rot or 30
-  slot.BackgroundColor3 = RGB(14, 15, 12)
-  return f
-end
--- 四角的螺钉：inset 离边多远
-function K.screws(o, inset, px, z)
-  inset = inset or 8
-  K.screw(o, UDim2.fromOffset(inset, inset), px, 24, z)
-  K.screw(o, UDim2.new(1, -inset, 0, inset), px, 112, z)
-  K.screw(o, UDim2.new(0, inset, 1, -inset), px, 71, z)
-  K.screw(o, UDim2.new(1, -inset, 1, -inset), px, 160, z)
 end
 -- 面板里一圈刻线（离边 inset 像素）
 function K.engrave(o, inset, t, z)
@@ -884,12 +859,6 @@ function K.frameUp(panel, o)
   local under = K.line(head, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, 0), 0.35, Color3.new(0, 0, 0), 2, true)
   under.Name = "Under"
   local x = o.x or 16   -- 标题从哪开始（左边要放车图的自己留）
-  if not panel:FindFirstChild("Screw") then
-    K.screw(panel, UDim2.fromOffset(7, 7), 7, 24, 3)
-    K.screw(panel, UDim2.new(1, -7, 0, 7), 7, 112, 3)
-    K.screw(panel, UDim2.new(0, 7, 1, -7), 7, 71, 3)
-    K.screw(panel, UDim2.new(1, -7, 1, -7), 7, 160, 3)
-  end
   local t = K.text(head, o.title or "", S.title - 2, C.TEXT, UDim2.new(1, -x - 60, 1, 0), UDim2.fromOffset(x, 0))
   t.Name = "Title"
   local sub = nil
@@ -912,14 +881,14 @@ function K.frameUp(panel, o)
   end
   return { title = t, sub = sub, close = cb, head = head, plate = plate }
 end
--- 右上角的关闭键：× 放上去变红
+-- 右上角的关闭键：× 放上去底色亮一档
 function K.closeBtn(parent, fn, name, pos)
   local b = Instance.new("TextButton")
   b.Name = name or "Close"
   b.Text, b.AutoButtonColor, b.BorderSizePixel = "", false, 0
   b.AnchorPoint = Vector2.new(1, 0.5)
   b.Size, b.Position = UDim2.fromOffset(34, 30), pos or UDim2.new(1, -9, 0.5, 0)
-  b.BackgroundColor3, b.BackgroundTransparency = RGB(176, 58, 44), 1
+  b.BackgroundColor3, b.BackgroundTransparency = RGB(74, 78, 75), 1
   b.ZIndex = 3
   Theme.corner(b)
   local ic = K.icon(b, "close", 18, C.MUTE)
@@ -1007,17 +976,17 @@ function K.fit(card, w, h, minH, onFit)
   end
   return go
 end
--- 拖动条：凹槽 + 填充 + 一个小钢钮。返回 条, set(0～1)；onChange(0～1, 松手了没有)
+-- 拖动条：一条细槽 + 填充 + 一道竖着的浅灰游标。返回 条, set(0～1)；onChange(0～1, 松手了没有)
 function K.slider(parent, size, pos, onChange, col, z)
   local UIS = game:GetService("UserInputService")
   local b = Instance.new("TextButton")
   b.Name, b.Text, b.AutoButtonColor, b.BorderSizePixel, b.BackgroundTransparency = "Slider", "", false, 0, 1
   b.Size, b.Position = size, pos or UDim2.new()
   if z then b.ZIndex = z end
-  local _, _, fl = K.bar(b, UDim2.new(1, 0, 0, 4), UDim2.new(0, 0, 0.5, -2), col)
+  local _, _, fl = K.bar(b, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 0.5, -1), col)
   local knob = mk("Frame", b, "Knob", 3)
-  knob.AnchorPoint, knob.Size, knob.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(10, 18), UDim2.fromScale(0, 0.5)
-  K.skin(knob, "btn", { col = RGB(150, 156, 160), grain = false })
+  knob.AnchorPoint, knob.Size, knob.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(4, 16), UDim2.fromScale(0, 0.5)
+  knob.BackgroundColor3, knob.BorderSizePixel = RGB(186, 189, 186), 0
   local cur = nil
   local function set(k)
     k = math.clamp(k or 0, 0, 1)
@@ -1049,8 +1018,8 @@ function K.slider(parent, size, pos, onChange, col, z)
       end
     end)
   end)
-  b.MouseEnter:Connect(function() Theme.tween(knob, { BackgroundColor3 = RGB(196, 200, 202) }, "hover", "hover") end)
-  b.MouseLeave:Connect(function() Theme.tween(knob, { BackgroundColor3 = RGB(150, 156, 160) }, "hover", "hover") end)
+  b.MouseEnter:Connect(function() Theme.tween(knob, { BackgroundColor3 = RGB(230, 232, 228) }, "hover", "hover") end)
+  b.MouseLeave:Connect(function() Theme.tween(knob, { BackgroundColor3 = RGB(186, 189, 186) }, "hover", "hover") end)
   b.Destroying:Connect(stop)
   b.Parent = parent
   return b, set, knob, stop

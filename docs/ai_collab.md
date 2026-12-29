@@ -1575,6 +1575,87 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **G 第一百一十五包（12-28）**：99A 炮长镜高倍（10×）下，准心下面的距离短横横贯全屏。构建标记 `12-28 12:25 239d7faa`。
+  - `SightArt.lua` 的 `dropScale` 里 `line` 是「屏高的几分之几」，99A 那只镜子给成了像素；改成 `/1080`，`hole = 0`（短横中间不留空）。
+  - 是做三分钟新片时把游戏的瞄准镜导出来（`tools/mock/sightdump.lua`，存成 JSON）才看见的。
+- **G 第一百一十六包（12-29）**：地面载具细节、99A 激光装置。构建标记 `12-29 12:30 89f6b253`。
+  - 细节：共用零件库 `models/art/kit_veh.art`（`tools/models/vehkit.py`，改了要跑 `vehdet.py kit`）+ 每辆车一张摆法表（`tools/models/vehdet_cars.py`，58 辆全有）打进 `veh_*.art`；游戏里 `ReplicatedStorage/KitMesh.lua` 按「组 × 漆色」拼网格。看上去约五百米开外的别人的车不画这些零件（`View.lua`，开镜按放大后的距离）。
+  - 贴图：11 辆换回 `livery.py` 改色之前的原贴图（别再跑 `livery.py`）；没贴图的迷彩、编号在 `tools/models/vehskin.py`。
+  - 修：打包时把含外壳的「内部」零件丢掉（第 111 包起的破洞）；外壳被归到履带组。
+  - 99A 激光装置拆成 `Las` / `LasH` 两组（`vehart.py` 的 `MOVE`），`Client/LasHead.lua` 控制，服务器 `Kit.lua` 广播 `lased`。测试 `kitmesh.lua`、`vehart.lua`。
+- **G 第一百一十四包（12-28）**：影片级机库（用户「我需要一款各方面细节顶级的游戏」「各个细节在画面……ui上和3a差距较大」）。构建标记 `12-28 09:33 0549f453`。
+  - 形状还是 `HangarSet.lua` 那间修理厂房，换掉的是材质、道具、光。`models/art/set_hangar.art`（3.2 MB），客户端 `HangarArt.lua` 装好以后 `Stage.useArt` 换上；没开现场烘焙、装不成照旧是零件拼的那间。
+  - **材质**：地面、砖墙、墙裙、瓦楞板、屋顶……用 Poly Haven 的扫描材质（CC0）平铺；道具（油桶、弹药箱、工具车、焊机、压缩机、发电机、油桶壶、千斤顶旁的箱子……30 种 233 件）也是。
+  - **光照**：引擎没有光照贴图，网格顶点颜色也不和 PBR 材质相乘（论坛 3981469 还是功能请求）；能乘的是 `SurfaceAppearance.Color`。所以把每个面切成几格见方的小块，
+    Cycles 算每一小块收到多少光（反弹光 + 灯和天光；太阳直射的不算，留给引擎，影子才是真的），同样深浅的并成一个网格、染成那个深浅（全厂房 276 组，平均误差 4%，深浅交界按噪声轮流给，不出台阶）。
+    `LightLooks.HANGAR_ART`：环境光各处一样亮，哪儿亮哪儿暗全在染色里。注意别用「总光减太阳直射」：噪声会放大成马赛克。
+  - **工具**：`tools/mock/hangardump.lua` 导出布景 → `tools/models/hangarscene.py look`（Cycles 看样子）→ `tools/models/hangarbake.py <目录> steps=props,cut,bake,pack`；`steps=view` 按引擎的算法出预览。改了 `HangarSet.lua` 的布景要重跑这一串。
+  - 墙和屋顶背后留着原来的零件挡太阳（网格只有里面那一层）；窗格子、玻璃、灯管、地上的软污渍、门外的院子照旧用零件。停着的车脚下多了一层柔和的接触阴影（`HangarStage.lua` putShade，两间都有）。
+  - 测试 `hangarart.lua`（要 `"py=<有 zstandard 的 python>"`）。
+- **G 第一百一十三包（12-28）**：烟幕弹、车身后的扬尘、直升机吹起的沙尘、导弹发射的尾烟也换成流体模拟；微电影整片完成（`film/微电影_全面大战场.mp4`）。构建标记 `12-28 08:42 a7999669`。
+  - `Client/SimFx.lua` 多了四样（数据 `models/fx/smoke.fx`、`trail.fx`、`wash.fx`，发射借 `muzzle.fx` 跳过前面的火）：
+    · `smoke(点, 半径, 秒)`：烟幕弹一团。新模拟 `tools/film/fluid.py smoke1`（三颗在三四米高炸开、碎片拖着烟洒下来、落地接着冒）。头 28 帧（5 秒）放一遍，后 36 帧转圈放到散；两个模样 × 两种光，随机挑、相位错开。镜头离烟心 1.75 个半径以内换回 `CmFx.lua` 的粒子。
+    · `trail(视图, 浓淡)`：别的坦克身后那条扬尘（离镜头 75 格以外、时速 9 格 / 秒以上）。按行进方向和视线的夹角三套（10° / 45° / 85°），顺着坡转；`VehFx.lua` 每秒给十次浓淡，在放的时候 `v.simDust` 让 `View.lua` 的车尾尘剩三成。自己开的车照旧粒子（镜头就在尘里）。
+    · `wash(W, 浓淡, 点, 桨盘半径)`：直升机贴着沙地（110 格以外才换）；`EnvFx.lua` 的 washFx 给。
+    · `launch(箱尾下面的地, 往后, 倍数)`：防空导弹、火箭弹、车载反坦克导弹离轨时车后滚起来的灰烟和沙尘；`Fx.lua` 的 FL.samLaunch。竖着发射的照旧粒子。
+  - 烧着的残骸的黑烟一律顺着 `workspace.GlobalWind` 倒（原来翻不翻看太阳，几辆残骸各倒各的）；战场布景里还在烧的残骸（`Scars.lua`）近处的火和烟也用它。
+  - 同时放几处分开算：大的几样 26、烟幕 24、扬尘 14、直升机 6；超了退回粒子。广告牌重用，`play` 每次给一张新表（原来拿着旧表会以为还在放）。
+  - 测试 `simfx` 加了这几样。`samlaunch` 有三处不对（推力爬升那一条），第一百一十一包之前就这样，这一包没动。
+- **G 第一百一十二包（12-28）**：体积烟火、车轮都会转、真的机载弹（用户「烟雾和pod做的也不真实」「各个细节在画面 动画 特效 ui上和3a差距较大」）。构建标记 `12-28 07:59 7dfc0d3a`。
+  - **体积烟火**（`Client/SimFx.lua`，数据 `models/fx/*.fx`，`tools/models/fxsheet.py` 渲）：微电影那套流体模拟（JangaFX 的 CC0 体积爆炸、`tools/film/fluid.py` 自己算的残骸黑烟和殉爆火柱）按战场的太阳（高 17.4°）渲成连续帧，放在朝着镜头的广告牌上。
+    粒子画不了现场烤的图（论坛 5031488），BillboardGui 里的 ImageLabel 能画。每种按太阳在镜头背后 / 右边 / 对面各一套，左边的翻过来；两张图交叉淡化着换帧（后一张按「叠起来不透明度不变」配）。
+    坦克开炮（`muzzle`）不分太阳、按炮管和视线的夹角（炮后面 0°、斜 40°、正侧面 90°）渲三套：白热火球 → 撕开的火焰 → 灰烟 → 贴地卷起的沙尘；`Fx.lua` 的 vfire 里 40 格以外、不在炮长镜里、不是自行火炮时顶替 mHeart / mBall / mLobe / mTrail / mHang / mSoot，地上的尘减半。
+    接在：`Fx.lua` 的落地爆炸（火、土柱、黑烟、尘云换掉；火星、土块、扬尘圈、冲击波照旧）、`WreckFx.lua` 的殉爆（大火球 + 0.55 秒后喷火柱）、烧着的残骸（`heavyBurn` 之后 `G.simFx.burn(M)` 顶替 M.fire / M.black，浓淡跟着 `M.blackRate`）。
+    半空炸、打在车上、水面、航炮弹、热像里照旧是粒子。同时最多 26 处，超了、没装好的自动退回粒子。
+  - **车轮**：T-90M、T-72、豹 2A7V、M1A1、10 式、勒克莱尔、96 式、59 式、KPz-70、虎式、四号、三号、KV-1、T-34、谢尔曼、T-26、两辆日本二战车、JLTV……原模型的轮子和车身是一整块，开起来不转。
+    `vehart.py` 的 `unfuse` 按「绕横轴转一圈都差不多圆」认出轮子、连着螺栓轮毂拆成 W01…，写在包头的 `wheels`，`VehArt.lua` 补进 `ImportedMeta.m[键].wheels`——转、颠都是原来那套。
+  - **机载弹**：`models/art/sto_stores.art`（54 种，187 KB）装进 `Imported.Stores`，`WeaponModels.impStore` 自己认。
+  - 测试 `simfx.lua`、`vehart.lua`（都要 `"py=<有 zstandard 的 python>"`）。
+- **G 第一百一十一包（12-28）**：打开就有真的坦克、飞机（用户「以及你做的载具和飞机的质感」「都跟微电影差别太大了」；用户从来不导入模型，看到的一直是方块拼的）。构建标记 `12-28 07:23 17407fe8`。
+  - **给用户的是 `RobloxTotalBattlefield.rbxl`**（二进制，94 MB，不进 git）：`python3 tools/build_rbxlx.py art`；仓库里照旧提交不带模型的 `.rbxlx`。文字版转二进制用 `tools/x2b`（Rust，rbx-dom 那套库，Zstd 块）。
+  - **包**：`models/art/<veh|air>_<键>.art`，109 种、77 MB，`tools/models/vehart.py` 打（输入是 `filmtex.py` 烘好的模型 + 4096 贴图）：
+    一起动的块并成一块（99A 原来 67 块 → 16 块）→ 从外面看不见的面去掉 → 重复件（履带板、螺栓、一样的车轮）只存一份 + 摆法 → 减面（离原来 3 毫米以内；还多于九万面的放宽到 6～13 毫米）→
+    贴图从 4096 图集重排进 2～3 张 1024（EditableImage 最大 1024）→ 网格 `meshpack.py`（MC2：位置不重复存、贴图坐标和法线靠前面的面推，5～7 字节一面）、图 `imgcodec.py`。
+    和原模型并排渲过，看不出差别；预览 / 对答案的脚本没进仓库。改了 `ImportedMeta` / 履带轮廓 / 贴图要重打包。
+  - **装配**：服务器 `Main/ArtServe.lua` 把包留在 ServerStorage.Art，开服在 `Imported.Veh / Air` 里给每个型号放一个空文件夹（属性 `Art`，`N` = 一百万 = 块没到齐）；客户端 `VehArt.lua` 头一次有人问 `importedFor` 时
+    要数据（RemoteFunction `ArtGet`）、解开、`Bake` 烤成 MeshPart + SurfaceAppearance、放进文件夹、把 `N` 改成真的、`ImportedMeta.m[键].parts` 换成并过的块表。原来「原模型后来才到就重搭」那套（View / Fly 的 `importReady`）自己会换上；
+    机库、残骸挂在 `G.onArt`。解压合着算一帧的份额（`Bake.ticker`）。只在能现场烘焙时用（Studio）；用户自己导入过的型号不碰。
+  - **新的块属性**：`fl`（借另一边车轮的网格，摆的时候再转半圈）、`g = "Link"`（履带板模板，不拼到车上）。爆反砖最后才烤（`eraT` 里用的时候再找）。
+  - **履带**：`Tracks.lua` 的板换成从这辆车自己履带上剪下来的一节（`TrackLoops.link`，板距自动量的），不再是灰方块；履带和车身粘在一块的 12 辆打包时拆开了。
+  - **没带的**：车内（`cav` / `int` / `inside`）——坐进去还是零件拼的内饰；机翼下的弹（`Imported.Stores`）、舰艇。
+  - 测试 `vehart.lua "py=<有 zstandard 的 python>"`；模拟器补了 RemoteFunction。解码器在官方 Luau 里和 Python 逐个数对过。**真的 Studio 里没看过**。
+  - Roblox 的一个毛病：Studio 正在试玩、又去开 Roblox 客户端，过一分钟客户端会把 Studio 烤好的缓存一起清掉，Studio 就卡死（论坛 4995885）——试玩时别开客户端。
+- **G 第一百一十包（12-28）**：打开地点文件就有的微电影天空、平滑沙丘、沙纹、扫描的石头、弹坑（用户「景观效果和宣传片差距很大」「我需要一款各方面细节顶级的游戏」；用户每次都是新打开文件，从来没有导入的模型）。构建标记 `12-28 06:27 0b2052e7`。
+  - **现场烘焙**（`ReplicatedStorage/Bake.lua`）：Roblox 2026-05 全面开放的 `AssetService:CreateDataModelContentAsync` 把可改的网格 / 图片「烤」成静态内容——不占可改网格的内存预算（12-01 那次整片地形没画出来就是预算满了）、
+    有远近档，能给 MeshPart、SurfaceAppearance、Sky 用。**只在 Studio 里开**：Roblox 的规矩是别把没审核的素材藏在脚本里带上线，上线要传成正式素材；上线的游戏、接口用不了时全部走原来那条路。
+    服务器 `World.probeArt()` 开服真烤一小块试，成了设 workspace 属性 `BakeArt = true`、`DuneDrop = 0.8`、`RockArt`；想关掉设 `BakeArtOff = true`。F7 面板有一行「现场烘焙：天空 / 沙纹 / 石头」。
+  - **平滑沙丘**（`Client/DuneBake.lua` → `DuneTiles.lua` 当成导入的摆）：照 `DuneTile` 的高度表现拼，FI 96² / HI 64² / LO 20² / XL 8² 四种粗细，一种只占一张可改网格。交战区里盖在体素上面，体素沉 0.8 格（`Map.voxelHeight`）只管碰撞——
+    体素坡上那一圈圈的棱（对偶网格器，每格一个顶点，占有率只管「冒出来多少」，改不掉）从此看不见。看得见的地面 = `Map.skinTop`（就是那张三角面，不是地形函数）：车的贴地、履带印、弹着点、碎石、弹坑、镜头都问它（赤桥雪谷 `G.groundSkin` 那一套）。
+    大片深浅在顶点色里（沙脊亮、洼地灰、背风坡黄），沙纹是一张贴图（`tools/models/sandart.py`，几十列波叠出来的，会分叉），盖一半、透一半（SurfaceAppearance 的 Overlay + 半透明颜色图才看得见顶点色）。
+  - **真天空**（`tools/models/skyart.py` → `SkyArt.lua`）：影片战斗段那张 HDRI，走影片自己的显示曲线再除掉游戏的调色。**六个面的朝向**：Ft −Z、Lf **+X**、Bk +Z、Rt **−X**；Up 上沿朝 +X、Dn 上沿朝 −X（九套公开天空盒量接缝 + 开发者论坛 939151 的截图脚本；
+    官方文档那张示意图的上下两面差半圈；`tools/snow/sky.py` 里 Rt/Lf 是反的，以后重烘雪山的天要改）。
+  - **太阳 17°**（`Config.DayNight.lockBake.hoggar = 7.3`，只在 BakeArt 时）+ `LightLooks.HOGGAR.low`。亮度模型又改了一次：Roblox 自带的沙子贴图 alpha 0.87——有一成三不吃材质色，所以体素沙永远偏黄；反照率 = 贴图 (0.70,0.68,0.64) ×（0.13 + 0.87 × 颜色），画面 = 反照率 × 0.7 × 光，切平在 1。
+  - **压缩格式**：图 `ImgCodec.lua`（8×8 余弦 + 分层 + Zstd，六面天空一共 170 KB，沙纹 170 KB）、网格 `MeshCodec.lua`（差分 + 分层 + Zstd，约 11 字节一个顶点）；打包在 `tools/models/imgcodec.py`、`meshcodec.py`。两边都用官方 Luau（npm 的 luau-web）对过答案。
+  - **石头**（`RockBake.lua`、`RockArt.lua` 385 KB）：没导入也用实物扫描的七种，服务器拿中档烤成真外形的碰撞体。**顺手修的**：`Map.rockVoxOn` 原来看 `Imported.Rocks` 在不在，Imports 开服先把空文件夹建好了——石头写进体素那条路从来没生效，现在看里头有没有东西。
+  - **弹坑**（`Client/CraterMesh.lua`）：盖着网格的地方服务器不挖体素（`Battle.lua` 只记 `VpScorch`），客户端摆烤好的弹坑网格；战场上原来那些八个球围一圈的坑也换成它。
+  - 测试：`dunebake.lua`（网格每个顶点、`skinTop` 对地形）、`bakefull.lua "py=<有 zstandard 的 python>"`（开服到炸坑整条走一遍）；`hoggar.lua` 那条「圆球看得见」改成按石头长没长在地形里算。模拟器补了 `CreateDataModelContentAsync`、`BatchSetValues` 等。
+  - **没在真的 Studio 里看过**：接口照官方文档写，每一步判空；最值得看的是 F7 那一行和输出窗口「现场烘焙能用 / 用不了」。
+- **G 第一百零九包（12-28）**：接 B 的第一百零八包（整包合进来）。构建标记 `12-28 02:29 124d50b6`。用户在电脑前边玩边发的实拍和原话：「m270删了」「然后这个太卡通」（弹药窗口）
+  「景观效果和宣传片差距很大」「我需要一款各方面细节顶级的游戏」「烟雾和pod做的也不真实」。
+  - **真机曝光对出来了**（以后调光照这个算，`LightLooks.HOGGAR.day` 上面写着）：两张实拍（B 第一百零六包的光、第一百零八包的光）逐点量，
+    输出 = 夹到 1 的（材质色线性 × 响应 (0.55, 0.65, 1.05) × 光），**没有胶片曲线**；两边原来都按有曲线算，迎光的沙全顶到 (255,229,140)。
+    照微电影成片里沙地的颜色重配：直射降、天光提，太阳 30°（再低，体素的棱像梯田），沙 `(222,189,138)`。B 的 5.5 / 23° / `(198,168,106)` 被这一组替掉。
+  - **天**：B 的 HazeBand（罩天的光带）在真机上没画出来（实拍里天是 (102,194,232) 的纯蓝，地平线上也没有霾）——三万格外的 Beam / BillboardGui 都不画。
+    换成 Roblox 官方的渐变天空盒（`LightLooks.SKY`，新建地点默认那套，公开素材）+ 大气的尘霾；阿哈加尔从 `LEGACY_FOG` 里拿掉（原来不用大气是因为老天空盒下半截深蓝，
+    新的下半截是中性灰）。`G.hazeNow` 照旧给烟柱用颜色；热像、吊舱里大气收淡。HazeBand 只剩大厅几处会走到，k = 0，不画。
+  - **弹药窗口**：二战十门炮的 30 种弹一直没有图，窗口退回线条图标、动作栏整排退回剪影——`ammopics_blender.py` 按实物建模补齐，全游戏的弹都有实物图。
+    UiKit 去掉螺钉、颗粒、军绿、鼓起来的渐变（平的石墨灰），拖动条换成细游标，关闭键不再变红；窗口里的弹图放大到 113 × 49。
+  - **吊舱画面**（只动样子，瞄准、制导一行没碰）：`PodPanel.lua` 重写——左边那张青色卡片（图标、标题、底栏）换成直接叠在画面上的等宽字，航向带去掉底色。
+  - **烟**：`MslSmoke` 的烟绳顺着弹道看会散成扇形的纸片——记下弹道，整条里正对镜头的占得多就把带子淡掉、只留烟团（`viewStep`）；
+    热像里残骸的黑烟换成「刚出来是热的、往上凉成淡灰」（`WreckFx` 的 `G.thermalSmoke`）。
+  - **M270 删掉**：型号表、弹、图标、履带、内饰、装甲、译文、模型文件、测试；建国模式北约的火箭炮换成 BM-21（那边自己拼的车）。火箭炮那套飞行 / 开火的通用代码留着没人用。
+  - **99A 的炮长镜**换成微电影那一只（`SightArt` 的 `ART.film`、`SightDefs.REAL.film`）；别的车照 B 第一百零七包各用各的真镜子。我第一百零七包里单独的 `FilmSight.lua` 不要了。
+  - 坦克热像的地面压平（第一百零七包）按新的曝光重算，接回 B 的 DayNight。
 - **B 第一百零八包（12-28）**：整体画质（用户「整体画质做的不够好」「要那种震撼3a拟真坦克对战的感觉」「不是积木的问题 导入模型他整体画质观感也不够好 和3a差距很大」）。构建标记 `12-28 01:56 340c24a`。
   - **先弄清的事**：拿 12-19 的真机截图（带模型那版）量颜色——沙 (229,189,119)、向阳背阴只差 4%，天 (121,189,220)。模型和贴图不差，差在顶光把沙纹、坡、车身细节全抹平了。
     按「真的沙丘高度 + 导入的 GLB + Roblox 自带沙子贴图」在 Blender 里搭过预览，照那个定的光。
@@ -1601,6 +1682,15 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **地图**：`ReplicatedStorage/MapRelief.lua` 照高度算明暗，`MapUI.lua` 拿带渐变的色条拼；不建 `EditableImage`（正式服里画不出来）。`mapSatState / mapTilePx` 没有了，`minitiles.lua` 删了，`minimap.lua` 重写。
   - `Hud.lua` 顶栏重做时删掉了 `local t`，第一次出生的任务提示那几行还在用——会让战斗画面停止刷新，已修；改这个文件以后一定跑 `syntax.lua`。
   - 还没换新样子的：步兵用的主菜单（`Menu`）、旧的结算卡（`UI.lua` 的 `results`，只有非战雷模式用）。
+- **G 第一百零七包（12-27）**：微电影的画质、开镜准心、车漆。构建标记 `12-27 10:13 8a999f7b`。
+  - **光**：`LightLooks` 的 `HOGGAR.day`、`RANGE.day` 照微电影重配（注释里写着受光 / 背阴落到什么颜色）；`Config.DayNight.lockDayMap` 按图各定钟点（阿哈加尔 16.6），`rangeClock` 16.6。
+    `lockDay` 照旧是别的图的 11 点。大厅三处的光（B 第一百零六包）没动。
+  - **沙色**：`HoggarTerrain.COLORS`、`MapHoggar.FAR.color`、`DuneTiles` / `HoggarFar` 的 `FAR_K` 一起换的，**改一个要一起改**——
+    体素和零件同一个颜色在 Roblox 里亮度差不多，零件只多一点天空的蓝；原来那组偏红的系数是照过曝的画面配的。设置版本 `pv` 5：老存档的 −20 归零。
+  - **热像**：`G.sightIr`（Drive）、`G.opticIr`（Interior）→ `DayNight` 把光压平，地面均匀的灰。
+  - **准心**：`SightDefs.style = "film"`（"wt"、"real" 还在），画在 `Client/FilmSight.lua`；目镜的暗角用 `GunSight` 的 `VIGP` 那十六块。
+  - **材质**：`VehModels.matte()`（Metal / SmoothPlastic / DiamondPlate → Concrete，深色 → Rubber）、`add()` 里落土；`AirModels.skinMat()`（Metal → Rubber）。
+    新加零件照旧写 `MAT.Metal` 就行，会自动换。`FarSee` 远处替身的光 `litNow()` 要跟着 `LightLooks` 配。
 - **B 第一百零六包（12-27）**：细节和观感（用户「把整个游戏各种细节跟观感全部拉满」，分几包，这是第一包）。构建标记 `12-27 09:18 ec1f4d08`。
   - **大厅的布景**：`Client/HangarSet.lua`（新）`Set.ground(m, at)` 机库、`Set.air(m, at)` 停机坪、`Set.sun(d)` 光束朝向；`HangarStage.lua` 只管镜头、转台、景深（`Stage.lens()`，`FarBlur` 读它）。
     两块面不许贴在一起（频闪）：改完跑 `hangarzfight.lua`。

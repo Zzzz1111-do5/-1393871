@@ -171,6 +171,7 @@ function Pebbles.init(G)
     return C ~= nil and x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1
   end
   local function gh(x, z, hint)
+    if G.groundSkin and Map.skinTop then return (Map.skinTop(x, z)) end   -- 平滑沙丘盖着体素（DuneTiles.lua 现场烤的）：石子摆在网格面上，不用打射线
     if inCore(x, z) then
       local y0 = (hint or Map.height(x, z)) + 40
       local r = workspace:Raycast(V(x, y0, z), V(0, -120, 0), rayP)
@@ -422,9 +423,14 @@ function Pebbles.init(G)
 
   -- 计时、出错都走 G.perfWrap（init.client.lua）：性能面板上有「pebbles」这一行，出了错红条上写明是这里、别的回调照常
   --   （原来直接连：12-02 凌晨用户截图的红字「DuneTile:80 …」就可能是这里——镜头的位置有一帧不是正常的数，取地形高度报错，没人接）
-  local lastScan = 0
+  local lastScan, skinWas = 0, false
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("pebbles", function()
     if not on or not folder then return end
+    if (G.groundSkin == true) ~= skinWas then   -- 地面换成网格了（或者换回来）：按新的高重撒
+      skinWas = G.groundSkin == true
+      big.clear()
+      small.clear()
+    end
     local cam = workspace.CurrentCamera
     if not cam then return end
     local p = cam.CFrame.Position

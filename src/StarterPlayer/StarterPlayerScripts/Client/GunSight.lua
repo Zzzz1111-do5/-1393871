@@ -454,6 +454,7 @@ function GunSight.new(G, sightFrame, gui)
     if fam and fam.real and m == "day" then   -- 真镜子：刻的线白天是黑的、夜里照明成橙色；M1 的淡红、豹 2 的淡黄是射进来的，白天也亮着
       if fam.ret == "pink" then col = cur.lit and RGB(214, 92, 92) or RGB(255, 118, 126)
       elseif fam.ret == "cream" then col = cur.lit and RGB(222, 206, 160) or RGB(255, 246, 218)
+      elseif fam.ret == "glow" then col = cur.lit and RGB(142, 196, 126) or RGB(189, 255, 168)
       elseif cur.lit then col = RGB(240, 134, 94)
       else col = RGB(8, 9, 8) end
     end

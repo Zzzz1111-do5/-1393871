@@ -621,6 +621,36 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
     FX.hh(H * 0.13, H * 0.16, 0)
   end
 
+  -- 微电影里那一只（99A）：中心一点、左右两短横、下面一短竖；横的密位尺（格子跟着倍率挑）；往下是这一发弹各个距离的横杠
+  function ART.film(c)
+    local W, k = SD.FILM, c.k
+    local th = (k >= 0.9) and 2 or 1
+    local d = (k >= 0.75) and W.dot or 2
+    FX.box(-floor(d / 2), -floor(d / 2), d, d)
+    FX.hh(W.bar[1] * k, W.bar[2] * k, -floor(th / 2), th)
+    FX.v(-floor(th / 2), W.vbar[1] * k, W.vbar[2] * k, th)
+    local x0, x1 = W.scale[1] * k, W.scale[2] * k
+    FX.hh(x0, x1, 0)
+    local t, big = SD.filmTicks(c.m(1), max(6, 9 * k))
+    local fs = max(10, W.num * k)
+    local n = 1
+    while c.m(n * t) < x1 do
+      local x = c.m(n * t)
+      if x > x0 then
+        local isBig = n % big == 0
+        local h = (isBig and W.tick[1] or W.tick[2]) * k
+        FX.vv(x, -h, h * W.tick[3])
+        if isBig and c.m(big * t) >= fs * 2 then
+          local s = string.format("%g", n * t)
+          FX.text(-x, W.numY * k, s, fs) FX.text(x, W.numY * k, s, fs)
+        end
+      end
+      n += 1
+    end
+    c.ladLo = (W.vbar[2] + 6) * k / c.H
+    dropScale(c, { line = { W.drop[1] / 1080, W.drop[2] / 1080 }, hole = 0, fs = W.num / 1080 })   -- 12-28：半长是屏高的几倍，原来给成了像素，高倍下短横变成横贯全屏的长线
+  end
+
   ---------------------------------------------------------------- 读数
   -- 圆灯：中间亮、往边上暗下去的一粒，外面一小团光（照截图：绿得很纯，不发白）
   local function bulb(parent, d)
@@ -713,6 +743,33 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
     local H, fam = c.H, c.fam
     box.Size, box.Position = off(1, 1), off(c.cx, 0)
     ro = { fam = fam }
+    if fam.art == "film" then   -- 目镜外的黑边：左边方位 / 俯仰 / 倍率 / 光电通道 / 稳定，右边测距 / 弹种 / 待发，全是真读数
+      local W, k = SD.FILM, c.k
+      local x = min(min(H, c.cx * 2 / 1.6) * fam.stop * W.colX, c.cx - 14)
+      local labS, valS, tagS = max(12, round(W.lab * k)), max(17, round(W.val * k)), max(14, round(W.tag * k))
+      local F = { val = {}, lab = {} }
+      local function row(side, i, key, s)
+        local y = c.cy + W.row[i] * k
+        local ax = (side > 0) and 1 or 0
+        if s then
+          F.lab[key] = word(box, "Lab", side * x, y - labS * 0.4, labS, ax, c.col, FN.num)
+          F.lab[key].Text, F.lab[key].TextTransparency = s, 0.38
+          F.val[key] = word(box, "Val", side * x, y - labS * 0.4 + max(30 * k, labS * 0.5 + valS * 0.5 + 3), valS, ax, c.col, FN.mono)
+        else F.val[key] = word(box, "Tag", side * x, y - tagS * 0.35, tagS, ax, c.col, FN.reg) end
+      end
+      row(-1, 1, "az", G.L("方位", "AZIMUTH")) row(-1, 2, "el", G.L("俯仰", "ELEVATION")) row(-1, 3, "mag", G.L("倍率", "ZOOM"))
+      row(-1, 4, "opt") row(-1, 5, "stab")
+      row(1, 1, "rng", G.L("测距  米", "RANGE  m")) row(1, 2, "ammo", G.L("弹种", "AMMO")) row(1, 3, "gun", G.L("待发", "GUN")) row(1, 4, "stat")
+      ro.film, ro.stat, ro.statCol, ro.x1, ro.h, ro.y = F, F.val.stat, AMBER, x, valS, c.cy
+      ro.set = function(str, ck)
+        F.val.rng.Text = str
+        local n = F.names[ck]
+        F.val.ammo.Text = n and G.L(n[1], n[2]) or ""
+      end
+      F.names = { ap = { "穿甲弹", "AP" }, heat = { "破甲弹", "HEAT" }, mpat = { "多用途弹", "MPAT" }, he = { "榴弹", "HE" }, can = { "霰弹", "CAN" }, jet = { "射流弹", "HEAT" },
+        atgm = { "炮射导弹", "ATGM" }, mg = { "机枪", "MG" }, smoke = { "烟幕弹", "SMOKE" } }
+      return
+    end
     local vid = fam.art == "vid"
     if fam.strip then
       local h = c.ledH
@@ -843,7 +900,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       local P = geom(fovT, fam.unit)
       local H = vp.Y
       local c = { fam = fam, P = P, m = P.m, H = H, hw = P.hw, hh = P.hh, cx = floor(vp.X / 2), cy = floor(H / 2), ck = ck, R0 = R0,
-        let = SD.LETTER[fam.let] or SD.LETTER.us, cls = classes(info, fam.unit) }
+        let = SD.LETTER[fam.let] or SD.LETTER.us, cls = classes(info, fam.unit), k = min(vp.X / 1920, H / 1080), col = col }
       c.fs = function(k, lo, hi) return clamp(round(H * k), lo, hi) end
       c.th, c.rmax = SD.elev(BAL, info.am, info.mg, fam.unit)
       -- 下沿那条黑的：数码管 / 滚轮读数正好落在弹药栏上面
@@ -873,7 +930,7 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       local tk = st.em and st.em:GetAttribute("TreeKey")
       c.plate = tk and SD.PLATE[tk] or nil
       c.bhot = mode == "bhot"
-      local rsig = table.concat({ fam.key, vp.X, vp.Y, c.stripY or 0, c.plate or "", c.bhot and 1 or 0 }, "|")
+      local rsig = table.concat({ fam.key, vp.X, vp.Y, c.stripY or 0, c.plate or "", c.bhot and 1 or 0, (fam.art == "film") and tostring(col) or "" }, "|")
       if rsig ~= st0.rsig then
         st0.rsig = rsig
         buildReadout(c)
@@ -963,6 +1020,16 @@ function SightArt.new(G, SD, BAL, vroot, mroot)
       if ro.tb ~= b then ro.tb = b ro.tr2.Text = b end
     end
     if ro.bar then ro.bar.Visible = ready end
+    if ro.film and now - (ro.film.t or 0) > 0.05 then
+      local V, lv = ro.film.val, cam.CFrame.LookVector
+      ro.film.t = now
+      V.az.Text = string.format("%05.1f°", SD.heading(info.yaw or 0) % 360)
+      V.el.Text = string.format("%+05.2f°", math.deg(math.asin(clamp(lv.Y, -1, 1))))
+      V.mag.Text = string.format("×%.4g", floor(SD.magOf(fovT) * 10 + 0.5) / 10)
+      V.opt.Text = ({ day = G.L("昼光", "DAY"), nv = G.L("微光", "NV"), ir = G.L("红外", "IR"), whot = G.L("白热", "WHOT"), bhot = G.L("黑热", "BHOT") })[mode] or ""
+      V.stab.Text = (st.stab ~= false) and G.L("稳定", "STAB") or G.L("稳定 关", "STAB OFF")
+      V.gun.Text = ready and G.L("就绪", "READY") or (G.wtLoadLine and G.wtLoadLine ~= "" and G.wtLoadLine or G.L("装填", "LOADING"))
+    end
     -- 旁边一行小字：主炮坏了 > 车长在估距 > 火控状态（应急、手动、跟踪……）> 还有几秒装好（数码管 / 滚轮那种镜子；别的写在弹药栏上）
     local bad = G.wtLoadBad == true and fam.strip ~= nil
     local msg = (bad and G.wtLoadLine) or (busy and info.lrf == false and G.T and G.T("wtt.est")) or (info.status ~= "" and info.status) or (fam.strip and G.wtLoadLine) or ""

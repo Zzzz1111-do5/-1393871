@@ -351,6 +351,9 @@ def init_mats():
     M.rubber_od = mat('RubberOD', (62, 68, 50), rough=0.72)              # 望远镜、测距仪的橄榄色橡胶
     M.cn_olive = mat('CnOlive', (96, 104, 74), rough=0.5)                # 中国弹丸：橄榄灰（没查到实物彩照，△）
     M.label = mat('Label', (210, 208, 196), rough=0.6, noise=0.02)
+    M.de_green = mat('DeGreen', (74, 80, 54), rough=0.55)                # 德军高爆弹的橄榄绿（RAL 6007 一带）
+    M.brass_st = mat('BrassSt', (172, 142, 92), metal=1.0, rough=0.42)   # 钢药筒镀铜：比黄铜暗、哑
+    M.jp_yellow = mat('JpYellow', (190, 156, 60), rough=0.6, noise=0.05)   # 日军弹体的黄环
 
 
 ################################################################ 几何
@@ -1138,6 +1141,276 @@ def _():   # M409：土黄可燃药筒 + 钢底座，黑弹体（黄字）、前
     lathe([(392, 76.6), (400, 76.6), (400, 70)], M.seal, name='seal')
     heat_spike(400, 75.5, 515, 628, 12.5, 708, 733, M.black_paint, 152)
     stencil('M409', 455, 75.5, 16, M.yellow)
+
+
+# ======== 二战坦克炮（用户 12-28 截三号 J 的弹药窗口「太卡通」：这十来门炮的弹一直没有图，窗口里退回线条小图标、动作栏整排退回剪影）
+#   药筒按「口径 × 筒长」的公开尺寸（底缘半径、筒身后 / 前半径、肩起点、颈半径、颈起点、筒长）；弹形按弹种（被帽 + 风帽、尖头实心、次口径箭形 / 线轴形、卵形榴弹 + 引信）
+#   涂装照各国当年的通则：德——穿甲黑弹体白弹尖、次口径全黑、高爆橄榄绿；美——穿甲黑底白字、高爆橄榄绿黄字；苏——灰绿、次口径红尖；日——黑弹体加白 / 黄色环
+WW2 = {'45': (27.2, 25.4, 24.2, 270, 23.6, 284, 310), '50l60': (39.0, 36.3, 33.6, 318, 26.6, 352, 419), '57l18': (32.0, 30.0, 29.6, 100, 29.3, 106, 121),
+       '75m3': (44.0, 41.2, 39.9, 318, 38.9, 326, 350), '75l48': (55.6, 50.4, 47.2, 372, 39.4, 424, 495), '75t3': (43.5, 41.4, 40.0, 380, 38.9, 392, 424),
+       '76f34': (45.0, 42.6, 40.6, 346, 39.5, 360, 385), '88l56': (56.0, 52.3, 49.8, 462, 45.6, 494, 571), '90m3': (55.0, 52.6, 50.0, 500, 46.8, 528, 602)}
+
+
+def ogv(x0, x1, r0, r1=0.0, p=1.9, q=0.92, n=16):
+    """卵形头：底部和圆柱相切、到尖上收成锥（r1 = 尖上剩多粗：平头、接引信）"""
+    return [(x0 + (x1 - x0) * i / n, r1 + (r0 - r1) * max(0.0, 1 - (i / n) ** p) ** q) for i in range(n + 1)]
+
+
+def ww2(cal, mouth_m, r, body_m, band_m=None, bands=1):
+    """药筒 + 筒口前面那一截弹体和弹带；返回弹带前沿的 x"""
+    case_rim(*WW2[cal], mouth_m)
+    c = WW2[cal][6]
+    lathe([(c - 8, r - 0.5), (c + 3, r - 0.5)], body_m, name='seat')
+    x = c + 3
+    for i in range(bands):
+        w = r * 0.24
+        lathe([(x, r - 0.4), (x + 0.8, r + 0.8), (x + w - 0.8, r + 0.8), (x + w, r - 0.4)], band_m or M.copper, name='dband')
+        lathe([(x + w, r - 0.4), (x + w + r * 0.16, r - 0.4)], body_m, name='gap')
+        x += w + r * 0.16
+    return x
+
+
+def capped(x, r, cyl, cap, nose, m, tip_m=None, tip_f=0.3, blunt=0.9):
+    """被帽穿甲弹：圆柱弹体 → 被帽（一道接缝）→ 薄风帽（又一道接缝）；tip_m 弹尖识别色涂多长（风帽的几成）"""
+    lathe([(x, r - 0.4), (x + cyl, r - 0.4)], m, name='body')
+    band(x + cyl - 1.2, x + cyl + 1.2, r - 0.5, M.band_black, lift=0.15)
+    ce = x + cyl + cap
+    lathe([(x + cyl, r - 0.4), (x + cyl + cap * 0.5, r * (1 + blunt) / 2), (ce, r * blunt)], m, name='cap')
+    band(ce - 1.0, ce + 1.0, r * blunt, M.band_black, lift=0.15)
+    ws = ogv(ce, nose, r * blunt, p=1.7, q=0.95)
+    lathe(ws, m, name='ws')
+    if tip_m:
+        coat(ws, nose - (nose - ce) * tip_f, nose, tip_m, 0.25, name='tipc', n=14)
+
+
+def hefrag(x, r, cyl, fz0, fz1, fr, m, fuze_m, ring=None):
+    """榴弹：圆柱 → 长卵形头 → 引信（铝 / 钢，一圈滚花的台阶）"""
+    lathe([(x, r - 0.4), (x + cyl * 0.86, r - 0.4)], m, name='body')
+    lathe([(x + cyl * 0.86, r - 0.1), (x + cyl, r - 0.1)], M.steel_dk, name='bourrelet')
+    lathe(ogv(x + cyl, fz0, r - 0.4, fr, p=1.75, q=1.0), m, name='ogive')
+    L = fz1 - fz0
+    lathe([(fz0, fr + 0.4), (fz0 + L * 0.16, fr + 0.2), (fz0 + L * 0.18, fr * 0.9), (fz0 + L * 0.7, fr * 0.6), (fz0 + L * 0.74, fr * 0.46), (fz1 - 1, fr * 0.36), (fz1, 0)], fuze_m, name='fuze')
+    if ring:
+        for x0, w, rm in ring:
+            band(x0, x0 + w, r - 0.4, rm, lift=0.3)
+
+
+def arrow(x, r, waist, wl, head, nose, m, tip_m=None, tip_f=0.3):
+    """次口径弹（箭形）：后弹带 → 细腰 → 前面一圈导向凸缘 → 尖锥风帽"""
+    lathe([(x, r - 0.4), (x + 4, waist + 2), (x + 6, waist), (x + wl, waist), (x + wl + 3, waist + 2)], m, name='waist')
+    h0 = x + wl + 3
+    lathe([(h0, waist + 1), (h0 + 2, r - 0.4), (h0 + head, r - 0.4)], m, name='flange')
+    ws = ogv(h0 + head, nose, r - 0.4, p=1.35, q=1.0)
+    lathe(ws, m, name='cone')
+    if tip_m:
+        coat(ws, nose - (nose - h0 - head) * tip_f, nose, tip_m, 0.25, name='tipc', n=14)
+
+
+def spike57(x, r, m, x1, nose, fuze_m):
+    """早期破甲弹：短圆柱 + 圆钝的卵形头 + 头部引信"""
+    lathe([(x, r - 0.4), (x1, r - 0.4)], m, name='body')
+    lathe(ogv(x1, nose - r * 0.55, r - 0.4, r * 0.34, p=2.1, q=1.0), m, name='head')
+    lathe([(nose - r * 0.55, r * 0.36), (nose - r * 0.4, r * 0.35), (nose - r * 0.36, r * 0.26), (nose - 1, r * 0.16), (nose, 0)], M.steel_dk, name='fuze')
+
+
+@item('pzgr39_50', fam='50l60', case=419, nose=571)
+def _():   # 5 厘米 Pzgr.39：黑弹体、白弹尖
+    x = ww2('50l60', M.brass, 25.0, M.black_paint)
+    capped(x, 25.0, 50, 18, 571, M.black_paint, M.white, 0.34)
+
+
+@item('sprgr38_50', fam='50l60', case=419, nose=588)
+def _():   # 5 厘米 Sprgr.38：橄榄绿，AZ 39 引信（铝）
+    x = ww2('50l60', M.brass, 25.0, M.de_green)
+    hefrag(x, 25.0, 60, 558, 588, 10.0, M.de_green, M.alu)
+
+
+@item('pzgr40_50', fam='50l60', case=419, nose=537)
+def _():   # 5 厘米 Pzgr.40：钨芯，箭形，全黑
+    x = ww2('50l60', M.brass, 25.0, M.black_paint)
+    arrow(x, 25.0, 15.0, 26, 11, 537, M.black_paint)
+
+
+@item('pzgr39_75', fam='75l48', case=495, nose=748)
+def _():   # 7.5 厘米 KwK 40 的 Pzgr.39：钢药筒镀铜、软铁弹带
+    x = ww2('75l48', M.brass_st, 37.5, M.black_paint, M.steel_dk)
+    capped(x, 37.5, 84, 32, 748, M.black_paint, M.white, 0.32)
+
+
+@item('sprgr34_75', fam='75l48', case=495, nose=779)
+def _():   # Sprgr.34：橄榄绿，KlAZ 23 引信
+    x = ww2('75l48', M.brass_st, 37.5, M.de_green, M.steel_dk)
+    hefrag(x, 37.5, 118, 738, 779, 12.5, M.de_green, M.alu)
+
+
+@item('pzgr40_75', fam='75l48', case=495, nose=700)
+def _():   # Pzgr.40：钨芯次口径，全黑
+    x = ww2('75l48', M.brass_st, 37.5, M.black_paint, M.steel_dk)
+    arrow(x, 37.5, 25.0, 46, 20, 700, M.black_paint)
+
+
+@item('pzgr39_88', fam='88l56', case=571, nose=873)
+def _():   # 8.8 厘米 KwK 36 的 Pzgr.39：两道弹带
+    x = ww2('88l56', M.brass, 44.0, M.black_paint, M.steel_dk, bands=2)
+    capped(x, 44.0, 88, 38, 873, M.black_paint, M.white, 0.32)
+
+
+@item('sprgr_88', fam='88l56', case=571, nose=932)
+def _():   # Sprgr. L/4.5：橄榄绿，两道弹带，AZ 23/28
+    x = ww2('88l56', M.brass, 44.0, M.de_green, M.steel_dk, bands=2)
+    hefrag(x, 44.0, 142, 888, 932, 13.5, M.de_green, M.alu)
+
+
+@item('pzgr40_88', fam='88l56', case=571, nose=826)
+def _():   # Pzgr.40：钨芯，全黑
+    x = ww2('88l56', M.brass, 44.0, M.black_paint, M.steel_dk)
+    arrow(x, 44.0, 32.0, 62, 26, 826, M.black_paint)
+
+
+@item('m61apcbc', fam='75m3', case=350, nose=634)
+def _():   # M61 被帽风帽穿甲弹：黑底白字
+    x = ww2('75m3', M.brass, 37.5, M.black_paint)
+    capped(x, 37.5, 104, 34, 634, M.black_paint)
+    stencil('M61', x + 52, 37.2, 14, M.white)
+
+
+@item('m48he', fam='75m3', case=350, nose=662)
+def _():   # M48 榴弹：橄榄绿黄字，M48 引信
+    x = ww2('75m3', M.brass, 37.5, M.od)
+    hefrag(x, 37.5, 146, 612, 662, 13.5, M.od, M.alu)
+    stencil('75 HE', x + 60, 37.2, 14, M.yellow)
+
+
+@item('m72ap', fam='75m3', case=350, nose=536)
+def _():   # M72 实心穿甲弹：整块尖头，黑底白字
+    x = ww2('75m3', M.brass, 37.5, M.black_paint)
+    lathe([(x, 37.1), (x + 62, 37.1)] + ogv(x + 62, 536, 37.1, p=1.8, q=0.9)[1:], M.black_paint, name='body')
+    stencil('M72', x + 34, 37.2, 14, M.white)
+
+
+@item('m82apcbc', fam='90m3', case=602, nose=954)
+def _():   # 90 毫米 M82：黑底白字
+    x = ww2('90m3', M.brass, 45.0, M.black_paint)
+    capped(x, 45.0, 140, 42, 954, M.black_paint)
+    stencil('M82', x + 72, 44.7, 16, M.white)
+
+
+@item('m71he', fam='90m3', case=602, nose=942)
+def _():   # 90 毫米 M71 榴弹：橄榄绿黄字
+    x = ww2('90m3', M.brass, 45.0, M.od)
+    hefrag(x, 45.0, 152, 890, 942, 15.0, M.od, M.alu)
+    stencil('90 HE', x + 74, 44.7, 16, M.yellow)
+
+
+@item('m304hvap', fam='90m3', case=602, nose=925)
+def _():   # 90 毫米 M304 高速穿甲弹：钢底座 + 铝弹体、长风帽（露铝）
+    x = ww2('90m3', M.brass, 45.0, M.black_paint)
+    lathe([(x, 44.6), (x + 96, 44.6), (x + 112, 43.5)], M.black_paint, name='body')
+    band(x + 111, x + 113, 43.6, M.band_black, lift=0.1)
+    lathe(ogv(x + 112, 925, 43.5, p=1.75, q=0.96), M.alu_matte, name='ws')
+    stencil('HVAP', x + 48, 44.7, 16, M.white)
+
+
+@item('br240', fam='45', case=310, nose=438)
+def _():   # 45 毫米 БР-240：钝头弹芯 + 风帽，灰绿
+    x = ww2('45', M.brass, 22.5, M.ru_dkgrey)
+    capped(x, 22.5, 46, 14, 438, M.ru_dkgrey, blunt=0.93)
+
+
+@item('o240', fam='45', case=310, nose=462)
+def _():   # 45 毫米 О-240 杀爆弹：КТМ-1 引信
+    x = ww2('45', M.brass, 22.5, M.ru_gg)
+    hefrag(x, 22.5, 62, 434, 462, 9.5, M.ru_gg, M.steel_dk)
+
+
+@item('br240p', fam='45', case=310, nose=404)
+def _():   # 45 毫米 БР-240П：次口径，红尖
+    x = ww2('45', M.brass, 22.5, M.ru_dkgrey)
+    arrow(x, 22.5, 13.5, 22, 10, 404, M.ru_dkgrey, M.red_tip, 0.42)
+
+
+@item('br350a', fam='76f34', case=385, nose=607)
+def _():   # 76 毫米 БР-350А
+    x = ww2('76f34', M.brass, 38.1, M.ru_dkgrey)
+    capped(x, 38.1, 80, 22, 607, M.ru_dkgrey, blunt=0.92)
+    stencil('БР-350', x + 42, 37.8, 14, M.band_black)
+
+
+@item('of350m', fam='76f34', case=385, nose=648)
+def _():   # 76 毫米 ОФ-350М 杀爆弹
+    x = ww2('76f34', M.brass, 38.1, M.ru_gg)
+    hefrag(x, 38.1, 112, 606, 648, 13.5, M.ru_gg, M.steel_dk)
+    stencil('ОФ', x + 48, 37.8, 14, M.band_black)
+
+
+@item('br350b', fam='76f34', case=385, nose=621)
+def _():   # 76 毫米 БР-350Б：两道定位槽、风帽长一点
+    x = ww2('76f34', M.brass, 38.1, M.ru_gg)
+    capped(x, 38.1, 88, 22, 621, M.ru_gg, blunt=0.9)
+    for g in (30, 42):
+        band(x + g, x + g + 2.4, 37.7, M.band_black, lift=0.15)
+
+
+@item('br350p', fam='76f34', case=385, nose=543)
+def _():   # 76 毫米 БР-350П：线轴形次口径，红尖
+    x = ww2('76f34', M.brass, 38.1, M.ru_dkgrey)
+    arrow(x, 38.1, 22.0, 38, 16, 543, M.ru_dkgrey, M.red_tip, 0.42)
+
+
+@item('t1aphe57', fam='57l18', case=121, nose=266)
+def _():   # 九七式 57 毫米的一式彻甲弹：黑弹体，白、黄色环
+    x = ww2('57l18', M.brass, 28.5, M.black_paint)
+    lathe([(x, 28.1), (x + 56, 28.1)] + ogv(x + 56, 266, 28.1, p=1.8, q=0.85)[1:], M.black_paint, name='body')
+    band(x + 16, x + 23, 28.1, M.band_white)
+    band(x + 30, x + 37, 28.1, M.jp_yellow)
+
+
+@item('t90he57', fam='57l18', case=121, nose=288)
+def _():   # 九〇式榴弹：黑弹体，黄、白环，红色弹头环，八八式引信（黄铜）
+    x = ww2('57l18', M.brass, 28.5, M.black_paint)
+    hefrag(x, 28.5, 68, 256, 288, 10.5, M.black_paint, M.brass, ring=((x + 14, 7, M.band_white), (x + 28, 7, M.jp_yellow)))
+    band(250, 256, 11.6, M.band_red)
+
+
+@item('t3heat57', fam='57l18', case=121, nose=272)
+def _():   # 三式破甲弹（△）
+    x = ww2('57l18', M.brass, 28.5, M.black_paint)
+    spike57(x, 28.5, M.black_paint, x + 72, 272, M.steel_dk)
+    band(x + 20, x + 27, 28.1, M.jp_yellow)
+
+
+@item('t1aphe75', fam='75t3', case=424, nose=628)
+def _():   # 三式战车炮的一式彻甲弹
+    x = ww2('75t3', M.brass, 37.5, M.black_paint)
+    lathe([(x, 37.1), (x + 78, 37.1)] + ogv(x + 78, 628, 37.1, p=1.8, q=0.86)[1:], M.black_paint, name='body')
+    band(x + 20, x + 29, 37.1, M.band_white)
+    band(x + 38, x + 47, 37.1, M.jp_yellow)
+
+
+@item('t90he75', fam='75t3', case=424, nose=712)
+def _():   # 九〇式尖锐榴弹：细长
+    x = ww2('75t3', M.brass, 37.5, M.black_paint)
+    hefrag(x, 37.5, 104, 672, 712, 13.0, M.black_paint, M.brass, ring=((x + 20, 9, M.band_white), (x + 38, 9, M.jp_yellow)))
+    band(664, 672, 14.4, M.band_red)
+
+
+@item('t2heat75', fam='75t3', case=424, nose=646)
+def _():   # 二式破甲弹（△）
+    x = ww2('75t3', M.brass, 37.5, M.black_paint)
+    spike57(x, 37.5, M.black_paint, x + 104, 646, M.steel_dk)
+    band(x + 26, x + 35, 37.1, M.jp_yellow)
+
+
+@item('hlgr38b', fam='75l48', case=495, nose=716)
+def _():   # 7.5 厘米 Gr.38 HL/B 破甲弹：灰绿，圆钝头
+    x = ww2('75l48', M.brass_st, 37.5, M.de_green, M.steel_dk)
+    spike57(x, 37.5, M.de_green, x + 100, 716, M.alu)
+
+
+@item('hlgr39', fam='88l56', case=571, nose=850)
+def _():   # 8.8 厘米 Gr.39 HL 破甲弹
+    x = ww2('88l56', M.brass, 44.0, M.de_green, M.steel_dk)
+    spike57(x, 44.0, M.de_green, x + 128, 850, M.alu)
 
 
 ################################################################ 机枪、机炮

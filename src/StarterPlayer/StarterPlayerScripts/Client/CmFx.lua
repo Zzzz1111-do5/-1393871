@@ -234,6 +234,8 @@ function CmFx.init(G)
       VL.emit("smkFrag", 1, upCF(p + V(0, r * 0.3, 0), UP), (tl == 1) and 26 or 10)
       VL.emit("smkJet", r / 20, upCF(p + V(0, r * 0.2, 0), UP), (tl == 1) and 16 or 7)
     end
+    -- 12-28 第一百一十三包：烟墙用流体模拟渲的连续帧（SimFx.lua smoke）；镜头钻进烟里那张广告牌淡掉，换成下面的粒子
+    local sim = G.simFx and G.simFx.smoke and G.simFx.smoke(p, r, life)
     local h = VL.holder("SmokeCloud", V(r * 1.1, r * 0.5, r * 1.1))
     h.CFrame = CF(p + V(0, r * 0.22, 0))
     -- 亮的一层（顶上、被太阳照着的）、暗的一层（底下、背光的）：叠出一团团的明暗，不是一整块白
@@ -241,12 +243,33 @@ function CmFx.init(G)
       size = VL.nsE(0, r * 0.34, r * 0.08, 0.25, r * 0.66, r * 0.16, 1, r * 0.98, r * 0.22), tr = ns(0, 0.5, 0.05, 0.06, 0.65, 0.28, 1, 1), col = cs(RGB(236, 238, 236), RGB(222, 225, 224)), li = 0.85 })
     local B = em(h, { tex = TX.SMOKE, life = { 6, 9 }, spd = { 0.8, 2.6 }, spread = 180, drag = 1.2, acc = V(0, -0.15, 0), rot = 7, wup = true,
       size = VL.nsE(0, r * 0.4, r * 0.1, 0.25, r * 0.72, r * 0.16, 1, r * 1.05, r * 0.22), tr = ns(0, 0.5, 0.05, 0.1, 0.65, 0.32, 1, 1), col = cs(RGB(192, 197, 196), RGB(178, 183, 183)), li = 0.95, z = -1.5 })
-    A:Emit(24)
-    B:Emit(16)
-    A.Rate, B.Rate = 9, 5.5
-    task.delay(math.max(1, life - 8), function()
-      if A.Parent then A.Rate, B.Rate = 0, 0 end
-    end)
+    local t1 = os.clock() + math.max(1, life - 8)
+    if sim then
+      A.Rate, B.Rate = 0, 0
+      task.spawn(function()
+        local near = false
+        while h.Parent and os.clock() < t1 do
+          local on = (workspace.CurrentCamera.CFrame.Position - p).Magnitude < r * 1.75
+          if on ~= near then
+            near = on
+            A.Rate, B.Rate = on and 9 or 0, on and 5.5 or 0
+            if on then
+              A:Emit(12)
+              B:Emit(8)
+            end
+          end
+          task.wait(0.2)
+        end
+        if h.Parent then A.Rate, B.Rate = 0, 0 end
+      end)
+    else
+      A:Emit(24)
+      B:Emit(16)
+      A.Rate, B.Rate = 9, 5.5
+      task.delay(math.max(1, life - 8), function()
+        if A.Parent then A.Rate, B.Rate = 0, 0 end
+      end)
+    end
     Debris:AddItem(h, life + 11)
   end
 

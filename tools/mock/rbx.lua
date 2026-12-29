@@ -487,6 +487,9 @@ end
 
 -- 枚举：只认白名单里的名字（写错了就报错）
 local ENUMS = {
+  CreateContentResult = "Success PermissionDenied UploadFailed StorageLimitExceeded Unknown",
+  CollisionFidelity = "Default Hull Box PreciseConvexDecomposition Tunable",
+  RenderFidelity = "Automatic Precise Performance",
   ModelStreamingMode = "Default Atomic Persistent PersistentPerPlayer Nonatomic",
   CompressionAlgorithm = "Zstd",
   AspectType = "FitWithinMaxSize ScaleWithParentSize",
@@ -1315,7 +1318,7 @@ def("Terrain", "BasePart", {
 def("WedgePart", "BasePart", {})
 def("CornerWedgePart", "BasePart", {})
 def("Clouds", "Instance", { Cover = { T.number, 0.5 }, Density = { T.number, 0.7 }, Color = { T.Color3, newC3(1, 1, 1) }, Enabled = { T.bool, true } })
-def("MeshPart", "BasePart", { TextureID = { T.string, "" }, MeshId = { T.string, "" }, DoubleSided = { T.bool, false },
+def("MeshPart", "BasePart", { MeshSize = { function(v) return typeof(v) == "Vector3" end, Vector3.new(0, 0, 0) }, TextureID = { T.string, "" }, MeshId = { T.string, "" }, DoubleSided = { T.bool, false },
   TextureContent = { function(v) return v == nil or (type(v) == "table" and v.__content) end, nil } })
 def("SurfaceAppearance", "Instance", { ColorMap = { T.string, "" }, NormalMap = { T.string, "" }, RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" },
   AlphaMode = { E("AlphaMode"), Enum.AlphaMode.Overlay }, Color = { T.Color3, newC3(1, 1, 1) } })   -- Color：贴图乘的色调（涂装、VariantLooks）
@@ -1375,6 +1378,7 @@ def("BillboardGui", "LayerCollector", {
   Size = { T.UDim2, newUDim2(0, 0, 0, 0) }, StudsOffset = { T.Vector3, v3() }, StudsOffsetWorldSpace = { T.Vector3, v3() }, ExtentsOffset = { T.Vector3, v3() },
   AlwaysOnTop = { T.bool, false }, LightInfluence = { T.number, 1 }, MaxDistance = { T.number, math.huge }, Brightness = { T.number, 1 }, Adornee = { T.Instance, nil },
   Active = { T.bool, false },   -- 牌子上的按钮要能点（大战略的部队计数牌，GsUnits.lua）
+  ClipsDescendants = { T.bool, false },   -- 体积烟火（SimFx.lua）
 })
 local guiObj = {
   Size = { T.UDim2, newUDim2(0, 100, 0, 100) }, Position = { T.UDim2, newUDim2(0, 0, 0, 0) }, AnchorPoint = { T.Vector2, newV2(0, 0) },
@@ -1631,6 +1635,23 @@ local function ser(v, seen, path, forStore)
   return out
 end
 R.ser = ser
+-- RemoteFunction：客户端 InvokeServer 等服务器那边算完（下一帧起另一条线程跑 OnServerInvoke）；buffer 照原样过去
+def("RemoteFunction", "Instance", { OnServerInvoke = { function(v) return v == nil or type(v) == "function" end, nil } }, { methods = {
+  InvokeServer = function(o, ...)
+    if side() ~= "client" then error("InvokeServer 只能在客户端调用", 2) end
+    local args = ser({ ... }, {}, o._p.Name, false)
+    local pl, res = R.localPlayer, nil
+    local co = newThread(function() res = table.pack(pcall(o._p.OnServerInvoke or error, pl, unpack(args))) end, "server")
+    table.insert(queue, { co = co, at = clock, args = table.pack() })
+    local t0 = clock
+    while not res do
+      task.wait()
+      if clock - t0 > 60 then error("InvokeServer 等了 60 秒没回话", 2) end
+    end
+    if not res[1] then error(tostring(res[2]), 2) end
+    return unpack(ser({ unpack(res, 2, res.n) }, {}, o._p.Name, false))
+  end,
+} })
 def("RemoteEvent", "Instance", {}, { events = { OnServerEvent = true, OnClientEvent = true }, methods = {
   FireServer = function(o, ...)
     if side() ~= "client" then error("FireServer 只能在客户端调用", 2) end
@@ -2160,8 +2181,9 @@ end, fromObject = function(o)
   if type(o) ~= "table" or not o.__editable then error("Content.fromObject 要 EditableMesh / EditableImage", 2) end
   return { __content = true, obj = o }
 end }
+local BUF = { __type = "buffer" }
 R.buffer = {
-  create = function(n) if type(n) ~= "number" or n < 0 then error("buffer.create 要非负整数", 2) end return { __buf = true, n = n, d = {} } end,
+  create = function(n) if type(n) ~= "number" or n < 0 then error("buffer.create 要非负整数", 2) end return setmetatable({ __buf = true, n = n, d = {} }, BUF) end,
   len = function(b) return b.n end,
   writeu8 = function(b, o, v)
     if type(b) ~= "table" or not b.__buf then error("buffer.writeu8 第一个参数要 buffer", 2) end
@@ -2180,10 +2202,16 @@ R.buffer = {
     return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256
   end,
 }
+R.buffer.writeu32 = function(b, o, v) if o < 0 or o + 3 >= b.n then error("buffer.writeu32 越界：" .. tostring(o), 2) end v = math.floor(v) % 4294967296 for i = 0, 3 do b.d[o + i] = v % 256 v = v // 256 end end
+R.buffer.readu32 = function(b, o) if o < 0 or o + 3 >= b.n then error("buffer.readu32 越界：" .. tostring(o), 2) end return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256 + (b.d[o + 2] or 0) * 65536 + (b.d[o + 3] or 0) * 16777216 end
+R.buffer.readf32 = function(b, o) if o < 0 or o + 3 >= b.n then error("buffer.readf32 越界：" .. tostring(o), 2) end return (string.unpack("<f", string.char(b.d[o] or 0, b.d[o + 1] or 0, b.d[o + 2] or 0, b.d[o + 3] or 0))) end
+R.buffer.readi8 = function(b, o) if o < 0 or o >= b.n then error("buffer.readi8 越界：" .. tostring(o), 2) end local v = b.d[o] or 0 return v >= 128 and v - 256 or v end
+R.buffer.readi16 = function(b, o) local v = R.buffer.readu16(b, o) return v >= 32768 and v - 65536 or v end
+R.buffer.writei16 = function(b, o, v) R.buffer.writeu16(b, o, math.floor(v) % 65536) end
 -- 下面几个是 12-19 加的（赤桥雪谷用 codex 的工程时，小地图的图存在 VP_Source.Minimap 里：Base64 + Zstd，MapUI.lua 解出来画）
 R.buffer.fromstring = function(s)
   if type(s) ~= "string" then error("buffer.fromstring 要字符串", 2) end
-  local b = { __buf = true, n = #s, d = {} }
+  local b = setmetatable({ __buf = true, n = #s, d = {} }, BUF)
   for i = 1, #s do b.d[i - 1] = string.byte(s, i) end
   return b
 end
@@ -2204,15 +2232,27 @@ R.buffer.copy = function(dst, dOff, src, sOff, n)
   if dOff < 0 or dOff + n > dst.n or sOff < 0 or sOff + n > src.n then error("buffer.copy 越界", 2) end
   for i = 0, n - 1 do dst.d[dOff + i] = src.d[sOff + i] end
 end
+R.bakedOf = setmetatable({}, { __mode = "k" })
 R.editStats = { meshes = 0, verts = 0, tris = 0, images = 0 }
 local function editableMesh()
   local m = { __editable = "mesh", nv = 0, nn = 0, nu = 0, nf = 0, lo = v3(1e9, 1e9, 1e9), hi = v3(-1e9, -1e9, -1e9) }
   function m.AddVertex(self, p)
     if self ~= m or not isV3(p) then error("EditableMesh:AddVertex(Vector3)", 2) end
     m.nv = m.nv + 1
+    m.pos = m.pos or {}
+    m.pos[m.nv] = p
     m.lo = v3(math.min(m.lo._x, p._x), math.min(m.lo._y, p._y), math.min(m.lo._z, p._z))
     m.hi = v3(math.max(m.hi._x, p._x), math.max(m.hi._y, p._y), math.max(m.hi._z, p._z))
     return m.nv
+  end
+  -- 12-28：一次改一批（编号的种类真机上由编号自己带着，这里按值的种类、传进来的编号表认）
+  function m.BatchSetValues(self, ids, vals)
+    if self ~= m or type(ids) ~= "table" or type(vals) ~= "table" or #ids ~= #vals then error("EditableMesh:BatchSetValues(编号, 值)：两张表要一样长", 2) end
+    m.batchN = (m.batchN or 0) + 1
+    if typeof(vals[1]) == "Vector3" and not m.vids then m.vids = ids end   -- 头一批向量是位置（DuneBake 先写位置、再写法线）
+    if typeof(vals[1]) == "Vector3" and ids == m.vids then
+      for i, id in ipairs(ids) do m.pos[id] = vals[i] end
+    end
   end
   function m.AddNormal(self, n) if self ~= m or (n ~= nil and not isV3(n)) then error("EditableMesh:AddNormal(Vector3)", 2) end m.nn = m.nn + 1 return m.nn end
   function m.AddUV(self, uv) if self ~= m or typeof(uv) ~= "Vector2" then error("EditableMesh:AddUV(Vector2)", 2) end m.nu = m.nu + 1 return m.nu end
@@ -2280,6 +2320,21 @@ R.services.AssetService = service("AssetService", {}, { methods = {
     end
     return img
   end,
+  -- 12-28：把可改的网格 / 图片烤成静态内容（测试开 R.bakeOk 才有）
+  CreateDataModelContentAsync = function(_, content)
+    if not R.bakeOk then error("CreateDataModelContentAsync 用不了（模拟）", 2) end
+    if type(content) ~= "table" or not content.__content or not content.obj then error("CreateDataModelContentAsync(Content)", 2) end
+    local o = content.obj
+    if o.__editable ~= "mesh" then R.editStats.bakedImages = (R.editStats.bakedImages or 0) + 1 return Enum.CreateContentResult.Success, { __content = true, opaque = true, img = o } end
+    local s = { __editable = "mesh", nv = o.nv, nf = o.nf, pos = table.move(o.pos, 1, o.nv, 1, {}), lo = v3(1e9, 1e9, 1e9), hi = v3(-1e9, -1e9, -1e9) }
+    for i = 1, o.nv do
+      local p = s.pos[i]
+      s.lo = v3(math.min(s.lo._x, p._x), math.min(s.lo._y, p._y), math.min(s.lo._z, p._z))
+      s.hi = v3(math.max(s.hi._x, p._x), math.max(s.hi._y, p._y), math.max(s.hi._z, p._z))
+    end
+    R.editStats.bakedMeshes = (R.editStats.bakedMeshes or 0) + 1
+    return Enum.CreateContentResult.Success, { __content = true, opaque = true, obj = s }
+  end,
   CreateMeshPartAsync = function(_, content)
     if type(content) ~= "table" or not content.__content or content.obj.__editable ~= "mesh" then error("CreateMeshPartAsync(Content)", 2) end
     local mo = content.obj
@@ -2288,6 +2343,8 @@ R.services.AssetService = service("AssetService", {}, { methods = {
     R.editStats.tris = R.editStats.tris + mo.nf
     local mp = make("MeshPart")
     mp._p.Size = mo.hi - mo.lo
+    mp._p.MeshSize = mo.hi - mo.lo
+    if content.opaque then R.bakedOf[mp] = mo end   -- 测试看：这个 MeshPart 是照哪份网格烤的
     return mp
   end,
 } })
@@ -2298,7 +2355,7 @@ R.services.EncodingService = service("EncodingService", {}, { methods = {
     local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
     local dec = {}
     for i = 1, 64 do dec[string.byte(abc, i)] = i - 1 end
-    local out = { __buf = true, n = 0, d = {} }
+    local out = setmetatable({ __buf = true, n = 0, d = {} }, BUF)
     local acc, bits = 0, 0
     for i = 0, buf.n - 1 do
       local v = dec[buf.d[i]]
@@ -2316,7 +2373,18 @@ R.services.EncodingService = service("EncodingService", {}, { methods = {
   end,
   DecompressBuffer = function(_, buf, algo)
     if type(buf) ~= "table" or not buf.__buf or typeof(algo) ~= "EnumItem" then error("EncodingService:DecompressBuffer(buffer, Enum.CompressionAlgorithm)", 2) end
-    if buf.d[0] == 0x28 and buf.d[1] == 0xB5 and buf.d[2] == 0x2F and buf.d[3] == 0xFD then error("模拟器解不了 Zstd（测试里放没压过的内容）", 2) end
+    if buf.d[0] == 0x28 and buf.d[1] == 0xB5 and buf.d[2] == 0x2F and buf.d[3] == 0xFD then
+      if not R.zstd then error("模拟器解不了 Zstd（测试里放没压过的内容，或者设 R.zstd = 装了 zstandard 的 python）", 2) end
+      local fn = os.tmpname()
+      local f = io.open(fn, "wb")
+      f:write(R.buffer.tostring(buf))
+      f:close()
+      local h = io.popen(R.zstd .. " -c 'import sys,zstandard; sys.stdout.buffer.write(zstandard.ZstdDecompressor().decompress(open(sys.argv[1],\"rb\").read(),max_output_size=1<<27))' " .. fn, "r")
+      local out = h:read("a")
+      h:close()
+      os.remove(fn)
+      return R.buffer.fromstring(out)
+    end
     return buf
   end,
 } })

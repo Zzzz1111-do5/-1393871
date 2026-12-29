@@ -847,6 +847,44 @@ function WreckFx.init(G)
     if bn and bn.Rate ~= (useN and rr or 0) then bn.Rate = useN and rr or 0 end
   end
   G.wreckBlackRate = blackRate
+  -- 热像里的烟（12-28 第一百零九包，用户吊舱里实拍「烟雾…做的也不真实」：白热画面里残骸上面一大团死黑）：
+  --   热像看的是温度，烟里那点碳挡不住长波红外——刚从火里出来的一截是热的（白热里亮、黑热里暗），往上几米就凉成和背景差不多的一层淡灰，看得见后面。
+  --   离开热像原样换回来；开着的时候隔半秒再过一遍，新建的发射器也换
+  local COOL = { whot = { RGB(236, 236, 236), RGB(120, 120, 120) }, bhot = { RGB(24, 24, 24), RGB(120, 120, 120) } }
+  local kept, heatT = setmetatable({}, { __mode = "k" }), 0
+  local function heat(pe, mode)
+    local k = kept[pe]
+    if not mode then
+      if k then pe.Texture, pe.Color, pe.Transparency, pe.LightInfluence = k[1], k[2], k[3], k[4] end
+      return
+    end
+    if k and k.mode == mode then return end
+    k = k or { pe.Texture, pe.Color, pe.Transparency, pe.LightInfluence }
+    k.mode = mode
+    kept[pe] = k
+    local kp = {}
+    for i, q in ipairs(k[3].Keypoints) do kp[i] = NumberSequenceKeypoint.new(q.Time, 1 - (1 - q.Value) * ((q.Time < 0.12) and 0.8 or 0.34)) end
+    pe.Texture, pe.LightInfluence = TX.SMOKE, 0
+    pe.Color = cs(0, COOL[mode][1], 0.16, COOL[mode][2], 1, COOL[mode][2])
+    pe.Transparency = NumberSequence.new(kp)
+  end
+  function G.thermalSmoke(mode)
+    if G.simFx and G.simFx.thermal then G.simFx.thermal(mode) end
+    local now = os.clock()
+    if mode and now < heatT then return end
+    heatT = now + 0.5
+    if not mode then
+      for pe in pairs(kept) do heat(pe, nil) end
+      table.clear(kept)
+      return
+    end
+    for _, v in pairs(G.views or {}) do
+      local M = v.M
+      if M and M.black then heat(M.black, mode) end
+      if M and M.blackN then heat(M.blackN, mode) end
+    end
+    VL.each(function(pe, o) if o.tex == TX.SMOKE or o.tex == TX.SOOT then heat(pe, mode) end end)
+  end
   local function prepBurn(M)
     local f, b = M.fire, M.black
     if f and not M.burnPrep then
@@ -871,6 +909,7 @@ function WreckFx.init(G)
   G.wreckPrepBurn = prepBurn
   local function heavyBurn(M, strong)
     prepBurn(M)
+    if strong and G.simFx and G.simFx.burn then task.delay(1.2, function() G.simFx.burn(M, 0.85) end) end   -- 火和黑烟换成流体模拟的一圈连续帧
     local f, b, bn = M.fire, M.black, M.blackN
     if f then
       f.Size = seq(0, strong and 6 or 4.5, 0.4, strong and 9 or 7, 1, 2)
@@ -1115,7 +1154,12 @@ function WreckFx.init(G)
       end
       local wheels = (d0.arch == "tracked") and (1 + ((style == "C") and 1 or 0)) or 0
       task.delay(LEAD, function()
-        if tl <= 3 then fireball(p, R, k, style, L, true) end
+        -- 12-28 体积烟火（SimFx.lua）：大火球用流体模拟的，接着弹药舱喷火柱；没有的话照旧粒子
+        local gp = V(p.X, math.max((G.Map and G.Map.fxTop and G.Map.fxTop(p).Y) or 0, base.Position.Y - 1), p.Z)
+        local sim = G.simFx and tl <= 3 and G.simFx.boom(gp + V(0, H * 0.35, 0), R * 0.82) or nil
+        if sim then
+          G.simFx.cook(gp + V(0, H * 0.8, 0), math.clamp(L / 19, 0.7, 1.5), { delay = 0.55, fadeIn = 0.35 })
+        elseif tl <= 3 then fireball(p, R, k, style, L, true) end
         if tl <= 2 then groundRing(p, R, k) end
         if chunkOk then chunks(p, R, k, 14, M.model, wheels) end
         if far or tl <= 2 then burning(p, R, M.model, far) end

@@ -106,6 +106,12 @@ function Imports.init(G)
       end
     end
   end
+  -- 换涂装的那几套贴图（攻击-11、攻击-2、直-20 借 X-47B、MQ-9、UH-60 的外形；tools/build_rbxlx.py 写进地点文件）→ Imported.Skins.<型号>
+  do
+    local im = ServerStorage:FindFirstChild("ImportedModels")
+    local sk = im and im:FindFirstChild("Skins")
+    if sk and not imported:FindFirstChild("Skins") then sk.Parent = imported end
+  end
   if dup > 0 then
     print(TAG .. " 有 " .. dup .. " 块零件重复导入过：用了最后导入的那份（旧的在这次运行里去掉了，地点文件里的不动）")
   end

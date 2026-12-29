@@ -1,0 +1,12 @@
+[package]
+name = "x2b"
+version = "1.0.0"
+edition = "2021"
+description = "地点文件 rbxlx（文字）→ rbxl（二进制，小一大半）：用 Rojo 那套 rbx-dom 库"
+
+[dependencies]
+rbx_xml = "2"
+rbx_binary = "2"
+
+[profile.release]
+opt-level = 2

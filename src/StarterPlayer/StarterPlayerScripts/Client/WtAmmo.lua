@@ -36,7 +36,7 @@ function WtAmmo.init(G)
 
   local saved = {}   -- 科技树的键 → { 弹种 = 几发 }（这一局里记着）
   local layer = nil
-  local pend = {}   -- 还没解出来的弹种图：{ 图片框, 图名, 备用图标 }
+  local pend = {}   -- 还没解出来的弹种图：{ 图片框, 图名 }
   local function close()
     if layer then layer:Destroy() layer = nil end
     pend = {}
@@ -101,7 +101,7 @@ function WtAmmo.init(G)
     local function total(g) local s0 = 0 for _, k in ipairs(g.list) do s0 += cur[k] or 0 end return s0 end
 
     gui.Enabled = true
-    local RH, GH, W = 50, 54, 760   -- 一行弹、一件武器的标题、窗口宽
+    local RH, GH, W = 58, 54, 800   -- 一行弹、一件武器的标题、窗口宽
     local nRows = 0
     for _, g in ipairs(groups) do nRows += #g.list end
     local bodyH = nRows * RH + #groups * GH + (#groups - 1) * 8
@@ -133,7 +133,7 @@ function WtAmmo.init(G)
       redraw()
     end
     local IW = W - 32   -- 一行的宽
-    local xPen, cPen = 292, 46   -- 穿深四列从哪开始、每列多宽
+    local xPen, cPen = 332, 46   -- 穿深四列从哪开始、每列多宽
     local y = 0
     for gi, g in ipairs(groups) do
       local sec = K.section(body, "gun", T("vw." .. g.wid), UD2(0, 0, 0, y), UD2(0, IW, 0, 24))
@@ -158,28 +158,28 @@ function WtAmmo.init(G)
         row.Size, row.Position = UD2(0, IW, 0, RH - 5), UD2(0, 0, 0, y)
         K.skin(row, "well", { hi = false, t = okType and 0.3 or 0.55, line = Color3.new(1, 1, 1), lineT = 0.92 })
         y += RH
-        -- 弹的图（弹药栏那套写实弹种图；还没解出来先空着，解不出放个图标）
+        -- 弹的图（弹药栏那套写实弹种图，92 × 40；还没解出来、解不出就空着，不拿线条图标顶——用户 12-28「这个太卡通」）
         local img = K.mk("ImageLabel", row, "Pic", 2)
         img.BackgroundTransparency, img.ScaleType = 1, Enum.ScaleType.Fit
-        img.Size, img.Position = UD2(0, 76, 0, RH - 15), UD2(0, 6, 0, 5)
+        img.Size, img.Position = UD2(0, 113, 0, 49), UD2(0, 2, 0.5, -25)
         img.ImageTransparency = okType and 0 or 0.55
-        local function noPic()
-          local ic = K.icon(row, "ammo", 20, okType and C.MUTE or C.FAINT, false, 2)
-          ic.AnchorPoint, ic.Position = V2(0.5, 0.5), UD2(0, 44, 0.5, 0)
-        end
         local pn = G.ammoPicName and G.ammoPicName("ammo", k)
         if pn and G.ammoPicOn then
-          local r0 = G.ammoPicOn(img, pn, false, 2)
-          if r0 == nil and G.ammoPicWant then
+          if G.ammoPicFade and G.ammoPicFade(pn) then   -- 药筒往左伸出图外：左边先压暗、后透明（同弹药栏）
+            local gr = Instance.new("UIGradient")
+            gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0), NumberSequenceKeypoint.new(1, 0) })
+            gr.Parent = img
+          end
+          if G.ammoPicOn(img, pn, false, 2) == nil and G.ammoPicWant then
             G.ammoPicWant(pn, false, 2)
-            table.insert(pend, { img, pn, noPic })
-          elseif not r0 then noPic() end
-        else noPic() end
+            table.insert(pend, { img, pn })
+          end
+        end
         -- 型号 + 弹种（按现在的语言：用户 11-28「弹种这些还是根据语言改变吧」；原来写 [SABOT] / [穿甲] 这种火控上的字，中英混着）
         local kd = BAL.kindOf and BAL.kindOf(k)
         local nm2 = (G.ammoInfo and select(1, G.ammoInfo(k))) or (BAL.desig and BAL.desig(k)) or a.name or k
-        K.text(row, nm2, S.body, okType and C.TEXT or C.FAINT, UD2(0, 196, 0, 20), UD2(0, 92, 0.5, -20)).Name = "Name"
-        K.text(row, kd and T("ammo.t." .. kd) or "", S.tiny, okType and C.MUTE or C.FAINT, UD2(0, 196, 0, 16), UD2(0, 92, 0.5, 2)).Name = "Kind"
+        K.text(row, nm2, S.body, okType and C.TEXT or C.FAINT, UD2(0, 204, 0, 20), UD2(0, 126, 0.5, -20)).Name = "Name"
+        K.text(row, kd and T("ammo.t." .. kd) or "", S.tiny, okType and C.MUTE or C.FAINT, UD2(0, 204, 0, 16), UD2(0, 126, 0.5, 2)).Name = "Kind"
         if okType then
           -- 穿深：0 / 500 / 1000 / 2000 米（同资料卡；破甲弹、榴弹不随距离掉）
           if wa and wa.p0 then
@@ -254,10 +254,7 @@ function WtAmmo.init(G)
         table.remove(pend, i)
       else
         local r = G.ammoPicOn(p[1], p[2], false, 2)
-        if r ~= nil then
-          table.remove(pend, i)
-          if r == false then p[3]() end
-        end
+        if r ~= nil then table.remove(pend, i) end
       end
     end
   end)

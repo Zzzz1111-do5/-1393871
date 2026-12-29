@@ -1809,6 +1809,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   local function applyLook(look)
     clearOhl()
     G.opticNv = look == "nv"   -- 夜视档：昼夜（DayNight.lua）照夜视仪那样增亮
+    G.opticIr = (look == "whot" or look == "bhot") and look or nil   -- 热像档：地面的光压平（同 Drive.lua 的 G.sightIr）
     if look == "day" and G.isNight and G.isNight() then look = "dayN" end
     local L = LOOKS[look]
     if not L then icc.Enabled = false return end
@@ -1972,7 +1973,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     end
     og.Enabled = false
     icc.Enabled = false
-    G.opticNv = false
+    G.opticNv, G.opticIr = false, nil
     clearOhl()
     if o.useSight and G.driveSetSight then G.driveSetSight(false) end
     if c then ownHide(c, false) end

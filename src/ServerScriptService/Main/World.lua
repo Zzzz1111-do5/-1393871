@@ -215,6 +215,7 @@ function World.lighting()
     sky.MoonAngularSize = 13
     sky.SunAngularSize = 11   -- 默认 21：太大、像卡通；开镜时客户端再缩（DayNight.lua）
     sky.CelestialBodiesShown = true
+    if LL and LL.setSky then LL.setSky(sky, key) end
     sky.Parent = Lighting
   end)
   pcall(function()   -- 后期：亮的东西（火球、闪光、灯、曳光）泛光；调色（DayNight 跟着钟点改）
@@ -447,6 +448,16 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
       end
     end
   end
+  -- 长在地形里的石头（没导入石头模型时）：这几列抬到石头顶，整列是石头
+  local rTop, rMat = nil, nil
+  if MP.rockVoxOn and MP.rockCols then
+    rTop, rMat = MP.rockCols(x0, z0, N, RES)
+    for q, y in pairs(rTop or {}) do
+      if y > hs[q] + 1 then
+        if y > ymax then ymax = y end
+      else rTop[q] = nil end
+    end
+  end
   -- 海底只写上面 30 格（大陆坡再往下是开头铺好的海水和远海海底：深水里看不见，写全了近岸的块要多两三倍体素）
   local DW = math.min(D, 30)
   if ymax <= -DW + 0.5 then   -- 整块都比 30 格深（海水、海底已经铺了）
@@ -488,6 +499,8 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
         if top == Grass and not MP.GRASS then top = Leafy end
       end
       local under = MP.underMat and MP.underMat(top) or ((h > 20) and Rock or (h > 0.3 and Ground or Sand))
+      local rk = rTop and rTop[i * N + k + 1]
+      if rk then h, top, under = rk, MAT[rMat[i * N + k + 1]], MAT[rMat[i * N + k + 1]] end
       -- 最上面那层：序号 jT、占有率 oT（按开服量的网格器对照表，地面画出来正好在 h；没量出来同原来的写法）
       local jT, oT = surfAt(h, calFor(top))
       local sl = lo and lo[i * N + k + 1]   -- 壳的下沿（雪山山脚）：再往下是空的
@@ -1230,7 +1243,16 @@ function World.bakeCheck(ray)
   end
   return hit, #pts
 end
+-- 导入过石头模型没有：Imports.lua 开服时把 Imported.Rocks 这些文件夹先都建好（空的），要看里头有没有东西
+function World.rocksImported()
+  local imp = RS:FindFirstChild("Imported")
+  local r = imp and imp:FindFirstChild("Rocks")
+  return r ~= nil and #r:GetChildren() > 0
+end
 function World.terrain(onProgress, G, bake)
+  if Map.rockCols then   -- 没导入石头模型：石头写进地形（MapHoggar.lua、HoggarBuild.lua）
+    Map.rockVoxOn = not World.rocksImported() and not Map.rockBaked   -- rockBaked：现场烤了扫描模型的（World.probeArt）
+  end
   local T = workspace.Terrain
   local baked = nil
   pcall(function() baked = T:GetAttribute("Baked") end)
@@ -1845,7 +1867,36 @@ function World.trimShadows(root)
   return n
 end
 
+-- 能不能现场烘焙平滑沙丘、真天空（ReplicatedStorage/Bake.lua；只有阿哈加尔用、只在 Studio 里开）：真的烤一小块试试，结果写在 workspace 属性上告诉客户端
+function World.probeArt()
+  if not Map.BAKE_ART then return end
+  local ok, yes, why = pcall(function() return require(RS:WaitForChild("Bake")).test() end)
+  yes = ok and yes == true
+  local baked = nil
+  pcall(function() baked = workspace.Terrain:GetAttribute("Baked") end)
+  local d = (yes and not (baked and baked == bakeKey())) and 0.8 or 0   -- 地形早就烘在地点文件里的：沉不了，客户端把网格抬高一点
+  if Map.setDrop then Map.setDrop(d) end
+  workspace:SetAttribute("DuneDrop", d)
+  workspace:SetAttribute("BakeArt", yes)
+  if yes then
+    local LL = nil
+    pcall(function() LL = require(RS:WaitForChild("LightLooks")) end)
+    if LL and LL.useLow then LL.useLow() end
+    -- 石头：没导入的话现场烤实物扫描的那七种（RockBake.lua），碰撞也按真外形
+    if not World.rocksImported() then
+      local okR, t = pcall(function() return require(RS:WaitForChild("RockBake")).server() end)
+      Map.rockBaked = okR and t ~= nil
+      if not Map.rockBaked then warn("[全面大战场] 石头没烤成（" .. tostring(okR and require(RS.RockBake).why or t) .. "）：照旧写进地形") end
+    end
+    workspace:SetAttribute("RockArt", Map.rockBaked == true)
+    print("[全面大战场] 现场烘焙能用：平滑沙丘、真天空、低太阳" .. (Map.rockBaked and "、扫描的石头" or ""))
+  else
+    print("[全面大战场] 现场烘焙用不了（" .. tostring(why or yes) .. "）：地面、天空照原来的")
+  end
+end
+
 function World.build(G)
+  World.probeArt()
   World.lighting()
   local root = folder("Map")
   local deco = folder("Scenery", root)

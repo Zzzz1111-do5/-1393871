@@ -145,6 +145,16 @@ def main():
         out[node['name']] = t
         n += 1
     print('%-14s %3d 块' % (os.path.relpath(fn, os.path.join(ROOT, 'models')), n))
+  # 已经换成微电影材质那套贴图的（tools/models/filmtex.py 烘、cloudup.py 传）：平均色跟着换，不然贴图加载出来那一下会跳色
+  fj = os.path.join(ROOT, 'models', 'film_ids.json')
+  if os.path.exists(fj):
+    n = 0
+    for k, e in json.load(open(fj, encoding='utf-8'))['m'].items():
+      for nm, q in (e.get('parts') or {}).items():      # 名字就是 V_ztz99a2__Body_4 这样的整名
+        if q.get('c'):
+          out[nm] = [int(round(v)) for v in q['c'][:3]]
+          n += 1
+    print('%-14s %3d 块' % ('film_ids', n))
   lines = [
     '-- 自动生成（tools/models/tint.py），别手改：导入的原模型每块零件（MeshPart 的名字）的平均色——底色贴图按三角形面积取样 × 材质底色，sRGB 0–255',
     '--   贴图没加载出来（导入时上传失败、还在审核、被拒）或者导入时没带上材质颜色的，客户端 Tint.lua 用它上色，免得整块是白的',

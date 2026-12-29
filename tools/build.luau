@@ -238,7 +238,8 @@ else
 		environment = { Color3 = roblox.Color3, Vector3 = roblox.Vector3 },
 	})()
 	local lk = (mapBuild and looks.LOOK[mapBuild]) and mapBuild or "hoggar"   -- --map：照那张图的白天
-	L.ClockTime, L.TimeOfDay = 11, "11:00:00"
+	if lk == "hoggar" then L.ClockTime, L.TimeOfDay = 16.6, "16:36:00"   -- 同 Config.DayNight.lockDayMap
+	else L.ClockTime, L.TimeOfDay = 11, "11:00:00" end
 	L.GeographicLatitude = looks.LAT[lk]
 	for k, path in pairs(looks.PROP) do
 		local name = string.match(path, "^Lighting%.(.+)$")

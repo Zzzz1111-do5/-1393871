@@ -298,6 +298,7 @@ function Kit.init(G)
     local tn = now()
     if tn < (t.lwsPingT or 0) then return true end
     t.lwsPingT = tn + 2.5
+    G.fx({ k = "lased", id = t.id, p = from })   -- 激光压制装置转过去对准（客户端 LasHead.lua）
     local az = TM.bearing(t.root.CFrame * CF(0, -t.def.H / 2, 0), 0, from)
     local D = t.driver
     if D and D.pl then
@@ -335,6 +336,7 @@ function Kit.init(G)
       local d = (tp - s.pos).Magnitude
       if d > 2400 then return false end   -- 告警器看得到的距离（激光照射一开始就报，这里按导弹进到约 850 米）
       s.lws = true
+      G.fx({ k = "lased", id = t.id, p = s.pos })
       local az = TM.bearing(t.root.CFrame * CF(0, -t.def.H / 2, 0), 0, s.pos)
       local D = t.driver
       if D and D.pl then

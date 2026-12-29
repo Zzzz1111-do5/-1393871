@@ -20,3 +20,8 @@ __pycache__/
 
 # 子代理的独立工作区（Claude Code 建的 git worktree）
 .claude/worktrees/
+
+# tools/x2b 编出来的
+tools/x2b/target/
+# 带真模型的地点文件（build_rbxlx.py art）：八九十 MB，直接发给用户，不进 git
+/RobloxTotalBattlefield.rbxl

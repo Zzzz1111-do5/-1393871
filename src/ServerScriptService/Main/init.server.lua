@@ -44,7 +44,11 @@ end
 Remotes.Parent = RS
 
 local fxq = {}
-function G.fx(e) fxq[#fxq + 1] = e end
+function G.fx(e)
+  -- 平滑沙丘盖在体素上面时（阿哈加尔，Studio 里现场烘焙的那层）：射线打到的是沉下去八分之几格的体素——弹着点、爆点抬到看得见的地面上
+  if Map.fxTop and typeof(e.p) == "Vector3" then e.p = Map.fxTop(e.p) end
+  fxq[#fxq + 1] = e
+end
 -- 发一条文字（编号 + 参数，客户端按自己的语言翻译）；kind：info / good / bad / kill / center
 function G.msg(pl, kind, key, ...)
   if pl then G.R.Msg:FireClient(pl, kind, key, ...) end
@@ -108,7 +112,7 @@ G.ACT = ACT   -- 各模块往里登记客户端能发来的操作：ACT.deploy =
 G.World = require(script:WaitForChild("World"))
 -- 12-01 用户「删」：步兵那一套（Gunsmith 改枪、Revive 倒地救援、Squads 小队、Bots 电脑步兵）纯载具对战里用不到，删了；
 --   Tactical（平板的空中打击、空投）留着：武器测试场（Armory）照它那套落弹
-for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "AIAir", "Tactical", "Battle", "Trees", "Armory" }) do
+for _, name in ipairs({ "Places", "Imports", "ArtServe", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "AIAir", "Tactical", "Battle", "Trees", "Armory" }) do
   local mod = script:FindFirstChild(name)
   if mod then
     local ok, err = pcall(function() require(mod).init(G) end)

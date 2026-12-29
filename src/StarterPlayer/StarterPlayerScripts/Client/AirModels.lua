@@ -450,7 +450,10 @@ local function usable(info, f, key)
   if not (info and f) then return false end
   if complete[f] then return true end
   local n = f:GetAttribute("N")   -- 服务器记的块数（Imports.lua）
-  if n and #f:GetChildren() < n then return false end
+  if n and #f:GetChildren() < n then
+    if f:GetAttribute("Art") and AM.wantArt then AM.wantArt(key, AM.artPri) end   -- 地点文件里带着的真模型（VehArt.lua）：去装，好了再重搭
+    return false
+  end
   local miss, missV, totV, total = {}, 0, 0, 0
   for name, p in pairs(info.parts) do
     local v = (p.s and p.s[1] * p.s[2] * p.s[3]) or 1
@@ -536,27 +539,38 @@ local PIT_FIX = {
 }
 AM.PIT_FIX = PIT_FIX
 
-function AM.importedFor(d)
+function AM.importedFor(d, pri)
+  AM.artPri = pri
   local imp = RS:FindFirstChild("Imported")
   local air = imp and imp:FindFirstChild("Air")
   if not (IA and air) then return nil end
   local list = {}
   -- 自己的原模型（alias / old）找不到就用同族那一型的（AirDefs 的 like：AH-64DJ 借 AH-64E、CH-47J 借 CH-47）
   for _, id in ipairs({ d.id, d.like }) do
-    if IA.alias and IA.alias[id] then table.insert(list, IA.alias[id]) end
+    if IA.alias and IA.alias[id] then table.insert(list, { IA.alias[id], id }) end
     local old = IA.old and IA.old[id]
-    if type(old) == "string" then table.insert(list, old)
-    elseif type(old) == "table" then for _, k in ipairs(old) do table.insert(list, k) end end
+    if type(old) == "string" then table.insert(list, { old, id })
+    elseif type(old) == "table" then for _, k in ipairs(old) do table.insert(list, { k, id }) end end
   end
-  for _, k in ipairs(list) do
+  local skins = imp:FindFirstChild("Skins")   -- 换涂装的那几套贴图（攻击-11、攻击-2、直-20）
+  for _, it in ipairs(list) do
+    local k = it[1]
     local plain = string.sub(k, -1) == "~"
     local key = plain and string.sub(k, 1, -2) or k
     local info = IA.m and IA.m[key]
     if info and not info.pit and PIT_FIX[key] then info.pit = PIT_FIX[key] end   -- 没量眼位的补上（座舱内饰、外模型里的飞行员都按它摆）
+    -- 换涂装借外形的（攻击-11、攻击-2、直-20）：地点文件里带着它自己的一份（外形 + 自己的贴图）就用自己的
+    local own = plain and air:FindFirstChild(it[2])
+    if own and own:GetAttribute("Art") then
+      if usable(IA.m[it[2]] or info, own, it[2]) then return { key = key, pre = "A_" .. it[2] .. "__", info = IA.m[it[2]], folder = own, plain = false, O = V(0, -d.gearH, 0), noGear = false } end
+      return nil
+    end
     local f = air:FindFirstChild(key)
+    if f and f:GetAttribute("Art") and info and not usable(info, f, key) then return nil end   -- 在装了：不退回老版
     if usable(info, f, key) then
       local lift = NOGEAR[key]
-      return { key = key, info = info, folder = f, plain = plain, O = V(0, -d.gearH + (lift or 0), 0), noGear = lift ~= nil }   -- 模型坐标的高度 0 是停在地上时的地面
+      local wear = plain and skins and skins:FindFirstChild(it[2]) or nil   -- 有自己那套贴图就换贴图，不刷成一个颜色
+      return { key = key, info = info, folder = f, plain = plain and not wear, wear = wear, O = V(0, -d.gearH + (lift or 0), 0), noGear = lift ~= nil }   -- 模型坐标的高度 0 是停在地上时的地面
     end
   end
   return nil
@@ -599,12 +613,20 @@ local function axisY(a)
   return CFrame.fromAxisAngle(up:Cross(a).Unit, math.acos(dot))
 end
 
+-- 蒙皮的质感照微电影（用户 12-27「以及你做的载具和飞机的质感」）：Metal 是一面镜子，机身成了亮铁皮、颜色跟着天空变；
+--   换成 Rubber——粗糙度 0.58、带一成八的金属光：军机那种半哑光的低可视漆。起落架镀铬的活塞杆照旧是亮金属
+local SKINM = MAT.Rubber
+local function skinMat(mat, c)
+  if mat == MAT.Metal and c.R + c.G + c.B < 2.5 then return SKINM end   -- 只有镀铬的活塞杆留着金属
+  return mat
+end
+
 local function newPart(m, size, color, mat, shape, tr, cls)
   local p = Instance.new(cls or "Part")
   if shape then p.Shape = shape end
   p.Size = V(math.max(size.X, 0.05), math.max(size.Y, 0.05), math.max(size.Z, 0.05))
   p.Color = color
-  p.Material = mat or MAT.SmoothPlastic
+  p.Material = skinMat(mat, color) or MAT.SmoothPlastic
   p.Transparency = tr or 0
   p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
   p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
@@ -1331,7 +1353,7 @@ function AM.build(d, team, load)
               local mp = Tint.fix(src:Clone(), src)
               mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.CastShadow = true, false, false, false, false
               mp.Size = V(p.s[1], p.s[2], p.s[3]) * k
-              if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") then mp.Color, mp.Material = RGB(p.col[1], p.col[2], p.col[3]), MAT.Metal end
+              if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") then mp.Color, mp.Material = RGB(p.col[1], p.col[2], p.col[3]), MAT.Rubber end   -- 12-27 烧过的喷管是暗的，不反镜面光
               mp.Parent = m
               local cc0 = CF(throat + V(p.c[1], p.c[2], p.c[3]) * k) * TURN
               local H = hinge[p.g]
@@ -2130,21 +2152,29 @@ function AM.build(d, team, load)
     local I, O = imp.info, imp.O
     wingOf = {}
     for name, p in pairs(I.parts) do
-      local src = imp.folder:FindFirstChild("A_" .. imp.key .. "__" .. name)
+      local src = imp.folder:FindFirstChild((imp.pre or ("A_" .. imp.key .. "__")) .. name)
       if src and src:IsA("BasePart") then
         local mp = Tint.fix(src:Clone(), src)
         mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
         mp.Size = V(p.s[1], p.s[2], p.s[3])
         local okT, tid = pcall(function() return mp.TextureID end)   -- 不是 MeshPart 的没有这个属性
         local bare = not mp:FindFirstChildOfClass("SurfaceAppearance") and (not okT or (tid or "") == "")
-        if imp.plain then   -- 拿美军机代的：去掉原机涂装（国籍标志、舷号在底色贴图里），按我方蒙皮色
+        if imp.wear and not bare then   -- 借别的飞机外形的：换上自己的涂装贴图（同一份网格、同一套贴图坐标）
+          for _, sa in ipairs(mp:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
+          local sa = imp.wear:Clone()
+          sa.Name = "SurfaceAppearance"
+          sa.Parent = mp
+          mp.Material = SKINM
+        elseif imp.plain then   -- 拿美军机代的：去掉原机涂装（国籍标志、舷号在底色贴图里），按我方蒙皮色
           for _, sa in ipairs(mp:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
           pcall(function() mp.TextureID = "" end)
-          if not p.a then mp.Color, mp.Material = skin, MAT.SmoothPlastic end
+          if not p.a then mp.Color, mp.Material = skin, SKINM end
         elseif p.col and bare then   -- 原模型这块本来就没贴图：照原材质颜色（Studio 导入不一定带过来）
           mp.Color = RGB(p.col[1], p.col[2], p.col[3])
-          mp.Material = p.met and MAT.Metal or MAT.SmoothPlastic
+          mp.Material = p.a and MAT.SmoothPlastic or SKINM
           if p.a then mp.Transparency = 1 - p.a end
+        elseif not p.a and mp.Transparency < 0.1 and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
+          mp.Material = SKINM   -- 有贴图的：导入器给的塑料换成半哑光的蒙皮漆（自带粗糙度贴图的照它自己的）
         end
         local gl = I.glow and I.glow[name]
         if gl then   -- 自己发光的灯带（歼-20 机头两侧、两片垂尾上的绿色电致发光编队灯，tools/models/airpaint.py）：去掉贴图，Neon

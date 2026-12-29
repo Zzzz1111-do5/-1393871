@@ -84,6 +84,7 @@ end
 
 function Tint.fix(p, src)
   if not DATA or not p then return p end
+  if src and src:GetAttribute("Art") then return p end   -- 现场装配的真模型（VehArt.lua）：贴图就在本机，不用查
   local name = (src and src.Name) or p.Name
   local c = DATA[name]
   if not c then return p end

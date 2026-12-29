@@ -284,7 +284,6 @@ function HangarUi.build(G, H, A)
   local plate = mk("Frame", box, "NamePlate", 1)
   plate.Size, plate.Position = UDim2.new(1, -12, 0, NH), UDim2.fromOffset(6, 6)
   K.skin(plate, "tab", { t = 0, grain = 0.93, hi = 0.8, r = 2 })
-  K.screws(plate, mobile and 5 or 6, mobile and 5 or 6, 2)
   H.selName = K.text(plate, "", mobile and S.body or S.title - 1, HEAD, UDim2.new(1, -124, 0, mobile and 20 or 26), UDim2.fromOffset(PX, mobile and 5 or 6))
   H.selName.Name = "SelName"
   local flag = mk("Frame", plate, "SelFlag", 2)
@@ -377,7 +376,6 @@ function HangarUi.build(G, H, A)
   menu.Size, menu.Position = UDim2.fromOffset(LW, 300), UDim2.new(1, -M0, 0, PY)
   menu.Active = true
   K.back(menu, "panel", { t = 0.05 })
-  K.screws(menu, mobile and 7 or 9, mobile and 6 or 8, 2)
   H.menu = menu
   local rows = mk("Frame", menu, "Rows", 1)
   rows.Size, rows.Position, rows.BackgroundTransparency = UDim2.new(1, -24, 1, -20), UDim2.fromOffset(12, 10), 1

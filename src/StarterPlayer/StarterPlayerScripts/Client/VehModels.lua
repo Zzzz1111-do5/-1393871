@@ -57,7 +57,7 @@ do
 end
 -- 型号 → 原模型：先找 alias 的模型键；那个模型还没导入（Studio 里没导新 GLB）就退回 old 的旧模型键
 --   （用户 11-23「原模型也换成这个」：M1A1 换成从 Sketchfab 原文件直接转的 m1a1i，没重新导入的照旧用以前的 m1a1）
-local function importedFor(d)
+local function importedFor(d, pri)
   if not IM then return nil end
   local imp = RS:FindFirstChild("Imported")
   local veh = imp and imp:FindFirstChild("Veh")
@@ -69,7 +69,10 @@ local function importedFor(d)
     local f = info and veh and veh:FindFirstChild(key)
     if f then
       local n = f:GetAttribute("N")   -- 服务器记的块数：还没全复制过来就先不用（View 等块齐了再重建）
-      if n and #f:GetChildren() < n then return nil end
+      if n and #f:GetChildren() < n then
+        if f:GetAttribute("Art") and VehModels.wantArt then VehModels.wantArt(key, pri) end   -- 地点文件里带着的真模型（VehArt.lua）：去装，好了再重搭
+        return nil
+      end
       return key, info, f
     end
   end
@@ -95,6 +98,26 @@ local CAMO = {
 }
 local TRACK, RUBBER, STEEL, GLASS = RGB(44, 44, 46), RGB(28, 28, 30), RGB(70, 72, 74), RGB(40, 54, 62)
 
+-- 载具的质感照微电影（用户 12-27「把宣传片的画质……以及你做的载具和飞机的质感」）：
+--   Roblox 的 Metal 是一面镜子（粗糙度 0.18、整块当金属反光），拿它当车漆就是一层亮铁皮；SmoothPlastic 发亮发油。真车是哑光迷彩漆，上面落一层土。
+--   · 漆面一律 Concrete：粗糙度 0.71、不反金属光，自己的底色最接近白——迷彩颜色不走样；
+--   · 深色的枪管、枪架、履带、轮胎用 Rubber：粗糙度 0.58、只带一点点金属光（磷化钢、橡胶）；
+--   · 土：车轮和履带盖四成，车体越靠近地面越多（离地 1.5 米以下三成渐变到一成），炮塔、炮薄薄一层
+local PAINT, DULL = MAT.Concrete, MAT.Rubber
+local function matte(mat, c)
+  if mat == nil or mat == MAT.Metal or mat == MAT.SmoothPlastic or mat == MAT.Plastic or mat == MAT.DiamondPlate then
+    return (c.R + c.G + c.B < 0.72) and DULL or PAINT
+  end
+  return mat
+end
+VehModels.matte = matte
+-- 土的颜色跟着图走：沙漠是沙尘，别的图是干泥巴
+local function dustColor()
+  local ok, Cfg = pcall(function() return require(RS:WaitForChild("Config", 3)) end)
+  if ok and type(Cfg) == "table" and Cfg.Map == "hoggar" then return RGB(188, 156, 112) end
+  return RGB(122, 106, 84)
+end
+
 -- paint：科技树暂用车的真车涂装（TechTree.paint，{ base, dark, light } 各是 RGB 三元组）；没给就按阵营
 function VehModels.build(d, team, mods, paint)
   local C = CAMO[team] or CAMO.atk
@@ -106,13 +129,20 @@ function VehModels.build(d, team, mods, paint)
   m.Name = d.id
   local parts, wheels = {}, {}
   local rng = Random.new(#d.id * 7919 + (team == "def" and 1 or 0))
+  local DUSTC = dustColor()
 
   local function add(group, size, off, color, mat, shape, idx)
+    local mt = matte(mat, color)
+    if mt == PAINT or mt == DULL then   -- 落土（见 matte 上面的说明）
+      local k = (group == "wheel" or group == "seg") and 0.4
+        or (group == "hull") and 0.1 + 0.24 * math.clamp((4.2 - off.Y) / 3.2, 0, 1) or 0.08
+      color = color:Lerp(DUSTC, k)
+    end
     local p = Instance.new((shape == "wedge") and "WedgePart" or "Part")
     if shape and shape ~= "wedge" then p.Shape = shape end
     p.Size = size
     p.Color = color
-    p.Material = mat or MAT.SmoothPlastic
+    p.Material = mt
     p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
     p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
     p.CFrame = off
@@ -205,6 +235,8 @@ function VehModels.build(d, team, mods, paint)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
     local rpiv = info.rws and info.rws.p and v3o(info.rws.p) or nil
     local rgpiv = info.rws and info.rws.g and v3o(info.rws.g) or nil
+    local laspiv = info.las and info.las.p and v3o(info.las.p) or nil
+    local lahpiv = laspiv and v3o(info.las.g) or nil
     -- 坦克不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）：原模型里拆出来的机枪（RwsGun）不画，
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
@@ -274,10 +306,11 @@ function VehModels.build(d, team, mods, paint)
     local noEraLook = d.noEra == true
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
+      if p.g == "Link" then src = nil end   -- 履带板的模板（VehArt.lua / Tracks.lua）：不是车身上的块
       if p.k == "era" then   -- 一块块的砖：先只记下模板，炸到这一组才用
-        if src and src:IsA("BasePart") then
+        if (src and src:IsA("BasePart")) or folder:GetAttribute("Art") then   -- 现场装配的：砖晚一点才烤好，用的时候再找
           eraT[p.ek] = eraT[p.ek] or {}
-          table.insert(eraT[p.ek], { src = src, p = p })
+          table.insert(eraT[p.ek], { src = src, p = p, nm = "V_" .. ikey .. "__" .. name })
         end
         src = nil
       elseif p.k == "erag" and noEraLook and not p.eo then
@@ -303,10 +336,13 @@ function VehModels.build(d, team, mods, paint)
         end
         -- 原模型里这块本来就没贴图（JLTV、M270 整车都是）：照原材质的颜色上色——Studio 导入时不一定把材质颜色带过来
         local okT, tid = pcall(function() return mp.TextureID end)   -- 不是 MeshPart 的没有这个属性
-        if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") and (not okT or (tid or "") == "") then
+        local hasSA = mp:FindFirstChildOfClass("SurfaceAppearance") ~= nil
+        if p.col and not hasSA and (not okT or (tid or "") == "") then
           mp.Color = Color3.fromRGB(p.col[1], p.col[2], p.col[3])
-          mp.Material = p.met and Enum.Material.Metal or Enum.Material.SmoothPlastic
+          mp.Material = p.a and Enum.Material.SmoothPlastic or matte(nil, mp.Color)   -- 12-27 哑光（见 matte）；透明的（玻璃）照旧
           if p.a then mp.Transparency = 1 - p.a end
+        elseif p.k ~= "glass" and p.k ~= "cav" and mp.Transparency < 0.1 and mp.Material ~= MAT.Neon and mp.Material ~= MAT.Glass then
+          mp.Material = PAINT   -- 有贴图的：导入器给的塑料换成哑光漆（颜色还是贴图的；自带粗糙度贴图的照它自己的）
         end
         local c = gunScaled or v3o(p.c)
         local grp, off, wi = "hull", CF(c), nil
@@ -321,6 +357,9 @@ function VehModels.build(d, team, mods, paint)
           wi = (p.g == "Agl1") and 1 or 2
           grp, off = "agl", CF(c - d.agl.piv[wi])
           hasAgl = true
+        elseif (p.g == "Las" or p.g == "LasH") and laspiv then   -- 炮塔顶的激光压制装置（99A，LasHead.lua）：底座转、机头俯仰
+          grp, off = (p.g == "Las") and "las" or "lah", CF(c - ((p.g == "Las") and laspiv or lahpiv))
+        elseif p.g == "Las" or p.g == "LasH" then grp, off = "turret", CF(c - tpiv)
         elseif p.g == "Rws" and rpiv then grp, off = "rws", CF(c - rpiv)
         elseif p.g == "RwsGun" and rgpiv then grp, off = "rwg", CF(c - rgpiv)
         elseif p.g == "Rws" or p.g == "RwsGun" then grp, off = "turret", CF(c - tpiv)   -- 元数据里没写转轴的车顶机枪：至少跟着炮塔转（原来落到车体上，转炮塔它不动；用户 11-29「机枪不会旋转」）
@@ -340,6 +379,7 @@ function VehModels.build(d, team, mods, paint)
           grp, wi, legLoc = "leg", p.lg, CF(c - h)
         end
         off = off * TURN   -- 绕这块自己的中心补回导入时转掉的半圈
+        if p.fl then off = off * TURN end   -- 借另一边车轮网格的（VehArt.lua）：再转半圈，外面还朝外
         if legLoc then
           legLoc = legLoc * TURN
           off = VD.legCF(d, legs[wi].h, legs[wi].side, 0, p.lk == "j") * legLoc
@@ -383,16 +423,19 @@ function VehModels.build(d, team, mods, paint)
     eraSpawn = function(ek)
       local out = {}
       for _, t in ipairs(eraT[ek] or {}) do
-        local mp = Tint.fix(t.src:Clone(), t.src)
-        mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
-        mp.Size = v3(t.p.s)
-        local c = v3o(t.p.c)
-        local grp, off = "hull", CF(c)
-        if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
-        off = off * TURN
-        mp.CFrame = off
-        mp.Parent = m
-        table.insert(out, { mp, grp, off })
+        t.src = t.src or folder:FindFirstChild(t.nm)
+        if t.src then
+          local mp = Tint.fix(t.src:Clone(), t.src)
+          mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+          mp.Size = v3(t.p.s)
+          local c = v3o(t.p.c)
+          local grp, off = "hull", CF(c)
+          if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
+          off = off * TURN
+          mp.CFrame = off
+          mp.Parent = m
+          table.insert(out, { mp, grp, off })
+        end
       end
       return out
     end
@@ -438,7 +481,10 @@ function VehModels.build(d, team, mods, paint)
       local tc = RGB(LK.tint[1], LK.tint[2], LK.tint[3])
       for _, it in ipairs(parts) do
         local sa = it[1]:FindFirstChildOfClass("SurfaceAppearance")
-        if sa then pcall(function() sa.Color = tc end) end
+        if sa and not it[1]:GetAttribute("KitNat") then
+          local k = it[1]:GetAttribute("KitTint")
+          pcall(function() sa.Color = k and Color3.new(k.R * tc.R, k.G * tc.G, k.B * tc.B) or tc end)
+        end
       end
     end
     -- 火箭炮打过的管口（M270，12-11 第七十六包）：原模型的管口露着火箭头、和管子是同一块网格（藏不掉）——每个管口备一块黑的短圆柱
@@ -464,7 +510,7 @@ function VehModels.build(d, team, mods, paint)
       end
     end
     extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl, legs = legs, tubeCaps = tubeCaps, ammoVis = ammoVis,
-      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
+      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, laspiv = laspiv and (laspiv - tpiv) or nil, lahpiv = laspiv and (lahpiv - laspiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
   if not ikey then
@@ -697,7 +743,7 @@ function VehModels.build(d, team, mods, paint)
       end
       extra.nBarrels = 2
     else
-      tube(gun, 0, 0, -0.6, -Gd.len, Gd.cal, RGB(52, 54, 52))
+      tube(gun, 0, 0, -0.6, -Gd.len, Gd.cal, (Gd.cal >= 0.3) and C.base:Lerp(RGB(52, 54, 52), 0.25) or RGB(52, 54, 52))   -- 坦克炮管和车身同一道漆，机关炮管是裸钢
       tube(gun, 0, 0, -0.9, -Gd.len * 0.5, Gd.cal * 1.18, C.base)   -- 热护套
       if Gd.fume then tube(gun, 0, 0, -Gd.len * 0.42, -Gd.len * 0.55, Gd.cal * 1.7, C.base) end
       if Gd.brake then gun(V(Gd.cal * 2.4, Gd.cal * 1.5, Gd.cal * 2.8), CF(0, 0, -Gd.len), RGB(48, 50, 50)) end
@@ -1204,7 +1250,7 @@ function VehModels.build(d, team, mods, paint)
   end
 
   return { model = m, parts = parts, wheels = wheels, dust = dust, exhaust = exhaust, fire = fire, black = black, def = d, lamps = lamps,
-    imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
+    imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, laspiv = extra.laspiv, lahpiv = extra.lahpiv, carve = extra.carve,
     nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
     agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
     legs = extra.legs,   -- 切出来的支腿（爱国者）：View 按展开程度绕铰链摆（leg 组）
@@ -1318,6 +1364,8 @@ function VehModels.pose(M, d)
     elseif grp == "gun" then cf = gF * off
     elseif grp == "rws" then cf = rF * off
     elseif grp == "rwg" then cf = rgF * off
+    elseif grp == "las" then cf = tF * CF(M.laspiv) * off
+    elseif grp == "lah" then cf = tF * CF(M.laspiv) * CF(M.lahpiv) * off
     elseif grp == "aps" then cf = tF * ((M.apsPiv and M.apsPiv[idx]) or CF()) * off   -- Trophy 发射器（不转）
     elseif grp == "kit" then cf = kF * off
     elseif grp == "wheel" then

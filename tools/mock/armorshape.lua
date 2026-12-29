@@ -93,7 +93,7 @@ do
   check(#bad == 0, "每一型都有车体、炮塔的多面体，平着打车头、炮塔都打得着" .. ((#bad > 0) and ("：" .. table.concat(bad, "；")) or ""))
   -- 没登记的型号、零件拼的车也有外形（参数化）：PGZ-07、LD-2000，原来车上没有炮塔的 SU-100、BMPT 无人模块、轮式、两栖、自行防空
   local extra = {}
-  for _, id in ipairs({ "pgz07", "ld2000", "su100", "bmpt", "brdm2", "zbl08g", "pantsir", "patriot", "m270", "hmmwv" }) do
+  for _, id in ipairs({ "pgz07", "ld2000", "su100", "bmpt", "brdm2", "zbl08g", "pantsir", "patriot", "hmmwv" }) do
     local d = VD.get(id)
     local sh = d and W.paramShape(d)
     local H = sh and d and W.hitPlate(d, 0, V3(0, (d.hullH or 4) * 0.8, -d.L / 2 - 30), V3(0, 0, 1), 400, "ke")

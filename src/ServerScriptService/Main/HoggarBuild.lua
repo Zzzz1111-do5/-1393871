@@ -7,7 +7,8 @@
 --     碰撞体只摆交战区和界外 2600 格以内的（q.col，一千七百来块：出了界读 30 秒，车开不远；再远的只在客户端画）。
 --     导入过 models/rocks/rocks.glb（Sketchfab 上 CC BY 的石头，RockMeta.lua）：用中档的网格当碰撞体，看不见（全透明），
 --     画面在客户端按远近换粗细（Client/BigRocks.lua：近 / 中 / 远三档，整个战区一直画着——流式加载只送身边约三公里的零件，
---     远处的石头得在本机另画）。没导入时用半埋的圆石，客户端 RockFaces 给近处的圆石换上砂岩棱面。
+--     远处的石头得在本机另画）。没导入时交战区里的石头直接写进体素地形（Map.rockVoxOn：World.lua writeChunk 照 RockRelief.lua 的高度图写），
+--     这里的圆球只当碰撞体、看不见；体素那一块外面的还是半埋的圆石，客户端 RockFaces 给近处的换上砂岩棱面。
 --   · 仙人掌、枯树、枯灌木（Map.TREES）不在这里：只在客户端画（Scenery.lua），谁倒了由 Trees.lua 同步
 --   · 交战区四周原来有一道看不见的墙（±8400 格的方框，只挡人和车）——12-06 拆了：照战雷，边上没有墙，出了界读 30 秒（Armor.lua）
 local RS = game:GetService("ReplicatedStorage")
@@ -34,6 +35,7 @@ function HoggarBuild.build(World, root, G)
   local rf = folder("Rocks", sf)
   local imp = RS:FindFirstChild("Imported")
   local impRocks = imp and imp:FindFirstChild("Rocks")
+  local bakedT = Map.rockBaked and require(RS:WaitForChild("RockBake")).tmpl or nil   -- 没导入、现场烤的（World.probeArt）
   -- 这一种导入了没有：碰撞用中档（M），没有中档用近档
   local tmpl = {}
   local function template(k)
@@ -51,7 +53,8 @@ function HoggarBuild.build(World, root, G)
           end
         end
       end
-      tmpl[k] = t
+      tmpl[k] = t or (bakedT and bakedT[k]) or false
+      t = tmpl[k]
     end
     return t
   end
@@ -89,6 +92,8 @@ function HoggarBuild.build(World, root, G)
       b:SetAttribute("RockIndex", q.id)
       b.CastShadow = true
       b:SetAttribute("RockK", q.k)
+      local hid = Map.rockVoxOn and Map.rockInVox(q)
+      if hid then b.Transparency, b.CastShadow = 1, false end
       if h > hh + 2 then
         local r2 = math.max(3, r * 0.55)
         local b2 = part(rf, V(r2 * 2, r2 * 2, r2 * 2), CF(q.x + r * 0.12, q.gy + (hh + h) / 2, q.z - r * 0.1), tone, MAT.Sandstone, Enum.PartType.Ball, true)
@@ -98,6 +103,7 @@ function HoggarBuild.build(World, root, G)
         st.MeshType = Enum.MeshType.Sphere
         st.Scale = V(1, math.max(1, (h - hh) / r2), 1)
         st.Parent = b2
+        if hid then b2.Transparency, b2.CastShadow = 1, false end
       end
       nBall += 1
     end

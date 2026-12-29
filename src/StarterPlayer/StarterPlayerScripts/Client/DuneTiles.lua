@@ -13,6 +13,9 @@
 --     Roblox 导入时把每块网格各自转掉的那半圈（ImportTurn.lua）
 --   · 坦克交战区（体素那一块，±10240）里也摆，沉下去 5 格：近处体素盖着它；远处体素不画（或者流式加载还没送到）的地方它顶上，不露空
 --   · 不挡人、不挡射线、不碰撞：飞机撞地照地形函数（同一张面）
+--   12-28 第一百一十包：没导入也行——Studio 里能现场烘焙时（workspace 属性 BakeArt，见 ReplicatedStorage/Bake.lua）由 DuneBake.lua 照同一份高度现拼现烤，
+--     摆法一样，多两件事：交战区里不沉下去、盖在体素上面（体素那边沉了 DuneDrop 格，只管碰撞；看得见的地面、车、印子都照 Map.height：G.groundSkin、Map.skinTop），
+--     镜头周围三乘三块再换成更细的（FI）
 --   G.duneTiles：{ on, covers(x0, z0, x1, z1), center, edge, n, queue, why }——HoggarFar 看它：这一格归网格画的就不拼
 local DuneTiles = {}
 
@@ -37,6 +40,9 @@ function DuneTiles.init(G)
     end
   end
 
+  local DB = require(script.Parent:WaitForChild("DuneBake"))
+  local canBake = true
+  local function baking() return canBake and Map.BAKE_ART == true and workspace:GetAttribute("BakeArt") == true end
   local state = { on = false, cells = {}, n = 0, why = "没导入", edge = 0, queue = 0 }
   G.duneTiles = state
   function state.covers() return false end
@@ -46,6 +52,13 @@ function DuneTiles.init(G)
     local imp = RS:FindFirstChild("Imported")
     local f = imp and imp:FindFirstChild("Terrain")
     local d = f and f:FindFirstChild("dune")
+    if not d and baking() then   -- 没导入、能现场烤
+      DB.start(G)
+      if DB.why then return nil, "现场烘焙没成：" .. DB.why end
+      if not DB.sets then return nil, string.format("现场在烤（%d / %d 块）", DB.n, DB.total) end
+      state.have = { H = PN * PN, L = PN * PN, X = PN * PN }
+      return { HI = DB.sets.HI, LO = DB.sets.LO, XL = DB.sets.XL, baked = true }
+    end
     if not d then return nil, "没导入" end
     local nWant = d:GetAttribute("N")
     if type(nWant) == "number" and #d:GetChildren() < nWant then return nil, "还在传（" .. #d:GetChildren() .. " / " .. nWant .. "）" end
@@ -89,7 +102,7 @@ function DuneTiles.init(G)
 
   local sets = nil
   local folder = nil
-  local SANDC = Color3.fromRGB(198, 168, 106)
+  local SANDC = Color3.fromRGB(222, 189, 138)
   local SANDC0 = SANDC   -- 服务器设的原色
   -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
@@ -124,7 +137,11 @@ function DuneTiles.init(G)
   local queue = {}
   local hidden = true
 
-  local function recOf(set, i, k) return sets[set][((i + OPX) % PN) * PN + ((k + OPZ) % PN)] end
+  local function unit(i, k) return ((i + OPX) % PN) * PN + ((k + OPZ) % PN) end
+  local function recOf(set, i, k)
+    if set == "FI" then return DB.fine(unit(i, k)) or sets.HI[unit(i, k)] end
+    return sets[set][unit(i, k)]
+  end
   local function drop(c)
     if c.part then
       table.insert(c.rec.pool, c.part)
@@ -138,6 +155,10 @@ function DuneTiles.init(G)
     local p = table.remove(rec.pool)
     if not p then
       p = rec.part:Clone()
+      if rec.baked then
+        rec.out = rec.out or {}
+        rec.out[p] = true   -- 摆过的都记着：沙纹贴图后到的话给它们补上
+      end
       p.Name = "Dune"
       p.Anchored = true
       p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
@@ -147,9 +168,9 @@ function DuneTiles.init(G)
       pcall(function() p.Locked = true end)
       pcall(function() p.DoubleSided = true end)   -- 裙边从两边都看得见（档和档的接缝靠它挡）
     end
-    if p.Color ~= SANDC then p.Color = SANDC end
+    if not rec.baked and p.Color ~= SANDC then p.Color = SANDC end
     local inCore = c.i >= CI0 and c.i <= CI1 and c.k >= CK0 and c.k <= CK1
-    p.CFrame = CF((c.i + 0.5) * PS, BASE + rec.cy - (inCore and SINK or 0), (c.k + 0.5) * PS) * TURN
+    p.CFrame = CF((c.i + 0.5) * PS, BASE + rec.cy - (inCore and state.sink or 0), (c.k + 0.5) * PS) * TURN
     p.Parent = folder
     c.part = p
     state.n += 1
@@ -166,7 +187,7 @@ function DuneTiles.init(G)
         drop(c)
         cells[key] = nil
       else
-        local w = lodOf(d)
+        local w = (c.set == "FI" and d <= 1) and "FI" or lodOf(d)
         c.next = nil   -- 上次调档还没轮到，镜头又回来了：取消过时的请求
         if w ~= c.set then   -- 换档：新的摆上再收旧的（work 里）
           c.next = w
@@ -206,6 +227,28 @@ function DuneTiles.init(G)
     return i0 >= center[1] - R_XL and i1 <= center[1] + R_XL and k0 >= center[2] - R_XL and k1 <= center[2] + R_XL
   end
 
+  -- 现在摆着的那块网格在 (x, z) 处多高（跟前的 FI 96 格、HI 64 格；再远的不管，返回 nil）：照拼的时候同一种切法（DuneBake.lua：对角线从 (i, k+1) 到 (i+1, k)）
+  local CUT = { FI = 96, HI = 64 }
+  local function surfaceAt(x, z)
+    local i, k = floor(x / PS), floor(z / PS)
+    local c = cells[ck(i, k)]
+    local n = c and c.part and CUT[c.set]
+    if not n then return nil end
+    local s = PS / n
+    local u, v = (x - i * PS) / s, (z - k * PS) / s
+    local a, b = min(floor(u), n - 1), min(floor(v), n - 1)
+    u, v = u - a, v - b
+    local x0, z0 = i * PS + a * s, k * PS + b * s
+    local h = Map.height
+    if u + v < 1 then
+      local o = h(x0, z0)
+      return o + (h(x0 + s, z0) - o) * u + (h(x0, z0 + s) - o) * v
+    end
+    local o = h(x0 + s, z0 + s)
+    return o + (h(x0, z0 + s) - o) * (1 - u) + (h(x0 + s, z0) - o) * (1 - v)
+  end
+  state.top = surfaceAt   -- 测试用
+
   -- Studio 里：没导入（远处是零件拼的，有棱角）、网格精度不是 Precise——只在输出窗口说一声
   --   （12-04 用户「文字太尴尬了」：原来在屏幕上方挂一大行 15 秒；用户每次都是新打开的游戏文件，每次都看见）
   local hinted = {}
@@ -224,14 +267,19 @@ function DuneTiles.init(G)
     state.covers = covers
     state.on = true
     state.sets = sets
+    -- 现场烤的：体素沉下去了就平着地形函数摆；没沉（地点文件里早就烘好了地形）就抬高半格多，盖住体素坡上的棱
+    local drop = tonumber(workspace:GetAttribute("DuneDrop")) or 0
+    state.sink = sets.baked and ((drop >= 0.7) and -0.02 or -0.6) or SINK
+    if sets.baked and Map.SKIN then Map.SKIN.lift, Map.SKIN.drop, Map.SKIN.at = -state.sink, drop, surfaceAt end
     state.edge = R_XL * PS
     state.why = "好了"
     -- 网格精度：三档是自己做的，要 Precise（Roblox 不再按距离减面）；P_ 开头的网格插件会自动改，没装插件的在这里提醒
     local okF, fid = pcall(function() return sets.HI[0].part.RenderFidelity end)
-    if okF and fid ~= Enum.RenderFidelity.Precise then
+    if okF and fid ~= Enum.RenderFidelity.Precise and not sets.baked then
       warn("[全面大战场] 沙丘地形网格的精度（RenderFidelity）是 " .. tostring(fid) .. "，不是 Precise：远处的沙丘可能被引擎再减面。"
         .. "在 Studio 资源管理器里选中导入的 dune_arrakis 模型里的全部零件，属性面板 RenderFidelity 改成 Precise，保存")
     end
+    if sets.baked then return end
     print("[全面大战场] 沙丘地形的光滑网格导入了：整张图的远处地形用它画（H / L / X 三档各 121 块，铺到镜头外 " .. R_XL * PS .. " 格）")
   end
 
@@ -252,6 +300,8 @@ function DuneTiles.init(G)
         start()
         hint(note and ("远处地形的光滑网格" .. note) or nil)
         if note then warn("[全面大战场] 沙丘地形的网格" .. note) end
+      elseif baking() then
+        if DB.why then sets, canBake = nil, false end   -- 烤不成：以后只看导入的
       elseif scanN == 4 or (scanN > 4 and why ~= state.hinted) then
         -- 没导入 / 还在传 / 不全：屏幕上方一直留一行（只在 Studio 里），原因变了跟着改
         state.hinted = why
@@ -274,6 +324,7 @@ function DuneTiles.init(G)
       if show ~= not hidden then
         hidden = not show
         folder.Parent = show and workspace or nil
+        if sets.baked then G.groundSkin = show or nil end
         if not show then clear() else setup() end
       end
       if show then
@@ -285,6 +336,18 @@ function DuneTiles.init(G)
           if abs(p.Z / PS - center[2] - 0.5) < band then ck0 = center[2] end
         end
         if not center or center[1] ~= ci or center[2] ~= ck0 then plan(ci, ck0) end
+        -- 镜头跟前三乘三块换成细的（贴着地面时；飞高了看不出来）：没烤好先用着原来的，烤好了再换
+        if sets.baked and p.Y - Map.height(p.X, p.Z) < (G.fly and 80 or 900) then
+          for a = -1, 1 do
+            for b = -1, 1 do
+              local c = cells[ck(center[1] + a, center[2] + b)]
+              if c and c.part and c.set == "HI" and not c.next and DB.fine(unit(c.i, c.k)) then
+                c.next = "FI"
+                queue[#queue + 1] = c
+              end
+            end
+          end
+        end
       end
     end
     local n = 0
@@ -311,7 +374,7 @@ function DuneTiles.init(G)
     end
     state.queue = #queue
   end))
-  if G.onMap then G.onMap(function() if sets then clear() hidden = true if folder then folder.Parent = nil end end end) end
+  if G.onMap then G.onMap(function() if sets then clear() hidden = true if sets.baked then G.groundSkin = nil end if folder then folder.Parent = nil end end end) end
 end
 
 return DuneTiles

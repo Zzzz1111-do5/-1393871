@@ -301,6 +301,12 @@ function VfxLib.new(G, FXF)
     end
     return s
   end
+  -- 特效池里每一个发射器（热像里换烟的样子：WreckFx.lua G.thermalSmoke）
+  function L.each(f)
+    for _, e in pairs(POOLS) do
+      for _, s in ipairs(e.sites) do f(s.pe, e.o) end
+    end
+  end
   local function shortTex(t) return (t and t:match("([%w_]+)%.%w+$")) or tostring(t) end
   local function newEm(name, key, ti, var, o)
     local long = o.site

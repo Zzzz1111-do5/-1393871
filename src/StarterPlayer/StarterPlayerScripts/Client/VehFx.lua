@@ -46,7 +46,6 @@ local EX = {
   bmp1 = { { 0.4, 1.02, -0.02, "U" } }, bmp2 = { { 0.4, 1.02, -0.02, "U" } }, bmp2m = { { 0.4, 1.02, -0.02, "U" } }, type86 = { { 0.4, 1.02, -0.02, "U" } },
   m2a3 = { { 0.4, 1.0, -0.14, "U" } },
   m163 = { { 0.2, 1.02, -0.26, "U" } }, adats = { { 0.2, 1.02, -0.26, "U" } },
-  m270 = { { -0.42, 0.9, -0.1, "L" } },
   hq17 = { { 0.3, 0.94, 0.42, "U" } },
   brdm2 = { { -0.44, 0.72, 0.42, "L" }, { 0.44, 0.72, 0.42, "R" } }, strela1 = { { -0.44, 0.72, 0.42, "L" }, { 0.44, 0.72, 0.42, "R" } },
   type87rcv = { { 0.46, 0.84, 0.3, "R" } },
@@ -244,6 +243,16 @@ function VehFx.init(G)
     local F = fx[v]
     local sp = math.abs(v.speed or 0)
     local turn = (d.arch == "tracked") and math.abs(v.steer or 0) or 0
+    -- 12-28 第一百一十三包：别的车身后那条扬尘用体积渲的连续帧（SimFx.lua），隔着一段距离才放（近了就在尘里面，照旧粒子）
+    if G.simFx and G.simFx.trail then
+      local want = 0
+      local d0 = v.simDust and 60 or 75
+      if not v.wrecked and not v.farPut and dd > d0 and sp > 9 and not (G.drive ~= nil and G.drive.id ~= nil and G.drive.id == v.id)
+        and not (v.em ~= nil and v.em:GetAttribute("Flip") ~= nil) and (d.arch == "tracked" or d.arch == "wheeled") and Map.height(pos.X, pos.Z) > -0.4 then
+        want = math.clamp((sp - 8) / 24, 0, 1) * math.min(1, (v.dustK or 0.5) * 1.1)
+      end
+      v.simDust = G.simFx.trail(v, want) or nil
+    end
     local moving = not v.wrecked and not v.farPut and tl <= 2 and (sp > 2.5 or turn > 0.15)
     if not moving or not (v.anchor and v.anchor.Parent) then
       if F then quiet(F) end
@@ -284,6 +293,7 @@ function VehFx.init(G)
     local cr = math.clamp((sp - 5) * 0.34, 0, 9) * (1 + slip)
     if sp < 14 then cr = cr + 5 * turn * (1 - sp / 14) end
     cr = cr * D.k * pk * ((tl == 2) and 0.55 or 1)
+    if v.simDust then cr *= 0.4 end
     for _, pe in ipairs(F.curt) do setRate(pe, cr) end
     -- 土块：近处才看得清
     local sr = (de < 280 and D.soft > 0) and math.clamp((sp - 8) * 0.9, 0, 20) * D.soft * pk or 0
@@ -292,7 +302,7 @@ function VehFx.init(G)
       setRate(p[2], D.snow and sr * 1.8 or 0)
     end
     -- 身后一长条淡尘：只给隔着一段距离看的车（镜头就在车后面时那几团贴着镜头，糊一层还费显卡）
-    local hr = (not own and dd > 150 and D.k >= 0.7 and sp > 11) and 2.6 * D.k * math.min(1, sp / 30) * pk or 0
+    local hr = (not v.simDust and not own and dd > 150 and D.k >= 0.7 and sp > 11) and 2.6 * D.k * math.min(1, sp / 30) * pk or 0
     setRate(F.haze, hr)
   end
 

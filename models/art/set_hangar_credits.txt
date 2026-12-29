@@ -1,0 +1,8 @@
+影片级机库（set_hangar.art）用到的扫描材质和模型，都来自 Poly Haven（https://polyhaven.com），CC0（公有领域，可以随便用、不用署名）：
+
+材质：hangar_concrete_floor、concrete_floor_worn_001、concrete_wall_008、painted_concrete、factory_brick、box_profile_metal_sheet、corrugated_iron_02、rust_coarse_01、
+      wood_planks_dirt、weathered_brown_planks、metal_plate、metal_grate_rusty、painted_metal_shutter
+模型：Barrel_01、barrel_03、old_tyre、rusted_wheel_rim_01、metal_tool_chest、tool_cart、industrial_storage_cart、old_military_crate、wooden_military_crate、ammo_box、
+      metal_jerrycan、metal_jerrycan_green、portable_welding_cart、portable_generator、old_military_compressor、drill_press_01、bench_vice_01、hand_truck、cardboard_box_01、
+      plastic_crate_02、wooden_crate_01、wooden_crate_02、metal_toolbox、metal_office_desk、metal_stool_01、utility_box_01、propane_tank、hanging_industrial_lamp
+天光：kloofendal_48d_partly_cloudy_puresky（只用来算光照，不在包里）

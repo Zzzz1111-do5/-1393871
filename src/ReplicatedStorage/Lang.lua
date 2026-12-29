@@ -282,7 +282,7 @@ local VEH = {
   m42 = { "M42「清道夫」自行高炮", "M42 Duster SPAAG" }, adats = { "ADATS 防空反坦克导弹车", "ADATS SAM" }, nasams = { "NASAMS 防空导弹发射车", "NASAMS Launcher" },
   pgl625 = { "PGL-625 弹炮结合防空车", "PGL-625 Gun-Missile AA" }, ld2000 = { "LD-2000 近防炮", "LD-2000 CIWS" },
   m163 = { "M163 火神高炮", "M163 VADS" }, mshorad = { "M-SHORAD", "M-SHORAD" }, cram = { "C-RAM 陆基密集阵", "C-RAM" }, patriot = { "爱国者", "Patriot" },
-  plz07 = { "PLZ-07 自行榴弹炮", "PLZ-07 SPH" }, m109a7 = { "M109A7 帕拉丁", "M109A7 Paladin" }, m270 = { "M270 火箭炮", "M270 MLRS" }, m777 = { "M777 榴弹炮", "M777 Howitzer" },
+  plz07 = { "PLZ-07 自行榴弹炮", "PLZ-07 SPH" }, m109a7 = { "M109A7 帕拉丁", "M109A7 Paladin" }, m777 = { "M777 榴弹炮", "M777 Howitzer" },
   z20 = { "直-20 运输直升机", "Z-20 Transport Helicopter" },
   ah64e = { "AH-64E 阿帕奇", "AH-64E Apache" }, uh60 = { "UH-60 黑鹰", "UH-60 Black Hawk" }, ch47 = { "CH-47 支奴干", "CH-47 Chinook" },
   mi24 = { "米-24V 雌鹿", "Mi-24V Hind" }, mi28 = { "米-28N 浩劫", "Mi-28N Havoc" }, ka52 = { "卡-52 短吻鳄", "Ka-52 Alligator" }, mi8 = { "米-8MT", "Mi-8MT" },
@@ -1417,8 +1417,6 @@ add("vw.vulcan", "20 毫米加特林", "20 mm Gatling")
 add("vw.coax", "并列机枪", "Coaxial MG")
 add("vw.hmg", "12.7 毫米机枪", "12.7 mm HMG")
 add("vw.how155", "155 毫米榴弹炮", "155 mm howitzer")
-add("vw.mlrs", "M31A1 GMLRS 制导火箭弹", "M31A1 GMLRS guided rocket")   -- 12-11 第七十五包：M270 打看得见的 GMLRS（原来叫「火箭炮」）
-add("aw.mlrs", "GMLRS 火箭弹", "GMLRS rocket")
 add("ui.credits", "致谢", "Credits")
 add("ui.close", "关闭", "Close")
 add("ui.map", "地图", "Map")

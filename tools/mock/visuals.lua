@@ -14,7 +14,8 @@ local function near(a, b) return a and math.abs(a - b) < 0.002 end
 local function atm() return L:FindFirstChildOfClass("Atmosphere") end
 T.runUntil(function() return L:FindFirstChild("NightGrade") ~= nil end, 60)
 check(near(L.ClockTime, R.require(R.services.ReplicatedStorage:FindFirstChild("Config")).DayNight.lockDay) and near(L.Brightness, day.bright) and near(L.ExposureCompensation, day.exp), "开服即这张图的白天钟点（12-27：上午八点半前后，太阳三十四度高）的亮度与曝光")
-check(not atm() and L.FogStart == day.fogs and L.FogEnd == day.foge and near(L.FogColor.B, day.fogc.B), "第一帧就用阿哈加尔距离雾")
+check(atm() and near(atm().Density, day.dens) and near(atm().Haze, day.haze) and near(atm().Color.B, day.acol.B), "第一帧就是阿哈加尔的尘霾")
+check(L:FindFirstChildOfClass("Sky").SkyboxBk == LL.SKY.hoggar.Bk, "天空盒是官方那套渐变天")
 check(day.oamb.B > day.oamb.R and day.top.R > day.top.B and day.ccTint.B > 0.96 and day.spec <= 0.35, "冷色天光、暖色日照，保持哑光砂岩")
 local smooth, last = true, nil
 for minute = 0, 1440 do
@@ -31,7 +32,7 @@ local C = T.C
 local flyUi = R.localPlayer.PlayerGui:FindFirstChild("Fly")
 local display = flyUi and flyUi:FindFirstChild("EoView")
 local side = display and display:FindFirstChild("PodPanel", true)
-check(side and side:FindFirstChild("PodTitle") and not display.Visible, "光电侧栏随客户端创建，机库中保持隐藏")
+check(side and side:FindFirstChild("PodInfoCap") and not display.Visible, "光电侧栏随客户端创建，机库中保持隐藏")
 -- 镜头放在战场上空（12-27 起大厅那三处各用自己的一套光，不再跟战场的走：rangeday.lua 查那一套）
 local cam, pose = R.workspace.CurrentCamera, CF(-200000, 900, 0)
 R.as("client", function() R.RenderStepped:Connect(function() cam.CFrame = pose end) end)
@@ -45,7 +46,7 @@ local function quality(k)
 end
 step(CF(0, 900, 0))
 local bloom, grade, rays = L:FindFirstChild("NightBloom"), L:FindFirstChild("NightGrade"), L:FindFirstChild("SunShafts")
-check(C.lightKey == "hoggar" and C.fogLegacy and not atm() and near(C.nightClouds.Cover, day.cloudCover), "阿哈加尔晴天使用疏云和距离雾")
+check(C.lightKey == "hoggar" and not C.fogLegacy and atm() and near(atm().Density, day.dens) and near(C.nightClouds.Cover, day.cloudCover), "阿哈加尔晴天使用疏云和尘霾")
 check(near(bloom.Intensity, day.bloomI) and near(bloom.Threshold, day.bloomT) and near(grade.Contrast, day.ccC), "开场与客户端调色一致")
 check(bloom.Enabled == (not touch) and C.farBlur.Enabled == (not touch), "自动画质按设备选择泛光和景深")
 quality("low")
@@ -60,7 +61,7 @@ local first = atm()
 check(C.lightKey == "range" and first and not C.fogLegacy and near(first.Density, LL.LOOK.range.day.dens), "训练场按需创建大气")
 check(near(C.nightClouds.Cover, 0.64) and near(C.farBlur.FarIntensity, 0.06), "训练场保留原云量和景深")
 step(CF(0, 900, 0))
-check(C.fogLegacy and not atm() and near(C.nightClouds.Cover, day.cloudCover) and L.FogStart == day.fogs, "返回后恢复沙漠，天气无残留")
+check(not C.fogLegacy and near(atm().Density, day.dens) and near(C.nightClouds.Cover, day.cloudCover), "返回后恢复沙漠，天气无残留")
 step(CF(zone.x, 100, zone.z))
 check(first and first == atm(), "再次进入训练场复用大气")
 quality("auto")

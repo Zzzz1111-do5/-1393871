@@ -37,6 +37,7 @@ do
   end
   if k ~= N * N then error("沙丘地块的高度表不全（" .. k .. " / " .. N * N .. "）：DuneTileA / DuneTileB 没换全？") end
 end
+D.H = H   -- 原样的高度表（客户端 DuneBake.lua 拼平滑网格用）
 -- 抹平过的几层：每层把上一层 2 × 2 取平均（第 m 层一格 = 2^m 格高度表，结点在那 2^m 个点的正中）
 local MIP, MN = {}, {}
 do
