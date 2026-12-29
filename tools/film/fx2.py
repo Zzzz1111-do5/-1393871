@@ -408,7 +408,7 @@ def arty(c, T, mpx):
         if not inview(c, (x, y, z+10), 45): continue
         p = np.array([x, y, z-0.2]); sd = land().mask(np.array([x]), np.array([y]))[0][0]; v, kk, dr = drift("heburst", d*24*1.05, 130, (1.0, 1.0, 1.0), 4.5)
         if v is not None: s = 1.35*k; c.vol(dict(v, lo=v["lo"]*s, h=v["h"]*s), p+WN*0.8*dr, R2(i*1.3), 0.62*kk/s, (0.36, 0.29, 0.205) if sd > 0.5 else (0.30, 0.255, 0.20), DUSTC if sd > 0.5 else (0.50, 0.41, 0.31), fire=5.5*math.exp(-(d/0.13)**2), shadow=0.6, glow=1.8*math.exp(-d/0.08), colors=FIREBALL)
-        if d < 0.2: glowball(c, p+np.array([0, 0, 1.5]), 2.6*k, (1, 0.72, 0.42), 46*math.exp(-(max(d, 0)/0.05)**2)); c.fl.append((p+np.array([0, 0, 2.5]), 9000*math.exp(-(max(d, 0)/0.07)**2), (1, 0.66, 0.36)))
+        if d < 0.2: glowball(c, p+np.array([0, 0, 0.9]), 0.55*k, (1, 0.80, 0.52), 40*math.exp(-(max(d, 0)/0.04)**2)); glowball(c, p+np.array([0, 0, 1.6]), 4.5*k, (1, 0.62, 0.30), 1.0*math.exp(-(max(d, 0)/0.055)**2)); sparks(c, t0, p+np.array([0, 0, 0.4]), 90, 20, 95, 0.35, np.array([0, 0, 1.0]), 1.1, 300+i, w=0.016, drag=3.0, inten=0.7); c.fl.append((p+np.array([0, 0, 2.5]), 9000*math.exp(-(max(d, 0)/0.07)**2), (1, 0.66, 0.36)))
         chunks(c, t0, p+np.array([0, 0, 0.3]), 360, 10, 52, 3.4, 40+i, col=(0.60, 0.45, 0.30) if sd > 0.5 else (0.42, 0.34, 0.25), w=0.062*k, up=1.4, floor=z)
 # ================================================================ 导弹
 class Msl:
@@ -517,17 +517,18 @@ def kafall(c, T):
     M = np.array(K.pose(B.KADOWN-1e-3)); d = M[:3, 3]-UN["H1"].pos(B.KADOWN); d /= np.linalg.norm(d); p = ap(M, (0, -2.6, 2.6)); airburst(c, T, B.KADOWN, p-d*1.2, np.zeros(3), 15.5, 3, d+np.array([0, 0, 0.4])); at = lambda x: ap(np.array(K.pose(B.KADOWN+1e-3+x)), (0, -3.0, 2.5)); v = (at(t+0.02)-at(max(t-0.02, 0)))/(0.04 if t > 0.02 else 0.02+t)
     tt = np.linspace(0, t, 76); P = np.array([at(x) for x in tt]); age = t-tt; P = P+WN[None]*age[:, None]*0.8; tube(c, P, 0.95+2.5*np.sqrt(age), np.exp(-age/8)*np.clip((age-0.10)*6, 0, 1), (0.050, 0.046, 0.042), sig=1.45, seed=9); slip(c, T, P[-1], v+np.array([0, 0, -3.0]), t, 0.80, 3)
     tl, T1 = K.parts()["tail"]; Q = np.array([ap(tl(B.KADOWN+x), (0, -4.2, 2.0)) for x in tt]); Q = Q+WN[None]*age[:, None]*0.8; tube(c, Q, 0.35+0.95*np.sqrt(age), 0.8*np.exp(-age/2.2)*np.clip((age-0.05)*8, 0, 1)*np.clip((2.2-tt)/0.8, 0, 1), (0.075, 0.070, 0.066), sig=1.2, seed=12)
-def blast(c, T):
+def blast(c, T, uid, T0):
     """铠甲箱子里的导弹跟着炸：接连四下，有两枚带着火窜出去"""
-    u = UN["P2"]; T0 = 1.36; t = T-T0
+    u = UN[uid]; t = T-T0
     if t < 0 or t > 14: return
-    rs = np.random.RandomState(4); base = lambda x: ap(u.hull(x), (0, -2.1, 3.0))
+    rs = np.random.RandomState(4 if uid == "P2" else 9); base = lambda x: ap(u.hull(x), (0, -2.1, 3.0))
+    kz = 1.0 if uid == "P2" else 1.75
     for i, (dt, s, al) in enumerate(((0.0, 7.0, 0.14), (0.24, 5.0, 0.11), (0.55, 7.5, 0.10), (1.0, 5.5, 0.12))):
-        d = t-dt; q = base(T0+dt+min(max(d, 0), 0.25))+rs.uniform(-1, 1, 3)*np.array([1.0, 1.3, 0.5])
+        s *= kz; d = t-dt; q = base(T0+dt+min(max(d, 0), 0.25))+rs.uniform(-1, 1, 3)*np.array([1.0, 1.3, 0.5])
         if d < 0: continue
         if d < 5.5: c.explosion(1+d*30*1.25, q, s, i*1.7, sig=1.0, alb=(al*1.1, al, al*0.92), fire=2.6*math.exp(-(d/0.42)**2), shadow=0.6, glow=0.8*math.exp(-d/0.22), cool=float(1-0.9*ss(d, 0.3, 1.2)), colors=FIREBALL, base=0.8)
-        if d < 0.2: glowball(c, q, 1.5, (1, 0.74, 0.44), 34*math.exp(-(d/0.045)**2)); c.fl.append((q+np.array([0, 0, 1]), 5200*math.exp(-(d/0.07)**2), (1, 0.68, 0.38)))
-        sparks(c, T0+dt, q, 110, 12, 70, 0.7, np.array([0, 0, 1.0]), 1.0, 60+i, w=0.014, drag=2.0, inten=0.7); chunks(c, T0+dt, q, 80, 8, 40, 3.0, 80+i, col=(0.07, 0.066, 0.06), w=0.07, up=0.7, floor=float(land()(q[0], q[1])))
+        if d < 0.2: glowball(c, q, 0.5, (1, 0.80, 0.52), 14*math.exp(-(d/0.045)**2)); glowball(c, q, 3.2, (1, 0.64, 0.32), 0.8*math.exp(-(d/0.06)**2)); c.fl.append((q+np.array([0, 0, 1]), 5200*math.exp(-(d/0.07)**2), (1, 0.68, 0.38)))
+        sparks(c, T0+dt, q, int(110*kz**2), 12, 70*kz**0.5, 0.7*kz**0.5, np.array([0, 0, 1.0]), 1.0, 60+i, w=0.014*kz, drag=2.0, inten=0.7); chunks(c, T0+dt, q, 80, 8, 40, 3.0, 80+i, col=(0.07, 0.066, 0.06), w=0.07, up=0.7, floor=float(land()(q[0], q[1])))
     p = base(T0+0.4)
     for i, (dt, az, el, v) in enumerate(((0.30, 1.15, 0.50, 46.0), (0.80, 2.5, 0.75, 38.0))):
         d = t-dt
@@ -618,7 +619,8 @@ def effects(c, S, T, us):
         if e["Th"]-0.1 < T < e["Th"]+14 and inview(c, e["hit"], 40): hitfx(c, e, T, ppm(c, e["hit"]))
     if S.name in ("s11", "p01"): [grenades(c, UN[k], T, UN[k].smoke[0], 9) for k in us if UN[k].smoke and inview(c, UN[k].pos(T), 60)]
     elif 4 < T < 126: smokewall(c, T)
-    if 1.3 < T < 15 and inview(c, UN["P2"].pos(T), 60): blast(c, T)
+    for id_, t_ in (("P2", 1.36), ("P1", 233.04)):
+        if t_-0.05 < T < t_+14 and inview(c, UN[id_].pos(T), 60): blast(c, T, id_, t_)
     if 170 < T < 260: missiles(c, T, 1)
     if 95 < T < 160 or 350 < T < 400: missiles2(c, T)
     if B.KADOWN < T < 2000: kafall(c, T)

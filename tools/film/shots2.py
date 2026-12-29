@@ -213,8 +213,8 @@ def s24(t):
 add("s24", 181.2, 5.0, s24, ["101", "102"], plate=True, ripgeo=0.5, _mesh=dict(near=0.7, nr=1100), lit=dict(n=160, r0=3.0, r1=60.0, bush=0.75, big=0.0))
 def s26(t):
     """它一开火就暴露了：炮弹落在防空车周围，它正要挪位置"""
-    p = np.array([-508.0, 2600.0, 0]); p[2] = gz(p[0], p[1])+1.9; T = 229.9+t; j = sum((burst(T, a[0]+0.2, 0.10, 0.4, 9, i) for i, a in enumerate(B.ARTY) if 229 < a[0] < 236), np.zeros(3)); return look(p, np.array([-594.0, 2688.0, 8.6])+j*np.array([3, 0, 5])+shake(t, 0.12, 4, 0.8)), 38.0
-add("s26", 229.9, 4.4, s26, ["P1"], plate=True, _mesh=dict(near=0.9, nr=1100), lit=dict(n=1500, r0=3.0, r1=160.0, bush=0.08, big=0.006, smin=0.2, smax=0.8))
+    p = np.array([-508.0, 2600.0, 0]); p[2] = gz(p[0], p[1])+1.9; T = 230.6+t; j = sum((burst(T, a[0]+0.2, 0.10, 0.4, 9, i) for i, a in enumerate(B.ARTY) if 229 < a[0] < 236), np.zeros(3)); return look(p, np.array([-594.0, 2688.0, 8.6])+j*np.array([3, 0, 5])+shake(t, 0.12, 4, 0.8)), 38.0
+add("s26", 230.6, 4.4, s26, ["P1"], plate=True, _mesh=dict(near=0.9, nr=1100), lit=dict(n=1500, r0=3.0, r1=160.0, bush=0.08, big=0.006, smin=0.2, smax=0.8))
 def s27(t):
     """谷底：三辆顺着河床往出口摸，两边土岸比炮塔还高"""
     T = 283.4+t; _, P, d = UN["F9"].leg(286); u = d(286.0)+16; (x, y), h = P.at(u); r = np.array([math.sin(h), -math.cos(h)]); c = np.array([x, y])+r*4.6; z = gz(*c)+0.62; (x1, y1), _ = P.at(u-46); q = np.array([x1, y1, gz(x1, y1)+2.3]); return look(np.array([*c, z]), L3(q, UN["F9"].pos(T, 1.5), 0.30*(1-sm(t, 2.6, 4.4)))+shake(t, 0.06, 5, 1.0)+burst(t, 2.4, 0.10, 1.0, 9)), 27.0
