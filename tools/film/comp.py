@@ -181,22 +181,29 @@ class Ctx:
         q = R/d[0]/s.tx*0.5*s.W; r = np.sqrt(((s.X*0.5+0.5)*s.W-p[0, 0])**2+((0.5-s.Y*0.5)*s.H-p[0, 1])**2); k = r < q
         if k.sum() < 20 or (s.raw[k] > 0.97).mean() < 0.35: return      # 还在沙脊后面、贴着地的不算
         n = d[0]/MF; k &= (s.raw > n*0.75) & (s.raw < 0.985); c = np.clip((cv2.GaussianBlur(s.raw, (0, 0), 0.8)-n)/(1-n), 0, 1); s.edge = (np.where(k, c, s.edge[0]).astype(np.float32), np.where(k, MF, s.edge[1]).astype(np.float32)); s.dist = np.where(k, d[0], s.dist).astype(np.float32); s.S = np.where(k, c, s.S).astype(np.float32); s.dl = cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else s.dist
-    def fineedge(s, M, Z):
+    def fineedge(s, M, Z, R=None):
         """单张大图的轮廓：M 是一个像素里几十次采样的平均距离，Z 是单次打中的真距离。5×5 里最近的 Z 是前面那样东西、最远的 M 是后面，平均落在哪儿就是几成——天线这种两三个像素粗的也算得准"""
         Z = Z*np.sqrt(1+(s.X*s.tx)**2+(s.Y*s.ty)**2)      # Z 是沿镜头轴的深度，M 是沿视线的距离：先换成一样的，不然画面两侧全被当成轮廓
+        if R is not None and R.any():      # 灌木的叶子是半透明贴片，平均距离那一层在这里不可信：用单次打中的那层，几成按周围一小片里打中的比例算
+            K7 = np.ones((9, 9), np.uint8); n_ = cv2.erode(Z.astype(np.float32), K7); g_ = cv2.dilate(Z.astype(np.float32), K7); w_ = cv2.GaussianBlur(np.clip((Z-n_)/np.maximum(g_-n_, 1e-3), 0, 1).astype(np.float32), (0, 0), 1.4); M = np.where(R, n_+(g_-n_)*w_, M).astype(np.float32); Z = np.where(R, n_, Z)
         K = np.ones((5, 5), np.uint8); N = cv2.erode(np.minimum(Z, M).astype(np.float32), K); G = cv2.dilate(M.astype(np.float32), K); k = G > N*1.06+0.4; q = np.where(k, np.clip((M-N)/np.maximum(G-N, 1e-3), 0, 1), 0).astype(np.float32); q = np.where(q < 0.02, 0, q).astype(np.float32)
-        s.edge = (q, np.where(k, G, M).astype(np.float32)); s.dist = np.where(k, N, M).astype(np.float32); s.dl = s.dist; s.raw = (M/MF).astype(np.float32); s.S = np.where(G > 0.975*MF, np.where(k, q, 1.0), 0).astype(np.float32)
+        s.edge = (q, np.where(k, G, M).astype(np.float32)); s.dist = np.where(k, N, M).astype(np.float32); s.dl = s.dist; s.raw = (M/MF).astype(np.float32); s.zr = Z.astype(np.float32); s.S = np.where(G > 0.975*MF, np.where(k, q, 1.0), 0).astype(np.float32)
     def thin(s, pos, R, tk=1.0):
-        """贴着地飞的（单张大图用）：桨叶、机翼的虚影里每个像素是「几成桨、几成后面的地」。竖着做闭运算把细东西抹平，就是后面地面的距离，再反推出几成"""
+        """飞机周围（单张大图用）：桨叶、机翼的虚影和轮廓，每个像素是「几成飞机、几成后面」。平均距离那一层是几十次采样混出来的，正好能反推；四周全是天的，后面就是天；贴着地飞的，竖着、横着各做一次闭运算把细东西抹平，就是后面地面的距离"""
         p, d = s.px([pos])
         if not np.isfinite(p[0, 0]): return
-        f = 1/d[0]/s.tx*0.5*s.W; x0, x1 = int(max(0, p[0, 0]-R*f)), int(min(s.W, p[0, 0]+R*f)); y0, y1 = int(max(0, p[0, 1]-R*f)), int(min(s.H, p[0, 1]+R*f))
+        d0 = float(d[0]); f = 1/d0/s.tx*0.5*s.W; x0, x1 = int(max(0, p[0, 0]-R*f)), int(min(s.W, p[0, 0]+R*f)); y0, y1 = int(max(0, p[0, 1]-R*f)), int(min(s.H, p[0, 1]+R*f))
         if x1-x0 < 20 or y1-y0 < 20: return
-        z = (slice(y0, y1), slice(x0, x1)); M = s.raw[z]*MF; n = int(tk*f) | 1; b = cv2.copyMakeBorder(M, n, n, n, n, cv2.BORDER_REPLICATE); G = np.maximum(*[cv2.morphologyEx(b, cv2.MORPH_CLOSE, np.ones(q, np.uint8))[n:-n, n:-n] for q in ((n, 1), (1, n))]); e = d[0]+max(R*0.75, 0.15*d[0]); near = M < e; body = cv2.morphologyEx(near.astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)); solid = near & (cv2.dilate(body, np.ones((3, 3), np.uint8)) > 0); g = (G > e) & ~solid
-        a = np.where(g, np.where(near, 1.0, np.clip((G-M)/np.maximum(G-d[0], 1.0), 0, 1)), 0).astype(np.float32); w = (~solid).astype(np.float32); k = (cv2.dilate((g & (a > 0.03)).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0) & ~solid & (G > e)
-        if k.sum() < 20: return
-        # 虚影里的距离一粒一粒地跳（这个像素碰巧打中桨、那个没打中）：成片的才算实体，零星的在邻居之间抹匀，就是「几成」
-        a = cv2.GaussianBlur(a*w, (0, 0), 3.5)/np.maximum(cv2.GaussianBlur(w, (0, 0), 3.5), 0.05); s.edge[0][z] = np.where(k, 1-a, s.edge[0][z]); s.edge[1][z] = np.where(k, G, s.edge[1][z]); s.dist[z] = np.where(k, d[0], s.dist[z]); s.S[z] = np.where(k & (G > 0.975*MF), 1-a, s.S[z]).astype(np.float32)
+        z = (slice(y0, y1), slice(x0, x1)); M = s.raw[z]*MF; e = d0+max(R*1.1, 0.15*d0); rim = np.concatenate([M[0], M[-1], M[:, 0], M[:, -1]]); rim = rim[rim > e]
+        if len(rim) and (rim > 0.985*MF).mean() > 0.93: G = np.full_like(M, MF)
+        else: n = int(tk*f) | 1; b = cv2.copyMakeBorder(M, n, n, n, n, cv2.BORDER_REPLICATE); G = np.maximum(*[cv2.morphologyEx(b, cv2.MORPH_CLOSE, np.ones(q, np.uint8))[n:-n, n:-n] for q in ((n, 1), (1, n))])
+        k = (M > e) & (G > e); a = np.where(k, np.clip((G-M)/np.maximum(G-d0, 1.0), 0, 1), 0).astype(np.float32); k &= a > 0.004
+        n = np.full_like(M, d0); Zr = getattr(s, "zr", None)
+        if Zr is not None:      # 桨、断下来的零件各有各的远近：虚影里零星打中的那几下就是它的真距离，在附近抹匀
+            h = (Zr[z] < e+R).astype(np.float32); v = np.where(h > 0, Zr[z], 0).astype(np.float32); u, t = np.zeros_like(h), np.zeros_like(h)
+            for sg, wt in ((6.0, 1.0), (16.0, 1e-2), (45.0, 1e-4)): u += wt*cv2.GaussianBlur(h, (0, 0), sg); t += wt*cv2.GaussianBlur(v, (0, 0), sg)      # 近处打中的说了算，近处没有再看远一点的，过渡是连着的
+            n = np.where(u > 1e-9, t/np.maximum(u, 1e-9), d0)
+        s.edge[0][z] = np.where(k, 1-a, s.edge[0][z]); s.edge[1][z] = np.where(k, G, s.edge[1][z]); s.dist[z] = np.where(k, n, s.dist[z]); s.S[z] = np.where(k & (G > 0.975*MF), 1-a, s.S[z]).astype(np.float32)
     def see(s, f, z=Ellipsis):
         """按距离判断看不看得见（f 给一张距离图、返回 0～1）；轮廓上、被运动模糊抹开的地方，「前面」「后面」按比例混"""
         q = s.edge[0][z]; a = f(s.dist[z]); return a if not q.any() else (1-q)*a+q*f(s.edge[1][z])
@@ -229,7 +236,7 @@ class Ctx:
         """单张大图：一个体素占好几个像素的，拆成一半大小，再用噪声把边缘和内部扯出模拟分辨率以下的细丝"""
         v = q["v"]; z = max(float((V.center(v, q["pos"], q["R"])-s.ro)@s.fwd), 2.0); px = v["h"]/z/s.tx*0.5*s.W; n = v["d"].size; k = 1 if px < 1.3 else 2 if px < 6 else 3 if px < 20 else 4
         while k > 1 and n*k**3 > (60e6 if q["fire"] > 0 or px < 6 else 12e6): k -= 1      # 扬尘本来就软，拆一半够了（直升机吹起来的有三十团，全拆细要七八分钟）
-        if px > 20: q["fire"] = 0.0      # 给远景准备的烟柱凑得这么近：烟还行，火只剩一团糊
+        if px > 55: q["fire"] = 0.0      # 给远景准备的烟柱凑得这么近：烟还行，火只剩一团糊
         if px < 0.9: return
         a = float(np.clip((px-0.9)/2.5, 0, 1))*(1.7 if px > 20 else 1.0); sd = float(np.sum(np.abs(q["pos"])) % 29)+1.3; o = {b: None if v.get(b) is None else V.detail(v[b].astype(np.float32), k, 1.5*a, 0.75*min(a, 1.0), sd) for b in ("d", "f")}; q["v"] = dict(v, d=o["d"], f=o["f"], m=None if v.get("m") is None else V.detail(v["m"].astype(np.float32), k, 0.0, 0.0, sd), h=v["h"]/k); q["step"] = q["step"]*(1.0 if k == 1 else 1.25)
     def run_vols(s, haze):

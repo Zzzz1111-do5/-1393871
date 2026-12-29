@@ -260,7 +260,7 @@ def hitfx(c, e, T, mpx):
         nr = -g*0.55+np.array([0, 0, 0.20])+(p-UN[e["at"]].hull(e["Th"])[:3, 3])*np.array([1, 1, 0])*0.35; nr /= np.linalg.norm(nr); far = float(ss(mpx, 9, 40)); ub = UN[e["at"]]; spall(c, T, e["Th"], p, nr, g, e["n"], (1.0 if big else 0.8)*(0.34+0.66*far), 1.0, ub.hull(e["Th"])[:3, 1]*ub.v(e["Th"]), 0.55+0.45*far)      # 火花四射
         if D < 220:
             chunks(c, e["Th"], p, 46, 7, 30, 1.9, e["n"]+77, col=(0.055, 0.052, 0.045), w=0.075, up=0.5)      # 打碎的爆反块、裙板、工具箱
-            if d < 3.0: c.lines([p-g*0.02+np.array([0, 0, 0.045])], [p-g*0.02-np.array([0, 0, 0.045])], (1.0, 0.50*math.exp(-d/1.1)+0.08, 0.16*math.exp(-d/0.6)), 0.10, 34*math.exp(-d/0.75), bias=0.45)      # 烧红的弹孔
+            if d < 3.0 and not comp.FINE[0]: c.lines([p-g*0.02+np.array([0, 0, 0.045])], [p-g*0.02-np.array([0, 0, 0.045])], (1.0, 0.50*math.exp(-d/1.1)+0.08, 0.16*math.exp(-d/0.6)), 0.10, 34*math.exp(-d/0.75), bias=0.45)      # 烧红的弹孔
         u_ = UN[e["at"]]
         if big and u_.dead and u_.dead[1] in ("cook", "burn") and mpx > 8: hatchfire(c, u_, T, e["Th"]+(0.10 if u_.dead[1] == "cook" else 0.24), u_.dead[0]-0.02 if u_.dead[1] == "cook" else e["Th"]+2.3)
     s = 5.2 if e["res"] == "era" else 4.2
@@ -392,7 +392,9 @@ def airburst(c, T, T0, p, v, size, seed, ax):
     if fr < 187:
         vox = V._expl(ge().at(fr, pl), size, cool=float(1-0.92*ss(t, 0.30, 1.25)), base=1.0, pl=pl)
         ux = np.asarray(ax, float)/np.linalg.norm(ax)
-        for j, s_ in enumerate((1, -1)): c.vol(vox, q-ux*s_*size*0.13, basis(ux*s_, seed+j*2.1), 1.15*14.0/size, (0.085, 0.078, 0.072), fire=4.6*math.exp(-(t/0.50)**2), shadow=0.35, glow=1.5*math.exp(-t/0.16), colors=FIREBALL)
+        if comp.FINE[0]:      # 单张大图：模拟盒子的两侧太平，火球像个方块；用大块的噪声把整团扯歪、边缘扯碎（烟和火用同一套位移）
+            big = lambda g, o: None if g is None else _rag(_rag(g.astype(np.float32), _rs32, float(vox["h"]), 0.085, size*0.20, 3.1+seed, 7.7, 1.3+o), _rs32, float(vox["h"]), 0.30, size*0.050, 11.0, 2.9+seed, 5.1+o)
+        for j, s_ in enumerate((1, -1)): c.vol(vox if not comp.FINE[0] else dict(vox, d=big(vox["d"], j*9.0), f=big(vox["f"], j*9.0)), q-ux*s_*size*0.13, basis(ux*s_, seed+j*2.1), 1.15*14.0/size, (0.085, 0.078, 0.072), fire=4.6*math.exp(-(t/0.50)**2), shadow=0.35, glow=1.5*math.exp(-t/0.16), colors=FIREBALL)
     if t < 0.3: glowball(c, p, 0.8, (1, 0.92, 0.78), 90*math.exp(-(t/0.035)**2)); glowball(c, p, size*0.55, (1, 0.72, 0.42), 1.5*math.exp(-(t/0.06)**2))
     c.fl.append((q, 15000*math.exp(-(t/0.08)**2)+3800*math.exp(-(t/0.45)**2), (1, 0.66, 0.36)))
     sparks(c, T0, p, 420, 24, 125, 0.75, None, 1.0, seed, w=0.018, drag=1.9, inten=0.8); sparks(c, T0+0.03, p, 160, 6, 40, 1.5, np.array([0, 0, 0.6]), 1.0, seed+1, w=0.022, drag=0.9, inten=0.6); chunks(c, T0, p, 150, 9, 62, 3.4, seed+2, col=(0.07, 0.068, 0.065), w=0.13, up=0.12, floor=-1e3)
@@ -598,7 +600,7 @@ def compose(S, t, q, i):
     for u in us.values():
         if np.linalg.norm(u.pos(T)-np.array(Mc.translation)) < 90: m[f"rig{k}"] = dict(hull=u.hull(T).tolist(), u=0.0, v=u.v(T)); k += 1
     c = Ctx(C.copy(), D, m, S.sky, S.sun_e, S.sun_c, T, W, H); c.S = SK; c.after = []; c.fl = []; c.veil = None; c.hz_args = (cf["beta"], cf["hs"], cf["z0"], hzc(c.K["hz"], 2.4), c.th0, c.sunv, c.sun_rgb*cf["scat"], cf["g"], cf["amb"]*cf["k"], np.array(cf["warm"], float)); c.cf = cf; c.S_ = S; c.tl = t; c.N = N; c.land = land()
-    if comp.FINE[0] and "M0" in q: c.fineedge(q["M0"]*MF, q["Z"]*MF)
+    if comp.FINE[0] and "M0" in q: c.fineedge(q["M0"]*MF, q["Z"]*MF, cv2.dilate((np.abs(q["M"]-q["M0"]) > 1e-7).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
     if comp.FINE[0]:      # 地面哪里在影子里：画面颜色除以本来的颜色就是照到多少光
         W_ = np.array([0.3, 0.59, 0.11], np.float32); E_ = (C@W_)/np.maximum(A@W_, 0.03); g_ = (N[..., 2] > 0.8) & (M*MF < 70); c.lit = None
         if g_.sum() > 2000: E_ = cv2.GaussianBlur(np.minimum(E_, np.percentile(E_[g_], 99)), (0, 0), 1.6*c.k)/float(np.percentile(E_[g_], 90)); c.lit = (0.22+0.78*ss(E_, 0.30, 0.80)).astype(np.float32)
