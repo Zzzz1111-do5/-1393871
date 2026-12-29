@@ -133,6 +133,7 @@ class Rig:
 toss = B.toss      # 炮塔掀飞
 
 class Air:
+    SPIN = None      # 出单张大图用：(快门中间那一刻, 桨转快几倍)。快门收短，机身就利落；桨转快同样的倍数，虚影还是那么宽
     """飞机：fn(T)→机体矩阵；rot={部件: (轴, 每秒弧度)}"""
     def __init__(s, key, fn, rot, tint=(1, 1, 1, 0.0)):
         s.o = append(key+"_2"); s.fn = fn; s.j = info(key); s.rot = rot; s.near = True; s.u = None
@@ -154,7 +155,7 @@ class Air:
         s.own = parts; return s
     def pose(s, T):
         M = s.fn(T); r = {"body": M}
-        for k, (ax, w) in s.rot.items(): r[k] = M@B.tr(*s.j[k])@{"x": B.rx, "y": B.ry, "z": B.rz}[ax]((w*T) % (2*math.pi))
+        for k, (ax, w) in s.rot.items(): r[k] = M@B.tr(*s.j[k])@{"x": B.rx, "y": B.ry, "z": B.rz}[ax]((w*(T if Air.SPIN is None else Air.SPIN[0]+(T-Air.SPIN[0])*Air.SPIN[1])) % (2*math.pi))
         for k, (fn, T0) in s.own.items(): r[k] = fn(T) if T > T0 else r.get(k, M)
         return {k: v for k, v in r.items() if k in s.o}
     def deform(s, a, b): pass

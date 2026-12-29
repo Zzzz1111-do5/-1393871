@@ -32,6 +32,7 @@ def exr(p, z=False):
             elif "Depth" in k: Z = c.pixels.astype(np.float32)
             elif "Normal." in k: N["XYZ".index(k[-1])] = c.pixels.astype(np.float32)
             elif "Diffuse Color" in k: q["A"] = np.nan_to_num(c.pixels[..., :3].astype(np.float32))
+    if z: q["M0"] = q["M"].copy()
     q["M"] = fixdepth(q["M"], Z); q["N"] = np.nan_to_num(np.stack(N, -1)); q.update(Z=np.clip(np.nan_to_num(Z, posinf=MF)/MF, 0, 1).astype(np.float32)) if z and Z is not None else None; return q
 _pl = {}; _last = []
 def base(S, src, i, w, h):
@@ -115,10 +116,16 @@ def _fly(key, make):
         q = v-w; v = v+on[:, None]*(-(kd*np.linalg.norm(q, axis=1))[:, None]*q+np.array([0, 0, -9.8]))*SDT; p = p+on[:, None]*v*SDT; h = on & (p[:, 2] < z+0.01) & (v[:, 2] < 0)
         if h.any(): m = int(h.sum()); p[h, 2] = z[h]+0.012; v[h, 2] *= -(0.18+0.34*r.rand(m)); v[h, :2] = v[h, :2]*(0.35+0.4*r.rand(m))[:, None]+r.randn(m, 2)*0.12*np.abs(v[h, 2])[:, None]; g[h] *= 0.72
     _sp[key] = (P, G, s, L, b); return _sp[key]
+def late_fine(c, f): c.fine = getattr(c, "fine", []); c.fine.append(f)      # 等烟画完再画，不然被烟盖住
 def hot(c, t, key, make, inten=1.0, wk=1.0):
     """把飞着的碎屑按快门画成一道道亮线（一帧里拆成五小段，弹起来的地方是折的）"""
     P, G, s, L, b = _fly(key, make); N = len(P); i1 = int(round(t/SDT))
     if t < 0 or i1 < 1 or i1 > N-1: return
+    if comp.FINE[0]:      # 单张大图：一粒一条细弧线，不是一截截粗棍
+        a = i1*SDT-b; ok = (a > 0) & (a < L)
+        if not ok.any(): return
+        r = np.random.RandomState(len(s)+i1); x = np.clip(a[ok]/L[ok], 0, 1)**0.85; j = x*(len(HOT)-1.001); I = np.interp(j, np.arange(len(HOT)), HOT[:, 3])*G[i1][ok]*inten*0.62*(0.16+1.1*r.rand(int(ok.sum()))**2.2); wd = s[ok]*wk*0.40*(0.55+0.45*(1-x)); Q = [P[k][ok].astype(float) for k in np.linspace(max(0, i1-9), i1, 10).round().astype(int)]; T_ = np.clip(1.05-1.15*x, 0, 1)
+        late_fine(c, lambda: (fineline(c, Q, wd, I, T_, (1.0, 0.86, 0.60)), forks(c, Q, np.where((T_ > 0.45) & (r.rand(len(T_)) < 0.035))[0], r, wd, I, T_, (1.0, 0.86, 0.60)))); return
     for i in range(max(1, i1-4), i1+1):
         a = i*SDT-b; ok = (a > 0) & (a < L)
         if not ok.any(): continue
@@ -127,6 +134,7 @@ def cone(r, n, ax, spread, lo, hi, pw):
     ax = np.asarray(ax, float); ax = ax/np.linalg.norm(ax); a = np.cross(ax, [0, 0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0, 0]); a /= np.linalg.norm(a); b = np.cross(ax, a); th = np.abs(r.normal(0, spread, n)); ph = r.uniform(0, 2*math.pi, n); d = np.cos(th)[:, None]*ax+(np.sin(th)*np.cos(ph))[:, None]*a+(np.sin(th)*np.sin(ph))[:, None]*b; return d*(lo+(hi-lo)*r.rand(n)**pw)[:, None]
 def spall(c, T, t0, p, nrm, inc, seed, k=1.0, wk=1.0, vel=(0, 0, 0), inten=1.0):
     """穿甲弹打进装甲：碎屑朝外炸成一朵，一圈贴着装甲面甩出去，接着弹孔里还往外喷一阵。大的飞得远、落地还会弹"""
+    if comp.FINE[0]: k *= 1.7
     def make():
         r = np.random.RandomState(seed+1); u = np.asarray(nrm, float)*0.9-np.asarray(inc, float)*0.35+np.array([0, 0, 0.18]); n = [int(q*k) for q in (380, 1250, 900, 760)]; V = [cone(r, n[0], u, 0.75, 120, 420, 1.0), cone(r, n[1], u, 0.62, 16, 150, 2.0), cone(r, n[2], nrm, 0.16, 0.1, 0.2, 1.0), cone(r, n[3], u+np.array([0, 0, 0.5]), 0.42, 5, 24, 1.3)]
         ax = np.asarray(nrm, float)/np.linalg.norm(nrm); a = np.cross(ax, [0, 0, 1.0]); a /= np.linalg.norm(a); b = np.cross(ax, a); ph = r.uniform(0, 2*math.pi, n[2]); th = r.normal(1.22, 0.16, n[2]); V[2] = (np.cos(th)[:, None]*ax+(np.sin(th)*np.cos(ph))[:, None]*a+(np.sin(th)*np.sin(ph))[:, None]*b)*(14+120*r.rand(n[2])**2.0)[:, None]
@@ -134,6 +142,7 @@ def spall(c, T, t0, p, nrm, inc, seed, k=1.0, wk=1.0, vel=(0, 0, 0), inten=1.0):
     hot(c, T-t0, ("spall", round(t0, 3), seed), make, inten, wk)
 def embers(c, T, t0, p, vel, seed, n=1500, up=(9, 42), dur=4.2, spread=0.55, last=0.0, k=1.0):
     """炸出来的火星子：成千上万往上喷，拖着弧线落一地。last：喷多久"""
+    if comp.FINE[0]: n = int(n*2.0)
     def make(): r = np.random.RandomState(seed+5); s = np.clip(r.lognormal(math.log(0.010*k), 0.5, n), 0.005*k, 0.040*k); return np.repeat(np.asarray(p, float)[None], n, 0)+r.randn(n, 3)*0.28, cone(r, n, (0, 0, 1.0), spread, up[0], up[1], 1.5)+np.asarray(vel, float), s, (0.45+2.4*r.rand(n)**1.5)*min(1.0, dur/3.5), r.uniform(0, 1, n)*last if last else r.exponential(0.03, n), dur
     hot(c, T-t0, ("emb", round(t0, 3), seed), make, 0.8)
 HATCH = {"99a": ((-0.46, -0.30, 0.93), (0.52, -0.36, 0.92)), "bmp2": ((0.0, -0.1, 0.55),), None: ((-0.46, -0.32, 0.80), (0.46, -0.32, 0.80))}
@@ -589,12 +598,19 @@ def compose(S, t, q, i):
     for u in us.values():
         if np.linalg.norm(u.pos(T)-np.array(Mc.translation)) < 90: m[f"rig{k}"] = dict(hull=u.hull(T).tolist(), u=0.0, v=u.v(T)); k += 1
     c = Ctx(C.copy(), D, m, S.sky, S.sun_e, S.sun_c, T, W, H); c.S = SK; c.after = []; c.fl = []; c.veil = None; c.hz_args = (cf["beta"], cf["hs"], cf["z0"], hzc(c.K["hz"], 2.4), c.th0, c.sunv, c.sun_rgb*cf["scat"], cf["g"], cf["amb"]*cf["k"], np.array(cf["warm"], float)); c.cf = cf; c.S_ = S; c.tl = t; c.N = N; c.land = land()
+    if comp.FINE[0] and "M0" in q: c.fineedge(q["M0"]*MF, q["Z"]*MF)
+    if comp.FINE[0]:
+        for k, u in UN.items():
+            if k[0] == "Z" and k[1:].isdigit() or k[:2] == "KA" or k == "DRONE":
+                try: p = np.array(u.hull(T) if hasattr(u, "hull") else u.pose(T))[:3, 3]
+                except Exception: continue
+                if np.linalg.norm(p-c.ro) < 260 and inview(c, p, 9): c.thin(p+np.array([0, 0, 1.2]), 9.0, 1.1 if k != "DRONE" else 0.9)
     late, gl, pf = [], [], []; ol = c.lines; c.lines = lambda *a, **kk: late.append((a, kk)); G = globals(); og, op = G["glowball"], G["puffs"]; G["glowball"] = lambda c_, *a, **kk: gl.append((a, kk)); G["puffs"] = lambda c_, *a, **kk: pf.append((a, kk))
     try: effects(c, S, T, us)
     finally: G["glowball"], G["puffs"] = og, op; c.lines = ol
     relight(c, N, A); a_ = (c.ro, c.right, c.up, c.fwd, c.tx, c.ty, *c.hz_args)
     def haze2(C_, D_): B_ = C_.copy(); _haze(C_, D_, *a_); _haze(B_, np.full_like(D_, MF), *a_); C_ += (B_-C_)*c.S[..., None]
-    t0 = time.time(); c.run_vols(haze2); t1 = time.time(); [op(c, *a, **kk) for a, kk in pf]; [g() for g in c.after]; [og(c, *a, **kk) for a, kk in gl]; [c.lines(*a, **kk) for a, kk in late]; C = veil(c, c.C); f = POST.get(S.name) or (heat if S.plate else None); C = f(c, C) if f else C; C = bloom(C, c.k, cf["bloom"], cf["streak"]); y = finish(c, C, cf["ex"], cf["gain"], cf["sat"], cf["power"], cf["off"], cf["split"], cf["vig"], cf["grain"], cf["ca"], seed=i); y = y if not S.sight else SIGHT[S.sight["fam"]](c, y, S, t); return y, (len(c.q), round(t1-t0, 1))
+    t0 = time.time(); c.run_vols(haze2); t1 = time.time(); [op(c, *a, **kk) for a, kk in pf]; [g() for g in c.after]; [og(c, *a, **kk) for a, kk in gl]; [c.lines(*a, **kk) for a, kk in late]; [g() for g in getattr(c, "fine", [])]; C = veil(c, c.C); f = POST.get(S.name) or (heat if S.plate else None); C = f(c, C) if f else C; C = bloom(C, c.k, cf["bloom"], cf["streak"]); y = finish(c, C, cf["ex"], cf["gain"], cf["sat"], cf["power"], cf["off"], cf["split"], cf["vig"], cf["grain"], cf["ca"], seed=i); y = y if not S.sight else SIGHT[S.sight["fam"]](c, y, S, t); return y, (len(c.q), round(t1-t0, 1))
 def veil(c, C):
     """自己炮口的烟盖在镜子前面：翻滚着往左（下风）散开"""
     if c.veil is None: return C

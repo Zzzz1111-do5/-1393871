@@ -209,6 +209,32 @@ def _shadow(d, org, R, scale, sig, P, ok, L, out):
             while t < tf: s += _tri(d, q[0]+L[0]*t, q[1]+L[1]*t, q[2]+L[2]*t); t += 1.6
             out[y, x] *= np.exp(-s*1.6*sig)
 
+_R32 = np.random.RandomState(77).rand(32, 32, 32).astype(np.float32)
+@nb.njit(cache=True, fastmath=True)
+def _ns(rs, x, y, z):
+    x = x % 32; y = y % 32; z = z % 32; i = int(x); j = int(y); k = int(z); fx = x-i; fy = y-j; fz = z-k; fx = fx*fx*(3-2*fx); fy = fy*fy*(3-2*fy); fz = fz*fz*(3-2*fz); i %= 32; j %= 32; k %= 32; i1 = (i+1) % 32; j1 = (j+1) % 32; k1 = (k+1) % 32
+    return ((rs[k,j,i]*(1-fx)+rs[k,j,i1]*fx)*(1-fy)+(rs[k,j1,i]*(1-fx)+rs[k,j1,i1]*fx)*fy)*(1-fz)+((rs[k1,j,i]*(1-fx)+rs[k1,j,i1]*fx)*(1-fy)+(rs[k1,j1,i]*(1-fx)+rs[k1,j1,i1]*fx)*fy)*fz-0.5
+@nb.njit(cache=True, fastmath=True, parallel=True)
+def _detail(g, rs, k, amp, var, sd):
+    nz, ny, nx = g.shape; o = np.zeros((nz*k, ny*k, nx*k), np.float32)
+    for K in nb.prange(nz*k):
+        for J in range(ny*k):
+            for I in range(nx*k):
+                x = (I+0.5)/k-0.5; y = (J+0.5)/k-0.5; z = (K+0.5)/k-0.5; a = int(min(max(x, 0), nx-1)); b = int(min(max(y, 0), ny-1)); c = int(min(max(z, 0), nz-1))
+                if g[c, b, a] <= 0 and _tri(g, x, y, z) <= 0:      # 周围两格都空就不用算
+                    if g[max(c-2, 0), b, a]+g[min(c+2, nz-1), b, a]+g[c, max(b-2, 0), a]+g[c, min(b+2, ny-1), a]+g[c, b, max(a-2, 0)]+g[c, b, min(a+2, nx-1)] <= 0: continue
+                if amp > 0:
+                    dx = dy = dz = 0.0; f = 0.21; h = amp*2.6
+                    for q in range(4):
+                        dx += h*_ns(rs, x*f+sd, y*f+3.1, z*f+7.7); dy += h*_ns(rs, x*f+13.3, y*f+sd, z*f+1.9); dz += h*_ns(rs, x*f+5.7, y*f+17.1, z*f+sd); f *= 2.03; h *= 0.56
+                    u = _tri(g, x+dx, y+dy, z+dz)
+                    if u > 0: u *= max(0.0, 1+var*(1.5*_ns(rs, x*0.55+sd, y*0.55+9, z*0.40+4)+1.1*_ns(rs, x*1.25+2, y*1.25+sd, z*0.9+8)))
+                else: u = _tri(g, x, y, z)
+                o[K, J, I] = u
+    return o
+def detail(g, k, amp, var, sd):
+    """体素拆成 1/k，按四层噪声把采样点挪开：模拟格子以下的卷须和丝（amp：挪几格；var：浓淡起伏）"""
+    return _detail(np.ascontiguousarray(g), _R32, k, amp, var, sd)
 def trim(v):
     """只留有烟的那一块（模拟盒子大半是空的；一镜几十团烟同时排着队，不裁能占 7 GB）"""
     d = v["d"]; occ = np.argwhere(d[::4, ::4, ::4]+(v["f"][::4, ::4, ::4] if v["f"] is not None else 0) > 0.004)

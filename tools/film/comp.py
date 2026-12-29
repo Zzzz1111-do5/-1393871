@@ -173,7 +173,7 @@ class Ctx:
         M = np.array(m["cam"]); s.C = C; s.dist = dist; s.m = m; s.t = t; s.W, s.H = W, H; s.ro = M[:3, 3].copy(); s.right = M[:3, 0].copy(); s.up = M[:3, 1].copy(); s.fwd = -M[:3, 2].copy(); s.tx = m["tanx"]; s.ty = m["tany"]; s.sun = np.array(m["sun"], float); K = SKY[sky]; s.K = K
         s.cam = dict(ro=s.ro, right=s.right, up=s.up, fwd=s.fwd, tanx=s.tx, tany=s.ty); s.sun_rgb = np.array(sun_c)*sun_e*0.30; s.sky_rgb = np.array(K["avg"])*np.array([0.82, 0.78, 0.70])+np.array([0.05, 0.034, 0.018])*sun_e*0.42; s.th0 = K["th"]-math.atan2(s.sun[1], s.sun[0]); s.q = []; s.post = []; s.k = W/1920.0
         el = rad(K["el"]); az = math.atan2(s.sun[1], s.sun[0]); s.sunv = np.array([math.cos(el)*math.cos(az), math.cos(el)*math.sin(az), math.sin(el)])     # 画面里看得见的太阳（天空图里的高度）
-        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 else 1; s.S = (dist > 0.975*MF).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None; s.raw = RAW if RAW is not None and RAW.shape == dist.shape else dist/MF; s.edge = EDGE if EDGE is not None and EDGE[0].shape == dist.shape else (np.zeros((H, W), np.float32), dist.astype(np.float32))
+        X, Y = np.meshgrid((np.arange(W, dtype=np.float32)+0.5)/W*2-1, 1-(np.arange(H, dtype=np.float32)+0.5)/H*2); s.X, s.Y = X, Y; s.half = 2 if W > 1000 and not FINE[0] else 1; s.S = (dist > 0.975*MF).astype(np.float32); s.dl = cv2.erode(dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else dist; s.world = None; s.raw = RAW if RAW is not None and RAW.shape == dist.shape else dist/MF; s.edge = EDGE if EDGE is not None and EDGE[0].shape == dist.shape else (np.zeros((H, W), np.float32), dist.astype(np.float32))
     def flying(s, pos, R):
         """天上被运动模糊抹开的飞机：这一圈里每个像素都是「几成飞机、几成天」（距离那一层是八次采样的平均，正好能反推出来）。pos 世界坐标，R 米"""
         p, d = s.px([pos])
@@ -181,6 +181,21 @@ class Ctx:
         q = R/d[0]/s.tx*0.5*s.W; r = np.sqrt(((s.X*0.5+0.5)*s.W-p[0, 0])**2+((0.5-s.Y*0.5)*s.H-p[0, 1])**2); k = r < q
         if k.sum() < 20 or (s.raw[k] > 0.97).mean() < 0.35: return      # 还在沙脊后面、贴着地的不算
         n = d[0]/MF; k &= (s.raw > n*0.75) & (s.raw < 0.985); c = np.clip((cv2.GaussianBlur(s.raw, (0, 0), 0.8)-n)/(1-n), 0, 1); s.edge = (np.where(k, c, s.edge[0]).astype(np.float32), np.where(k, MF, s.edge[1]).astype(np.float32)); s.dist = np.where(k, d[0], s.dist).astype(np.float32); s.S = np.where(k, c, s.S).astype(np.float32); s.dl = cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else s.dist
+    def fineedge(s, M, Z):
+        """单张大图的轮廓：M 是一个像素里几十次采样的平均距离，Z 是单次打中的真距离。5×5 里最近的 Z 是前面那样东西、最远的 M 是后面，平均落在哪儿就是几成——天线这种两三个像素粗的也算得准"""
+        K = np.ones((5, 5), np.uint8); N = cv2.erode(np.minimum(Z, M).astype(np.float32), K); G = cv2.dilate(M.astype(np.float32), K); k = G > N*1.06+0.4; q = np.where(k, np.clip((M-N)/np.maximum(G-N, 1e-3), 0, 1), 0).astype(np.float32); q = np.where(q < 0.02, 0, q).astype(np.float32)
+        s.edge = (q, np.where(k, G, M).astype(np.float32)); s.dist = np.where(k, N, M).astype(np.float32); s.dl = s.dist; s.raw = (M/MF).astype(np.float32); s.S = np.where(G > 0.975*MF, np.where(k, q, 1.0), 0).astype(np.float32)
+    def thin(s, pos, R, tk=1.0):
+        """贴着地飞的（单张大图用）：桨叶、机翼的虚影里每个像素是「几成桨、几成后面的地」。竖着做闭运算把细东西抹平，就是后面地面的距离，再反推出几成"""
+        p, d = s.px([pos])
+        if not np.isfinite(p[0, 0]): return
+        f = 1/d[0]/s.tx*0.5*s.W; x0, x1 = int(max(0, p[0, 0]-R*f)), int(min(s.W, p[0, 0]+R*f)); y0, y1 = int(max(0, p[0, 1]-R*f)), int(min(s.H, p[0, 1]+R*f))
+        if x1-x0 < 20 or y1-y0 < 20: return
+        z = (slice(y0, y1), slice(x0, x1)); M = s.raw[z]*MF; n = int(tk*f) | 1; b = cv2.copyMakeBorder(M, n, n, n, n, cv2.BORDER_REPLICATE); G = np.maximum(*[cv2.morphologyEx(b, cv2.MORPH_CLOSE, np.ones(q, np.uint8))[n:-n, n:-n] for q in ((n, 1), (1, n))]); e = d[0]+max(R*0.75, 0.15*d[0]); near = M < e; body = cv2.morphologyEx(near.astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)); solid = near & (cv2.dilate(body, np.ones((3, 3), np.uint8)) > 0); g = (G > e) & ~solid
+        a = np.where(g, np.where(near, 1.0, np.clip((G-M)/np.maximum(G-d[0], 1.0), 0, 1)), 0).astype(np.float32); w = (~solid).astype(np.float32); k = (cv2.dilate((g & (a > 0.03)).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0) & ~solid & (G > e)
+        if k.sum() < 20: return
+        # 虚影里的距离一粒一粒地跳（这个像素碰巧打中桨、那个没打中）：成片的才算实体，零星的在邻居之间抹匀，就是「几成」
+        a = cv2.GaussianBlur(a*w, (0, 0), 3.5)/np.maximum(cv2.GaussianBlur(w, (0, 0), 3.5), 0.05); s.edge[0][z] = np.where(k, 1-a, s.edge[0][z]); s.edge[1][z] = np.where(k, G, s.edge[1][z]); s.dist[z] = np.where(k, d[0], s.dist[z]); s.S[z] = np.where(k & (G > 0.975*MF), 1-a, s.S[z]).astype(np.float32)
     def see(s, f, z=Ellipsis):
         """按距离判断看不看得见（f 给一张距离图、返回 0～1）；轮廓上、被运动模糊抹开的地方，「前面」「后面」按比例混"""
         q = s.edge[0][z]; a = f(s.dist[z]); return a if not q.any() else (1-q)*a+q*f(s.edge[1][z])
@@ -209,18 +224,40 @@ class Ctx:
         k = v["h"]/z.min()/s.tx*0.5*w; f = 4 if k < 0.36 else 2 if k < 0.72 else 1
         if f == 1 or min(d.shape) < f*6: return
         q["v"] = dict(v, d=V.pool(d, f), f=V.pool(v.get("f"), f), m=V.pool(v.get("m"), f), h=v["h"]*f)
+    def refine(s, q):
+        """单张大图：一个体素占好几个像素的，拆成一半大小，再用噪声把边缘和内部扯出模拟分辨率以下的细丝"""
+        v = q["v"]; z = max(float((V.center(v, q["pos"], q["R"])-s.ro)@s.fwd), 2.0); px = v["h"]/z/s.tx*0.5*s.W; n = v["d"].size; k = 1 if px < 1.3 else 2 if px < 6 else 3 if px < 20 else 4
+        while k > 1 and n*k**3 > (60e6 if q["fire"] > 0 or px < 6 else 12e6): k -= 1      # 扬尘本来就软，拆一半够了（直升机吹起来的有三十团，全拆细要七八分钟）
+        if px > 20: q["fire"] = 0.0      # 给远景准备的烟柱凑得这么近：烟还行，火只剩一团糊
+        if px < 0.9: return
+        a = float(np.clip((px-0.9)/2.5, 0, 1))*(1.7 if px > 20 else 1.0); sd = float(np.sum(np.abs(q["pos"])) % 29)+1.3; o = {b: None if v.get(b) is None else V.detail(v[b].astype(np.float32), k, 1.5*a, 0.75*min(a, 1.0), sd) for b in ("d", "f")}; q["v"] = dict(v, d=o["d"], f=o["f"], m=None if v.get("m") is None else V.detail(v["m"].astype(np.float32), k, 0.0, 0.0, sd), h=v["h"]/k); q["step"] = q["step"]*(1.0 if k == 1 else 1.25)
     def run_vols(s, haze):
         dl = s.dl; h, w = dl.shape
         if any(q["shadow"] > 0 for q in s.q):
             d = s.fwd+(s.X[::s.half, ::s.half]*s.tx)[..., None]*s.right+(s.Y[::s.half, ::s.half]*s.ty)[..., None]*s.up; d /= np.linalg.norm(d, axis=-1, keepdims=True); P = s.ro+d*dl[..., None]; sh = np.ones((h, w), np.float32)
             for q in s.q:
                 if q["shadow"] > 0: a = V.shadow(s.cam, dl, q["v"], q["pos"], q["R"], s.sun, q["sig"], P); sh *= 1-q["shadow"]*(1-a)
+            if FINE[0] and (s.edge[0] > 0.02).any():      # 轮廓外那两三个像素：影子按后面的地面再算一遍，不然车外面一圈亮边
+                k = s.edge[0] > 0.02; e = np.where(k, s.edge[0], 0).astype(np.float32); dd = np.where(k, s.edge[1], 20000).astype(np.float32); P = s.ro+d*dd[..., None]; s2 = np.ones((h, w), np.float32)
+                for q in s.q:
+                    if q["shadow"] > 0: a = V.shadow(s.cam, dd, q["v"], q["pos"], q["R"], s.sun, q["sig"], P); s2 *= 1-q["shadow"]*(1-a)
+                sh = sh*(1-e)+s2*e; del s2, dd
+            del P, d
             if s.half > 1: sh = _upsh(sh.astype(np.float32), dl.astype(np.float32), s.dist, float(s.half), *s.edge)
             s.C *= sh[..., None]
-        haze(s.C, s.dist); o = []
+        e = np.where(s.edge[1] < 0.975*MF, s.edge[0], 0)[..., None] if FINE[0] else None
+        if e is not None and e.any(): B = s.C.copy(); haze(s.C, s.dist); haze(B, s.edge[1]); s.C = (s.C*(1-e)+B*e).astype(np.float32); del B, e
+        else: haze(s.C, s.dist)
+        o = []
         for q in s.q:
+            if FINE[0]: q = dict(q); s.refine(q)      # 临到画才拆细，画完就扔：几十团一起拆细能吃掉十几 GB
             r = V.render(s.cam, dl, q["v"], q["pos"], q["R"], s.sun, s.sun_rgb*q["light"], s.sky_rgb*(0.5+0.5*q["light"]), alb=q["alb"], alb2=q["alb2"], sig=q["sig"], fire=q["fire"], step=q["step"], glow=q["glow"], g=q["g"], colors=q["colors"], seed=int(s.t*24))
             if r is None: continue
+            if FINE[0]:      # 单张大图：轮廓、桨叶虚影那些像素，按「后面」的距离再算一遍，和「前面」的按比例混
+                x0, y0, x1, y1 = r[1]; z = (slice(y0, y1), slice(x0, x1)); e = s.edge[0][z]
+                if (e > 0.02).any():
+                    dd = np.zeros_like(dl); dd[z] = np.where(e > 0.02, s.edge[1][z], 0); r2 = V.render(s.cam, dd, q["v"], q["pos"], q["R"], s.sun, s.sun_rgb*q["light"], s.sky_rgb*(0.5+0.5*q["light"]), alb=q["alb"], alb2=q["alb2"], sig=q["sig"], fire=q["fire"], step=q["step"], glow=q["glow"], g=q["g"], colors=q["colors"], seed=int(s.t*24))
+                    if r2 is not None and r2[1] == r[1]: e = np.where(e > 0.02, e, 0)[..., None]; r = (r[0]*(1-e)+r2[0]*e, r[1])
             a, (x0, y0, x1, y1) = r; c = V.center(q["v"], q["pos"], q["R"]); D = float(np.linalg.norm(c-s.ro)); o.append((D+q["bias"], a, x0, y0, D))
         for _, a, x0, y0, D in sorted(o, key=lambda z: -z[0]):
             # 远处的烟同样要过一层雾
@@ -228,7 +265,9 @@ class Ctx:
             b = s.coc(D)/k*0.33
             if b > 0.8:
                 q = int(b*2.5)+1; X0, Y0, X1, Y1 = max(0, x0-q), max(0, y0-q), min(w, x0+ww+q), min(h, y0+hh+q); a = cv2.copyMakeBorder(a.astype(np.float32), y0-Y0, Y1-y0-hh, x0-X0, X1-x0-ww, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); a = cv2.GaussianBlur(a, (0, 0), b); x0, y0 = X0, Y0; hh, ww = a.shape[:2]; rgb = a[..., :3]; al = a[..., 3:]
-            T, I = s.haze_at(D, (x0+ww/2)*k, (y0+hh/2)*k); a[..., :3] = rgb*T+I*al; _up(a.astype(np.float32), dl.astype(np.float32), s.dist, x0, y0, s.H, s.W, float(s.half), s.C, *s.edge)
+            T, I = s.haze_at(D, (x0+ww/2)*k, (y0+hh/2)*k); a[..., :3] = rgb*T+I*al
+            if FINE[0] and s.half == 1: h1, w1 = min(hh, s.H-y0), min(ww, s.W-x0); s.C[y0:y0+h1, x0:x0+w1] = s.C[y0:y0+h1, x0:x0+w1]*(1-a[:h1, :w1, 3:])+a[:h1, :w1, :3]; continue
+            _up(a.astype(np.float32), dl.astype(np.float32), s.dist, x0, y0, s.H, s.W, float(s.half), s.C, *s.edge)
     def haze_at(s, D, x, y):
         c = np.zeros((1, 1, 3), np.float32); u = (x/s.W*2-1)*s.tx; v = (1-y/s.H*2)*s.ty; f = s.fwd+s.right*u+s.up*v; b = np.ones((1, 1, 3), np.float32)
         for a in (c, b): _haze(a, np.array([[D]], np.float32), s.ro, s.right, s.up, f/np.linalg.norm(f), 1e-6, 1e-6, *s.hz_args)
@@ -240,14 +279,50 @@ class Ctx:
         w = np.broadcast_to(np.asarray(width, float), (n,))/np.minimum(da, db)/s.tx*0.5*s.W; bl = 0.30*np.nan_to_num(np.asarray(s.coc(np.minimum(da, db)), float))+np.zeros(n); w0 = np.maximum(w, 1e-3); w = np.sqrt(w*w+bl*bl); I = np.broadcast_to(np.asarray(inten, float), (n,))*(w0/w)**(1.0 if mode else 1.5)*np.minimum(1, w/(minw*max(s.k, 0.5))); w = np.maximum(w, minw*max(s.k, 0.5)); C = np.broadcast_to(np.asarray(rgb, float), (n, 3)); A = np.broadcast_to(np.asarray(fade, float), (n, 2))
         _lines(s.C, s.distV, np.concatenate([a, b], 1)[ok], A[ok].astype(np.float64), C[ok].astype(np.float64), w[ok], I[ok].astype(np.float64), (np.minimum(da, db)-0.15+bias)[ok], s.H, s.W, mode)
 
+FINE = [0]      # 1：出单张大图（still.py）。火花画细、烟火多算一层细节；片子里不开——每帧花样不同会闪，也慢
+@nb.njit(cache=True, fastmath=True)
+def _polys(C, dist, X, Y, D, rgb, w, I, T, H, W):
+    """火花：一粒一条弯折线，尾巴细、暗、红，头上粗、亮、白；每个像素只取最近的一段，接头处不会亮成一串珠子"""
+    n, m = X.shape
+    for i in range(n):
+        R = 2.4*w[i]+1; X0 = max(0, int(X[i].min()-R)); X1 = min(W-1, int(X[i].max()+R)); Y0 = max(0, int(Y[i].min()-R)); Y1 = min(H-1, int(Y[i].max()+R))
+        if X1 < X0 or Y1 < Y0 or X1-X0 > 3000: continue
+        for y in range(Y0, Y1+1):
+            for x in range(X0, X1+1):
+                if dist[y, x] < D[i]: continue
+                b = 1e9; u = 0.0
+                for j in range(m-1):
+                    dx = X[i, j+1]-X[i, j]; dy = Y[i, j+1]-Y[i, j]; t = ((x+0.5-X[i, j])*dx+(y+0.5-Y[i, j])*dy)/(dx*dx+dy*dy+1e-6); t = 0.0 if t < 0 else (1.0 if t > 1 else t); q = (x+0.5-X[i, j]-t*dx)**2+(y+0.5-Y[i, j]-t*dy)**2
+                    if q < b: b = q; u = (j+t)/(m-1)
+                r = max(w[i]*(0.45+0.55*u), 0.60); q = b/(r*r)
+                if q > 5.8: continue
+                k = np.exp(-q)*I[i]*(0.05+0.95*u*u**0.35)*min(1.0, w[i]*(0.45+0.55*u)/0.60); h = T[i]*(0.40+0.60*u)
+                C[y, x, 0] += k*rgb[0]; C[y, x, 1] += k*rgb[1]*(0.16+0.84*h); C[y, x, 2] += k*rgb[2]*(0.03+0.97*h*h)
+def fineline(c, Q, wd, I, T, rgb):
+    """Q：一串时刻的位置（从尾到头，每个是 n×3），wd 米，I 亮度，T 还有多热（0～1）"""
+    a = [c.px(q) for q in Q]; X = np.stack([z[0][:, 0] for z in a], 1); Y = np.stack([z[0][:, 1] for z in a], 1); D = a[-1][1]; g = np.isfinite(X).all(1) & np.isfinite(Y).all(1) & (D > 0.6)
+    if not g.any(): return
+    p = wd/D/c.tx*0.5*c.W; p = np.where(p > 1.1*c.k, 1.1*c.k+(p-1.1*c.k)*0.12, p); bl = 0.30*np.asarray(c.coc(D), float)+np.zeros(len(D)); q = np.sqrt(p*p+bl*bl); I = I*np.minimum(p/np.maximum(q, 1e-6), 1)**1.5; _polys(c.C, c.distV, X[g].astype(np.float64), Y[g].astype(np.float64), (D-0.15)[g], np.array(rgb, float), q[g].astype(np.float64), I[g].astype(np.float64), np.asarray(T, float)[g], c.H, c.W)
+def forks(c, Q, z, r, wd, I, T, rgb):
+    """亮的那几粒飞到一半炸开的小叉（钢屑里的碳烧爆了）"""
+    if len(z): a, _ = c.px(Q[0][z]); b, _ = c.px(Q[-1][z]); z = z[(np.nan_to_num(np.linalg.norm(a-b, axis=1)) > 34*c.k) & (T[z] > 0.5)]      # 飞得快、还烫着的才炸叉；慢悠悠往下掉的画了叉像小箭头
+    if not len(z): return
+    z = np.repeat(z, 6); h = Q[-1][z]; g = (Q[-1]-Q[-2])[z]; sp = np.linalg.norm(g, axis=1, keepdims=True); d = r.randn(len(z), 3); d = g*0.7+d/np.linalg.norm(d, axis=1, keepdims=True)*sp*1.1; ln = (0.6+2.2*r.rand(len(z)))[:, None]; fineline(c, [h+d*ln*j/3.0 for j in range(4)], wd[z]*0.55, I[z]*0.55, T[z], rgb)
+def finesparks(c, P, t, L, v, r, n, col, w, inten, shut, floor):
+    """真火花：曝光长一点、拉得长，绝大多数又细又暗，只有少数几粒亮得发白"""
+    m = 9; f = np.clip(1-t/L, 0, 1); ok = f > 0.02; br = 0.05+2.6*r.rand(n)**5+0.5*r.rand(n)**2; ex = np.minimum(shut*(0.7+1.5*r.rand(n)), t); wd = w*(0.14+0.30*r.rand(n)**2+0.16*(br > 1.2)); Q = [P(t-ex*(1-j/(m-1.0))) for j in range(m)]
+    if floor is not None: Q = [np.concatenate([q[:, :2], np.maximum(q[:, 2:], floor)], 1) for q in Q]
+    I = inten*br*f**0.6; T = f**0.8*np.minimum(1, 0.55+0.45*br); fineline(c, [q[ok] for q in Q], wd[ok], I[ok], T[ok], col); forks(c, Q, np.where(ok & (br > 0.9) & (r.rand(n) < 0.12))[0], r, wd, I, T, col)
 def sparks(c, t0, pos, n, vmin, vmax, life=0.7, dirv=None, spread=1.0, seed=0, col=(9, 4.2, 1.3), w=0.012, grav=9.8, drag=1.2, inten=1.0, shut=0.5/FPS, floor=None):
     """弹道火花：初速随机，空气阻力 + 重力，按快门拉线"""
     t = c.t-t0
     if t < 0 or t > life*1.6: return
+    if FINE[0]: n = int(n*2.4)
     r = np.random.RandomState(seed); v = r.randn(n, 3)
     if dirv is not None: d = np.asarray(dirv, float); d /= np.linalg.norm(d); v = v*spread+d*1.6
     v /= np.linalg.norm(v, axis=1, keepdims=True); v *= (vmin+(vmax-vmin)*r.rand(n)**2)[:, None]; L = life*(0.35+1.1*r.rand(n)); dg = drag*(0.6+r.rand(n))
     def P(q): k = ((1-np.exp(-dg*q))/dg)[:, None]; p = np.asarray(pos)+v*k; p[:, 2] -= 0.5*grav*q*q; return p
+    if FINE[0]: c.fine = getattr(c, "fine", []); c.fine.append(lambda: finesparks(c, P, t, L, v, r, n, col, w, inten, shut, floor)); return
     a, b = P(max(t-shut, 0)), P(t)
     if floor is not None: a[:, 2] = np.maximum(a[:, 2], floor); b[:, 2] = np.maximum(b[:, 2], floor)
     f = np.clip(1-t/L, 0, 1)**0.7; ok = f > 0; br = 0.25+1.5*r.rand(n)**2.2; C = np.array(col)*np.stack([np.ones(n), 0.35+0.65*f, 0.2+0.8*f*f], 1); c.lines(a[ok], b[ok], C[ok], w*(0.5+0.8*r.rand(n)**2)[ok], (inten*f*br)[ok], fade=(0.06, 1.0))
