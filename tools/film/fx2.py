@@ -653,7 +653,7 @@ def rangefor(S, T):
     L = LASE.get(S.name)
     if not L or T < L[0]: return None
     k = [x for x in L if x <= T][-1]; u = UN[S.sight["uid"]]; tg = LTGT[S.name]; p = UN[tg].pos(k, 1.2) if isinstance(tg, str) else np.array(tg); return k, float(np.linalg.norm(p-u.eye(k)))
-LASE = {"s07": [-7.6, -6.1], "s09": [-6.1], "s15": [45.3], "s28": [320.1, 322.9], "s34": [394.6, 396.2], "s12": [5.95], "s17": [51.6]}; LTGT = {"s07": "R1", "s09": "R1", "s15": "R2", "s28": "F10", "s34": "R4", "s12": (35.0, 15.0, 17.5), "s17": (35.0, 5.0, 18.0)}
+LASE = {"s07": [-7.6, -6.1], "s09": [-6.1], "s15": [45.3], "s28": [321.9, 322.9], "s34": [394.6, 396.2], "s12": [5.95], "s17": [51.6]}; LTGT = {"s07": "R1", "s09": "R1", "s15": "R2", "s28": "F10", "s34": "R4", "s12": (35.0, 15.0, 17.5), "s17": (35.0, 5.0, 18.0)}
 def ui_film(c, y, S, t):
     """99A 炮长镜：荧光绿细线，读数写在目镜外的黑边上"""
     W, H = c.W, c.H; z_ = S.sight["push"](t); k0 = H/1080; k = k0*z_; T = c.t; cx, cy = W/2, H/2; mag = S.sight["mag"](t); mil = 0.06/(shots2.fovof(mag))*H*z_; R = 0.552*H*z_; P = Pen(W, H); D = Pen(W, H); L = P.line; cn = "sans500"; u = UN[S.sight["uid"]]
