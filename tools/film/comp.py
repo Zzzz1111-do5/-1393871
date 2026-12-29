@@ -183,6 +183,7 @@ class Ctx:
         n = d[0]/MF; k &= (s.raw > n*0.75) & (s.raw < 0.985); c = np.clip((cv2.GaussianBlur(s.raw, (0, 0), 0.8)-n)/(1-n), 0, 1); s.edge = (np.where(k, c, s.edge[0]).astype(np.float32), np.where(k, MF, s.edge[1]).astype(np.float32)); s.dist = np.where(k, d[0], s.dist).astype(np.float32); s.S = np.where(k, c, s.S).astype(np.float32); s.dl = cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::s.half, ::s.half] if s.half > 1 else s.dist
     def fineedge(s, M, Z):
         """单张大图的轮廓：M 是一个像素里几十次采样的平均距离，Z 是单次打中的真距离。5×5 里最近的 Z 是前面那样东西、最远的 M 是后面，平均落在哪儿就是几成——天线这种两三个像素粗的也算得准"""
+        Z = Z*np.sqrt(1+(s.X*s.tx)**2+(s.Y*s.ty)**2)      # Z 是沿镜头轴的深度，M 是沿视线的距离：先换成一样的，不然画面两侧全被当成轮廓
         K = np.ones((5, 5), np.uint8); N = cv2.erode(np.minimum(Z, M).astype(np.float32), K); G = cv2.dilate(M.astype(np.float32), K); k = G > N*1.06+0.4; q = np.where(k, np.clip((M-N)/np.maximum(G-N, 1e-3), 0, 1), 0).astype(np.float32); q = np.where(q < 0.02, 0, q).astype(np.float32)
         s.edge = (q, np.where(k, G, M).astype(np.float32)); s.dist = np.where(k, N, M).astype(np.float32); s.dl = s.dist; s.raw = (M/MF).astype(np.float32); s.S = np.where(G > 0.975*MF, np.where(k, q, 1.0), 0).astype(np.float32)
     def thin(s, pos, R, tk=1.0):

@@ -599,6 +599,9 @@ def compose(S, t, q, i):
         if np.linalg.norm(u.pos(T)-np.array(Mc.translation)) < 90: m[f"rig{k}"] = dict(hull=u.hull(T).tolist(), u=0.0, v=u.v(T)); k += 1
     c = Ctx(C.copy(), D, m, S.sky, S.sun_e, S.sun_c, T, W, H); c.S = SK; c.after = []; c.fl = []; c.veil = None; c.hz_args = (cf["beta"], cf["hs"], cf["z0"], hzc(c.K["hz"], 2.4), c.th0, c.sunv, c.sun_rgb*cf["scat"], cf["g"], cf["amb"]*cf["k"], np.array(cf["warm"], float)); c.cf = cf; c.S_ = S; c.tl = t; c.N = N; c.land = land()
     if comp.FINE[0] and "M0" in q: c.fineedge(q["M0"]*MF, q["Z"]*MF)
+    if comp.FINE[0]:      # 地面哪里在影子里：画面颜色除以本来的颜色就是照到多少光
+        W_ = np.array([0.3, 0.59, 0.11], np.float32); E_ = (C@W_)/np.maximum(A@W_, 0.03); g_ = (N[..., 2] > 0.8) & (M*MF < 70); c.lit = None
+        if g_.sum() > 2000: E_ = cv2.GaussianBlur(np.minimum(E_, np.percentile(E_[g_], 99)), (0, 0), 1.6*c.k)/float(np.percentile(E_[g_], 90)); c.lit = (0.22+0.78*ss(E_, 0.30, 0.80)).astype(np.float32)
     if comp.FINE[0]:
         for k, u in UN.items():
             if k[0] == "Z" and k[1:].isdigit() or k[:2] == "KA" or k == "DRONE":
