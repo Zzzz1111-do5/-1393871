@@ -72,11 +72,11 @@ def frame(n):
         if n >= DARK-3: f = f*(DARK-n)/4
         return grade(np.clip(f, 0, 1), "dark", n)
     if n < GL0: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
-    if n < FO0: k = (n-GL0)/160; return grade(fit(seq("b", n-GL0, 160)), "dusk", n, ev=-.05-.20*ss(k, .5, 1), vig=.9)
+    if n < FO0: k = (n-GL0)/160; return grade(fit(seq("b", n-GL0, 160)), "dusk", n, ev=-.05-.20*ss(k, .5, 1), vig=.9, grain=.0085)
     if n < BLK:
         p = f"{S}/f/c2/follow_{FW}/{n-FO0:04d}"; p = next((q for q in (p+".png", p+".jpg") if os.path.exists(q)), None)
         if p is None: return np.zeros((H, W, 3), np.float32)
-        return grade(fit(cv2.imread(p)), "dusk", n)
+        return grade(fit(cv2.imread(p)), "dusk", n, grain=.0075)
     i = n-BLK; f = fit(seq("t", max(i-6, 0), 144)) if i >= 6 else np.zeros((H, W, 3), np.float32); return grade(f, "dark", n, vig=.4)
 def work(a):
     lo, hi, out = a; cv2.setNumThreads(1); q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-preset", "slow" if W >= 1900 else "veryfast", "-crf", "12" if W >= 1900 else "17", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
