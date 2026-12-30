@@ -10,12 +10,14 @@ def fit(f):
     if f.shape[1] == W: return f
     if f.shape[1] > W: return cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA)
     g = cv2.resize(f, (W, H), interpolation=cv2.INTER_LANCZOS4); return np.clip(g+(g-cv2.GaussianBlur(g, (0, 0), 1.1))*.42, 0, 1)
+WOK = os.path.exists(S+"/take/w.ok") and not SFX      # 装箱那段换了真木料重渲的一批（take/w，从 494 格起），齐了才用
+def tp(kind, i): return f"{S}/take/w/{i:04d}.exr" if WOK and kind == "a" and i >= 494 else f"{S}/take/{kind}{SFX}/{i:04d}.exr"
 _c = {}
 def get(kind, i):
     k = (kind, i)
     if k not in _c:
         if len(_c) > 12: _c.clear()
-        p = f"{S}/take/{kind}{SFX}/{i:04d}.exr"
+        p = tp(kind, i)
         if not os.path.exists(p): return None
         E = rexr(p); C = E["C"]
         if kind == "b": q = tone(C)
@@ -23,11 +25,19 @@ def get(kind, i):
         else: q = film(C)**(1/2.2)
         _c[k] = (np.clip(q, 0, 1)[..., ::-1]*255+.5).astype(np.uint8)
     return _c[k]
+def calm(kind, i, f):
+    """木丝、木纹太细，一格一格的噪点会闪：前后两格按光流挪过来一起平均，对不上的地方不掺"""
+    o = f.astype(np.float32); s = np.ones(o.shape[:2], np.float32); g0 = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY); X, Y = np.meshgrid(np.arange(o.shape[1], dtype=np.float32), np.arange(o.shape[0], dtype=np.float32)); o0 = o.copy()
+    for j in (i-1, i+1):
+        g = get(kind, j) if os.path.exists(tp(kind, j)) else None
+        if g is None: continue
+        fl = look2._dis.calc(g0, cv2.cvtColor(g, cv2.COLOR_BGR2GRAY), None); q = cv2.remap(g, X+fl[..., 0], Y+fl[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); d = cv2.GaussianBlur(np.abs(q-o0).max(2), (0, 0), 1.6); k = .8*np.exp(-(d/13)**2); o += q*k[..., None]; s += k
+    return o/s[..., None]/255
 def seq(kind, i, n):
     """没渲的那几格用前后两格按光流补"""
     i = min(max(i, 0), n-1); f = get(kind, i)
-    if f is not None: return f.astype(np.float32)/255
-    a = next((j for j in range(i, -1, -1) if os.path.exists(f"{S}/take/{kind}{SFX}/{j:04d}.exr")), None); b = next((j for j in range(i, n) if os.path.exists(f"{S}/take/{kind}{SFX}/{j:04d}.exr")), None)
+    if f is not None: return calm(kind, i, f) if WOK and kind == "a" and i >= 495 else f.astype(np.float32)/255
+    a = next((j for j in range(i, -1, -1) if os.path.exists(tp(kind, j))), None); b = next((j for j in range(i, n) if os.path.exists(tp(kind, j))), None)
     if a is None or b is None: j = a if b is None else b; return get(kind, j).astype(np.float32)/255 if j is not None else np.zeros((H, W, 3), np.float32)
     return warp(get(kind, a), get(kind, b), (i-a)/(b-a))
 # ---------------------------------------------------------------- 流水线里飞溅的火花：按那段真实机位算透视、虚实、拖影

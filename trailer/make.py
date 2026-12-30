@@ -64,11 +64,35 @@ def hose(pts, r, m):
     c = bpy.data.curves.new("hose", "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 3; c.resolution_u = 10; s = c.splines.new("BEZIER"); s.bezier_points.add(len(pts)-1)
     for b, p in zip(s.bezier_points, pts): b.co = p; b.handle_left_type = b.handle_right_type = "AUTO"
     c.materials.append(m); o = bpy.data.objects.new("hose", c); bpy.context.scene.collection.objects.link(o); return o
-def board(name, cx, w, h, th, r, m, flip=False):
+def pine(name="pine", tint=((.66, .50, .36), (.86, .68, .50)), grime=.35):
+    """松木板：ambientCG Wood096 的扫描（CC0），木纹顺着每块板自己的长边走；锯断的那一头另画年轮；积了点灰和手印"""
+    m = bpy.data.materials.new(name); T, b, out = fresh(m); D = S_+"/tex/Wood096/Wood096_4K-JPG_"; tc = T.n("ShaderNodeTexCoord"); uv = T.sep(tc.outputs["UV"]); O = tc.outputs["Object"]; e = T.attr("end").outputs["Fac"]; rd = T.n("ShaderNodeObjectInfo").outputs["Random"]; q = T.comb(T.m("MULTIPLY_ADD", uv[0], 2.0, T.mul(rd, 7.3)), T.m("MULTIPLY_ADD", uv[1], 2.0, T.mul(rd, 3.9)), 0)
+    c = T.img(load(D+"Color.jpg", "sRGB"), q, interp="Cubic").outputs["Color"]; h = T.sep(T.img(load(D+"Displacement.jpg", "Non-Color"), q, interp="Cubic").outputs["Color"])[0]; rr = T.sep(T.img(load(D+"Roughness.jpg", "Non-Color"), q).outputs["Color"])[0]
+    n1 = T.noise(O, 9, 4, .6); n2 = T.noise(O, 70, 3, .6); w = T.noise(tc.outputs["UV"], 26, 3, .6); ring = T.add(T.vm("LENGTH", tc.outputs["UV"]), T.mul(w, .0045)); k = T.m("MULTIPLY_ADD", T.m("SINE", T.add(T.mul(ring, 2*math.pi/.0034), T.mul(T.m("SINE", T.mul(ring, 2*math.pi/.0141)), 1.1))), .5, .5); k = T.m("POWER", k, 2.6); ec = T.mix(T.mul(k, T.m("MULTIPLY_ADD", w, .7, .35)), (.46, .315, .180), (.27, .160, .080)); ec = T.vm("SCALE", ec, scale=T.m("MULTIPLY_ADD", T.noise(O, 420, 2, .6), .5, .74))
+    c = T.vm("MULTIPLY", c, T.mix(T.m("FRACT", T.mul(rd, 13.7)), *tint)); c = T.mix(e, c, ec); g = T.mul(T.mul(T.ss(n1, .42, .78), T.m("MULTIPLY_ADD", n2, .8, .5)), grime); c = T.mix(g, c, (.115, .080, .052)); T.L(c, b.inputs["Base Color"])
+    T.L(T.m("MINIMUM", T.add(T.m("MULTIPLY_ADD", rr, .75, .20), T.mul(e, .12)), .95), b.inputs["Roughness"]); b.inputs["Specular IOR Level"].default_value = .32; bp = T.n("ShaderNodeBump"); bp.inputs["Strength"].default_value = .55; bp.inputs["Distance"].default_value = .0012; T.L(T.add(T.mix(e, h, T.mul(k, .5)), T.mul(n2, .16)), bp.inputs["Height"]); T.L(bp.outputs[0], b.inputs["Normal"]); return m
+def wuv(me, ax, seed):
+    """木纹的贴图坐标（米）：V 顺着板子的长边，U 横过来；锯口那两面记在 end 里，坐标从树心算起"""
+    r = np.random.RandomState(seed); n = len(me.polygons); g = lambda d, k, m_, t_=np.float32: (lambda a: (d.foreach_get(k, a), a)[1])(np.empty(m_, t_)); co = g(me.vertices, "co", 3*len(me.vertices)).reshape(-1, 3); li = g(me.loops, "vertex_index", len(me.loops), np.int32); nr = np.abs(g(me.polygons, "normal", 3*n).reshape(-1, 3)); lt = g(me.polygons, "loop_total", n, np.int32); fi = np.repeat(np.arange(n), lt); b, c = [k for k in range(3) if k != ax]
+    end = nr[:, ax] > .75; ac = np.where(nr[:, b] > nr[:, c], c, b); P = co[li]; ou, ov = r.uniform(0, 3, 2); a = r.uniform(0, 6.28); E = end[fi]; U = np.where(E, P[:, b]+.075*math.cos(a), P[np.arange(len(li)), ac[fi]]+ou+.21*(ac[fi] == c)); V = np.where(E, P[:, c]+.075*math.sin(a), P[:, ax]+ov); u = (me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name="UVMap")); u.data.foreach_set("uv", np.stack([U, V], 1).astype(np.float32).ravel()); me.attributes.new("end", "FLOAT", "FACE").data.foreach_set("value", end.astype(np.float32)); return me
+def fuse(name, parts):
+    """几块板拼成一个网格（托盘），贴图坐标一起带过去"""
+    C, F, U, E, k = [], [], [], [], 0
+    for me, o in parts: n = len(me.vertices); a = np.empty(3*n, np.float32); me.vertices.foreach_get("co", a); C.append(a.reshape(-1, 3)+np.array(o, np.float32)); F += [[v+k for v in p.vertices] for p in me.polygons]; u = np.empty(2*len(me.loops), np.float32); me.uv_layers[0].data.foreach_get("uv", u); U.append(u); e = np.empty(len(me.polygons), np.float32); me.attributes["end"].data.foreach_get("value", e); E.append(e); k += n
+    q = bpy.data.meshes.new(name); q.from_pydata(np.concatenate(C).tolist(), [], F); q.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate(U)); q.attributes.new("end", "FLOAT", "FACE").data.foreach_set("value", np.concatenate(E)); q.polygons.foreach_set("use_smooth", np.ones(len(F), bool)); q.set_sharp_from_angle(angle=math.radians(50)); return q
+def wool(seed, n, hw, hl, h, K=26):
+    """木丝：一根根又薄又长的卷曲木条，乱着铺一层"""
+    r = np.random.RandomState(seed); p = np.stack([r.uniform(-hw, hw, n), r.uniform(-hl, hl, n), r.uniform(.002, h, n)], 1); a = r.uniform(0, 6.28, n); da = r.normal(0, .17, n); L = r.uniform(.07, .19, n)/K; w = r.uniform(.0005, .0012, n); tw = r.uniform(0, 6.28, n); dt = r.normal(0, .28, n); ph = r.uniform(0, 6.28, n); pz = r.uniform(.2, .65, n); co = np.empty((n, K, 2, 3), np.float32)
+    for j in range(K):
+        a += da+r.normal(0, .11, n); p = p+np.stack([np.cos(a)*L, np.sin(a)*L, np.sin(j*pz+ph)*L*.75], 1); p[:, 0] = np.clip(p[:, 0], -hw, hw); p[:, 1] = np.clip(p[:, 1], -hl, hl); p[:, 2] = np.clip(p[:, 2], .001, h*1.15); tw += dt; s = np.stack([-np.sin(a)*np.cos(tw), np.cos(a)*np.cos(tw), np.sin(tw)], 1)*w[:, None]; co[:, j, 0] = p-s; co[:, j, 1] = p+s
+    i, j = np.meshgrid(np.arange(n), np.arange(K-1), indexing="ij"); k = ((i*K+j)*2).ravel(); f = np.stack([k, k+1, k+3, k+2], 1); me = bpy.data.meshes.new("wool"); me.from_pydata(co.reshape(-1, 3).tolist(), [], f.tolist()); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); return me
+def woolmat():
+    m = bpy.data.materials.new("wool"); T, b, out = fresh(m); g = T.n("ShaderNodeNewGeometry").outputs["Random Per Island"]; T.L(T.mix(g, (.36, .235, .125), (.66, .49, .30)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .62; b.inputs["Specular IOR Level"].default_value = .35; return m
+def board(name, cx, w, h, th, r, m, flip=False, seed=0):
     """木托：上沿按弹体挖出半圆；flip：压在上面的那根"""
     P = [(-w/2, -h), (w/2, -h), (w/2, 0)]
     for c in sorted(cx, reverse=True): P += [(c+r*math.cos(a), -r*math.sin(a)) for a in np.linspace(0, math.pi, 25)]
-    P.append((-w/2, 0)); sg = -1 if flip else 1; bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x*sg, -th/2, z*sg)) for x, z in P]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in g["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, th, 0)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 4]); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); return ob(name, me, m)
+    P.append((-w/2, 0)); sg = -1 if flip else 1; bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x*sg, -th/2, z*sg)) for x, z in P]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in g["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, th, 0)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.bevel(bm, geom=[q for q in bm.edges if len(q.link_faces) == 2 and q.calc_face_angle(0) > .7], offset=.0013, segments=2, affect="EDGES"); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 4]); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.set_sharp_from_angle(angle=math.radians(40)); wuv(me, 0, seed); return ob(name, me, m)
 def arc(name, r0, r1, a0, a1, L, m, n=30):
     """一段圆弧条，沿 y 长 L：绒垫、橡胶夹垫"""
     A = np.linspace(a0, a1, n); co = [(q*math.cos(a), y, q*math.sin(a)) for a in A for q in (r0, r1) for y in (-L/2, L/2)]; f = []
@@ -142,10 +166,10 @@ class Make:
         s.mv = []
         for L, x in enumerate(X_L): s.mv.append(s.stations(x, L == 0, C, cyl, st, dk, gn, yl, cu, br, rb, red, pm))
         # ---- 木箱：木板钉的，四角包铁，里头两道垫绒的木托，左右两枚已经压好扣好
-        wd = s.wd = wood("wood"); felt = mat("felt", (.030, .060, .034), .95, 0.0, wear=.0, tile=9.0); bx, by, AX = s.box = (.24, 8*PI+1.30, -.42); X3 = (-.26, 0.0, .26); s.lo = (-.18, .05); HW, HL = .430, .560; zf = AX-.128      # AX：弹体轴线的高；lo：两道托离箱子中心多远
-        for i in range(8): C("fl", (.106, 2*HL, .020), wd, (bx-HW+.055+i*.1072, by, zf-.010), bev=.002)
+        wd = s.wd = pine(); PK = lambda n, z, l, ax, sd, bev=.002: ob(n, wuv(cube(n, z, bev), ax, sd), wd, l); felt = mat("felt", (.030, .060, .034), .95, 0.0, wear=.0, tile=9.0); bx, by, AX = s.box = (.24, 8*PI+1.30, -.42); X3 = (-.26, 0.0, .26); s.lo = (-.18, .05); HW, HL = .430, .560; zf = AX-.128      # AX：弹体轴线的高；lo：两道托离箱子中心多远
+        for i in range(8): PK("fl", (.106, 2*HL, .020), (bx-HW+.055+i*.1072, by, zf-.010), 1, 10+i)
         for i in range(3):
-            z = zf+.042+i*.0865; [C("sw", (.022, 2*HL, .083), wd, (bx+sg*(HW+.011), by, z), bev=.003) for sg in (-1, 1)]; [C("ew", (2*HW+.044, .022, .083), wd, (bx, by+sg*(HL+.011), z), bev=.003) for sg in (-1, 1)]
+            z = zf+.042+i*.0865; [PK("sw", (.022, 2*HL, .083), (bx+sg*(HW+.011), by, z), 1, 30+i*2+sg, .003) for sg in (-1, 1)]; [PK("ew", (2*HW+.044, .022, .083), (bx, by+sg*(HL+.011), z), 0, 50+i*2+sg, .003) for sg in (-1, 1)]
         for sx in (-1, 1):
             for sy in (-1, 1):
                 C("cb", (.0025, .060, .262), dk, (bx+sx*(HW+.0235), by+sy*(HL-.012), zf+.130), bev=.0008); C("cb", (.060, .0025, .262), dk, (bx+sx*(HW-.012), by+sy*(HL+.0235), zf+.130), bev=.0008)
@@ -154,19 +178,19 @@ class Make:
         [hose([(bx-.09, by+sg*(HL+.030), zf+.17), (bx-.05, by+sg*(HL+.075), zf+.125), (bx+.05, by+sg*(HL+.075), zf+.125), (bx+.09, by+sg*(HL+.030), zf+.17)], .010, felt) for sg in (-1, 1)]; C("tbl", (1.05, 1.30, .05), dk, (bx, by, zf-.046)); [C("tl", (.09, .09, .34), dk, (bx+a*.42, by+b*.52, zf-.24)) for a in (-1, 1) for b in (-1, 1)]
         fin = s.finished(pm); RB = .0772; s.bars = []; s.clips = []; s.clipst = bpy.data.materials.new("clipst"); s.clipst.use_nodes = True; q_ = s.clipst.node_tree.nodes["Principled BSDF"]; q_.inputs["Base Color"].default_value = (.58, .56, .52, 1); q_.inputs["Metallic"].default_value = 1; q_.inputs["Roughness"].default_value = .30
         for y in s.lo:
-            q = board("sad", X3, 2*HW, .128, .045, RB, wd); q.location = (bx, by+y, AX)
+            q = board("sad", X3, 2*HW, .128, .045, RB, wd, seed=70 if y > 0 else 71); q.location = (bx, by+y, AX)
             for x in X3: q = arc("ft", .0727, .0774, math.pi, 2*math.pi, .052, felt); q.location = (bx+x, by+y, AX)
             for x in X3:
-                bar = board("bar", (0,), .196, .104, .045, RB, wd, True); fb = arc("fb", .0727, .0774, .03, math.pi-.03, .052, felt); fb.parent = bar; cl = []
+                bar = board("bar", (0,), .196, .104, .045, RB, wd, True, 80+int(round(x*4))+(3 if y > 0 else 0)); fb = arc("fb", .0727, .0774, .03, math.pi-.03, .052, felt); fb.parent = bar; cl = []
                 for sg in (-1, 1): C("bp", (.030, .049, .0025), dk, (sg*.080, 0, .1035), bev=.0008).parent = bar; k = ob("clip", s.clipmesh(sg), s.clipst); k.location = (sg*.0965, 0, .1050); k.parent = bar; ob("cs", turn("cs", [(0, 0), (0, .0045), (.003, .0045), (.0036, .003), (.0036, 0)], 14), st, (sg*.080, .016, .1048)).parent = bar; ob("cs", turn("cs", [(0, 0), (0, .0045), (.003, .0045), (.0036, .003), (.0036, 0)], 14), st, (sg*.080, -.016, .1048)).parent = bar; cl.append((k, sg))
                 if x == 0: s.bars.append((bar, y)); s.clips += cl; bar.location = (bx, by+y, 3)
                 else: bar.location = (bx+x, by+y, AX); [setattr(k, "rotation_euler", (0, sg*(math.pi/2+.03), 0)) for k, sg in cl]
         for x in (-.26, .26): ob("in", fin, None, (bx+x, by-.31, AX), (-math.pi/2, 0, 0)).color = (0, 1.2, 1, 1.01)
-        for i in range(90):      # 垫在箱底的刨花
-            a = r.uniform(0, 6.28); q = ob("sh", s.__dict__.setdefault("shv", chip(3, 5)), wd, (bx+r.uniform(-.40, .40), by+r.uniform(-.52, .52), zf+.012), (r.uniform(-.4, .4)+1.5, r.uniform(-.4, .4), a)); q.scale = (r.uniform(.9, 1.6),)*3
+        ob("wool", wool(5, 6200, HW-.004, HL-.004, .034), woolmat(), (bx, by, zf))      # 箱底垫的木丝
+        r.uniform(size=540)
         s.lid = bpy.data.objects.new("lid", None); bpy.context.scene.collection.objects.link(s.lid)
-        for i in range(8): C("lp", (.104, 2*HL+.05, .020), wd, (-HW+.055+i*.1072, 0, 0), bev=.002).parent = s.lid
-        [C("lb", (2*HW+.03, .085, .022), wd, (0, y, .021), bev=.003).__setattr__("parent", s.lid) for y in (-.34, .34)]; [C("ls", (2*HW+.05, .030, .0025), dk, (0, y, .033), bev=.0008).__setattr__("parent", s.lid) for y in (-.34, .34)]
+        for i in range(8): PK("lp", (.104, 2*HL+.05, .020), (-HW+.055+i*.1072, 0, 0), 1, 100+i).parent = s.lid
+        [PK("lb", (2*HW+.03, .085, .022), (0, y, .021), 0, 120+int(y > 0), .003).__setattr__("parent", s.lid) for y in (-.34, .34)]; [C("ls", (2*HW+.05, .030, .0025), dk, (0, y, .033), bev=.0008).__setattr__("parent", s.lid) for y in (-.34, .34)]
         # ---- 抱爪：两片带橡胶垫的弧形夹板，跟着弹体一起翻；上头一根立杆
         s.gp = bpy.data.objects.new("grip", None); bpy.context.scene.collection.objects.link(s.gp); s.jw = []
         for sg in (-1, 1):
@@ -177,12 +201,12 @@ class Make:
         s.mast = C("mast", (.075, .075, 2.6), gn, (0, 0, 9), bev=.006); s.mst2 = cyl("mst2", .024, 2.6, st, (0, 0, 9)); s.gh = [ob("gh", cube("gh", (.012, .012, 2.3), .004), rb, (0, 0, 9)) for _ in (0, 1)]
         s.top = area("top", (bx+.75, by+.05, 1.75), (bx, by, AX), .035, 0, (1.0, .90, .76), .9)
         # ---- 成品：木托盘上一片一片，一直排到厂房尽头
-        lo = s.finished(pm, 36); k = 0; y1 = by+1.25
+        lo = s.finished(pm, 36); k = 0; y1 = by+1.25; pw = pine("pallet", ((.42, .33, .25), (.66, .52, .39)), .62); pl = fuse("pal", [(wuv(cube("a", (.98, .128, .020), .002), 0, 200+i), (0, (i-3)*.142, .040)) for i in range(7)]+[(wuv(cube("a", (.075, .98, .062), .003), 1, 210+i), (i*.44, 0, -.001)) for i in (-1, 0, 1)]+[(wuv(cube("a", (.98, .100, .018), .002), 0, 220+i), (0, i*.43, -.041)) for i in (-1, 0, 1)])
         for a in range(-9, 4):
             for b in range(0, 12):
                 X, Y = a*1.02-.10, y1+b*1.12
                 if X > -.6 and X < 1.2 and b < 1: continue
-                C("pal", (.98, .98, .10), wd, (X, Y, -.86)); 
+                ob("pal", pl, pw, (X, Y, -.86))
                 for i in range(4):
                     for j in range(4): o = ob("fs", lo, None, (X+(i-1.5)*.225+r.uniform(-.004, .004), Y+(j-1.5)*.225+r.uniform(-.004, .004), -.81), (0, 0, r.uniform(0, 6.28))); o.color = (0, 1, 1, 1.01); k += 1
         print("成品", k, "枚", flush=True)
@@ -196,12 +220,12 @@ class Make:
         yb = 6*PI-.32; s.lt = [area("slit", (-1.1, .9+i*1.5, 2.0), (-.2, .9+i*1.5+.2, .25), .14, 40, BL if i % 2 else AM, 1.1) for i in range(6)]+[area("rev", (-3, 8*PI+3+i*3.2, 2.9), (-3, 8*PI+3+i*3.2, -1), .5, 620, (.80, .88, 1.0) if i % 2 else (1.0, .82, .60), 7) for i in range(4)]; s.key = area("key", (0, 0, 3), (0, 0, 0), .16, 10, AM, .8); s.rim = area("rim", (0, 0, 3), (0, 0, 0), .10, 10, BL, .9); s.fil = area("fil", (0, 0, 3), (0, 0, 0), .10, 6, WM, 1.0); s.pop = area("pop", (.30, PI, .10), (0, PI, .2), .3, 0, (1.0, .42, .12), .3); s.pop.visible_glossy = False; s.cam = cam((0, 0, 1), (0, 1, 0), 50, 2.8, 1.0); s.path()
     def clipmesh(s, sg):
         """弹簧扣：一根销子、一片带翻边的扣板，扣下去压在木托侧面"""
-        bm = bmesh.new(); P = [(0, .0030), (.010, .0036), (.026, .0022), (.040, .0030), (.050, .0052), (.054, .0088), (.0525, .0100), (.0480, .0070), (.040, .0052), (.026, .0044), (.010, .0058), (0, .0052)]; f = bm.faces.new([bm.verts.new((sg*x, -.0095, z)) for x, z in P]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in g["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, .019, 0)); n = 18
+        bm = bmesh.new(); K = CubicSpline([0, 1, 2.6, 4, 5.1, 5.6, 5.95], [(0, .0041), (.010, .0047), (.026, .0033), (.040, .0041), (.0502, .0066), (.0538, .0102), (.0524, .0132)]); a = np.linspace(0, 5.95, 44); p = K(a); d = K(a, 1); d /= np.linalg.norm(d, axis=1)[:, None]; q = np.stack([-d[:, 1], d[:, 0]], 1)*.0008; P = [tuple(v) for v in p-q]+[tuple(v) for v in (p+q)[::-1]]; f = bm.faces.new([bm.verts.new((sg*x, -.0095, z)) for x, z in P]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in g["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, .019, 0)); n = 24
         for y0, y1, r in ((-.016, .016, .0044),):
             a = [[bm.verts.new((r*math.cos(q), y, r*math.sin(q)+.0010)) for q in np.linspace(0, 6.2832, n, endpoint=False)] for y in (y0, y1)]
             for i in range(n): bm.faces.new((a[0][i], a[0][(i+1) % n], a[1][(i+1) % n], a[1][i]))
             bm.faces.new(a[0]); bm.faces.new(a[1])
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 4]); me = bpy.data.meshes.new("clip"); bm.to_mesh(me); bm.free(); return me
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 4]); me = bpy.data.meshes.new("clip"); bm.to_mesh(me); bm.free(); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.set_sharp_from_angle(angle=math.radians(35)); return me
     def finished(s, pm, n=96):
         """成品：弹体 + 铜环 + 弹尖合成一个网格，三种材质不变"""
         P = [(0, 0)]+[tuple(p) for p in PB[:-1]]+[(.5000, .0513)]+PC[3:]; me = turn("fin", P, n, 34); me.materials.append(pm); me.materials.append(s.cu); a = turn("r2", [(z+.056, q) for z, q in RING], n, 60); bm = bmesh.new(); bm.from_mesh(me); k = len(bm.faces); bm.from_mesh(a); bm.faces.ensure_lookup_table()
@@ -306,6 +330,7 @@ if __name__ == "__main__":
     else:
         A2 = dict(q.split("=") for q in sys.argv[2:] if "=" in q and q[0] != "["); st_ = int(A2.get("step", 2)); d = f"{S_}/take/{A2.get('out', 'a')}"; os.makedirs(d, exist_ok=True); sc, s = build(int(A2.get("w", 1536)), int(A2.get("spp", 8))); mv = s.movers(); hot = [int(round(q*24)) for q in HIT]
         FL = next((eval(q) for q in sys.argv[2:] if q[0] == "["), None) or [i for i in range(N) if i % st_ == 0 or i == N-1 or st_ <= 2 and (any(-4 <= i-h <= 9 for h in hot) or any(a_ <= i/16 <= b_ for a_, b_ in ((2.9, 4.5), (7.7, 9.3), (11.2, 12.9), (17.2, 20.3), (21.1, 23.7), (25.1, 26.9), (30.8, 43.8))))]      # 镜头挪得快的地方一格不落
+        FL = [i for i in FL if i >= int(A2.get("from", 0))]; spp = int(A2.get("spp", 8)); print("要渲", len(FL), "格", flush=True)
         for i in FL:
             p = f"{d}/{i:04d}.exr"
             if os.path.exists(p): continue
@@ -318,4 +343,4 @@ if __name__ == "__main__":
                 if max(abs(x-y) for x, y in zip(a[0]+a[1], b[0]+b[1])) < 1e-5 or abs(a[0][2]-b[0][2]) > 5: continue
                 n_ += 1; w = "rotation_quaternion" if o.rotation_mode == "QUATERNION" else "rotation_euler"
                 for f, v in ((9.75, a), (10.25, b)): o.location = v[0]; setattr(o, w, v[1]); o.keyframe_insert("location", frame=f); o.keyframe_insert(w, frame=f)
-            sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5; sc.frame_set(10); sc.cycles.seed = i; t1 = time.time(); shoot2(sc, p); print("渲 a", i, N, "动", n_, "摆", round(t1-tt, 1), "渲", round(time.time()-t1, 1), flush=True)
+            sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5; sc.frame_set(10); sc.cycles.seed = i; sc.cycles.samples = spp*2 if 609 <= i <= 650 else spp; t1 = time.time(); shoot2(sc, p); print("渲 a", i, N, "动", n_, "摆", round(t1-tt, 1), "渲", round(time.time()-t1, 1), flush=True)
