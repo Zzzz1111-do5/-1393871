@@ -7,14 +7,15 @@ import bpy, battle as B, shots2, still
 from battle import UN, EV, ap, tr, rx, ry, rz
 from mathutils import Matrix
 from scipy.interpolate import PchipInterpolator
-FPS = 24.0; BT = 2/3; T_IMP = 10*BT; N = 29*16      # 全长 29 拍，第 10 拍打中
+FPS = 24.0; BT = 2/3; T_IMP = 10*BT; N = 34*16      # 全长 34 拍，第 10 拍打中，第 14 拍殉爆
 E = next(e for e in EV if e["who"] == "C2"); M0, HIT = E["muz"].copy(), E["hit"].copy(); RNG = E["range"]; FLY = E["Th"]-E["T"]; D = E["dir"].copy(); DH = np.array([D[0], D[1], 0]); DH /= np.linalg.norm(DH); RT = np.array([DH[1], -DH[0], 0]); TF = E["T"]; AZ = math.atan2(DH[1], DH[0]); Z = np.array([0, 0, 1.0])
 def ss(x, a=0., b=1.): t = min(max((x-a)/(b-a), 0), 1); return t*t*(3-2*t)
 def wob(t, s, f=1.0): return B.wob(t, s, f)
 # ---------------------------------------------------------------- 时间：屏幕上的秒 → 炮弹飞了多远 / 打中以后过了多久
 _u = PchipInterpolator([0, .33, .67, 1.33, 1.75, 2.2, 2.75, 3.5, 4.3, 5.0, 5.55, 5.95, 6.12, T_IMP], [.30, 1.35, 2.6, 6.2, 17, 62, 205, 520, 960, 1400, 1780, RNG-88, RNG-13, RNG-.30])
-_v = PchipInterpolator([0, .25, .60, 1.20, 2.0, 2.5, 3.0, 4.25, 13.0], [0, .010, .038, .110, .300, .50, .90, 2.2, 11.0])      # 打中那一下几乎停住，火星一粒粒飞出来；炮塔起来以后回到正常速度
-CO = 2.0; TD = E["Th"]+.30      # 屏幕上打中以后几秒炮塔掀起来
+TL = 5.60; LD = 12*BT      # 炮塔在天上飞几秒（真实时间）；屏幕上打中以后几秒落地
+_v = PchipInterpolator([0, .25, .60, 1.33, 2.0, 2.667, 2.79, 3.02, 3.30, LD, LD+.7, 17.0], [0, .010, .034, .098, .180, .300, .325, .455, .78, .30+TL, 1.0+TL, 1.0+TL+17.0-LD-.7])      # 打中那一下几乎停住，火星一粒粒飞出来；殉爆只慢三四帧，炮塔马上按正常速度冲上天
+CO = 4*BT; TD = E["Th"]+.30      # 屏幕上打中以后几秒殉爆
 def uof(t): return float(_u(min(max(t, 0), T_IMP)))
 def Tof(t): return TF+uof(t)/RNG*FLY if t <= T_IMP else E["Th"]+float(_v(t-T_IMP))
 _g = PchipInterpolator([0, .67, 1.33, 2.0, 2.75, 3.6, 8, 30], [.0012, .0090, .0200, .040, .120, .60, 5.0, 27.0])      # 炮口那团火自己的时间
@@ -25,10 +26,10 @@ WRECK = [(215, -8.5, "K1", 40, 95), (440, 9.0, "K2", -70, 60), (680, -9.5, "F9",
 LIVE = [(120, 17, "I1", 6), (290, -24, "I2", -8)]
 # 收尾压上去的坦克营：（谁, 最后一格在镜头前面几米, 比镜头偏右几米, 速度, 炮塔偏几度）。Dn 是另加的 99A
 PUSH = [("I4", 25, 9.5, 11.8, -12), ("C8", 33, -12, 11.7, 8), ("D1", 43, 20, 11.6, -6), ("C7", 51, -5.8, 11.9, -5), ("I3", 59, -27, 11.6, 14), ("C6", 67, 11, 11.8, 4), ("D2", 77, 34, 11.5, 7), ("C4", 85, -15, 11.9, -10), ("D3", 96, 5.6, 11.7, 3), ("C5", 105, -39, 11.4, 9), ("D4", 113, 22, 11.8, -8), ("D5", 127, -8.5, 11.7, 6), ("D6", 140, 42, 11.5, -4), ("C3", 150, -25, 11.8, 5), ("D7", 163, 10, 11.7, -9), ("C1", 176, -7, 11.6, -7)]
-SHOTS = [("C3", 7*BT), ("C5", 9*BT), ("C4", 11*BT), ("C7", 13*BT), ("C8", 15.5*BT)]      # 边冲边打：（谁, 打中以后第几秒）
+SHOTS = [("C3", 13.5*BT), ("C5", 15*BT), ("C4", 17*BT), ("C7", 19*BT), ("C8", 21*BT)]      # 边冲边打：（谁, 打中以后第几秒）
 LINE = [("G1", 24, -30, 5, .16), ("G2", 64, -58, -6, .9), ("G3", 68, -95, 9, .065), ("G4", 50, -150, 3, 2.2)]      # 一起开火的友邻：（谁, 沿弹道, 往右, 车头偏几度, 比我们早多少秒开的炮）
 BURST = [(350, -15, .42), (590, 14, .55), (800, -8, .30), (1010, 18, .60), (1240, -9, .36), (1450, 15, .5)]      # 炮弹经过时已经炸开多久
-SHELL = [(4.4, 2016, 36), (6.0, 2044, -56), (7.6, 2000, 62), (9.2, 2072, 30), (10.4, 2022, -52), (11.5, 2090, -20)]      # 收尾时落在坦克旁边的炮弹：（打中以后第几秒, 沿弹道, 往右）
+SHELL = [(8.9, 2016, 36), (10.2, 2044, -56), (11.6, 2000, 62), (12.9, 2072, 30), (14.0, 2022, -52), (15.0, 2090, -20)]      # 收尾时落在坦克旁边的炮弹：（打中以后第几秒, 沿弹道, 往右）
 def waves(ld):
     """盐湖面上横着几道低低的沙浪：低太阳一照，一明一暗往后扫，才看得出快"""
     o = M0[:2].copy(); r = np.random.RandomState(9); W_ = [(2*math.pi/L, a, r.rand()*6.28, r.uniform(-.35, .35)) for L, a in ((83, .30), (47, .22), (29, .13), (13.5, .05), (6.1, .018))]
@@ -47,8 +48,24 @@ def target():
     def hull(T, u=u):
         M = oh(u, T); d = T-Th
         if 0 < d < 3: k = -math.radians(3.4)*math.exp(-d/.42)*math.sin(d*10.5); M = M@tr(-1.5, 0, 0)@ry(-k)@tr(1.5, 0, 0)@tr(.10*math.exp(-d/.30)*math.sin(min(d*9, math.pi)), 0, 0)      # 被打得往外一歪，再弹回来
+        d = T-TD
+        if 0 < d < 3: M = tr(0, 0, .20*math.exp(-d/.30)*math.sin(d*10.5-1.1)+.20*math.sin(1.1)*math.exp(-d/.05))@M@rx(math.radians(2.6)*math.exp(-d/.38)*math.sin(d*9))@ry(math.radians(2.0)*math.exp(-d/.33)*math.sin(d*12))      # 殉爆往下一压再弹起来
         return M
     u.hull = hull; e = E; e["hit"][2] = u.hull(Th)[2, 3]+1.06; HIT[2] = e["hit"][2]; return u
+_td = {}
+def tossdata(u, old=B.tossdata):
+    """目标的炮塔：二十八米每秒冲上去，四十米高，首尾翻五圈多，朝镜头这边砸下来"""
+    if u.uid != "R9": return old(u)
+    if not _td:
+        M = u.pose(TD)["turret"].copy(); c = np.array([0, .25, .45]); q0 = M[:3, :3]@c+M[:3, 3]; e = HIT-DH*26.0-RT*3.4; zf = float(B.land()(e[0], e[1]))+.52; v = (e-q0)/TL; v[2] = (4.9*TL*TL-(q0[2]-zf))/TL; g = M[:3, 1].copy(); g[2] = 0; g /= np.linalg.norm(g); pr = np.array([-g[1], g[0], 0]); b = math.radians(24); ax = pr*math.cos(b)+g*math.sin(b); _td.update(T0=TD, M0=M, v=v, c=c, q0=q0, zf=zf, tl=TL, ax=ax, turn=-10.93*math.pi, yaw=.16, at=np.array([e[0], e[1], zf-.52]))
+    return _td
+def toss(u, T, old=B.toss):
+    if u.uid != "R9": return old(u, T)
+    d = tossdata(u); t = max(0.0, T-TD); f = min(t, TL); q = d["q0"]+d["v"]*f-np.array([0, 0, 4.9*f*f]); g = d["turn"]*f/TL
+    if t > TL:      # 砸下来：弹一下，往前拖两米，晃几下停住
+        e = t-TL; h = d["v"][:2]/max(np.linalg.norm(d["v"][:2]), .1); q[:2] += h*2.2*(1-math.exp(-e/.30)); q[2] = float(B.land()(q[0], q[1]))+.52+(max(0.0, 3.2*e-4.9*e*e) if e < .653 else max(0.0, 1.2*(e-.653)-4.9*(e-.653)**2)); g += .30*math.exp(-3.6*e)*math.sin(10*e)
+    x, y, z = d["ax"]; K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); A = np.eye(3)+math.sin(g)*K+(1-math.cos(g))*K@K; M = np.eye(4); M[:3, :3] = A@rz(d["yaw"]*f)[:3, :3]@d["M0"][:3, :3]; M[:3, 3] = q-M[:3, :3]@d["c"]; return M
+B.tossdata, B.toss = tossdata, toss
 def dress():
     waves(B.land())
     c2 = UN["C2"]; h = c2.hull(TF); f = np.array([h[0, 1], h[1, 1]]); f /= np.linalg.norm(f); g = np.array([f[1], -f[0]]); q = c2.pos(TF, 0)[:2]; rel = lambda a, b: (lambda v: (float(v@f), float(v@g)))(at(a, b)[:2]-q); F = {}
@@ -67,20 +84,25 @@ def dress():
     for i, (k, a, b, th, ago) in enumerate(LINE):
         q_ = UN["C4"]; UN[k] = B.Unit(k, "99a", q_.side, [], [], num=str(130+i), seed=80+i, tint=q_.tint); u = UN[k]; f_ = DH*math.cos(math.radians(th))+RT*math.sin(math.radians(th)); c_ = (M0-DH*6.6+DH*a+RT*b)[:2]; u.legs = [(-1e9, B.Path([c_+f_[:2]*x for x in (-90., -30., 0., 30., 60.)]), B.Drive(TF, 90.0, [(TF-60, 0.0), (TF+60, 0.0)]))]; u._c = {}; u.aims = [(-1e9, (th, 1.0), 1.0)]
         e = B.fire(TF-ago, k, None, "sand"); m, g = u.muzzle(TF-ago); x = m+g*1900; x[2] = float(B.land()(x[0], x[1])); e.update(muz=m, dir=g, hit=m-g*6000, Th=TF-ago-1.0, range=1900.0, at=x)      # 曳光不画：会从镜头前横穿过去
+    u = UN["R10"]; c_ = (HIT-DH*6.0-RT*43.0)[:2]; f_ = DH*math.cos(.9)+RT*math.sin(.9); u.legs = [(-1e9, B.Path([c_+f_[:2]*x for x in (-90., -30., 0., 30., 60.)]), B.Drive(TF, 90.0, [(TF-60, 0.0), (TF+60, 0.0)]))]; u._c = {}; u.fires = []; u.hits = []      # 原来那辆残骸正好堵在镜头左前方，浓烟挡住半边天：往旁边挪开
     for i, (a, b, hgt, dh) in enumerate(((520, -16, 21.0, 4), (610, 24, 26.0, -3))): UN[f"Z{i+1}"] = still.Fly(TF+0.3, at(a, b, hgt), math.degrees(AZ)+dh, v=52.0, bank=(4, -3)[i], seed=i)
-    for i, (e_, back, b, hgt, dh) in enumerate(((7.4, 6, -30, 31.0, 5), (8.3, 0, 27, 37.0, -2))): t = T_IMP+e_; q = np.array(cam(t)[0].translation); p = q+DH*back+RT*b; p[2] = float(B.land()(p[0], p[1]))+hgt; UN[f"Z{i+3}"] = still.Fly(Tof(t), p, math.degrees(AZ)+dh, v=46.0, bank=(5, -4)[i], seed=i+5)
+    for i, (e_, back, b, hgt, dh) in enumerate(((11.6, 6, -30, 31.0, 5), (12.4, 0, 27, 37.0, -2))): t = T_IMP+e_; q = np.array(cam(t)[0].translation); p = q+DH*back+RT*b; p[2] = float(B.land()(p[0], p[1]))+hgt; UN[f"Z{i+3}"] = still.Fly(Tof(t), p, math.degrees(AZ)+dh, v=46.0, bank=(5, -4)[i], seed=i+5)
     B.ARTY[:] = [(TF+a/RNG*FLY-age, *at(a, b)[:2], 1.0) for a, b, age in BURST]+[(E["Th"]+float(_v(e_)), *at(a, b)[:2], 1.15) for e_, a, b in SHELL]
 # ---------------------------------------------------------------- 机位
 _o = PchipInterpolator([0, .33, .67, 1.33, 1.85, 2.5, 3.4, T_IMP-.55, T_IMP], np.array([(-.90, .44, .11), (-1.35, 1.25, .08), (-1.30, 1.85, .10), (-1.05, 1.80, .20), (-1.50, .80, .27), (-1.50, .12, .24), (-1.42, .0, .22), (-1.45, -.05, .23), (-1.45, -.28, .26)]))      # 机位相对炮弹：（往前, 往右, 往上）
-_a = PchipInterpolator([0, .33, .67, 1.33, 1.85, 2.5, T_IMP], [.58, .30, .05, .15, 2.0, 14.0, 14.0]); _l = PchipInterpolator([0, .67, 1.33, 1.9, 2.6, T_IMP-.5, T_IMP, T_IMP+2.0, T_IMP+3.5, T_IMP+9, T_IMP+13], [28, 30, 30, 26, 24, 24, 27, 27, 24, 25, 28])
+_a = PchipInterpolator([0, .33, .67, 1.33, 1.85, 2.5, T_IMP], [.58, .30, .05, .15, 2.0, 14.0, 14.0]); _l = PchipInterpolator([0, .67, 1.33, 1.9, 2.6, T_IMP-.5, T_IMP, T_IMP+2.5, T_IMP+2.95, T_IMP+3.6, T_IMP+6.2, T_IMP+8.0, T_IMP+9.4, T_IMP+12.4, T_IMP+16], [28, 30, 30, 26, 24, 24, 27, 31, 18.5, 16.2, 16.2, 23, 22, 25, 28])
+_bk = PchipInterpolator([8.3, 9.0, 10, 11, 12, 13, 14, 15, 16], [0, 7, 38, 73, 102, 125, 143, 155, 163])      # 收尾往后退了多少米：先停一下看炮塔，再加速退，最后慢下来
 def cam(t):
     T = Tof(t); s = shell(T); d, r_, z = _o(min(t, T_IMP)); k = ss(t, 1.6, 2.8); w = np.array([wob(t, 5, .6), wob(t, 6, .5), wob(t, 7, .7)]); p = s+DH*d+RT*(r_+.24*math.sin(.95*t+.4)*k)+Z*(z+.05*math.sin(1.3*t)*k); g = s+DH*float(_a(min(t, T_IMP)))+Z*(.10*k-.02); p = p+(RT*w[0]+Z*w[2])*.028*(.25+1.6*k)
     e = t-T_IMP
-    if e > -.55:      # 收住：停在车外七八米看命中，火起来再被推远
-        q = ss(e, -.55, .10); back = ss(e, CO, CO+1.3); ee = max(0., e); stop = HIT-DH*(6.9+17.5*back)+RT*(-4.7-5.0*back-.30*ee); stop[2] = float(B.land()(stop[0], stop[1]))+1.45+1.5*back; p = p*(1-q)+stop*q; g = g*(1-q)+(HIT+DH*1.6-RT*.25+Z*(.30+3.2*ss(e, CO-.1, CO+1.3)))*q; hit = .040*math.exp(-ee/.35)*(e > 0)+.24*math.exp(-max(0, e-CO)/.5)*(e > CO); p = p+(RT*wob(t*9, 11)+Z*wob(t*9, 12))*hit
-    if e > CO+.9:      # 贴着地一路往后退，坦克从两边压过去，再慢慢升起来
-        x = min((e-CO-.9)/9.6, 1.0); r = 1-(1-x)**2.3; back = 24.4+158.0*r; up = 2.95+.4*ss(e, 4, 6)+5.6*ss(e, 6.8, 12.5)**1.15; q = HIT-DH*back+RT*(-9.7+3.5*ss(e, 3, 9)); q[2] = float(B.land()(HIT[0], HIT[1]))+up; k_ = ss(e, CO+.9, CO+2.1); p = p*(1-k_)+q*k_; gg = HIT+DH*(170.0*r)+RT*(4.0*ss(e, 5, 12))+Z*(3.3-13.0*ss(e, 6, 12.4)); g = g*(1-k_)+gg*k_; j = .10+.25*math.exp(-abs(e-5.0)/1.0); p = p+np.array([wob(t*1.6, 21, .5), wob(t*1.6, 22, .4), wob(t*2.2, 23, .6)])*j*k_
-    L = float(B.land()(p[0], p[1])); p[2] = max(p[2], L+.55); ro = math.radians(5.5*math.sin(.95*t+1.7)*k*(1-ss(e, -.6, 0))+3.0*(1-ss(t, .3, 1.6))); return shots2.look(p, g, ro), float(_l(min(t, T_IMP+13)))
+    if e > -.55:      # 收住：停在车外六七米；火从各处蹿出来的时候慢慢往前推，殉爆把镜头掀退，仰头追炮塔，再跟着它砸下来
+        q = ss(e, -.55, .10); ee = max(0., e); x_ = max(0., e-CO); back = 1-math.exp(-(x_/.80)**1.35); push = ss(e, .4, 2.5); ahead = 6.9-1.25*push+47.0*back-8.0*ss(e, 5.6, LD); lat = -4.7-.20*min(ee, CO)+.7*push-5.0*back; stop = HIT-DH*ahead+RT*lat; stop[2] = float(B.land()(stop[0], stop[1]))+1.45+.25*push+.25*back; g0 = HIT+DH*1.6-RT*(.25+3.6*back)+Z*(.30+.62*ss(e, .9, 2.2)+2.2*back)
+        if e > CO:      # 炮塔留在画面上沿，车在底下烧着，一眼看得出飞了多高；镜头慢半拍才甩上去
+            tq = toss(UN["R9"], Tof(t-.09))[:3, 3]; f_ = lambda v: (math.atan2(v[1], v[0]), math.atan2(v[2], math.hypot(v[0], v[1]))); (z1, l1), (z2, l2) = f_(g0-stop), f_(tq-stop); w_ = 1-ss(e, LD+.15, LD+1.1); dz = (z2-z1+math.pi) % (2*math.pi)-math.pi; m_ = math.radians(17.0+4.0*ss(e, 3.2, 4.2)-18.5*ss(e, LD-1.6, LD-.1)); u_ = l2-m_-l1; up_ = .5*(u_+math.sqrt(u_*u_+.0045)); az = z1+dz*(.35+.45*ss(e, LD-1.9, LD-.2))*w_*ss(e, CO, CO+.4); el = l1+up_*w_*ss(e, CO+.05, CO+.40); g0 = stop+np.array([math.cos(az)*math.cos(el), math.sin(az)*math.cos(el), math.sin(el)])*20
+        p = p*(1-q)+stop*q; g = g*(1-q)+g0*q; hit = .040*math.exp(-ee/.35)*(e > 0)+.012*ss(e, 1.0, 2.6)*(e < CO)+.42*math.exp(-x_/.36)*(e > CO)+.34*math.exp(-max(0, e-LD)/.20)*(e > LD); p = p+(RT*wob(t*9, 11)+Z*wob(t*9, 12))*hit; g = g+(RT*wob(t*8, 13)+Z*wob(t*8, 14))*hit*3.0*(e > CO)
+    if e > LD+.1:      # 贴着地一路往后退，坦克从两边压过去，再慢慢升起来
+        r = float(_bk(min(max(e, 8.3), 16.0)))/163; back = 44.6+138.2*r; up = 1.95+1.3*ss(e, 9.0, 10.6)+5.6*ss(e, 11.0, 15.9)**1.15; q = HIT-DH*back+RT*(-9.6+3.4*ss(e, 8.3, 13.4)); q[2] = float(B.land()(HIT[0], HIT[1]))+up; k_ = ss(e, LD+.25, LD+1.5); p = p*(1-k_)+q*k_; gg = HIT+DH*(170.0*r)+RT*(4.0*ss(e, 9.6, 15.4))+Z*(1.9+1.4*ss(e, 8.6, 10.4)-13.0*ss(e, 10.4, 15.8)); g = g*(1-k_)+gg*k_; j = .10+.25*math.exp(-abs(e-9.8)/1.0); p = p+np.array([wob(t*1.6, 21, .5), wob(t*1.6, 22, .4), wob(t*2.2, 23, .6)])*j*k_
+    L = float(B.land()(p[0], p[1])); p[2] = max(p[2], L+.55); ro = math.radians(5.5*math.sin(.95*t+1.7)*k*(1-ss(e, -.6, 0))+3.0*(1-ss(t, .3, 1.6))+(5.5*math.exp(-(e-CO)/.45)*math.sin((e-CO)*7.5) if e > CO else 0)+(2.6*math.exp(-(e-LD)/.30)*math.sin((e-LD)*13) if e > LD else 0)); return shots2.look(p, g, ro), float(_l(min(t, T_IMP+16)))
 class Follow(shots2.Shot):
     _t = 0.0
     def T(s, t): s._t = t; return Tof(t)
@@ -114,10 +136,50 @@ class Hole:
     """弹孔：一圈翻起来的铁皮，里面烧红；跟着车体走"""
     near = False; u = None; own = {}; box = {}
     def __init__(s): p = pf(); s.o = {"body": p["hole"], "hot": p["hot"]}; s.j = dict(lo=(-.2, -.2, -.2), hi=(.2, .2, .2)); u = UN["R9"]; s.L = np.linalg.inv(u.hull(E["Th"]))@np.array([*HIT, 1.0]); s.fn = lambda T: s.mat(T)
-    def mat(s, T): return AWAY if T < E["Th"] else UN["R9"].hull(T)@tr(s.L[0]-.02, s.L[1], s.L[2])@rz(-math.pi/2)
-    def pose(s, T): M = s.mat(T); return {"body": M, "hot": M@rx(math.pi/2)@tr(0, 0, -.004) if T < E["Th"]+4.5 else AWAY}
+    def mat(s, T): return AWAY if T < E["Th"] or T >= TD else UN["R9"].hull(T)@tr(s.L[0]-.02, s.L[1], s.L[2])@rz(-math.pi/2)
+    def pose(s, T): M = s.mat(T); return {"body": M, "hot": M@rx(math.pi/2)@tr(0, 0, -.004) if T < TD else AWAY}
     def deform(s, a, b): pass
     def look(s, T): e = next(n for n in s.o["hot"].data.materials[0].node_tree.nodes if n.type == "EMISSION"); d = max(0., T-E["Th"]); e.inputs[1].default_value = 60*math.exp(-d/.25)+14*math.exp(-d/1.6); e.inputs[0].default_value = (1.0, .20+.35*math.exp(-d/.12), .03+.16*math.exp(-d/.06), 1)
+def pickw():
+    """要炸飞哪几只负重轮：正对镜头这边三只、背面一只；返回 模型里的名字 → 轨迹的名字"""
+    import boom, json; j = json.load(open(os.environ["FILM"]+"/assets/prefab/t90m.json"))["wheels"]; side = lambda sg: sorted([k for k, v in j.items() if v["c"][0]*sg > 0 and v["r"] > .38 and -2.3 < v["c"][1] < 2.2], key=lambda k: j[k]["c"][1]); L, R_ = side(-1), side(1); pick = [L[4], L[1], R_[2], L[2]]; boom.WH.clear(); boom.WH.update({f"{i}{k}": tuple(j[k]["c"]) for i, k in enumerate(pick)}); return {k: f"{i}{k}" for i, k in enumerate(pick)}
+def tear(rig):
+    """把目标的车体网格拆开：两侧裙板各七块、几只负重轮、三个舱盖、一块动力舱盖板、一把碎铁，炸了以后各飞各的"""
+    import boom; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; rig.tw = pickw()
+    o = rig.o["hull"]; me = o.data; n = len(me.vertices); V = np.empty(n*3); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3); ed = np.empty(len(me.edges)*2, int); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2); _, lb = connected_components(coo_matrix((np.ones(len(ed)), (ed[:, 0], ed[:, 1])), shape=(n, n)), directed=False); m = lb.max()+1; lo = np.full((m, 3), 9e9); hi = np.full((m, 3), -9e9); [np.minimum.at(lo[:, a], lb, V[:, a]) for a in range(3)]; [np.maximum.at(hi[:, a], lb, V[:, a]) for a in range(3)]; cy = (lo[:, 1]+hi[:, 1])/2; grp = np.full(m, -1)
+    for a, (sd, out) in enumerate((("L", hi[:, 0] < -1.44), ("R", lo[:, 0] > 1.44))): ok = out & (hi[:, 2] > .55) & (hi[:, 2] < 1.52); b = np.clip(np.searchsorted(boom.YB, cy)-1, 0, 6); grp[ok] = a*7+b[ok]
+    vg = grp[lb]; import bmesh; print("裙板各块的顶点", [int((vg == q).sum()) for q in range(14)], flush=True)
+    def keep(name, f, c=None):
+        x = o.copy(); x.data = me.copy(); x.name = name; bpy.context.scene.collection.objects.link(x); bm = bmesh.new(); bm.from_mesh(x.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not f(vg[v.index])], context="VERTS"); (bmesh.ops.translate(bm, verts=bm.verts, vec=tuple(-q for q in c)) if c is not None else None); bm.to_mesh(x.data); bm.free(); return x
+    for a, sd in enumerate("LR"):
+        for b in range(7):
+            if (vg == a*7+b).sum() > 8: rig.o[f"sk{sd}{b}"] = keep(f"sk{sd}{b}", lambda q, k=a*7+b: q == k, (-1.72 if a == 0 else 1.72, boom.YC[b], .95))
+    core = keep("hullc", lambda q: q < 0); bpy.data.objects.remove(o); rig.o["hull"] = core
+    dm = bpy.data.materials.new("scrap"); dm.use_nodes = True; q = dm.node_tree.nodes["Principled BSDF"]; q.inputs["Base Color"].default_value = (.030, .034, .024, 1); q.inputs["Roughness"].default_value = .62; q.inputs["Metallic"].default_value = .35; r = np.random.RandomState(4)
+    def solid(name, bm):
+        for f in bm.faces: f.smooth = False
+        x = bpy.data.meshes.new(name); bm.to_mesh(x); bm.free(); x.materials.append(dm); y = bpy.data.objects.new(name, x); bpy.context.scene.collection.objects.link(y); rig.o[name] = y
+    for i in range(3):      # 舱盖：厚铁饼，边上一圈台阶、两个铰链耳朵
+        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=.285, radius2=.262, depth=.055); g = bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=.20, radius2=.17, depth=.030); bmesh.ops.translate(bm, verts=g["verts"], vec=(0, 0, .040))
+        for sx in (-.09, .09): g = bmesh.ops.create_cube(bm, size=1); [setattr(v, "co", type(v.co)((v.co.x*.05+sx, v.co.y*.14+.30, v.co.z*.05))) for v in g["verts"]]
+        solid(f"hc{i}", bm)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); [setattr(v, "co", type(v.co)((v.co.x*1.55, v.co.y*.92, v.co.z*.035))) for v in bm.verts]
+    for i in range(11): g = bmesh.ops.create_cube(bm, size=1); [setattr(v, "co", type(v.co)((v.co.x*1.35, v.co.y*.030-.38+i*.076, v.co.z*.05+.03))) for v in g["verts"]]
+    solid("deck", bm)
+    for i in range(34):
+        bm = bmesh.new(); s_ = float(np.clip(r.lognormal(math.log(.13), .55), .05, .42)); bmesh.ops.create_cube(bm, size=1); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1); sc_ = (s_*r.uniform(.6, 1.6), s_*r.uniform(.5, 1.2), s_*r.uniform(.05, .30)); [setattr(v, "co", type(v.co)((v.co.x*sc_[0]+r.randn()*s_*.10, v.co.y*sc_[1]+r.randn()*s_*.10, v.co.z*sc_[2]+r.randn()*s_*.07))) for v in bm.verts]; solid(f"sh{i:02d}", bm)
+    rig.torn = True
+def tornpose(rig, T, r):
+    import boom; P = boom.parts(E["Th"], TD, DH, RT); H = UN["R9"].hull(T)
+    for k in rig.o:
+        if k in P: q = P[k]; r[k] = q.at(T) if T >= q.t0 else (H@tr(-1.72 if k[2] == "L" else 1.72, boom.YC[int(k[3])], .95) if k[:2] == "sk" else AWAY)
+        elif k in rig.tw and T >= P[rig.tw[k]].t0: r[k] = P[rig.tw[k]].at(T)
+    return r
+def patchrig(stage):
+    oi, op = stage.Rig.__init__, stage.Rig.pose
+    def init(s, u, *a, **k): oi(s, u, *a, **k); tear(s) if u.uid == "R9" else None
+    def pose(s, T): r = op(s, T); return tornpose(s, T, r) if getattr(s, "torn", False) else r
+    stage.Rig.__init__ = init; stage.Rig.pose = pose; stage.toss = toss
 def make(cc=700.0):
     dress(); units = ["C2", "I1", "I2"]+[k for k, *_ in LINE]+[k for k, *_ in PUSH]+[w[2] for w in WRECK]+shots2.COL
     S = Follow("follow", TF, N/FPS, cam, units, spp=6, nearr=120, trackr=0, tracks=[], dustk=1.6, extra=lambda st: (rocks(st), [Round(), Hole()])[1]+[st.z10(UN[k].pose) for k in ("Z1", "Z2", "Z3", "Z4")], sun=(math.degrees(AZ)-24.0, 8.0), _mesh=dict(c=at(cc, 0)[:2], az=AZ, fov=6.0, near=5.0, nr=1500, na=1700), far=9000.0, lit=None, own="R9"); shots2.SH["follow"] = S; return S
@@ -139,7 +201,7 @@ def turbfn(fx2):
     return turb
 def comp_patch(nm):
     """合成：自己这一发的炮口火、命中的火光和火星、每辆车的扬尘浓淡，都在这里另画"""
-    import fx2, comp; from scipy.ndimage import zoom; from fx import fire_ramp; from comp import fineline, forks; turb = turbfn(fx2); FI = [(1.0, .86, .60), (1.0, .55, .22)]; of, oh, ot, od, oshock, oplume, orag = fx2.shotfx, fx2.hitfx, fx2.hot, fx2.dust, fx2.shock, fx2.plume, fx2.ragged; hz = fx2.amb(2, 300, 0.45, mo=40); own = {"R9": .30, **{k: .16 for k, *_ in PUSH}}
+    import fx2, comp; pickw(); from scipy.ndimage import zoom; from fx import fire_ramp; from comp import fineline, forks; turb = turbfn(fx2); FI = [(1.0, .86, .60), (1.0, .55, .22)]; of, oh, ot, od, oshock, oplume, orag = fx2.shotfx, fx2.hitfx, fx2.hot, fx2.dust, fx2.shock, fx2.plume, fx2.ragged; hz = fx2.amb(2, 300, 0.45, mo=40); own = {"R9": .30, **{k: .16 for k, *_ in PUSH}}
     fx2.dust = lambda c, u, T, kind=None, dens=1.0, h=None: od(c, u, T, kind, min(dens, own.get(u.uid, 9.0)) if kind is None else dens, h)
     def fine(v, x1, seed, dr, f=3):
         """炮口那团火拉近了看：把前头几米切出来细分，边缘撕碎"""
@@ -163,19 +225,89 @@ def comp_patch(nm):
     def shotfx(c, e, T, mpx):
         if e is not E: return of(c, e, T, mpx)
         if c.tl < 3.5 and nm == "follow": ownshot(c, c.tl)
-    ck = "ownhit"
+    # ---------------------------------------------------------------- 连锁反应：火从一处处开口蹿出来，越蹿越猛，然后整车炸开
+    import boom; from fx2 import cone; CK = {}
+    def column(v, fr, front, seed, soft=1.7):
+        """火柱：front 是火头蹿到多高（模拟里的米）；模拟开头那团蘑菇头切掉，火头参差不齐"""
+        d, f_ = v["d"].astype(np.float32), v["f"].astype(np.float32); h = float(v["h"]); nz, ny, nx = d.shape; front = min(front, 12.5+.33*(fr-26)); n = min(nz, int((front+4.5)/h)+2); z = (np.arange(n)+.5)*h; x, y = np.arange(nx)*h, np.arange(ny)*h; rg = 1.5*np.sin(x*1.9+seed)[None]*np.cos(y*2.3+seed*1.7)[:, None]+1.1*np.sin(x[None]*3.7-y[:, None]*2.9+seed*2.3); m = np.clip((front+rg[None]-z[:, None, None])/soft, 0, 1); m = (m*m*(3-2*m)).astype(np.float32); return d[:n]*m, f_[:n]*m, h
+    def burn(q, a, seed=0.0, sp=1.05, **k):
+        """一直往上喷的火：同一段火柱错开半个周期叠着放，接缝处看不出来"""
+        L = 26.0; ph = a*24*sp+seed*7.3; x = (ph % L)/L; w = math.sin(math.pi*x)**2; f1, f2 = 28+x*L, 28+((x+.5) % 1.0)*L; v1, v2 = q.at(f1, **k), q.at(f2, **k); return v1, (np.asarray(v1["d"])*w+np.asarray(v2["d"])*(1-w)).astype(np.float32), (np.asarray(v1["f"])*w+np.asarray(v2["f"])*(1-w)).astype(np.float32), 41.0
+    def jetfire(c, T, t0, t1, p, dr, sc, seed, k=1.0, slim=.80, fire=3.4, rise=.05, fr0=27.0, sp=1.2, sig=.55, out=.25, glow=.5, top=12.5):
+        """一股火：朝 dr 喷出去，长约 top*sc 米，slim 越小越细；从 t0 喷到 t1，再用 out 秒收掉"""
+        a = T-t0
+        if a < 0 or T > t1+out: return
+        g = float(1-ss(T, t1, t1+out))*k*float(ss(a, 0, .012))
+        if g < .02: return
+        v, d, f_, fr = burn(fx2.sim("cookoff"), a, seed*.37 % 1.0+fr0*0, sp, soft=.12) if t1-t0 > .9 else (lambda q, fr: (q, q["d"], q["f"], fr))(fx2.sim("cookoff").at(min(fr0+(seed*5 % 9)+a*24*sp, 88), soft=.12), min(fr0+(seed*5 % 9)+a*24*sp, 88)); lo = np.asarray(v["lo"], float); d, f_, h = column(dict(d=d, f=f_, h=v["h"]), fr, .8+top*1.15*(1-math.exp(-a/rise)), seed)
+        if slim < .97: d, f_ = (zoom(q, (1, slim, slim), order=1) for q in (d, f_)); lo = lo*np.array([slim, slim, 1.0])
+        d, f_ = (orag(orag(dict(d=q, h=h), 1.1, .5, seed, a*7.0), .5, 1.4, seed+3, a*9.0)["d"] for q in (d, f_)); R = fx2.basis(dr, seed*1.7); dr = np.asarray(dr, float)/np.linalg.norm(dr); c.vol(dict(d=d*g, f=f_*g, m=None, h=h*sc, lo=lo*sc), np.asarray(p, float)-dr*.25*sc, R, sig/sc*.55, fx2.SOOT, fire=fire/sc*.55, shadow=.4, glow=glow*math.exp(-a/.4), colors=fx2.FIREBALL)
+        c.fl.append((np.asarray(p, float)+dr*3.5*sc, 2400*sc*sc*g*(.8+.3*math.sin(T*61+seed)), (1.0, .56, .24)))
+    def spit(c, T, t0, t1, p, dr, seed, n, lo, hi, sp=.24, L=1.0, inten=.9):
+        """跟着火一起喷出来的火星"""
+        def mk(): r = np.random.RandomState(seed); s_ = np.clip(r.lognormal(math.log(.0062), .5, n), .0025, .022); return np.repeat(np.asarray(p, float)[None], n, 0)+r.randn(n, 3)*.05, cone(r, n, dr, sp, lo, hi, 1.5), s_, (.18+1.1*r.rand(n)**1.6)*L, r.uniform(0, max(t1-t0, .004), n), 3.4
+        if T >= t0: fx2.hot(c, T-t0, ("spit", round(t0, 4), seed), mk, inten)
+    def openings(T):
+        """每一处开口：（几时开始喷, 在哪儿, 朝哪儿, 多大, 多细, 编号）"""
+        u = UN["R9"]; Tq = min(T, TD-1e-3); P = u.pose(Tq); H = P["hull"]; tu = P["turret"]; d3 = lambda M, v: M[:3, :3]@np.asarray(v, float); m, g = u.muzzle(Tq); hp = ap(H, CK["hole"]); L = [(.026, hp, -H[:3, 0]*1.0+Z*.12, .15, .50, 1), (.066, m+g*.05, g, .17, .40, 2), (.096, ap(tu, (-.46, -.32, .86)), d3(tu, (-.10, .05, 1)), .31, .60, 3), (.117, ap(tu, (.46, -.32, .86)), d3(tu, (.14, -.10, 1)), .27, .60, 4), (.157, ap(H, (0, 2.52, 1.48)), d3(H, (0, .22, 1)), .21, .60, 5), (.186, ap(H, (0, -2.45, 1.55)), d3(H, (.05, -.34, 1)), .27, .75, 6)]
+        for i in range(9): a = .35+i*.698; L.append((.128+.013*((i*4) % 9), ap(H, (1.02*math.cos(a), -.12+1.02*math.sin(a), 1.50)), d3(H, (math.cos(a), math.sin(a), .24)), .125, .55, 10+i))
+        return L
+    def chain(c, T, near):
+        u = UN["R9"]; Th = E["Th"]; H = u.hull(T); d3 = lambda v: H[:3, :3]@np.asarray(v, float); r = np.random.RandomState(6)
+        if T < TD+.05:
+            for t0, p, dr, sc, sl, sd in openings(T): k = .45+.55*ss(T, Th+t0, TD); jetfire(c, T, Th+t0, TD, p, dr, sc*(.80+.45*ss(T, Th+t0, TD)), sd, k, min(sl*1.35, .95), rise=.028, out=.03, sp=2.4); spit(c, T, Th+t0, TD, p, dr, 300+sd, 420 if sd < 9 else 110, 5, 34)
+        a = T-TD
+        if a < 0: return
+        if a < 2.6:      # 车头、车尾、两侧同时冲出去的火，不是一个球
+            for i, (y, sg, sc, up_, al, dt, L_) in enumerate(((-2.4, -1, .34, .30, -.85, .000, .34), (-1.2, -1, .24, .62, -.35, .006, .26), (-.2, -1, .40, .85, .20, .002, .38), (.9, -1, .22, .22, .55, .010, .22), (2.1, -1, .36, .42, .95, .004, .32), (-1.7, 1, .36, .55, -.60, .003, .34), (.2, 1, .42, .75, .15, .001, .38), (1.8, 1, .32, .40, .80, .007, .30))): jetfire(c, T, TD+dt, TD+L_, ap(H, (1.45*sg, y, .85)), H[:3, 0]*sg*.62+Z*up_+H[:3, 1]*al, sc, 41+i, 1.0, .78, 3.9, .045, sp=1.6, out=.40)
+            jetfire(c, T, TD+.012, TD+.80, ap(H, (0, 2.3, 1.35)), d3((.10, .62, 1)), .52, 53, 1.0, .74, 3.8, .06, sp=1.4, out=.7); jetfire(c, T, TD+.030, TD+1.50, ap(H, (.35, -2.1, 1.3)), d3((.16, -.55, 1)), .70, 54, 1.0, .78, 4.0, .07, sp=1.3, out=1.0); jetfire(c, T, TD+.045, TD+1.10, ap(H, (-.5, -2.9, 1.2)), d3((-.34, -.95, .8)), .48, 55, 1.0, .74, 3.8, .06, sp=1.4, out=.8)
+            for i, (x, y, L_) in enumerate(((0, 0, 2.3), (.35, .25, 1.7))): jetfire(c, T, TD+.006+.05*i, TD+L_, ap(H, (x, y, 1.35)), Z+H[:3, 0]*(.07, -.13)[i]+H[:3, 1]*(-.05, .10)[i], (1.12, .82)[i], 57+i, 1.0, (.60, .52)[i], 4.6, .16, sp=1.25, out=.9)      # 座圈里往上喷的火柱：细、直、十几米高
+            r1 = np.random.RandomState(17); th = r1.rand(46)*6.283; g_ = ap(u.hull(TD), (0, 0, 0)); q_ = 3.2+12.5*(1-math.exp(-a/.30))*(.75+.5*r1.rand(46)); Pq = np.array([g_[0], g_[1], 0])+np.stack([np.cos(th)*q_, np.sin(th)*q_, np.zeros(46)], 1); Pq[:, 2] = B.land()(Pq[:, 0], Pq[:, 1])+.25+.5*a; fx2.puffs(c, Pq, np.full(46, a), .55, 1.6, (.50, .44, .36), .26*math.exp(-a/.55)*float(ss(a, 0, .05)), 2.2, seed=19)      # 贴着地往外滚的一圈沙尘
+        if a < 3.5: spit(c, T, TD, TD+.12, ap(u.hull(TD), (0, 0, 1.4)), Z+(-DH)*.25, 501, 2600, 8, 58, .75, 1.5); spit(c, T, TD+.06, TD+.30, ap(u.hull(TD), (0, -2.3, 1.2)), d3((0, -.8, 1)), 502, 900, 6, 34, .55, 1.2)
+        for i, (dt, q, sc) in enumerate(((1.05, (.1, -.9, 1.1), .78), (1.75, (-.2, 1.0, 1.1), .62), (2.55, (0, -.2, 1.0), .90), (3.6, (.2, -1.6, 1.1), .66), (4.6, (-.5, 1.4, .95), .80), (6.6, (0, .6, 1.0), .50))):      # 残骸里接着闷响
+            b = a-dt
+            if 0 <= b < 1.6: p = ap(H, q); jetfire(c, T, TD+dt, TD+dt+.34, p, Z+DH*(.18, -.15, .05, .2, -.3, -.1)[i]+RT*(-.2, .25, .1, -.25, .1, .15)[i], sc, 60+i, 1.0, .85, 4.2, .07, 27, 1.5, out=.8); spit(c, T, TD+dt, TD+dt+.05, p, Z, 520+i, 700, 6, 34, .6, 1.2); fx2.glowball(c, p+Z*2.2*sc, 3.2*sc, FI[1], 1.6*math.exp(-(b/.10)**2)); (c.fl.append((p+Z*1.5, 2600*math.exp(-(b/.06)**2), (1.0, .64, .32))) if b < .2 else None)
+        r2 = np.random.RandomState(33); H0 = ap(u.hull(TD), (0, 0, 1.3)); haze = c.haze_at(float(np.linalg.norm(H0-c.ro)), c.W/2, c.H*.5); smk = (np.array((.085, .078, .070))*(c.sun_rgb*.6+c.sky_rgb*.8)*haze[0]+haze[1]).ravel()
+        for i in range(26):      # 着火的碎块：十八块跟着殉爆出去，八块是后面几声闷响炸出来的；先冲后落，掉在沙上还烧着
+            t0 = TD+.01 if i < 18 else TD+(1.05, 1.75, 2.55, 3.6)[(i-18)//2]+.02; th = r2.uniform(0, 6.283); el = r2.uniform(.55, 1.40); sp = r2.uniform(13, 33); v = np.array([math.cos(th)*math.cos(el), math.sin(th)*math.cos(el), math.sin(el)])*sp; kd = r2.uniform(.10, .30); L_ = r2.uniform(2.0, 4.6); wd = r2.uniform(.07, .17); t = T-t0
+            if not .01 < t < L_+2.2: continue
+            def Pp(x): x = np.asarray(x, float)[..., None]; e_ = (1-np.exp(-kd*x))/kd; return H0+v*e_-np.array([0, 0, 9.8])*(x-e_)/kd
+            xs = np.linspace(.02, 7, 120); zz = Pp(xs); gd = B.land()(zz[:, 0], zz[:, 1]); k_ = np.where((zz[:, 2] < gd+.05) & (xs > .3))[0]; tg = float(xs[k_[0]]) if len(k_) else 7.0      # 几时落地
+            tt = np.linspace(max(0.0, t-1.7), min(t, tg), 44); ag = t-tt; Q = Pp(tt)+fx2.WN[None]*.8*ag[:, None]+Z*(.35*ag)[:, None]+np.stack([np.sin(tt*5.1+i), np.cos(tt*4.3+2*i), np.sin(tt*6.7+3*i)], 1)*.10*np.sqrt(ag)[:, None]
+            if tt[-1]-tt[0] > .03: al = .55*np.exp(-ag/.75)*np.clip(tt*12, 0, 1)*np.clip((L_-tt)/1.0, 0, 1)*(.70+.30*np.sin(tt*23+i*1.7)); c.after.append(lambda Q=Q, ag=ag, al=al, wd=wd: fx2.ribbon(c, Q, wd+.34*np.sqrt(np.maximum(ag, 0)), al, smk, .5))
+            if t < L_:
+                h = Pp(min(t, tg)); f = (1-t/L_)**.6; fx2.glowball(c, h, .16+.8*wd, FI[1], 1.5*f*(.8+.3*math.sin(T*37+i))); fx2.glowball(c, h, .05+.3*wd, FI[0], 7.0*f)
+                if t < tg: g_ = h-Pp(max(t-.03, 0)); g_ /= max(np.linalg.norm(g_), 1e-6); m_ = 6; x = np.arange(m_)/m_; jx = np.cross(g_, c.fwd)[None]*(np.sin(x*9+T*31+i*2)*x)[:, None]*wd*.9; jx = np.vstack([jx, jx[-1:]]); c.lines(h-g_*(wd*8*x)[:, None]+jx[:-1], h-g_*(wd*8*(x+1/m_))[:, None]+jx[1:], np.stack([9-4*x, 3.4-2.3*x, .8-.65*x], 1), wd*(.66-.42*x), f*(.7-.5*x))
+        P = boom.parts(Th, TD, DH, RT); nm = ["skL3", "skL5", "skL1", "skR2", "skR4", "hc0", "hc1", "deck"]+sorted(boom.WH)
+        for i, k in enumerate(nm):      # 飞着的大件后面拖着黑烟，头上还带着火
+            q = P[k]; tl = T-q.t0; en = min(q.end+.8, 3.4)
+            if not 0.02 < tl < en+1.2: continue
+            tt = np.linspace(max(0.0, tl-1.15), min(tl, en), 26)
+            if tt[-1]-tt[0] < .02: continue
+            Q = np.array([q.at(q.t0+x)[:3, 3] for x in tt]); ag = tl-tt; Q = Q+fx2.WN[None]*ag[:, None]*.7+Z*(.55*ag)[:, None]; dn = 1.05*np.exp(-ag/.55)*np.clip(tt*14, 0, 1)*np.clip((en-tt)/.8, 0, 1); fx2.tube(c, Q, .07+.34*np.sqrt(ag), dn, (.075, .070, .064), sig=1.2, seed=70+i)
+        q = P[sorted(boom.WH)[0]]; tl = T-q.t0      # 滚过来的那只轮子一直烧着
+        if 0 < tl < 9: M = q.at(T); jetfire(c, T, q.t0, q.t0+7.5, M[:3, 3]+Z*.10, Z-DH*.0+np.asarray(fx2.WN)*.06-(q.at(T)[:3, 3]-q.at(T-.05)[:3, 3])*1.1, .095, 90, .9, .9, 3.0, .05, 12+(tl*9 % 40), .4, out=1.5, glow=.2)
+        tq = toss(u, T)[:3, 3]; tl = TL      # 炮塔：底下拖着一股火和黑烟，从车上一直连到天上
+        if .02 < a < tl+1.8:
+            tt = np.linspace(max(0.0, a-2.6), min(a, tl), 64)
+            if tt[-1]-tt[0] > .03: Q = np.array([toss(u, TD+x)[:3, 3] for x in tt]); ag = a-tt; w1 = np.array([[wob(x*1.7, 31, .6), wob(x*1.7, 32, .6), 0] for x in tt]); Q = Q+fx2.WN[None]*ag[:, None]*.8+Z*(.4*ag)[:, None]+w1*np.minimum(ag, 1.5)[:, None]*.7; fx2.tube(c, Q, .26+.50*np.sqrt(ag), 1.25*np.exp(-ag/1.05)*np.clip(tt*8, 0, 1)*(.72+.28*np.sin(tt*19+1.3)), (.070, .064, .058), sig=1.0, seed=88)
+            jetfire(c, T, TD+.02, TD+tl-.5, tq, -(toss(u, T)[:3, 3]-toss(u, T-.02)[:3, 3])*20-Z*.5, .34, 91, .95, .62, 3.2, .04, 10+(a*20 % 50), .3, out=.5, glow=.2)
+        b = a-tl
+        if 0 < b < 4:      # 砸下来：沙子溅起来一圈，土块往外飞，车底下还带着火星
+            at_ = tossdata(u)["at"]; c.explosion(1+b*30*1.7, at_-Z*.35, 5.2, 77, sig=1.05, alb=(.33, .275, .205), fire=0.0, shadow=.65); fx2.chunks(c, TD+tl, at_+Z*.1, 900, 4, 24, 2.1, 93, col=(.27, .22, .16), w=.042, up=.75, floor=float(at_[2])); fx2.chunks(c, TD+tl, at_+Z*.1, 34, 3, 11, 2.2, 94, col=(.10, .095, .085), w=.14, up=.9, floor=float(at_[2])); spit(c, T, TD+tl, TD+tl+.03, at_+Z*.3, Z, 540, 420, 4, 21, .9, .8)
+            if b < 2.2: r1 = np.random.RandomState(23); th = r1.rand(34)*6.283; q_ = 1.2+5.2*(1-math.exp(-b/.22))*(.7+.6*r1.rand(34)); Pq = at_[None]+np.stack([np.cos(th)*q_, np.sin(th)*q_, .25+.6*b+.3*r1.rand(34)], 1); fx2.puffs(c, Pq, np.full(34, b), .40, 1.3, (.40, .34, .26), .62*math.exp(-b/.8)*float(ss(b, 0, .03)), 2.0, seed=29)
     def hitfx(c, e, T, mpx):
         if e is not E: return oh(c, e, T, mpx)
         d = T-e["Th"]; t = c.tl-T_IMP
         if d < 0 or nm != "follow": return
-        u = UN["R9"]; H = u.hull(T); L = np.linalg.inv(u.hull(e["Th"]))@np.array([*HIT, 1.0]); p = ap(H, L[:3]); q = ap(H, (1.95, L[1]-.1, 1.10)); n1 = -H[:3, 0]; n1 = n1/np.linalg.norm(n1); w0 = H[:3, 1]*u.v(e["Th"]); near = float(ss(mpx, 9, 40))
+        u = UN["R9"]; H = u.hull(T); L = np.linalg.inv(u.hull(e["Th"]))@np.array([*HIT, 1.0]); p = ap(H, L[:3]); q = ap(H, (1.95, L[1]-.1, 1.10)); CK["hole"] = L[:3]; n1 = -H[:3, 0]; n1 = n1/np.linalg.norm(n1); w0 = H[:3, 1]*u.v(e["Th"]); near = float(ss(mpx, 9, 40))
         fx2.glowball(c, p+n1*.12, .16, FI[0], 2.6*math.exp(-t/.6)); fx2.glowball(c, p+n1*.25, 1.3, FI[1], .55*math.exp(-(t/.11)**2)); c.fl.append((p+n1*.9+Z*.25, 1000*math.exp(-(t/.16)**1.3)+190*math.exp(-t/.7), (1.0, .66, .36)))
         fx2.spall(c, T, e["Th"], HIT, n1*1.0+Z*.10, D, e["n"], 1.7*(.4+.6*near), 1.0, w0, 1.0)      # 朝外炸开的一朵火星
         fx2.spall(c, T, e["Th"]+.0035, ap(u.hull(e["Th"]), (1.95, L[1]-.1, 1.10)), -n1+Z*.05, -D, e["n"]+7, 1.0*(.4+.6*near), 1.0, w0, 1.0); c.fl.append((q-n1*1.2, 1100*math.exp(-(t/.22)**1.4), (1.0, .62, .32)))      # 另一侧也喷出去一束
         if t < 6: fx2.chunks(c, e["Th"], p+n1*.1, 38, 5, 26, 1.9, e["n"]+77, col=(.055, .052, .045), w=.060, up=.35)
         if d < 5: c.explosion(1+d*30*1.7, p+n1*.4-Z*.7, 2.0, e["n"], sig=.09, alb=(.24, .215, .185), fire=0.0, shadow=.5)
         if d < .5: fx2.puffs(c, [p+n1*(.12+2.2*(1-math.exp(-d/.05))*x) for x in (.25, .5, .8, 1.1)], np.full(4, d), .10, 1.6, (.40, .37, .33), .30, .7, seed=4)
-        if u.dead: fx2.hatchfire(c, u, T, e["Th"]+.085, TD-.02)
+        chain(c, T, near)
         shock(c, u, T, e["Th"], e["n"])
     def explosion(c, fr, p, s, seed=0, sig=.8, alb=(.3, .27, .22), fire=0.0, shadow=.5, glow=0.0, cool=1.0, colors=None, base=.5, **k):
         """落弹那一团沙尘：用自己算的沙地爆点模拟代替体积包"""
@@ -197,7 +329,8 @@ def comp_patch(nm):
         a = T-u.dead[0]; s0 = fx2.sim
         class W:
             def __init__(s, q): s.q = q
-            def at(s, fr, **k): return s.q.at(fr+7.0*(1-math.exp(-a/.035)), **k)
+            def at(s, fr, **k):      # 从火柱成形那一刻接起，火头六十米每秒往上蹿，后面跟着黑烟
+                v, d, f_, f0 = burn(s.q, a, .5, 1.05, **k); d, f_, h = column(dict(d=d, f=f_, h=v["h"]), 46.0, 1.5+31.0*(1-math.exp(-a/.45)), 5.0, 2.6); v3 = s.q.at(min(84+a*24*.55, 105), **k); d3, _, _ = column(v3, 70.0, 2.0+24.0*(1-math.exp(-a/1.1)), 9.0, 4.0); n = max(len(d), len(d3)); o = np.zeros((n,)+d.shape[1:], np.float32); o[:len(d)] += d; o[:len(d3)] += d3*.85*float(ss(a, .25, 1.0)); g = np.zeros_like(o); g[:len(f_)] = f_*(1-.80*float(ss(a, 3.1, 4.5))); return dict(v, d=o, f=g)
         fx2.sim = lambda n, *k: W(s0(n, *k)) if n == "cookoff" else s0(n, *k); fx2.ragged = lambda q, amp, f=.45, seed=0, drift=0.0: orag(orag(q, amp*1.25, f, seed, drift), .55, 1.3, seed+5, drift)
         try: thin(1.0, .50+.25*float(ss(a, .3, 1.2)))(c, lambda: oplume(c, u, T, mpx))
         finally: fx2.sim = s0; fx2.ragged = orag
@@ -210,7 +343,11 @@ def comp_patch(nm):
         w = np.clip(o/4.5, 0, 1)[..., None]; return C+(I*o)[..., None].astype(np.float32)*(np.array(col, np.float32)*(1-w)+np.array([1.0, .95, .86], np.float32)*w)
     def post(c, C):
         """弹尾那一溜热浪；开火头几格的强光"""
-        t = c.tl; e = t-T_IMP
+        t = c.tl; e = t-T_IMP; x_ = e-CO
+        if 0 <= x_ < .5:
+            p, z = c.px([ap(UN["R9"].hull(TD), (0, 0, 1.6))]); yy, xx = np.mgrid[0:c.H, 0:c.W].astype(np.float32); rr = ((xx-p[0, 0])**2+((yy-p[0, 1])*1.25)**2)/float(c.W)**2; C = C*(1-.45*math.exp(-(x_/.05)**2))+((26*math.exp(-(x_/.050)**2)+.6*math.exp(-x_/.10))*(np.exp(-rr/.016)+.16*np.exp(-rr/.075)+.018*np.exp(-rr/.35)))[..., None].astype(np.float32)*np.array([1.0, .74, .42], np.float32)
+        if 0 < x_ < .30:
+            p, z = c.px([ap(UN["R9"].hull(TD), (0, 0, 1.3))]); yy, xx = np.mgrid[0:c.H, 0:c.W].astype(np.float32); dx, dy = xx-p[0, 0], yy-p[0, 1]; rr = np.sqrt(dx*dx+dy*dy)+1; R0 = c.W*.95*(x_/.30)**.8; w = c.W*.045; k = np.exp(-((rr-R0)/w)**2)*c.W*.017*(1-x_/.30); C = cv2.remap(C.astype(np.float32), (xx-dx/rr*k).astype(np.float32), (yy-dy/rr*k).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         if 0 <= e < .8: C = flare(c, C, HIT-D*.10, 1.05+1.0*ss(e, 0, .12), 5.5*math.exp(-(e/.085)**1.6)+.35*math.exp(-e/.16), 3+int(e*24)//2)
         if t < T_IMP and t > .4:
             p, z = c.px([shell(Tof(t))-D*.42]); q = .16/z[0]/c.tx*.5*c.W; x = (c.X*.5+.5)*c.W-p[0, 0]; y = (.5-c.Y*.5)*c.H-p[0, 1]; m = np.exp(-(x*x+y*y)/(q*q*3.2)).astype(np.float32)*ss(t, .4, 1.0)
@@ -241,7 +378,7 @@ def comp_patch(nm):
     else: fx2.POST[nm] = lambda c, C: (cv2.imwrite(os.environ["S"]+"/tex/plate.exr" if False else os.environ["S"]+"/tex/plate.hdr", np.maximum(C[..., ::-1], 0).astype(np.float32)), C)[1]
     oinit = comp.Ctx.__init__
     def init(s, *a, **k):
-        oinit(s, *a, **k); M = s.dist; kn = 13 if 2.3 < CUR[0] < T_IMP+.12 else 5; K = np.ones((kn, kn), np.uint8); N_ = cv2.erode(M, K); G = cv2.dilate(M, K); e = G > N_*1.06+.4; q = np.where(e, np.clip((M-N_)/np.maximum(G-N_, 1e-3), 0, 1), 0).astype(np.float32); s.edge = (q, np.where(e, G, M).astype(np.float32)); s.dist = np.where(e, N_, M).astype(np.float32); s.S = np.where(G > .975*comp.MF, np.where(e, q, 1.0), 0).astype(np.float32); s.world = None
+        oinit(s, *a, **k); fast = 2.3 < CUR[0] < T_IMP+.12; M = s.dist if fast or comp.RAW is None or comp.RAW.shape != s.dist.shape else (comp.RAW*comp.MF).astype(np.float32); kn = 13 if fast else 5; K = np.ones((kn, kn), np.uint8); N_ = cv2.erode(M, K); G = cv2.dilate(M, K); e = G > N_*1.06+.4; q = np.where(e, np.clip((M-N_)/np.maximum(G-N_, 1e-3), 0, 1), 0).astype(np.float32); s.edge = (q, np.where(e, G, M).astype(np.float32)); s.dist = np.where(e, N_, M).astype(np.float32); s.S = np.where(G > .975*comp.MF, np.where(e, q, 1.0), 0).astype(np.float32); s.world = None
         t = CUR[0]; full = t > 6.0 or t < 2.3; s.half = 1 if full or s.W <= 1000 else 2; s.dl = s.dist if s.half == 1 else cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::2, ::2]
     import fx
     def ground(c):
@@ -261,7 +398,7 @@ def comp_patch(nm):
 if __name__ == "__main__":
     m = sys.argv[1]; fl = sys.argv[2]; o = dict(a.split("=") for a in sys.argv[3:]); w = o.get("w", "1920"); spp = o.get("spp", "6"); F = os.environ["FILM"]; tag = "" if w == "1920" else "_"+w; (plate() if m[0] == "p" else make(float(o.get("c", 700)))); nm = "plate" if m[0] == "p" else "follow"; m = m[-1]
     if m == "r":
-        import stage; from stage import rgb
+        import stage; from stage import rgb; patchrig(stage)
         def retry(sc, go, good, what):
             """自检：只查地面是不是整块丢了（发黑）；明暗变化大是正常的，坦克影子会罩住半个画面"""
             for k in range(3):

@@ -1,9 +1,9 @@
-"""一镜到底 · 第一段：跟着一块钢料走，看它一道工序一道工序变成一枚炮弹。39 拍。
-炉口 → 锻压三锤 → 水雾冷却 → 车削 → 套铜环 → 旋弹尖 → 喷漆 → 红圈 → 吊装入箱 → 合盖全黑。只做外壳和零件的样子，当电影道具看，没有真实尺寸和内部。
+"""一镜到底 · 第一段：跟着一块钢料走，看它一道工序一道工序变成一枚炮弹。47 拍。
+炉口 → 锻压三锤 → 水雾冷却 → 车削 → 套铜环 → 旋弹尖 → 喷漆 → 红圈 → 抱爪、翻平、落进绒托、扣锁 → 合盖全黑。只做外壳和零件的样子，当电影道具看，没有真实尺寸和内部。
 python make.py test 输出.jpg 拍…（从 0 起）    python make.py r w=1536 spp=8 step=2 out=a"""
 import sys; A_ = sys.argv[:]; sys.argv = ["x"]; from line import *; sys.argv = A_
 from pic import hall
-DUR = 39*BT; N = int(round(DUR*24)); PI = .95; bt = lambda b: b*BT      # PI：相邻两个工位隔多远（米）
+DUR = 47*BT; N = int(round(DUR*24)); PI = .95; bt = lambda b: b*BT      # PI：相邻两个工位隔多远（米）
 Y0 = 0.0; X_L = (0.0, -1.9, -3.8)      # 三条线，主角在最外边一条
 # ---------------------------------------------------------------- 时间：第几拍走到第几个工位
 IDX = PchipInterpolator([bt(b) for b in (-4, 0, 3.0, 4.3, 7.9, 8.9, 11.4, 12.4, 17.4, 18.4, 21.4, 22.4, 25.3, 26.6, 28.0, 29.0, 31.0, 32.0, 60)], [-1.45, -.80, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8])
@@ -61,6 +61,16 @@ def hose(pts, r, m):
     c = bpy.data.curves.new("hose", "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 3; c.resolution_u = 10; s = c.splines.new("BEZIER"); s.bezier_points.add(len(pts)-1)
     for b, p in zip(s.bezier_points, pts): b.co = p; b.handle_left_type = b.handle_right_type = "AUTO"
     c.materials.append(m); o = bpy.data.objects.new("hose", c); bpy.context.scene.collection.objects.link(o); return o
+def board(name, cx, w, h, th, r, m, flip=False):
+    """木托：上沿按弹体挖出半圆；flip：压在上面的那根"""
+    P = [(-w/2, -h), (w/2, -h), (w/2, 0)]
+    for c in sorted(cx, reverse=True): P += [(c+r*math.cos(a), -r*math.sin(a)) for a in np.linspace(0, math.pi, 25)]
+    P.append((-w/2, 0)); sg = -1 if flip else 1; bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x*sg, -th/2, z*sg)) for x, z in P]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in g["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, th, 0)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 4]); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); return ob(name, me, m)
+def arc(name, r0, r1, a0, a1, L, m, n=30):
+    """一段圆弧条，沿 y 长 L：绒垫、橡胶夹垫"""
+    A = np.linspace(a0, a1, n); co = [(q*math.cos(a), y, q*math.sin(a)) for a in A for q in (r0, r1) for y in (-L/2, L/2)]; f = []
+    for i in range(n-1): k = 4*i; j = k+4; f += [(k, k+1, j+1, j), (k+2, j+2, j+3, k+3), (k, j, j+2, k+2), (k+1, k+3, j+3, j+1)]
+    f += [(0, 2, 3, 1), (4*n-4, 4*n-3, 4*n-1, 4*n-2)]; me = bpy.data.meshes.new(name); me.from_pydata(co, [], f); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); return ob(name, me, m)
 def cards(ms, x, y, z, w, h, xs):
     L = []
     for dx, dy in xs: me = bpy.data.meshes.new("mc"); me.from_pydata([(0, -w/2, -h/2), (0, w/2, -h/2), (0, w/2, h/2), (0, -w/2, h/2)], [], [(0, 1, 2, 3)]); me.materials.append(ms); q = bpy.data.objects.new("mc", me); q.location = (x+dx, y+dy, z); bpy.context.scene.collection.objects.link(q); q.visible_shadow = False; L.append(q)
@@ -128,12 +138,43 @@ class Make:
         # ---- 工位机器，每条线一套
         s.mv = []
         for L, x in enumerate(X_L): s.mv.append(s.stations(x, L == 0, C, cyl, st, dk, gn, yl, cu, br, rb, red, pm))
-        # ---- 吊臂、木箱（只有主角这条线）
-        s.g = [C("claw", (.030, .075, .20), st, (0, 0, 9), bev=.006) for _ in (0, 1)]; s.gb = C("gb", (.26, .10, .07), gn, (0, 0, 9), bev=.008); s.gr = cyl("rod", .020, 2.4, st, (0, 0, 9)); wd = wood("wood"); bx, by, bz = s.box = (.24, 8*PI+1.22, -.42)
-        [C("wb", z, wd, (bx+p[0], by+p[1], bz+p[2])) for z, p in (((.86, 1.0, .03), (0, 0, -.14)), ((.03, 1.0, .30), (-.43, 0, 0)), ((.03, 1.0, .30), (.43, 0, 0)), ((.86, .03, .30), (0, -.5, 0)), ((.86, .03, .30), (0, .5, 0)))]; C("tbl", (1.0, 1.15, .06), dk, (bx, by, bz-.19)); C("tl", (.5, .5, .36), dk, (bx, by, bz-.38)); [C("sep", (.025, .96, .16), wd, (bx+q, by, bz-.05)) for q in (-.14, .14)]; [C("cr", (.80, .05, .09), wd, (bx, by+y, bz-.10)) for y in (-.25, .22)]
-        fin = s.finished(pm); [ob("in", fin, None, (bx+q, by-.31, bz-.045), (-math.pi/2, 0, 0)).__setattr__("color", (0, 1.2, 1, 1.01)) for q in (-.28, .28)]; s.lid = C("lid", (.90, 1.04, .035), wd, (0, 0, 0)); [C("lb", (.90, .09, .025), wd, (0, y, .028)).__setattr__("parent", s.lid) for y in (-.32, .32)]
+        # ---- 木箱：木板钉的，四角包铁，里头两道垫绒的木托，左右两枚已经压好扣好
+        wd = s.wd = wood("wood"); felt = mat("felt", (.030, .060, .034), .95, 0.0, wear=.0, tile=9.0); bx, by, AX = s.box = (.24, 8*PI+1.30, -.42); X3 = (-.26, 0.0, .26); s.lo = (-.18, .05); HW, HL = .430, .560; zf = AX-.128      # AX：弹体轴线的高；lo：两道托离箱子中心多远
+        for i in range(8): C("fl", (.106, 2*HL, .020), wd, (bx-HW+.055+i*.1072, by, zf-.010), bev=.002)
+        for i in range(3):
+            z = zf+.042+i*.0865; [C("sw", (.022, 2*HL, .083), wd, (bx+sg*(HW+.011), by, z), bev=.003) for sg in (-1, 1)]; [C("ew", (2*HW+.044, .022, .083), wd, (bx, by+sg*(HL+.011), z), bev=.003) for sg in (-1, 1)]
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                C("cb", (.0025, .060, .262), dk, (bx+sx*(HW+.0235), by+sy*(HL-.012), zf+.130), bev=.0008); C("cb", (.060, .0025, .262), dk, (bx+sx*(HW-.012), by+sy*(HL+.0235), zf+.130), bev=.0008)
+                for i in range(3):
+                    z = zf+.042+i*.0865; ob("nail", turn("nail", [(0, 0), (0, .006), (.002, .0055), (.0035, .003), (.0038, 0)], 16), st, (bx+sx*(HW+.0245), by+sy*(HL-.012), z), (0, sx*math.pi/2, 0)); ob("nail", turn("nail", [(0, 0), (0, .006), (.002, .0055), (.0035, .003), (.0038, 0)], 16), st, (bx+sx*(HW-.012), by+sy*(HL+.0245), z), (-sy*math.pi/2, 0, 0))
+        [hose([(bx-.09, by+sg*(HL+.030), zf+.17), (bx-.05, by+sg*(HL+.075), zf+.125), (bx+.05, by+sg*(HL+.075), zf+.125), (bx+.09, by+sg*(HL+.030), zf+.17)], .010, felt) for sg in (-1, 1)]; C("tbl", (1.05, 1.30, .05), dk, (bx, by, zf-.046)); [C("tl", (.09, .09, .34), dk, (bx+a*.42, by+b*.52, zf-.24)) for a in (-1, 1) for b in (-1, 1)]
+        fin = s.finished(pm); RB = .0772; s.bars = []; s.clips = []; s.clipst = bpy.data.materials.new("clipst"); s.clipst.use_nodes = True; q_ = s.clipst.node_tree.nodes["Principled BSDF"]; q_.inputs["Base Color"].default_value = (.58, .56, .52, 1); q_.inputs["Metallic"].default_value = 1; q_.inputs["Roughness"].default_value = .30
+        for y in s.lo:
+            q = board("sad", X3, 2*HW, .128, .045, RB, wd); q.location = (bx, by+y, AX)
+            for x in X3: q = arc("ft", .0727, .0774, math.pi, 2*math.pi, .052, felt); q.location = (bx+x, by+y, AX)
+            for x in X3:
+                bar = board("bar", (0,), .196, .104, .045, RB, wd, True); fb = arc("fb", .0727, .0774, .03, math.pi-.03, .052, felt); fb.parent = bar; cl = []
+                for sg in (-1, 1): C("bp", (.030, .049, .0025), dk, (sg*.080, 0, .1035), bev=.0008).parent = bar; k = ob("clip", s.clipmesh(sg), s.clipst); k.location = (sg*.0965, 0, .1050); k.parent = bar; ob("cs", turn("cs", [(0, 0), (0, .0045), (.003, .0045), (.0036, .003), (.0036, 0)], 14), st, (sg*.080, .016, .1048)).parent = bar; ob("cs", turn("cs", [(0, 0), (0, .0045), (.003, .0045), (.0036, .003), (.0036, 0)], 14), st, (sg*.080, -.016, .1048)).parent = bar; cl.append((k, sg))
+                if x == 0: s.bars.append((bar, y)); s.clips += cl; bar.location = (bx, by+y, 3)
+                else: bar.location = (bx+x, by+y, AX); [setattr(k, "rotation_euler", (0, sg*(math.pi/2+.03), 0)) for k, sg in cl]
+        for x in (-.26, .26): ob("in", fin, None, (bx+x, by-.31, AX), (-math.pi/2, 0, 0)).color = (0, 1.2, 1, 1.01)
+        for i in range(90):      # 垫在箱底的刨花
+            a = r.uniform(0, 6.28); q = ob("sh", s.__dict__.setdefault("shv", chip(3, 5)), wd, (bx+r.uniform(-.40, .40), by+r.uniform(-.52, .52), zf+.012), (r.uniform(-.4, .4)+1.5, r.uniform(-.4, .4), a)); q.scale = (r.uniform(.9, 1.6),)*3
+        s.lid = bpy.data.objects.new("lid", None); bpy.context.scene.collection.objects.link(s.lid)
+        for i in range(8): C("lp", (.104, 2*HL+.05, .020), wd, (-HW+.055+i*.1072, 0, 0), bev=.002).parent = s.lid
+        [C("lb", (2*HW+.03, .085, .022), wd, (0, y, .021), bev=.003).__setattr__("parent", s.lid) for y in (-.34, .34)]; [C("ls", (2*HW+.05, .030, .0025), dk, (0, y, .033), bev=.0008).__setattr__("parent", s.lid) for y in (-.34, .34)]
+        # ---- 抱爪：两片带橡胶垫的弧形夹板，跟着弹体一起翻；上头一根立杆
+        s.gp = bpy.data.objects.new("grip", None); bpy.context.scene.collection.objects.link(s.gp); s.jw = []
+        for sg in (-1, 1):
+            j = bpy.data.objects.new("jaw", None); bpy.context.scene.collection.objects.link(j); j.parent = s.gp; s.jw.append((j, sg)); pad = arc("pad", .0732, .0860, -.92, .92, .115, rb); pad.rotation_euler = (math.pi/2, 0, 0 if sg > 0 else math.pi); pad.location = (0, 0, .245); pad.parent = j
+            for k in range(7): u = arc("rib", .0855, .0880, -.80, .80, .006, rb); u.rotation_euler = pad.rotation_euler; u.location = (0, 0, .245+(k-3)*.0155); u.parent = j
+            C("jp", (.013, .150, .085), st, (sg*.0945, -.060, .245), bev=.003).parent = j; C("jr", (.020, .030, .095), dk, (sg*.0985, -.015, .245), bev=.003).parent = j; [ob("jb", turn("jb", [(0, 0), (0, .0065), (.004, .0065), (.005, .004), (.005, 0)], 6), dk, (sg*.1010, -.085, .245+k*.028), (0, sg*math.pi/2, 0)).__setattr__("parent", j) for k in (-1, 1)]
+        C("palm", (.250, .050, .110), gn, (0, -.160, .245), bev=.006).parent = s.gp; cyl("cyl", .020, .180, st, (-.090, -.128, .245), (0, math.pi/2, 0)).parent = s.gp; cyl("wr", .052, .055, dk, (0, -.185, .245), (math.pi/2, 0, 0)).parent = s.gp; s.led8 = ob("led8", turn("led8", [(0, 0), (0, .007), (.004, .006), (.006, 0)], 14), glow("led8", (.15, 1.0, .30), 22), (.126, -.150, .270), (0, math.pi/2, 0)); s.led8.parent = s.gp
+        s.mast = C("mast", (.075, .075, 2.6), gn, (0, 0, 9), bev=.006); s.mst2 = cyl("mst2", .024, 2.6, st, (0, 0, 9)); s.gh = [ob("gh", cube("gh", (.012, .012, 2.3), .004), rb, (0, 0, 9)) for _ in (0, 1)]
+        s.top = area("top", (bx+.75, by+.05, 1.75), (bx, by, AX), .035, 0, (1.0, .90, .76), .9)
         # ---- 成品：木托盘上一片一片，一直排到厂房尽头
-        lo = s.finished(pm, 36); k = 0; y1 = by+1.15
+        lo = s.finished(pm, 36); k = 0; y1 = by+1.25
         for a in range(-9, 4):
             for b in range(0, 12):
                 X, Y = a*1.02-.10, y1+b*1.12
@@ -150,6 +191,14 @@ class Make:
         for i in range(12):
             for X in (-6.0, -2.6, 1.0): C("lampb", (.34, .34, .10), dk, (X, -2.0+i*2.4, 3.05), bev=.02); ob("lamp", cube("lamp", (.28, .28, .012)), glow("lampg", (1.0, .80, .55) if i % 3 else (.72, .86, 1.0), 34), (X, -2.0+i*2.4, 2.99))
         yb = 6*PI-.32; s.lt = [area("slit", (-1.1, .9+i*1.5, 2.0), (-.2, .9+i*1.5+.2, .25), .14, 40, BL if i % 2 else AM, 1.1) for i in range(6)]+[area("rev", (-3, 8*PI+3+i*3.2, 2.9), (-3, 8*PI+3+i*3.2, -1), .5, 620, (.80, .88, 1.0) if i % 2 else (1.0, .82, .60), 7) for i in range(4)]; s.key = area("key", (0, 0, 3), (0, 0, 0), .16, 10, AM, .8); s.rim = area("rim", (0, 0, 3), (0, 0, 0), .10, 10, BL, .9); s.fil = area("fil", (0, 0, 3), (0, 0, 0), .10, 6, WM, 1.0); s.pop = area("pop", (.30, PI, .10), (0, PI, .2), .3, 0, (1.0, .42, .12), .3); s.pop.visible_glossy = False; s.cam = cam((0, 0, 1), (0, 1, 0), 50, 2.8, 1.0); s.path()
+    def clipmesh(s, sg):
+        """弹簧扣：一根销子、一片带翻边的扣板，扣下去压在木托侧面"""
+        bm = bmesh.new(); P = [(0, .0030), (.010, .0036), (.026, .0022), (.040, .0030), (.050, .0052), (.054, .0088), (.0525, .0100), (.0480, .0070), (.040, .0052), (.026, .0044), (.010, .0058), (0, .0052)]; f = bm.faces.new([bm.verts.new((sg*x, -.0095, z)) for x, z in P]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in g["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, .019, 0)); n = 18
+        for y0, y1, r in ((-.016, .016, .0044),):
+            a = [[bm.verts.new((r*math.cos(q), y, r*math.sin(q)+.0010)) for q in np.linspace(0, 6.2832, n, endpoint=False)] for y in (y0, y1)]
+            for i in range(n): bm.faces.new((a[0][i], a[0][(i+1) % n], a[1][(i+1) % n], a[1][i]))
+            bm.faces.new(a[0]); bm.faces.new(a[1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 4]); me = bpy.data.meshes.new("clip"); bm.to_mesh(me); bm.free(); return me
     def finished(s, pm, n=96):
         """成品：弹体 + 铜环 + 弹尖合成一个网格，三种材质不变"""
         P = [tuple(p) for p in PB[:-1]]+[(.5000, .0513)]+PC[3:]; me = turn("fin", P, n, 34); me.materials.append(pm); me.materials.append(s.cu); a = turn("r2", [(z+.056, q) for z, q in RING], n, 60); bm = bmesh.new(); bm.from_mesh(me); k = len(bm.faces); bm.from_mesh(a); bm.faces.ensure_lookup_table()
@@ -183,12 +232,13 @@ class Make:
         y = Y(7); C("wc", (.07, .07, 1.2), gn, (x-.02, y+.46, .40), bev=.006); d["wheel"] = ob("whl", turn("whl", [(-.0068, 0), (-.0068, .046), (-.0045, .052), (.0045, .052), (.0068, .046), (.0068, 0)], 56), red, (x, y, .3905)); [cyl("ax", .008, .07, st, (0, 0, -.035)).__setattr__("parent", d["wheel"])]; d["warm"] = C("warm", (.030, .30, .022), st, (x, y, .435), bev=.003); d["pot"] = cyl("pot", .030, .05, dk, (x, y, .40)); return d
     # ---------------------------------------------------------------- 主角
     def hero(s, t):
-        t0 = bt(32.2); a = ss(t, t0+.15, t0+.75); b = ss(t, t0+.70, t0+1.65); c = ss(t, t0+1.55, t0+2.35); bx, by, bz = s.box; y = pos(t)*PI; P = np.array([0, y, 0.0])*(1-b)+np.array([bx, by-.31, 0.0])*b; P[2] = .56*a*(1-c)+(bz-.045)*c; return P, b*math.pi/2
+        """抱起来、翻平、送过去、慢慢落进绒托"""
+        q = lambda a, c: ss(t, bt(a), bt(c)); up, rot, go, dn = q(34.95, 35.95), q(35.55, 37.15), q(35.75, 37.55), q(37.45, 39.0); bx, by, AX = s.box; y = pos(t)*PI; e = t-bt(39.0); P = np.array([0, y, 0.0])*(1-go)+np.array([bx, by-.31, 0.0])*go; P[2] = .46*up*(1-dn)+AX*dn+(.0045*math.exp(-e/.09)*abs(math.sin(e*26)) if e > 0 else 0); return P, rot*math.pi/2
     def path(s):
         K = [   # 拍, 机位相对主角, 看主角哪儿（相对）, 焦距, 侧倾
          (0.0, (1.30, 1.95, .34), (-.26, -.34, .19), 30, -2), (2.5, (1.05, .95, .30), (-.02, .0, .17), 34, -1), (4.5, (1.18, .42, .40), (0, .0, .30), 30, 0), (7.6, (1.06, -.10, .42), (0, 0, .28), 31, 0), (9.3, (1.05, -.42, .46), (0, 0, .27), 34, 1), (11.3, (.92, -.18, .36), (0, 0, .27), 36, 0),
          (12.7, (.66, .26, .13), (0, .055, .055), 48, 0), (14.9, (.64, .20, .30), (0, .055, .235), 48, -1), (17.1, (.70, .16, .56), (0, .035, .45), 48, 0), (18.75, (1.04, -.02, .78), (0, 0, .60), 30, 1), (19.9, (.62, -.16, .17), (0, 0, .080), 44, 0), (21.2, (.60, -.04, .15), (0, 0, .075), 44, 0), (22.8, (.88, .14, .80), (0, 0, .63), 33, -1), (23.5, (.70, .06, .68), (0, 0, .555), 42, -1), (25.2, (.62, -.12, .62), (0, 0, .535), 46, 0),
-         (26.3, (1.32, -.14, .42), (0, .05, .325), 28, 0), (28.2, (1.24, -.30, .43), (0, 0, .325), 28, 0), (29.7, (.74, .16, .47), (0, .03, .385), 44, 0), (30.9, (.88, -.12, .48), (0, 0, .37), 38, 0), (33.0, (1.60, -1.70, 1.02), (-.60, 1.5, .10), 26, 0), (34.4, (1.42, -1.20, .92), (-.08, .40, .16), 29, 0), (35.8, (1.00, -.34, .86), (0, .25, .06), 32, -1), (36.9, (.52, .04, .62), (0, .30, .04), 32, -1), (37.9, (.17, .44, .30), (0, .17, .04), 30, 0), (39, (.03, .60, .080), (0, .16, .045), 28, 0)]
+         (26.3, (1.32, -.14, .42), (0, .05, .325), 28, 0), (28.2, (1.24, -.30, .43), (0, 0, .325), 28, 0), (29.7, (.74, .16, .47), (0, .03, .385), 44, 0), (30.9, (.88, -.12, .48), (0, 0, .37), 38, 0), (32.7, (1.62, -1.62, 1.00), (-.60, 1.5, .10), 26, 0), (34.3, (.74, -.46, .47), (0, -.04, .27), 36, 0), (35.3, (.78, -.52, .42), (0, 0, .26), 34, 1), (36.6, (1.02, -.62, .52), (0, .10, .16), 31, 1), (38.2, (.78, -.44, .52), (0, .24, .02), 32, 0), (39.4, (.56, -.10, .36), (0, .24, .01), 36, -1), (41.0, (.42, .13, .30), (0, .25, .05), 38, -1), (42.3, (.28, .46, .30), (0, .30, .02), 33, 0), (43.7, (.085, .735, .115), (.0, .22, .028), 27, 0), (47, (.060, .735, .085), (-.005, .20, .030), 26, 0)]
         T_ = np.array([bt(k[0]) for k in K]); s.cp = PchipInterpolator(T_, np.array([k[1] for k in K])); s.cg = PchipInterpolator(T_, np.array([k[2] for k in K])); s.cl = PchipInterpolator(T_, [k[3] for k in K]); s.cr = PchipInterpolator(T_, [k[4] for k in K])
     def pose(s, t, full=True):
         """full=False：只摆位置（给运动模糊用），不换网格、不改颜色"""
@@ -199,7 +249,7 @@ class Make:
             u = p0+q["i"]; x = s.x[q["L"]]; k = round(u) if k0 >= 0 else -9; h = q["L"] == 0 and q["i"] == 0; y = u*PI; o, n, g, c, cup = q["o"], q["n"], q["g"], q["c"], q["f"]; rot = -math.pi/2
             if k == 3: rot -= 2*math.pi*round(2.4*D)*ss(f, .02, .99)*1.0
             if k == 7: rot -= 2*math.pi*min(max((f-.05)/.9, 0), 1)
-            if h and t > bt(32.2): P, r = s.hero(t); E_ = (-r, 0, 0)
+            if h and t > bt(34.9): P, r = s.hero(t); E_ = (-r, 0, 0)
             else: P, E_ = np.array([x, y, 0.0]), (0, 0, rot)
             for ob_ in (o, n, g, c): ob_.location = P; ob_.rotation_euler = E_
             cup.location = (x, y, 0); cup.rotation_euler = (0, 0, rot); Rm = __import__("mathutils").Euler(E_).to_matrix()
@@ -228,16 +278,19 @@ class Make:
             e5 = .50-.476*ss(f1, .05, .30) if f1 < .31 else .024*(1-((f1-.31)/.59)) if f1 < .90 else 0.0; tw = -2*math.pi*(4.2*(1-(1-min(max((f1-.31)/.59, 0), 1))**1.5)+.03*ss(f1, .895, .91)); up = ss(f1, .93, 1.0)*.5; d["cap"].location = (x, Yk(5), e5); d["cap"].rotation_euler = (0, 0, tw); d["cap"].hide_render = f1 >= .92 and k0 >= 0; d["hub5"].location = (x, Yk(5), e5+.640+up); d["hub5"].rotation_euler = (0, 0, tw)
             if k0 < 0: d["cap"].location = (x, Yk(5), .50); d["hub5"].location = (x, Yk(5), 1.14)
             of = .035*(1-ss(f1, .0, .05))+.035*ss(f1, .95, 1.0) if k0 >= 0 else .035; d["wheel"].location = (x, Yk(7)+.0716+.052+of, .3905); d["wheel"].rotation_euler = (0, 0, 2*math.pi*min(max((f1-.05)/.9, 0), 1)*.0716/.052); d["warm"].location = (x, Yk(7)+.0716+.052+.15+of, .437); d["pot"].location = (x+.02, Yk(7)+.24+of, .45)
-        P, r = s.hero(t); t0 = bt(32.2); g = ss(t, t0-.55, t0-.05); cl = ss(t, t0-.10, t0+.10); rel = ss(t, t0+2.34, t0+2.54); aw = 1.5*ss(t, t0+2.40, t0+2.90)
-        for sg, c in zip((-1, 1), s.g): c.location = (P[0]-aw+sg*(.092+.05*(1-cl)+.05*rel), P[1]+math.sin(r)*.30, P[2]+(.30 if r < .01 else .30*math.cos(r))+1.4*(1-g)+1.3*rel)
-        s.gb.location = (P[0]-aw, P[1]+math.sin(r)*.30, s.g[0].location.z+.13); s.gr.location = (P[0]-aw, P[1]+math.sin(r)*.30, s.g[0].location.z+.15)
-        bx, by, bz = s.box; k = ss(t, DUR-1.05, DUR-.10)**1.3; a = math.radians(95)*(1-k); s.lid.location = (bx-.45+.45*math.cos(a), by, bz+.17+.45*math.sin(a)); s.lid.rotation_euler = (0, -a, 0)
-        u = min(max(t, 0), DUR); H, _ = s.hero(u); hk = sum(math.exp(-(t-q)/.11)*(t >= q) for q in HIT); j = np.array([wob(t*4, 1), wob(t*4, 2), wob(t*4, 3)])*.0012+np.array([wob(t, 4, .5), wob(t, 5, .5), wob(t, 6, .5)])*.006+np.array([0, wob(t*13, 7), wob(t*13, 8)])*.011*hk; H2 = np.array([H[0], H[1], H[2]*.85]); e = H2+s.cp(u)+j; at = H2+s.cg(u); s.cam.location = e; s.cam.rotation_quaternion = (Vector(e)-Vector(at)).to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), math.radians(float(s.cr(u)))); s.cam.data.lens = float(s.cl(u)); s.cam.data.dof.focus_distance = max(.12, float(np.linalg.norm(e-at))-.055)
-        b = t/BT; end = 1-.9*ss(t, DUR-.8, DUR-.12); far = ss(b, 31.5, 33)*(1-ss(b, 35, 36.5)); s.cam.data.dof.aperture_fstop = 2.8+6*far
+        P, r = s.hero(t); q = lambda a, c: ss(t, bt(a), bt(c)); E_ = __import__("mathutils").Euler((-r, 0, 0)); Rm = E_.to_matrix(); off = Vector((0, -.24*(1-q(33.95, 34.32)), 1.15*(1-q(32.9, 34.0)))); rise = 1.5*q(39.85, 41.1); base = Vector(P)+off+Vector((0, 0, rise)); s.gp.location = base; s.gp.rotation_euler = E_; op = .036*(1-q(34.35, 34.62))+.034*q(39.45, 39.8)
+        for j, sg in s.jw: j.location = (sg*op, 0, 0)
+        s.led8.hide_render = not bt(34.6) < t < bt(39.45); w = base+Rm@Vector((0, -.235, .245)); s.mast.location = w+Vector((0, 0, 1.31)); s.mst2.location = w+Vector((.062, 0, .02)); [setattr(h, "location", w+Vector((-.055, sg*.022, 1.20))) for h, sg in zip(s.gh, (-1, 1))]
+        bx, by, AX = s.box
+        for i, (bar, y) in enumerate(s.bars): d = q(40.05+.25*i, 40.72+.25*i); e = t-bt(40.72+.25*i); bar.location = (bx, by+y, AX+.95*(1-d)**1.5+(.003*math.exp(-e/.05)*abs(math.sin(e*40)) if e > 0 else 0)); bar.rotation_euler = (0, .35*(1-d), 0); [setattr(o, "hide_render", t < bt(39.95+.25*i)) for o in (bar, *bar.children)]
+        for i, (c, sg) in enumerate(s.clips): k = q(41.22+.16*(i//2)+.05*(i % 2), 41.34+.16*(i//2)+.05*(i % 2)); c.rotation_euler = (0, sg*(-1.05+(1.05+math.pi/2+.03)*k), 0)
+        k = ss(t, bt(43.4), bt(46.0))**1.25; a = math.radians(97)*(1-k); e = t-bt(46.0); HW = .43; s.lid.location = (bx-HW-.01+(HW+.01)*math.cos(a), by, AX-.128+.262+.012+(HW+.01)*math.sin(a)+(.004*math.exp(-e/.05)*abs(math.sin(e*45)) if e > 0 else 0)); s.lid.rotation_euler = (0, -a, 0)
+        u = min(max(t, 0), DUR); H, _ = s.hero(u); hk = sum(math.exp(-(t-q)/.11)*(t >= q) for q in HIT); j = np.array([wob(t*4, 1), wob(t*4, 2), wob(t*4, 3)])*.0012+np.array([wob(t, 4, .5), wob(t, 5, .5), wob(t, 6, .5)])*.006+np.array([0, wob(t*13, 7), wob(t*13, 8)])*.011*hk; H2 = np.array([H[0], H[1], H[2]*(.85+.15*ss(u, bt(37.5), bt(39)))]); e = H2+s.cp(u)+j; at = H2+s.cg(u); s.cam.location = e; s.cam.rotation_quaternion = (Vector(e)-Vector(at)).to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), math.radians(float(s.cr(u)))); s.cam.data.lens = float(s.cl(u)); s.cam.data.dof.focus_distance = max(.12, float(np.linalg.norm(e-at))-.055)
+        b = t/BT; end = 1-.97*ss(b, 44.0, 46.0); far = ss(b, 31.4, 32.6)*(1-ss(b, 33.2, 34.6)); s.top.data.energy = (46*ss(b, 37.5, 40.0)+110*ss(b, 43.2, 44.4))*(1-ss(b, 46.05, 46.9)); s.cam.data.dof.aperture_fstop = 2.8; s.cam.data.dof.aperture_fstop = 2.8+6*far+2.2*ss(b, 42, 44)
         for l, v, en in ((s.key, (-.70, .55, .75), 9*ss(b, 3.5, 9.0)*end), (s.rim, (-.50, -.95, .50), 9*ss(b, 9, 12.0)*end), (s.fil, (.78, -.62, .16), (.4+9.5*ss(b, 9.6, 12.4))*end)): L = at+np.array(v); l.location = L; l.rotation_euler = Vector(L-at).to_track_quat("Z", "Y").to_euler(); l.data.energy = en
         s.pop.data.energy = 90*hk
     def movers(s):
-        L = [q[k] for q in s.pc for k in "ongcf"]+[o for o, *_ in s.fd]+s.g+[s.gb, s.gr, s.lid, s.cam, s.key, s.rim, s.fil]
+        L = [q[k] for q in s.pc for k in "ongcf"]+[o for o, *_ in s.fd]+[s.gp, s.mast, s.mst2, s.lid, s.cam, s.key, s.rim, s.fil]+s.gh+[j for j, _ in s.jw]+[q for q, _ in s.bars]+[c for c, _ in s.clips]
         for d in s.mv: L += [d[k] for k in ("head", "sleeve", "ram", "slide", "tool", "chuck", "hub4", "ring", "hub5", "cap", "wheel", "warm", "pot")]+d["chips"]+[q for q, _ in d["jaws"]]
         return L
 def build(w, spp): sc = reset(w, int(round(w*0.41875/2))*2, spp, 3, 0.025); world((0.0030, 0.0036, 0.0052), 1.0); vl = sc.view_layers[0]; vl.use_pass_mist = True; ms = sc.world.mist_settings; ms.start = 1.0; ms.depth = 19.0; ms.falloff = "LINEAR"; return sc, Make()
@@ -249,7 +302,7 @@ if __name__ == "__main__":
         cv2.imwrite(sys.argv[2], np.vstack([np.hstack(im[i:i+3]) for i in range(0, len(im), 3)]), [1, 92])
     else:
         A2 = dict(q.split("=") for q in sys.argv[2:] if "=" in q and q[0] != "["); st_ = int(A2.get("step", 2)); d = f"{S_}/take/{A2.get('out', 'a')}"; os.makedirs(d, exist_ok=True); sc, s = build(int(A2.get("w", 1536)), int(A2.get("spp", 8))); mv = s.movers(); hot = [int(round(q*24)) for q in HIT]
-        FL = next((eval(q) for q in sys.argv[2:] if q[0] == "["), None) or [i for i in range(N) if i % st_ == 0 or i == N-1 or st_ <= 2 and (any(-4 <= i-h <= 9 for h in hot) or any(a_ <= i/16 <= b_ for a_, b_ in ((2.9, 4.5), (7.7, 9.3), (11.2, 12.9), (17.2, 20.3), (21.1, 23.7), (25.1, 26.9), (30.8, 39.1))))]      # 镜头挪得快的地方一格不落
+        FL = next((eval(q) for q in sys.argv[2:] if q[0] == "["), None) or [i for i in range(N) if i % st_ == 0 or i == N-1 or st_ <= 2 and (any(-4 <= i-h <= 9 for h in hot) or any(a_ <= i/16 <= b_ for a_, b_ in ((2.9, 4.5), (7.7, 9.3), (11.2, 12.9), (17.2, 20.3), (21.1, 23.7), (25.1, 26.9), (30.8, 43.8))))]      # 镜头挪得快的地方一格不落
         for i in FL:
             p = f"{d}/{i:04d}.exr"
             if os.path.exists(p): continue

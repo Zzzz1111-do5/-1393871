@@ -1,8 +1,8 @@
-"""总装：一块钢料变成炮弹 → 合盖全黑 → 炮管外侧 → 开火、跟飞、打中、全景 → 黑场片名。整条只有一镜，两处接头藏在黑场和炮口强光里。
+"""总装：一块钢料变成炮弹 → 合盖全黑 → 炮管外侧 → 开火、跟飞、打中、殉爆、炮塔飞起来砸下来、全景 → 黑场。整条只有一镜，两处接头藏在黑场和炮口强光里。结尾默认不放任何名字（TITLE=1 才接片名那段）。
 EW=1920 python final.py [起拍 止拍 输出.mp4]      EW 可以小一点先看个大概"""
 import os, sys, glob, math, subprocess, multiprocessing as mp, numpy as np, cv2
 S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone, hall, hy, film; from look2 import grade, warp, W, H; import look2
-BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 41*16, 42*16, 52*16, 81*16, 90*16; NA = 39*16; FW = os.environ.get("FW", "1536"); SFX = os.environ.get("SFX", "")      # SFX=_p：用粗样那批小图
+BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 776, 49*16, 59*16, 93*16, 98*16; NA = 47*16; NF = 34*16; TITLE = os.environ.get("TITLE") == "1"; FW = os.environ.get("FW", "1536"); SFX = os.environ.get("SFX", "")      # SFX=_p：用粗样那批小图
 def ss(x, a=0., b=1.): t = min(max((x-a)/(b-a), 0), 1); return t*t*(3-2*t)
 def fit(f):
     """放大到成片尺寸，补一点锐度；出来都是 0～1"""
@@ -67,7 +67,7 @@ def folp(i): p = f"{S}/f/c2/follow_{FW}/{i:04d}"; return next((q for q in (p+".p
 def fol(i):
     """跟拍那段：缺的帧用前后两张按光流补（只有粗样会缺）"""
     if folp(i): return cv2.imread(folp(i))
-    a = next((j for j in range(i, -1, -1) if folp(j)), None); b = next((j for j in range(i, 464) if folp(j)), None)
+    a = next((j for j in range(i, -1, -1) if folp(j)), None); b = next((j for j in range(i, NF) if folp(j)), None)
     if SFX and 0 < i < 166 and a is not None and b is not None: return cv2.imread(folp(a if i-a <= b-i else b))      # 粗样里飞得快的地方不硬补，免得出重影
     if a is None or b is None: j = a if b is None else b; return None if j is None else cv2.imread(folp(j))
     return (np.clip(warp(cv2.imread(folp(a)), cv2.imread(folp(b)), (i-a)/(b-a)), 0, 1)*255).astype(np.uint8)
@@ -89,6 +89,7 @@ def frame(n):
     if n < FO0: k = (n-GL0)/160; return grade(fit(seq("b", n-GL0, 160)), "dusk", n, ev=-.05-.20*ss(k, .5, 1), vig=.9, grain=.0085)
     if n < BLK:
         g = fol(n-FO0); return grade(fit(g), "dusk", n, grain=.0075) if g is not None else np.zeros((H, W, 3), np.float32)
+    if not TITLE: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
     i = n-BLK; f = fit(seq("t", max(i-6, 0), 144)) if i >= 6 else np.zeros((H, W, 3), np.float32); return grade(f, "dark", n, vig=.4)
 def work(a):
     lo, hi, out = a; cv2.setNumThreads(1); q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-preset", "slow" if W >= 1900 else "veryfast", "-crf", "12" if W >= 1900 else "17", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
