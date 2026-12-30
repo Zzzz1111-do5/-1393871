@@ -1,5 +1,5 @@
 """目标殉爆时飞出去的东西：每一件怎么飞、怎么落地。底图（真模型）和合成（烟、火）两边都从这里取，位置才对得上。只用 numpy，不碰 Blender"""
-import math, numpy as np, battle as B
+import math, os, pickle, hashlib, numpy as np, battle as B
 from battle import UN
 YB = [-4.0, -1.45, -.72, .04, .76, 1.50, 2.24, 4.2]      # 侧裙板按螺栓缝分成七块（车体坐标，y 朝前）
 YC = [-2.60, -1.08, -.34, .40, 1.13, 1.87, 2.72]
@@ -38,6 +38,10 @@ _p = {}
 def parts(Th, TD, DH, RT):
     """名字 → 轨迹。sk：侧裙板（L 朝着我们那边、R 背面），hc：舱盖，w..：负重轮，sh：碎铁"""
     if _p: return _p
+    x_ = np.arange(40.)*7.3; key = hashlib.md5(open(__file__, "rb").read()+repr((float(Th), float(TD), np.round(DH, 9).tolist(), np.round(RT, 9).tolist(), sorted((k, np.round(v, 6).tolist()) for k, v in WH.items()), np.round(UN["R9"].hull(Th), 6).tolist(), np.round(B.land()(UN["R9"].hull(Th)[0, 3]+x_, UN["R9"].hull(Th)[1, 3]-x_), 5).tolist())).encode()).hexdigest()[:12]; fn = os.environ["S"]+f"/tex/boom_{key}.pkl"      # 算一遍要四十多秒，存下来，合成时一开就有
+    if os.path.exists(fn):
+        for k, d in pickle.load(open(fn, "rb")).items(): o = Traj.__new__(Traj); o.__dict__.update(d); _p[k] = o
+        return _p
     u = UN["R9"]; H = lambda T: u.hull(T); Z = np.array([0, 0, 1.0]); n1 = -DH; r = np.random.RandomState(21); f = u.hull(Th)[:3, 1]; f = f/np.linalg.norm(f); V = f*u.v(Th)*.8
     for k, t0, v, w in ((2, Th+.004, n1*8.4+Z*2.9-f*4.2, (3, -11, 9)), (4, Th+.006, n1*7.0+Z*4.4+f*3.6, (-6, 9, -12))): _p[f"skL{k}"] = Traj(H(t0), (-1.72, YC[k], .95), t0, V+v, w, 0, .07)
     for sd, sg in (("L", 1), ("R", -1)):
@@ -52,4 +56,4 @@ def parts(Th, TD, DH, RT):
         if i == 0: t0 = TD+2.55; _p[nm] = Roll(H(t0), c, t0, n1*9.2+Z*4.4-RT*.45, .0)      # 朝镜头滚过来的那一只
         else: v = n1*(9.5, 12.0, -11, 7.5)[i % 4]*(1 if c[0] < 0 else -1)+Z*(8.5, 5.5, 7.0, 11.0)[i % 4]+f*((c[1]-.2)*3.2+r.uniform(-2, 2)); _p[nm] = Traj(H(t0), c, t0, V+v, r.randn(3)*11, 0, .20, bounce=.42)
     for i in range(34): t0 = TD+.002+.03*r.rand(); a = r.uniform(0, 6.283); el = r.uniform(.12, 1.25); sp = r.uniform(9, 30); v = np.array([math.cos(a)*math.cos(el), math.sin(a)*math.cos(el), math.sin(el)])*sp; v = (n1*r.uniform(26, 44)+Z*r.uniform(2, 9)+f*r.uniform(-9, 9)) if i % 5 == 0 else v; _p[f"sh{i:02d}"] = Traj(H(t0), (r.uniform(-1.2, 1.2), r.uniform(-2.4, 2.4), r.uniform(.9, 1.6)), t0, V+v, r.randn(3)*16, 2, .05)
-    return _p
+    pickle.dump({k: o.__dict__ for k, o in _p.items()}, open(fn+f".{os.getpid()}", "wb")); os.replace(fn+f".{os.getpid()}", fn); return _p
