@@ -1,7 +1,7 @@
 """一镜到底的声音：录音素材（USC / archive.org，CC0）+ 自己合成的低频、金属、风。python sfx4.py → $S/aud/sfx4.npz
 拍子和 score4.py 一致：2 炉口 · 7 8 9 三锤 · 36.6 抱爪合上 · 41 落进箱里 · 43.4 扣锁 · 48 合盖 · 49 炮管外侧 · 59 开火 · 69 打中 · 73 殉爆 · 81 炮塔砸下来 · 93 黑场"""
 from inst import *; import soundfile as sf
-END = 98*BT; bus = {k: Bus(END) for k in ("fac", "amb", "gun", "fly", "hit", "veh")}; US = S+"/aud/src/usc/"
+END = 100*BT; bus = {k: Bus(END) for k in ("fac", "amb", "gun", "fly", "hit", "veh")}; US = S+"/aud/src/usc/"
 FI = {os.path.basename(f)[:-4]: f for f in glob.glob(US+"*.wav")}
 @functools.lru_cache(None)
 def rec(k):
@@ -119,7 +119,7 @@ for i, (b, p) in enumerate(((13.5, .2), (15, -.8), (17, -.5), (19, -.45), (21, -
 for i, (e, k_, a, p) in enumerate(((8.9, "Big_Crisp", 1.8, .6), (10.2, "Large_Explosions_with_Debris", 14.2, -.8), (11.6, "Explosion_with_Debris", 1.4, .9), (12.9, "Three_Large", 3.5, .4), (14.0, "Large_Explosions_with_Debris", 20.1, -.8), (15.0, "Big_Crisp", 24.7, -.2))): put("fly", cut("Shells_overhead", 21.4, .7, 1.1, hp=300, fi=.2, fo=.1), E0+e-.7, -17, p); put("gun", hit1(k_, a, 3, .9, hp=30), E0+e, -5.5, p, rv=("desert", -12))
 for e, p in ((11.6, -.6), (12.4, .6)): x = cut("AEROHeli", 7.0, 6.0, .92, hp=36, fi=1.5, fo=2.0); put("veh", move(dop(x, .35, .06, .1), p*.3, p*.8, .35, .7), E0+e-2.0, -5)      # 直升机从头顶过去
 # ================================================================ 六　黑场
-Z0 = 93*BT; put("hit", sub(120, 21, 5.0, 1.5, .10), Z0, 2); put("hit", hit1("Huge_Explosion_with_Long", .1, 6, .5, lp=700), Z0, -4, 0, rv=("huge", -10)); put("amb", env(wind(2.7, 77), [(0, 0), (.9, .8), (2.7, 0)]), Z0+.6, -22)
+Z0 = 93*BT; put("hit", sub(120, 21, 5.0, 1.5, .10), Z0, 2); put("hit", hit1("Huge_Explosion_with_Long", .1, 6, .5, lp=700), Z0, -4, 0, rv=("huge", -10)); put("amb", env(wind(4.2, 77), [(0, 0), (.9, .8), (2.6, .7), (4.2, 0)]), Z0+.4, -22)
 for k in ("fac", "amb", "fly", "veh"):      # 合盖、黑场那一下全断
     i, j = int((LID-.02)*SR), int((LID+.35)*SR); bus[k].x[:, i:j] *= np.linspace(1, 0, j-i, dtype=np.float32)**3 if k == "fac" else 1; 
     if k == "fac": bus[k].x[:, j:] = 0

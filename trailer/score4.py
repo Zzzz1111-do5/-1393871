@@ -1,7 +1,7 @@
-"""一镜到底的配乐：D 小调，98 拍。python score4.py → $S/aud/score4.npz（分轨）、score4.wav
+"""一镜到底的配乐：D 小调，100 拍。python score4.py → $S/aud/score4.npz（分轨）、score4.wav
 0 黑场 · 2 炉口 · 7 8 9 三锤 · 14 车削 · 21 铜环 · 25 弹尖 · 29 喷漆 · 31 红圈 · 35 拉开 · 37 抱爪合上 · 41 落进箱里 · 43 扣锁 · 48 合盖 · 49 炮管外侧 · 59 开火 · 69 打中 · 73 殉爆、炮塔飞起 · 81 炮塔砸下来 · 93 黑场"""
 from inst import *
-END = 98*BT; OFF = 0; bus = {k: Bus(END) for k in ("low", "str", "brs", "prc", "hit", "atm")}
+END = 100*BT; OFF = 0; bus = {k: Bus(END) for k in ("low", "str", "brs", "prc", "hit", "atm")}
 def put(b, x, t, g=0, p=0, w=1.0, rv=None): bus[b].put(x if rv is None else wet(x, *rv), B(t+OFF), g, p, w)
 hz = lambda m: 440*2**((m-69)/12)
 # ================================================================ 一　生产线（0～41 拍）：炉火、三锤、车床的节拍，一层层往上垒
@@ -74,8 +74,8 @@ put("hit", impact(1.9, 141, 1.0), 81, 3.0, rv=("huge", -8)); put("low", sub(52, 
 for b, g in ((85, -3), (89, -.5)): put("hit", impact(1.0 if b < 89 else 1.5, b, .9), b, g, rv=("huge", -14)); put("prc", env(pk(fx("cym_15orchcrash_bandaturka_ff"))[:, :int(3*SR)], [(0, 1), (3, 0)]), b, -13, .2)
 for b in (83, 87, 91, 92): put("hit", impact(.7, b+7, .6), b, -8, rv=("huge", -17))
 put("hit", riser(B(3.9), 33, 250, 12000), 89.05, -9); put("prc", env(pk(fx("cym_16chinese_mallet_roll"))[:, :int(B(3.9)*SR)], [(0, .1), (B(3.8), 1), (B(3.9), 0)]), 89.05, -13, -.2)
-# ================================================================ 五　黑场（93～98 拍）
-put("hit", impact(1.9, 126, 1.0), 93, 3.5, rv=("huge", -7)); put("brs", braam([D1, D2, A2, D3], 2.6, bend=-1, seed=12), 93, -3, rv=("huge", -8)); put("atm", sus("bass", [D1, D2], B(4.4), 1.0, 1.6, 2, (260, 150), 90), 93.5, -15, rv=("huge", -13))
+# ================================================================ 五　黑场、片名（93～100 拍，94 拍字出来）
+put("hit", impact(1.9, 126, 1.0), 93, 3.5, rv=("huge", -7)); put("brs", braam([D1, D2, A2, D3], 2.6, bend=-1, seed=12), 93, -3, rv=("huge", -8)); put("atm", sus("bass", [D1, D2], B(6.2), 1.0, 2.2, 2, (260, 150), 90), 93.5, -15, rv=("huge", -13)); put("hit", impact(1.1, 131, .35), 94, -3.5, rv=("huge", -10))
 O = {k: v.x for k, v in bus.items()}; TG = dict(low=-19.5, str=-19.0, brs=-18.0, prc=-18.5, hit=-17.0, atm=-29.0)
 for k in O: L = lufs(O[k]); O[k] = O[k]*db(TG[k]-L); print(k, "原", round(L, 1), "→", TG[k], "峰", round(20*math.log10(np.abs(O[k]).max()+1e-9), 1))
 O["hit"] = comp(O["hit"], -14, 3.0, .002, .20); np.savez(S+"/aud/score4.npz", **O); mx = sum(O.values()); mx = comp(shelf(peq(mx, 280, -1.5, .8), 7000, 1.5), -16, 2.0, .02, .25); print("合起来", round(lufs(mx), 1), "峰", round(20*math.log10(np.abs(mx).max()), 1))
