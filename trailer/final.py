@@ -1,8 +1,8 @@
-"""总装：生产线 → 合盖全黑 → 炮管外侧 → 开火、跟飞、打中、全景 → 黑场片名。整条只有一镜，两处接头藏在黑场和炮口强光里。
+"""总装：一块钢料变成炮弹 → 合盖全黑 → 炮管外侧 → 开火、跟飞、打中、全景 → 黑场片名。整条只有一镜，两处接头藏在黑场和炮口强光里。
 EW=1920 python final.py [起拍 止拍 输出.mp4]      EW 可以小一点先看个大概"""
 import os, sys, glob, math, subprocess, multiprocessing as mp, numpy as np, cv2
-S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone, hall; from look2 import grade, warp, W, H; import look2
-BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 33*16, 34*16, 44*16, 73*16, 82*16; FW = os.environ.get("FW", "1536"); SFX = os.environ.get("SFX", "")      # SFX=_p：用粗样那批小图
+S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone, hall, hy; from look2 import grade, warp, W, H; import look2
+BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 41*16, 42*16, 52*16, 81*16, 90*16; NA = 39*16; FW = os.environ.get("FW", "1536"); SFX = os.environ.get("SFX", "")      # SFX=_p：用粗样那批小图
 def ss(x, a=0., b=1.): t = min(max((x-a)/(b-a), 0), 1); return t*t*(3-2*t)
 def fit(f):
     """放大到成片尺寸，补一点锐度；出来都是 0～1"""
@@ -19,7 +19,7 @@ def get(kind, i):
         if not os.path.exists(p): return None
         E = rexr(p); C = E["C"]
         if kind == "b": q = tone(C)
-        elif kind == "a": q = aces(hall(C, next(v for n_, v in E.items() if "Mist" in n_).squeeze(), min(-.6+.62*i/24, 9.7)))**(1/2.2)
+        elif kind == "a": q = aces(hall(C, next(v for n_, v in E.items() if "Mist" in n_).squeeze(), hy(i/24)))**(1/2.2)
         else: q = aces(C*1.15)**(1/2.2)
         _c[k] = (np.clip(q, 0, 1)[..., ::-1]*255+.5).astype(np.uint8)
     return _c[k]
@@ -34,7 +34,10 @@ def seq(kind, i, n):
 class Sparks:
     """焊机、砂轮甩出来的火花：重力、落地弹一下；离焦的变成一颗颗光斑"""
     # 从几秒到几秒, 在哪儿, 朝哪儿, 多少粒, 初速, 散多开, 重力（负的是往上飘的火星）, 活多久
-    SRC = [(-1.0, 3.6, (x, -1.12, z), (.18, 1.0, .42), 420, 2.9, .50, 9.8, 1.0) for x in (0.0, -.56, -1.12, -1.68) for z in (.10, .62)]+[(-.8, 6.0, (x, y, .35), (.15, .25, 1.0), 150, .42, .75, -.30, 2.6) for x in (.1, -.45, -1.0) for y in (-.9, .1, 1.2)]+[(16.75, 17.05, (.0, 9.7, .42), (.8, -.6, .5), 260, 1.9, .55, 9.8, .7)]
+    _P = .95; _B = 2/3
+    SRC = [(-1.0, 3.0, (x, -1.15, z), (.18, 1.0, .42), 260, 2.6, .50, 9.8, 1.0) for x in (0.0, -.95, -1.9) for z in (.10, .55)]+[(-.8, 3.4, (x, y, .30), (.15, .25, 1.0), 110, .42, .75, -.30, 2.4) for x in (.05, -.9) for y in (-.7, .3)]
+    SRC += [(b*_B-.004, b*_B+.030, (.07*math.cos(a), _P+.07*math.sin(a), .035), (math.cos(a), math.sin(a), .38), 330, 4.6, .42, 9.8, .75) for b in (5, 6, 7) for a in np.linspace(0, 6.283, 7)[:-1]]+[(b*_B, b*_B+.25, (.0, _P, .30), (.2, .1, 1.0), 200, .9, 1.2, -.2, 1.6) for b in (5, 6, 7)]
+    SRC += [(b*_B, b*_B+.36, (.012, 3*_P+.0735, .02+.5*((b-12.4)/5)), (.75, .55, .15), 60, 1.5, .55, 9.8, .42) for b in np.arange(12.8, 17.0, .5)]+[(20.5*_B-.004, 20.5*_B+.03, (.075*math.cos(a), 4*_P+.075*math.sin(a), .056), (math.cos(a), math.sin(a), .25), 60, 2.0, .35, 9.8, .4) for a in np.linspace(0, 6.283, 7)[:-1]]
     def __init__(s):
         z = np.load(S+"/tex/linecam.npz"); s.M, s.L = z["M"], z["L"]; r = np.random.RandomState(6); P, V, T0, LF, SZ = [], [], [], [], []
         G = []
@@ -42,7 +45,7 @@ class Sparks:
         s.G = np.concatenate(G); s.B = np.random.RandomState(9).rand(sum(len(x) for x in T0))**1.6*1.25+.10
         s.P, s.V, s.T0, s.LF, s.SZ = np.concatenate(P), np.concatenate(V), np.concatenate(T0), np.concatenate(LF), np.concatenate(SZ)
     def pos(s, a):
-        k = 1.1; e = (1-np.exp(-k*a))/k; p = s.P+s.V*e[:, None]; z = p[:, 2]-s.G*.5*a*a; p = p+np.where(s.G < 0, .05, 0)[:, None]*np.stack([np.sin(a*3.1+s.T0*9), np.cos(a*2.3+s.T0*7), a*0], 1); fl = np.where(p[:, 0] > .2, -.90, -.05); n = (z < fl) & (s.G > 0); z = np.where(n, fl+np.abs(np.sin((z-fl)*9))*.05*np.exp(-a), z); return np.stack([p[:, 0], p[:, 1], z], 1)
+        k = 1.1; e = (1-np.exp(-k*a))/k; p = s.P+s.V*e[:, None]; z = p[:, 2]-s.G*.5*a*a; p = p+np.where(s.G < 0, .05, 0)[:, None]*np.stack([np.sin(a*3.1+s.T0*9), np.cos(a*2.3+s.T0*7), a*0], 1); fl = np.where(np.abs(p[:, 0]) > .30, -.90, -.03); n = (z < fl) & (s.G > 0); z = np.where(n, fl+np.abs(np.sin((z-fl)*9))*.05*np.exp(-a), z); return np.stack([p[:, 0], p[:, 1], z], 1)
     def draw(s, t):
         """返回要加上去的光（线性）：细亮的头、渐隐的尾巴；离焦的只留淡淡一团"""
         o = np.zeros((H, W, 3), np.float32); i = min(max(int(round(t*24)), 0), len(s.M)-1); a = t-s.T0; ok = (a > .004) & (a < s.LF)
@@ -75,8 +78,8 @@ def frame(n):
     """第 n 格（从 0 起）"""
     global SP_
     if n < DARK:
-        t = (n-LINE0)/24; f = fit(seq("a", max(n-LINE0, 0), 496)); SP_ = SP_ or Sparks(); g = f**2.2
-        if n < LINE0: E0 = _e0 or _e0.update(rexr(next(p for p in (f"{S}/take/a{SFX}/0000.exr",)))) or _e0; C = hall(E0["C"], next(v for k_, v in E0.items() if "Mist" in k_).squeeze(), -.6)*flick(n/24); g = fit(np.clip(aces(C)**(1/2.2), 0, 1)[..., ::-1].astype(np.float32))**2.2
+        t = (n-LINE0)/24; f = fit(seq("a", max(n-LINE0, 0), NA)); SP_ = SP_ or Sparks(); g = f**2.2
+        if n < LINE0: E0 = _e0 or _e0.update(rexr(next(p for p in (f"{S}/take/a{SFX}/0000.exr",)))) or _e0; C = hall(E0["C"], next(v for k_, v in E0.items() if "Mist" in k_).squeeze(), hy(0))*flick(n/24); g = fit(np.clip(aces(C)**(1/2.2), 0, 1)[..., ::-1].astype(np.float32))**2.2
         else: g = g*(1+.35*math.exp(-t/.12))
         g = g+SP_.draw(t); f = np.clip(g, 0, None); f = (f/(1+np.maximum(f-.7, 0)*.7))**(1/2.2)
         if n >= DARK-3: f = f*(DARK-n)/4

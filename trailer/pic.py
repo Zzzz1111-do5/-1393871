@@ -15,3 +15,10 @@ def tone(C):
 def hall(C, M, y):
     """厂房里的雾气：越远越灰蓝，靠炉子那头是橙的；M：0～1 对应离镜头 1～20 米，y：主角走到哪儿"""
     import math; d = 1+19*np.clip(M, 0, 1); f = (1-np.exp(-(np.maximum(d-1.3, 0)/8.5)**1.3))[..., None].astype(np.float32); w = math.exp(-max(y+.9, 0)/2.4); col = np.array([.030, .041, .060], np.float32)*(1-.7*w)+np.array([.115, .040, .009], np.float32)*w; g = np.linspace(1.45, .55, C.shape[0], dtype=np.float32)[:, None, None]; return C*(1-.78*f)+col*f*g
+
+def hy(t):
+    """主角走到流水线哪儿（米）：和 make.py 里的时间一样"""
+    global _HY
+    if "_HY" not in globals():
+        from scipy.interpolate import PchipInterpolator; _HY = PchipInterpolator([b*2/3 for b in (-4, 0, 3.0, 4.3, 7.9, 8.9, 11.4, 12.4, 17.4, 18.4, 21.4, 22.4, 25.3, 26.6, 28.0, 29.0, 31.0, 32.0, 60)], [-1.45, -.80, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8])
+    return float(_HY(t))*.95
