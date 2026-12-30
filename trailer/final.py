@@ -1,7 +1,7 @@
 """总装：一块钢料变成炮弹 → 合盖全黑 → 炮管外侧 → 开火、跟飞、打中、全景 → 黑场片名。整条只有一镜，两处接头藏在黑场和炮口强光里。
 EW=1920 python final.py [起拍 止拍 输出.mp4]      EW 可以小一点先看个大概"""
 import os, sys, glob, math, subprocess, multiprocessing as mp, numpy as np, cv2
-S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone, hall, hy; from look2 import grade, warp, W, H; import look2
+S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone, hall, hy, film; from look2 import grade, warp, W, H; import look2
 BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 41*16, 42*16, 52*16, 81*16, 90*16; NA = 39*16; FW = os.environ.get("FW", "1536"); SFX = os.environ.get("SFX", "")      # SFX=_p：用粗样那批小图
 def ss(x, a=0., b=1.): t = min(max((x-a)/(b-a), 0), 1); return t*t*(3-2*t)
 def fit(f):
@@ -19,7 +19,7 @@ def get(kind, i):
         if not os.path.exists(p): return None
         E = rexr(p); C = E["C"]
         if kind == "b": q = tone(C)
-        elif kind == "a": q = aces(hall(C, next(v for n_, v in E.items() if "Mist" in n_).squeeze(), hy(i/24)))**(1/2.2)
+        elif kind == "a": q = film(hall(C, next(v for n_, v in E.items() if "Mist" in n_).squeeze(), hy(i/24)))**(1/2.2)
         else: q = aces(C*1.15)**(1/2.2)
         _c[k] = (np.clip(q, 0, 1)[..., ::-1]*255+.5).astype(np.uint8)
     return _c[k]
@@ -80,11 +80,11 @@ def frame(n):
     global SP_
     if n < DARK:
         t = (n-LINE0)/24; f = fit(seq("a", max(n-LINE0, 0), NA)); SP_ = SP_ or Sparks(); g = f**2.2
-        if n < LINE0: E0 = _e0 or _e0.update(rexr(next(p for p in (f"{S}/take/a{SFX}/0000.exr",)))) or _e0; C = hall(E0["C"], next(v for k_, v in E0.items() if "Mist" in k_).squeeze(), hy(0))*flick(n/24); g = fit(np.clip(aces(C)**(1/2.2), 0, 1)[..., ::-1].astype(np.float32))**2.2
+        if n < LINE0: E0 = _e0 or _e0.update(rexr(next(p for p in (f"{S}/take/a{SFX}/0000.exr",)))) or _e0; C = hall(E0["C"], next(v for k_, v in E0.items() if "Mist" in k_).squeeze(), hy(0))*flick(n/24); g = fit(np.clip(film(C)**(1/2.2), 0, 1)[..., ::-1].astype(np.float32))**2.2
         else: g = g*(1+.35*math.exp(-t/.12))
         g = g+SP_.draw(t); f = np.clip(g, 0, None); f = (f/(1+np.maximum(f-.7, 0)*.7))**(1/2.2)
         if n >= DARK-3: f = f*(DARK-n)/4
-        return grade(np.clip(f, 0, 1), "dark", n)
+        return grade(np.clip(f, 0, 1), "dark", n, grain=.0065, con=1.10)
     if n < GL0: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
     if n < FO0: k = (n-GL0)/160; return grade(fit(seq("b", n-GL0, 160)), "dusk", n, ev=-.05-.20*ss(k, .5, 1), vig=.9, grain=.0085)
     if n < BLK:

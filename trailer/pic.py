@@ -22,3 +22,6 @@ def hy(t):
     if "_HY" not in globals():
         from scipy.interpolate import PchipInterpolator; _HY = PchipInterpolator([b*2/3 for b in (-4, 0, 3.0, 4.3, 7.9, 8.9, 11.4, 12.4, 17.4, 18.4, 21.4, 22.4, 25.3, 26.6, 28.0, 29.0, 31.0, 32.0, 60)], [-1.45, -.80, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8])
     return float(_HY(t))*.95
+def film(C, k=.62):
+    """显影：越亮的火越容易被三个通道各自压成柠檬黄，这里按最亮的通道整体压，色相不跑"""
+    C = np.maximum(C, 0); p = aces(C); L = np.maximum(C.max(-1, keepdims=True), 1e-5); return np.clip(p*(1-k)+C*(aces(L)/L)*k, 0, 1)
