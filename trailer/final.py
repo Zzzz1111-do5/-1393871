@@ -78,7 +78,7 @@ def fol(i):
     if SFX and 0 < i < 166 and a is not None and b is not None: return cv2.imread(folp(a if i-a <= b-i else b))      # 粗样里飞得快的地方不硬补，免得出重影
     if a is None or b is None: j = a if b is None else b; return None if j is None else cv2.imread(folp(j))
     return (np.clip(warp(cv2.imread(folp(a)), cv2.imread(folp(b)), (i-a)/(b-a)), 0, 1)*255).astype(np.uint8)
-SP_ = None; _e0 = {}
+SP_ = None; _e0 = {}; WAR = dict(grain=.0070, con=1.43, ev=-.12, sat=.92)      # 战场那两段的调子：黑的沉下去，火亮出来
 def flick(t):
     """头两拍：黑里头炉口的火光一点点亮起来，带着火苗的跳动"""
     return ss(t, .18, 1.30)**2.6*(.80+.20*math.sin(t*31)*math.sin(t*17.3+1))
@@ -94,9 +94,9 @@ def frame(n):
         return grade(np.clip(f, 0, 1), "dark", n, grain=.0065, con=1.10)
     if n < GL0: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
     if n < FO0:      # 全黑里天光一点点透进来：先亮的是天和沙尘，再是车
-        i = n-GL0; g = app(i); g = np.zeros((H, W, 3), np.float32) if g is None else fit(g); x = ss(i, 3, 40); g = np.clip(g**2.2*(x**2.0)*(1+.9*math.exp(-((i-34)/11)**2)), 0, 4); g = (g/(1+np.maximum(g-.75, 0)*.8))**(1/2.2); return grade(np.clip(g, 0, 1), "dusk", n, grain=.0075)
+        i = n-GL0; g = app(i); g = np.zeros((H, W, 3), np.float32) if g is None else fit(g); x = ss(i, 3, 40); g = np.clip(g**2.2*(x**2.0)*(1+.9*math.exp(-((i-34)/11)**2)), 0, 4); g = (g/(1+np.maximum(g-.75, 0)*.8))**(1/2.2); return grade(np.clip(g, 0, 1), "dusk", n, **WAR)
     if n < BLK:
-        g = fol(n-FO0); return grade(fit(g), "dusk", n, grain=.0075) if g is not None else np.zeros((H, W, 3), np.float32)
+        g = fol(n-FO0); return grade(fit(g), "dusk", n, **WAR) if g is not None else np.zeros((H, W, 3), np.float32)
     if not TITLE: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
     i = n-BLK; f = fit(seq("t", max(i-6, 0), 144)) if i >= 6 else np.zeros((H, W, 3), np.float32); return grade(f, "dark", n, vig=.4)
 def work(a):
