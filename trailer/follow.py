@@ -400,17 +400,30 @@ def comp_patch(nm):
     else: fx2.POST[nm] = lambda c, C: (cv2.imwrite(os.environ["S"]+"/tex/plate.exr" if False else os.environ["S"]+"/tex/plate.hdr", np.maximum(C[..., ::-1], 0).astype(np.float32)), C)[1]
     oinit = comp.Ctx.__init__
     def isblast(t): return T_IMP+CO-.03 < t < T_IMP+CO+1.15 or T_IMP+LD-.5 < t < T_IMP+LD+.12
+    def swing(t, W):
+        """快门开着那一下，镜头转动把画面抹开多少像素（横、竖）"""
+        f_ = cam if nm == "follow" else acam; a, ln = f_(max(t-.25/24, 0)); b, _ = f_(t+.25/24); a, b = np.array(a), np.array(b); q = a[:3, :3].T@(-b[:3, 2]); z = max(-float(q[2]), 1e-3); k = ln/18*W/2; return float(q[0])/z*k, -float(q[1])/z*k
+    def mb(x, v):
+        """沿着镜头转的方向抹开：一对一对错开着平均，六轮就是六十四份"""
+        L = math.hypot(*v)
+        if L < 2.5: return x
+        n = min(6, int(math.ceil(math.log2(L)))); h, w = x.shape[:2]
+        for i in range(1, n+1):
+            d = .5**(i+1); a = [cv2.warpAffine(x, np.float32([[1, 0, sg*v[0]*d], [0, 1, sg*v[1]*d]]), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for sg in (-1, 1)]; x = (a[0]+a[1])*.5
+        return x
     def edges(s, Z_):
         """轮廓上几成是车、几成是后面的地和天。每个像素存了一次命中的真深度：换成世界坐标，比地形高出一截的就是东西，别的是地和天。窄的边用平均距离反推几成；被运动抹开的宽边在附近数几成打中东西，再跟着画面明暗走一遍引导滤波，把采样的花点压平。没有东西的地方只认平均距离，不动它"""
         MF = comp.MF; M = np.maximum(comp.RAW*MF, .05).astype(np.float32); M = np.where(M > .97*MF, M, np.minimum(M, cv2.morphologyEx(M, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))*1.02)).astype(np.float32); u, v = s.X*s.tx, s.Y*s.ty; r_ = np.sqrt(1+u*u+v*v); Z1 = np.clip(Z_*r_, .05, MF).astype(np.float32); ones = lambda n: np.ones((n, n), np.uint8); k_ = s.W/1536; sky = Z1 > .9*MF
-        ob = np.zeros(M.shape, np.float32); ok = Z1 < 900; d = ((s.fwd[None]+u[ok][:, None]*s.right[None]+v[ok][:, None]*s.up[None])/r_[ok][:, None]); z = Z1[ok]; P = s.ro[None]+d*z[:, None]; h_ = P[:, 2]-B.land()(P[:, 0], P[:, 1]); lim = .22+.0035*z
+        ob = np.zeros(M.shape, np.float32); ok = Z1 < 900; d = ((s.fwd[None]+u[ok][:, None]*s.right[None]+v[ok][:, None]*s.up[None])/r_[ok][:, None]); z = Z1[ok]; P = s.ro[None]+d*z[:, None]; h_ = P[:, 2]-B.land()(P[:, 0], P[:, 1]); lim = .22+(.0035+math.hypot(*CUR[6])*.55*2*s.ty/s.H)*z      # 镜头转得快，那一次命中的方向有出入，远处的门槛要放高
         for k, u_ in UN.items():      # 车底下那一截：履带、轮子贴着地，按车的方盒子把门槛放低
             if not hasattr(u_, "legs"): continue
             H_ = np.asarray(u_.hull(s.t), float); a_ = H_[:3, 3]-s.ro; l_ = float(np.linalg.norm(a_))
             if l_ > 160 or a_@s.fwd < -8: continue
-            n_ = np.abs(z-l_) < 7; q_ = (P[n_]-H_[:3, 3])@H_[:3, :3]; lim[np.flatnonzero(n_)[(np.abs(q_[:, 0]) < 2.1) & (np.abs(q_[:, 1]) < 5.2)]] = .07
+            n_ = np.abs(z-l_) < 7; q_ = (P[n_]-H_[:3, 3])@H_[:3, :3]; lim[np.flatnonzero(n_)[(np.abs(q_[:, 0]) < 2.1) & (np.abs(q_[:, 1]) < 5.2)]] = .07 if math.hypot(*CUR[6]) < 2.5 else .22
         ob[ok] = h_ > lim; hs = np.zeros(M.shape, np.float32); hs[ok] = h_
         n5, g5 = cv2.erode(M, ones(3)), cv2.dilate(M, ones(3)); hz = (g5 > .975*MF); q = np.where(hz, np.clip((M-n5)/np.maximum(g5-n5, 1e-3), 0, 1), 0).astype(np.float32); D, Fa = np.where(hz & (q < .98), n5, M), np.where(hz, g5, M); S_ = q.copy()      # 地平线：地和天
+        if math.hypot(*CUR[6]) >= 2.5:      # 镜头猛转：地平线自己也抹开了几十个像素，按打中天的次数算
+            nt = (~sky).astype(np.float32); sm = lambda x: mb(cv2.GaussianBlur(x.astype(np.float32), (0, 0), 1.5*k_), CUR[6]); wt = sm(nt); q = np.clip(1-wt, 0, 1); Dn = np.exp(sm(np.log(Z1)*nt)/np.maximum(wt, 1e-4)); q = np.where(q < .02, 0, np.where(q > .98, 1, q)); D = np.where(q >= 1, MF, np.where(q > 0, Dn, M)); Fa = np.where(q > 0, MF, D); S_ = q.copy(); q = np.where(q >= 1, 0, q)
         sg = 2.6*k_; g = lambda x: cv2.GaussianBlur(x.astype(np.float32), (0, 0), sg); o_ = g(ob)
         if ob.any():
             lz = np.log(Z1); b_ = 1-ob; wf = g(b_); N_ = np.exp(g(lz*ob)/np.maximum(o_, 1e-5)); F_ = np.exp(g(lz*b_)/np.maximum(wf, 1e-5)); sk = np.clip(g(sky)/np.maximum(wf, 1e-5), 0, 1); zone = (o_ > 2e-3) & (wf > 2e-3)
@@ -423,19 +436,28 @@ def comp_patch(nm):
         if CUR[4] is not None:
             A_, Nz = CUR[4]; W_ = np.array([.3, .59, .11], np.float32); E_ = (np.maximum(s.C, 0)@W_)/np.maximum(A_@W_, .03); gr = (Nz > .8) & (s.dist < 90) & (ob < .5); s.lit = None
             if gr.sum() > 2000: E_ = cv2.GaussianBlur(np.minimum(E_, np.percentile(E_[gr], 99)).astype(np.float32), (0, 0), 1.6*k_)/float(np.percentile(E_[gr], 90)); x_ = np.clip((E_-.30)/.50, 0, 1); s.lit = np.where(ob > .5, 1, .22+.78*x_*x_*(3-2*x_)).astype(np.float32)
-        fast = 2.3 < CUR[0] < T_IMP+.1; tf = (s.ter & (s.dist < 900)).astype(np.float32); bl = lambda x: cv2.GaussianBlur(x, (0, 0), (2.6 if fast else 1.0)*k_); s.dist = s.dl = np.where(tf > 0, np.exp(bl(np.log(s.dist)*tf)/np.maximum(bl(tf), 1e-3)), s.dist).astype(np.float32)      # 地面的距离有采样噪点，流沙和影子会跟着花，先抹匀
+        fast = 2.3 < CUR[0] < T_IMP+.1; tf = (s.ter & (s.dist < 7000)).astype(np.float32); bl = lambda x: mb(cv2.GaussianBlur(x, (0, 0), (2.6 if fast else 1.0)*k_), CUR[6]); s.dist = s.dl = np.where(tf > 0, np.exp(bl(np.log(s.dist)*tf)/np.maximum(bl(tf), 1e-3)), s.dist).astype(np.float32)      # 地面的距离有采样噪点，流沙和影子会跟着花，先抹匀
     import volren as V; oshadow = V.shadow
     def shadow(cam, depth, v, pos, yaw, sun, sig, world):
         """烟影：地面上的点按地形的真高度落回地面，不然轮廓上混出来的「半空中」那些点正好在烟里头，会冒出一道道细黑线；影子边再抹软一点，镜头飞得快就多抹"""
         c = CUR[2]
         if CUR[1] is None or c is None: return oshadow(cam, depth, v, pos, yaw, sun, sig, world)
         if CUR[3] is None or CUR[3][0] is not world:
-            tm = c.ter if depth is c.dl else np.ones(depth.shape, bool); ok = tm & (depth < 900); w2 = world.copy(); w2[ok, 2] = B.land()(world[ok, 0], world[ok, 1])+.04; tf = (tm & (depth < 10500)).astype(np.float32); sg = (6.0 if 2.3 < CUR[0] < T_IMP+.1 else 1.7)*c.W/1536; bl = lambda x: cv2.GaussianBlur(x, (0, 0), sg); CUR[3] = (world, w2, tf, bl, np.maximum(bl(tf), 1e-3))
+            tm = c.ter if depth is c.dl else np.ones(depth.shape, bool); ok = tm & (depth < 7000); w2 = world.copy(); w2[ok, 2] = B.land()(world[ok, 0], world[ok, 1])+.04; tf = (tm & (depth < 10500)).astype(np.float32); sg = (6.0 if 2.3 < CUR[0] < T_IMP+.1 else 1.7)*c.W/1536; bl = lambda x: mb(cv2.GaussianBlur(x, (0, 0), sg), CUR[6]); CUR[3] = (world, w2, tf, bl, np.maximum(bl(tf), 1e-3))
         _, w2, tf, bl, dn = CUR[3]; a = oshadow(cam, depth, v, pos, yaw, sun, sig, w2)
         return a if a.min() > .985 else np.where(tf > 0, bl(a*tf)/dn, a).astype(np.float32)
     V.shadow = shadow; orender = V.render
     def render(cam, depth, *a, **k):
         c = CUR[2]; r = orender(cam, depth, *a, **k)
+        if CUR[1] is not None and c is not None and r is not None and math.hypot(*CUR[6]) >= 2.5:
+            x0, y0, x1, y1 = r[1]; q = r[0]; H_, W_ = depth.shape; q = q[:H_-y0, :W_-x0]; hh, ww = q.shape[:2]; px, py = int(abs(CUR[6][0])/2)+2, int(abs(CUR[6][1])/2)+2; l_, u_, r_, d_ = min(px, x0), min(py, y0), min(px, W_-x0-ww), min(py, H_-y0-hh)
+            q = cv2.copyMakeBorder(q.astype(np.float32), u_, d_, l_, r_, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); z_ = (slice(y0-u_, y0+hh+d_), slice(x0-l_, x0+ww+r_)); o_ = np.zeros_like(q)
+            if depth is c.dl: CUR[7] = q; G_ = [(q, c.ter[z_], c.ter[z_]), (q, ~c.ter[z_], ~c.ter[z_])]
+            else: e_ = depth[z_] > 0; b_ = CUR[7]; G_ = [(np.where(e_[..., None], q, b_), e_ | c.ter[z_], e_) if b_ is not None and b_.shape == q.shape else (q, e_, e_)]      # 后面那层：轮廓上算的，加上旁边本来就看得见的，合起来才是完整的一片
+            for a_, m_, k_ in G_:      # 车上的和车后面的各抹各的，掺在一起轮廓外面会多出一道亮线
+                if k_.any(): m_ = m_.astype(np.float32); o_ += mb(a_*m_[..., None], CUR[6])/np.maximum(mb(m_, CUR[6]), 1e-3)[..., None]*k_[..., None]
+            q = o_
+            r = (q, (x0-l_, y0-u_, x0+ww+r_, y0+hh+d_))
         if CUR[1] is None or c is None or getattr(c, "lum", None) is None: return r
         if depth is c.dl: CUR[5] = r; return r
         r1 = CUR[5]
@@ -465,13 +487,14 @@ def comp_patch(nm):
     fx.ground = ground; oblow = fx.blow
     def blow(c, *a, **k):
         """贴地流沙：镜头贴地飞的那几秒，沙带也得跟着抹开，不然一条条是死的"""
-        if CUR[1] is None or not 2.3 < CUR[0] < T_IMP+.1: return oblow(c, *a, **k)
-        o = c.C.copy(); oblow(c, *a, **k); d = c.C-o; g = ground(c); bl = lambda x: cv2.GaussianBlur(x, (0, 0), 7.0*c.W/1536); c.C = (o+bl(d)/np.maximum(bl(g), 1e-2)[..., None]*g[..., None]).astype(np.float32)
+        fly = 2.3 < CUR[0] < T_IMP+.1
+        if CUR[1] is None or not fly and math.hypot(*CUR[6]) < 2.5: return oblow(c, *a, **k)
+        o = c.C.copy(); oblow(c, *a, **k); d = c.C-o; g = ground(c); bl = lambda x: mb(cv2.GaussianBlur(x, (0, 0), (7.0 if fly else .8)*c.W/1536), CUR[6]); c.C = (o+bl(d)/np.maximum(bl(g), 1e-2)[..., None]*g[..., None]).astype(np.float32)
     for q in (fx, fx2):
         if hasattr(q, "blow"): q.blow = blow
-    CUR = [0.0, None, None, None, None, None]; ocompose = fx2.compose
+    CUR = [0.0, None, None, None, None, None, (0., 0.), None]; ocompose = fx2.compose
     def compose(S, t, q, i):
-        CUR[0] = t if nm != "appr" else -1.0; CUR[1:] = [None]*5
+        CUR[0] = t if nm != "appr" else -1.0; CUR[1:] = [None]*5+[swing(t, q["M"].shape[1]) if nm != "plate" else (0., 0.), None]
         if nm != "plate":
             CUR[4] = (q["A"], q["N"][..., 2]); from pic import rexr; w = q["M"].shape[1]; CUR[1] = next(v for k, v in rexr(f"{os.environ['FILM']}/r2/{nm}{'' if w == 1920 else '_%d' % w}/{i:04d}.exr").items() if "Depth" in k).squeeze().astype(np.float32)
         return ocompose(S, t, q, i)
