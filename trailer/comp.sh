@@ -5,7 +5,7 @@ while true; do
   F=$(python3 - <<'P'
 import os
 S=os.environ['S']; D=list(range(150,544))+list(range(0,150)); r=lambda i:f'{S}/f/r2/follow_1536/{i:04d}.exr'; c=lambda i:f'{S}/f/c2/follow_1536/{i:04d}.png'
-if not os.path.exists(S+'/hit.ok'): D=list(range(0,72))
+if not os.path.exists(S+'/hit.ok'): D=list(range(0,72,2))+list(range(1,72,2))
 print('done' if all(os.path.exists(c(i)) for i in range(544)) else str([i for i in D if os.path.exists(r(i)) and not os.path.exists(c(i))][:12]).replace(' ',''))
 P
 )

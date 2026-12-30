@@ -57,6 +57,9 @@ def chip(seed, turns=13):
     r = np.random.RandomState(seed); n = turns*18; co = []; R = r.uniform(.0095, .0165); p = r.uniform(.0062, .0100)
     for i in range(n): a = i/18*2*math.pi; k = R*(1+.25*math.sin(i*.05+seed)+.15*r.randn()*.3); z = i/18*p; w = .0046*(1-.5*(i/n)**4); [co.append((k*math.cos(a)*(1+q*.10), k*math.sin(a)*(1+q*.10), z+q*w)) for q in (-.5, .5)]
     f = [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(n-1)]; me = bpy.data.meshes.new("chip"); me.from_pydata(co, [], f); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); return me
+def copper(name="copper"):
+    """车光的铜环：颜色匀净，绕着圈一道道细刀纹"""
+    m = bpy.data.materials.new(name); T, b, out = fresh(m); O = T.n("ShaderNodeTexCoord").outputs["Object"]; P = T.sep(O); n = T.noise(O, 26, 3, .55); f = T.noise(T.comb(T.mul(P[0], 5), T.mul(P[1], 5), T.mul(P[2], 950)), 1.0, 2, .5); T.L(T.mix(n, (.70, .275, .130), (.90, .40, .205)), b.inputs["Base Color"]); b.inputs["Metallic"].default_value = 1.0; T.L(T.add(T.add(.17, T.mul(n, .16)), T.mul(f, .08)), b.inputs["Roughness"]); bp = T.n("ShaderNodeBump"); bp.inputs["Strength"].default_value = .16; bp.inputs["Distance"].default_value = .0005; T.L(f, bp.inputs["Height"]); T.L(bp.outputs[0], b.inputs["Normal"]); return m
 def hose(pts, r, m):
     c = bpy.data.curves.new("hose", "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 3; c.resolution_u = 10; s = c.splines.new("BEZIER"); s.bezier_points.add(len(pts)-1)
     for b, p in zip(s.bezier_points, pts): b.co = p; b.handle_left_type = b.handle_right_type = "AUTO"
@@ -105,7 +108,7 @@ def hotof(u, i, f, t):
     return max(0.0, .08*(1-(u-2)*1.6))
 class Make:
     def __init__(s):
-        st = s.st_ = mat("steel", (0.46, 0.45, 0.44), 0.24, 1.0, wear=.8); dk = s.dk = mat("dark", (0.07, 0.07, 0.072), 0.42, 0.7, wear=.5); gn = mat("mach", (.030, .052, .058), .42, 0.0, wear=.55, coat=.2); yl = mat("yel", (.50, .27, .015), .45, 0.0, wear=.7); cu = s.cu = mat("copper", (.86, .36, .17), .20, 1.0, tile=6.0, wear=.0); br = mat("gold", (.80, .56, .16), .22, 1.0, wear=.3); rb = mat("rubber", (.012, .012, .013), .55, 0.0, wear=.1); fw = mat("furn", (.055, .050, .048), .62, .55, wear=.4); red = mat("redp", (.42, .030, .018), .30, 0.0, wear=.1, coat=.6); pm = piecemat(); r = np.random.RandomState(2); s.x = X_L; C = lambda n, z, m, l, **k: ob(n, cube(n, z, k.get("bev", .004)), m, l, k.get("rot", (0, 0, 0))); cyl = lambda n, r_, h, m, l, rot=(0, 0, 0), seg=32: ob(n, turn(n, [(0, 0), (0, r_), (h, r_), (h, 0)], seg), m, l, rot)
+        st = s.st_ = mat("steel", (0.46, 0.45, 0.44), 0.24, 1.0, wear=.8); dk = s.dk = mat("dark", (0.07, 0.07, 0.072), 0.42, 0.7, wear=.5); gn = mat("mach", (.030, .052, .058), .42, 0.0, wear=.55, coat=.2); yl = mat("yel", (.50, .27, .015), .45, 0.0, wear=.7); cu = s.cu = copper(); br = mat("gold", (.80, .56, .16), .22, 1.0, wear=.3); rb = mat("rubber", (.012, .012, .013), .55, 0.0, wear=.1); fw = mat("furn", (.055, .050, .048), .62, .55, wear=.4); red = mat("redp", (.42, .030, .018), .30, 0.0, wear=.1, coat=.6); pm = piecemat(); r = np.random.RandomState(2); s.x = X_L; C = lambda n, z, m, l, **k: ob(n, cube(n, z, k.get("bev", .004)), m, l, k.get("rot", (0, 0, 0))); cyl = lambda n, r_, h, m, l, rot=(0, 0, 0), seg=32: ob(n, turn(n, [(0, 0), (0, r_), (h, r_), (h, 0)], seg), m, l, rot)
         # ---- 弹体各阶段的网格
         s.M = {}; nk = neck(); cp = capmesh(); rg = turn("ring", RING, 128, 60)
         for k in "b123f": me, s.cs, s.sn = lathe_mesh("p"+k); shape(me, s.cs, s.sn, SHP[k]); s.M[k] = me
@@ -201,7 +204,7 @@ class Make:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) > 4]); me = bpy.data.meshes.new("clip"); bm.to_mesh(me); bm.free(); return me
     def finished(s, pm, n=96):
         """成品：弹体 + 铜环 + 弹尖合成一个网格，三种材质不变"""
-        P = [tuple(p) for p in PB[:-1]]+[(.5000, .0513)]+PC[3:]; me = turn("fin", P, n, 34); me.materials.append(pm); me.materials.append(s.cu); a = turn("r2", [(z+.056, q) for z, q in RING], n, 60); bm = bmesh.new(); bm.from_mesh(me); k = len(bm.faces); bm.from_mesh(a); bm.faces.ensure_lookup_table()
+        P = [(0, 0)]+[tuple(p) for p in PB[:-1]]+[(.5000, .0513)]+PC[3:]; me = turn("fin", P, n, 34); me.materials.append(pm); me.materials.append(s.cu); a = turn("r2", [(z+.056, q) for z, q in RING], n, 60); bm = bmesh.new(); bm.from_mesh(me); k = len(bm.faces); bm.from_mesh(a); bm.faces.ensure_lookup_table()
         for f in bm.faces[k:]: f.material_index = 1
         for f in bm.faces: f.smooth = True
         bm.to_mesh(me); bm.free(); me.update(); return me
