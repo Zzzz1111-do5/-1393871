@@ -53,7 +53,7 @@ def parts(Th, TD, DH, RT):
     _p["hc2"] = Traj(H(Th+.158), (0, 2.52, 1.50), Th+.158, V+Z*17+f*5+n1*1.5, (14, -3, 5), 2, .06); _p["deck"] = Traj(H(TD+.030), (0, -2.35, 1.56), TD+.030, V+Z*13.5-f*5.5+n1*2.0, (-7.5, 2.0, 1.2), 2, .07)
     for i, (nm, c) in enumerate(sorted(WH.items())):
         t0 = TD+.006+.008*i
-        if i == 0: t0 = TD+2.55; _p[nm] = Roll(H(t0), c, t0, n1*9.2+Z*4.4-RT*.45, .0)      # 朝镜头滚过来的那一只
+        if i == 0: t0 = TD+2.55; _p[nm] = Roll(H(t0), c, t0, n1*9.0+Z*4.6-RT*1.6, -.10)      # 斜着从左边滚过去的那一只：露出大半个圆面，一看就是轮子（正对镜头滚的时候像个着火的人）
         else: v = n1*(9.5, 12.0, -11, 7.5)[i % 4]*(1 if c[0] < 0 else -1)+Z*(8.5, 5.5, 7.0, 11.0)[i % 4]+f*((c[1]-.2)*3.2+r.uniform(-2, 2)); _p[nm] = Traj(H(t0), c, t0, V+v, r.randn(3)*11, 0, .20, bounce=.42)
     for i in range(34): t0 = TD+.002+.03*r.rand(); a = r.uniform(0, 6.283); el = r.uniform(.12, 1.25); sp = r.uniform(9, 30); v = np.array([math.cos(a)*math.cos(el), math.sin(a)*math.cos(el), math.sin(el)])*sp; v = (n1*r.uniform(26, 44)+Z*r.uniform(2, 9)+f*r.uniform(-9, 9)) if i % 5 == 0 else v; _p[f"sh{i:02d}"] = Traj(H(t0), (r.uniform(-1.2, 1.2), r.uniform(-2.4, 2.4), r.uniform(.9, 1.6)), t0, V+v, r.randn(3)*16, 2, .05)
     pickle.dump({k: o.__dict__ for k, o in _p.items()}, open(fn+f".{os.getpid()}", "wb")); os.replace(fn+f".{os.getpid()}", fn); return _p
