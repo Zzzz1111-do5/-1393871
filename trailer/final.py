@@ -1,13 +1,15 @@
 """总装：生产线 → 合盖全黑 → 炮管外侧 → 开火、跟飞、打中、全景 → 黑场片名。整条只有一镜，两处接头藏在黑场和炮口强光里。
 EW=1920 python final.py [起拍 止拍 输出.mp4]      EW 可以小一点先看个大概"""
 import os, sys, glob, math, subprocess, multiprocessing as mp, numpy as np, cv2
-S = os.environ["S"]; sys.path.insert(0, S+"/code"); from look import rexr, aces; from look2 import grade, warp, W, H; import look2
+S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone; from look2 import grade, warp, W, H; import look2
 BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 33*16, 34*16, 44*16, 73*16, 82*16; FW = os.environ.get("FW", "1536")
 def ss(x, a=0., b=1.): t = min(max((x-a)/(b-a), 0), 1); return t*t*(3-2*t)
 def fit(f):
-    """放大到成片尺寸，补一点锐度"""
+    """放大到成片尺寸，补一点锐度；出来都是 0～1"""
+    f = f.astype(np.float32)/255 if f.dtype == np.uint8 else f.astype(np.float32)
     if f.shape[1] == W: return f
-    g = cv2.resize(f, (W, H), interpolation=cv2.INTER_LANCZOS4 if f.shape[1] < W else cv2.INTER_AREA).astype(np.float32); return np.clip(g+(g-cv2.GaussianBlur(g, (0, 0), 1.1))*.42, 0, 255 if g.max() > 1.5 else 1) if f.shape[1] < W else g
+    if f.shape[1] > W: return cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA)
+    g = cv2.resize(f, (W, H), interpolation=cv2.INTER_LANCZOS4); return np.clip(g+(g-cv2.GaussianBlur(g, (0, 0), 1.1))*.42, 0, 1)
 _c = {}
 def get(kind, i):
     k = (kind, i)
@@ -16,7 +18,7 @@ def get(kind, i):
         p = f"{S}/take/{kind}/{i:04d}.exr"
         if not os.path.exists(p): return None
         C = rexr(p)["C"]
-        if kind == "b": from glide import tone; q = tone(C)
+        if kind == "b": q = tone(C)
         else: q = aces(C*(1.0 if kind == "a" else 1.15))**(1/2.2)
         _c[k] = (np.clip(q, 0, 1)[..., ::-1]*255+.5).astype(np.uint8)
     return _c[k]
@@ -83,8 +85,8 @@ def work(a):
     for n in range(lo, hi): q.stdin.write((np.clip(frame(n), 0, 1)*255+.5).astype(np.uint8).tobytes())
     q.stdin.close(); q.wait(); return out
 if __name__ == "__main__":
-    a, b = (int(float(x)*16) for x in sys.argv[1:3]) if len(sys.argv) > 2 else (0, END); out = sys.argv[3] if len(sys.argv) > 3 else f"{S}/out_{W}.mp4"; d = f"{S}/cut_{W}"; os.makedirs(d, exist_ok=True); st = 48; J = [(i, min(i+st, b), f"{d}/{i:05d}.mp4") for i in range(a, b, st)]
-    with mp.Pool(int(os.environ.get("EP", "3"))) as P:
+    a, b = (int(float(x)*16) for x in sys.argv[1:3]) if len(sys.argv) > 2 else (0, END); out = sys.argv[3] if len(sys.argv) > 3 else f"{S}/out_{W}.mp4"; d = f"{S}/cut_{W}_{a}"; os.makedirs(d, exist_ok=True); st = 48; J = [(i, min(i+st, b), f"{d}/{i:05d}.mp4") for i in range(a, b, st)]
+    with mp.get_context("spawn").Pool(int(os.environ.get("EP", "3"))) as P:
         for q in P.imap_unordered(work, J): print("好", os.path.basename(q), flush=True)
     open(f"{d}/l.txt", "w").write("".join(f"file '{os.path.basename(j[2])}'\n" for j in J)); au = ["-ss", str(a/24), "-t", str((b-a)/24), "-i", S+"/aud/mix.wav"] if os.path.exists(S+"/aud/mix.wav") else []; pad = f"pad={W}:{int(W*9/32)*2}:0:(oh-ih)/2:black"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{d}/l.txt", *au, "-vf", pad, "-c:v", "libx264", "-preset", "slow" if W >= 1900 else "fast", "-crf", os.environ.get("CRF", "15" if W >= 1900 else "20"), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", "-shortest", out], check=True); print("成片", out, round(os.path.getsize(out)/1e6, 1), "MB")

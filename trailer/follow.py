@@ -242,6 +242,15 @@ def comp_patch(nm):
     def init(s, *a, **k):
         oinit(s, *a, **k); M = s.dist; kn = 13 if 2.3 < CUR[0] < T_IMP+.12 else 5; K = np.ones((kn, kn), np.uint8); N_ = cv2.erode(M, K); G = cv2.dilate(M, K); e = G > N_*1.06+.4; q = np.where(e, np.clip((M-N_)/np.maximum(G-N_, 1e-3), 0, 1), 0).astype(np.float32); s.edge = (q, np.where(e, G, M).astype(np.float32)); s.dist = np.where(e, N_, M).astype(np.float32); s.S = np.where(G > .975*comp.MF, np.where(e, q, 1.0), 0).astype(np.float32); s.world = None
         t = CUR[0]; full = t > 6.0 or t < 2.3; s.half = 1 if full or s.W <= 1000 else 2; s.dl = s.dist if s.half == 1 else cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::2, ::2]
+    import fx
+    def ground(c):
+        """哪些像素是地面：比那一点的地形高出十几厘米的就不是。原来按车的方盒子抠，方盒子的边会在地上切出一道竖线"""
+        if getattr(c, "gmask", None) is None:
+            P, _ = fx.world(c); m = np.ones(P.shape[:2], np.float32); ok = c.dist < 70
+            if ok.any(): p = P[ok].astype(float); h = p[:, 2]-B.land()(p[:, 0], p[:, 1]); m[ok] = np.exp(-(np.maximum(h-.16, 0)/.16)**2)
+            c.gmask = cv2.GaussianBlur(cv2.erode(m, np.ones((3, 3), np.uint8)), (0, 0), 1.6)
+        return c.gmask
+    fx.ground = ground
     CUR = [0.0]; ocompose = fx2.compose
     def compose(S, t, q, i): CUR[0] = t; return ocompose(S, t, q, i)
     comp.Ctx.__init__ = init; fx2.compose = compose
