@@ -18,7 +18,7 @@ class Glide:
         for k in ("diffuse", "glossy", "shadow", "transmission", "volume_scatter"): setattr(bd, "visible_"+k, False)
     def pose(s, t):
         u = min(max(t, 0), DUR); P, g = fp(u), fg(u); e = ss(u, DUR-1.0, DUR); P = P+(np.array([wob(t*5, 1), wob(t*5, 2), wob(t*5, 3)])*.0014+np.array([wob(t, 4, .5), wob(t, 5, .5), wob(t, 6, .5)])*.009)*(1-e); s.cam.location = P; s.cam.rotation_quaternion = (Vector(P)-Vector(g)).to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), math.radians(float(fr(u)))); s.cam.data.lens = float(fl(u)); D = float(np.linalg.norm(P-g)); s.cam.data.dof.focus_distance = min(D, 1.15); s.cam.data.dof.aperture_fstop = 2.8+5.0*e
-        at = np.array([0.0, P[1]+.75, 1.85]) if u > 2.4 else g; R = P+np.array([1.0, .5, .7]); s.r.location = R; s.r.rotation_euler = Vector(R-at).to_track_quat("Z", "Y").to_euler(); s.r.data.energy = 16*ss(t, .3, 1.6)*(1-.85*ss(t, 3.0, 5.4)); s.sun.data.energy = 14.5*ss(t, .6, 3.6)**2.0; k = ss(t, 1.8, 5.9)**2.2; s.bg.inputs[1].default_value = .004+.85*k; s.em.inputs[1].default_value = .002+k
+        at = np.array([0.0, P[1]+.75, 1.85]) if u > 2.4 else g; R = P+np.array([1.0, .5, .7]); s.r.location = R; s.r.rotation_euler = Vector(R-at).to_track_quat("Z", "Y").to_euler(); s.r.data.energy = 30*ss(t, .0, 1.0)*(1-.88*ss(t, 2.6, 5.0)); s.sun.data.energy = 14.5*ss(t, .3, 3.4)**1.8; k = ss(t, 1.8, 5.9)**2.2; s.bg.inputs[1].default_value = .004+.85*k; s.em.inputs[1].default_value = .002+k
 def tone(C):
     """和跟拍那段用同一套显影"""
     sys.path.insert(0, os.environ["W"]+"/tools/film") if os.environ["W"]+"/tools/film" not in sys.path else None; import comp; return np.clip(comp.agx((np.maximum(C, 0)*.46*np.array([1.02, 1.0, .975])).astype(np.float32), 1.12, 1.42, 0.0), 0, 1)

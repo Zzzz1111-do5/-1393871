@@ -26,6 +26,7 @@ LIVE = [(120, 17, "I1", 6), (290, -24, "I2", -8)]
 # 收尾压上去的坦克营：（谁, 最后一格在镜头前面几米, 比镜头偏右几米, 速度, 炮塔偏几度）。Dn 是另加的 99A
 PUSH = [("I4", 25, 9.5, 11.8, -12), ("C8", 33, -12, 11.7, 8), ("D1", 43, 20, 11.6, -6), ("C7", 51, -5.8, 11.9, -5), ("I3", 59, -27, 11.6, 14), ("C6", 67, 11, 11.8, 4), ("D2", 77, 34, 11.5, 7), ("C4", 85, -15, 11.9, -10), ("D3", 96, 5.6, 11.7, 3), ("C5", 105, -39, 11.4, 9), ("D4", 113, 22, 11.8, -8), ("D5", 127, -8.5, 11.7, 6), ("D6", 140, 42, 11.5, -4), ("C3", 150, -25, 11.8, 5), ("D7", 163, 10, 11.7, -9), ("C1", 176, -7, 11.6, -7)]
 SHOTS = [("C3", 7*BT), ("C5", 9*BT), ("C4", 11*BT), ("C7", 13*BT), ("C8", 15.5*BT)]      # 边冲边打：（谁, 打中以后第几秒）
+LINE = [("G1", 24, -30, 5, .16), ("G2", 64, -58, -6, .9), ("G3", 68, -95, 9, .035), ("G4", 50, -150, 3, 2.2)]      # 一起开火的友邻：（谁, 沿弹道, 往右, 车头偏几度, 比我们早多少秒开的炮）
 BURST = [(350, -15, .42), (590, 14, .55), (800, -8, .30), (1010, 18, .60), (1240, -9, .36), (1450, 15, .5)]      # 炮弹经过时已经炸开多久
 SHELL = [(4.4, 2016, 36), (6.0, 2044, -56), (7.6, 2000, 62), (9.2, 2072, 30), (10.4, 2022, -52), (11.5, 2090, -20)]      # 收尾时落在坦克旁边的炮弹：（打中以后第几秒, 沿弹道, 往右）
 def waves(ld):
@@ -63,19 +64,22 @@ def dress():
         u.hits = []
     for k, e_ in SHOTS:
         T = E["Th"]+float(_v(e_)); u = UN[k]; e = u.fires[0] if u.fires else B.fire(T, k, None, "sand"); e["T"] = T; e["Th"] = T+.55; m, g = u.muzzle(T); x = m+g*900; x[2] = float(B.land()(x[0], x[1])); e.update(T=T, muz=m, dir=g, hit=x, Th=T+.55, range=900.0, res="sand", at=x)
+    for i, (k, a, b, th, ago) in enumerate(LINE):
+        q_ = UN["C4"]; UN[k] = B.Unit(k, "99a", q_.side, [], [], num=str(130+i), seed=80+i, tint=q_.tint); u = UN[k]; f_ = DH*math.cos(math.radians(th))+RT*math.sin(math.radians(th)); c_ = (M0-DH*6.6+DH*a+RT*b)[:2]; u.legs = [(-1e9, B.Path([c_+f_[:2]*x for x in (-90., -30., 0., 30., 60.)]), B.Drive(TF, 90.0, [(TF-60, 0.0), (TF+60, 0.0)]))]; u._c = {}; u.aims = [(-1e9, (th, 1.0), 1.0)]
+        e = B.fire(TF-ago, k, None, "sand"); m, g = u.muzzle(TF-ago); x = m+g*1900; x[2] = float(B.land()(x[0], x[1])); e.update(muz=m, dir=g, hit=m-g*6000, Th=TF-ago-1.0, range=1900.0, at=x)      # 曳光不画：会从镜头前横穿过去
     for i, (a, b, hgt, dh) in enumerate(((520, -16, 21.0, 4), (610, 24, 26.0, -3))): UN[f"Z{i+1}"] = still.Fly(TF+0.3, at(a, b, hgt), math.degrees(AZ)+dh, v=52.0, bank=(4, -3)[i], seed=i)
     for i, (e_, back, b, hgt, dh) in enumerate(((7.4, 6, -30, 31.0, 5), (8.3, 0, 27, 37.0, -2))): t = T_IMP+e_; q = np.array(cam(t)[0].translation); p = q+DH*back+RT*b; p[2] = float(B.land()(p[0], p[1]))+hgt; UN[f"Z{i+3}"] = still.Fly(Tof(t), p, math.degrees(AZ)+dh, v=46.0, bank=(5, -4)[i], seed=i+5)
     B.ARTY[:] = [(TF+a/RNG*FLY-age, *at(a, b)[:2], 1.0) for a, b, age in BURST]+[(E["Th"]+float(_v(e_)), *at(a, b)[:2], 1.15) for e_, a, b in SHELL]
 # ---------------------------------------------------------------- 机位
 _o = PchipInterpolator([0, .33, .67, 1.33, 1.85, 2.5, 3.4, T_IMP-.55, T_IMP], np.array([(-.90, .44, .11), (-1.35, 1.25, .08), (-1.30, 1.85, .10), (-1.05, 1.80, .20), (-1.50, .80, .27), (-1.50, .12, .24), (-1.42, .0, .22), (-1.45, -.05, .23), (-1.45, -.28, .26)]))      # 机位相对炮弹：（往前, 往右, 往上）
-_a = PchipInterpolator([0, .33, .67, 1.33, 1.85, 2.5, T_IMP], [.58, .30, .05, .15, 2.0, 14.0, 14.0]); _l = PchipInterpolator([0, .67, 1.33, 1.9, 2.6, T_IMP-.5, T_IMP, T_IMP+2.0, T_IMP+3.5, T_IMP+9, T_IMP+13], [28, 30, 30, 26, 24, 24, 27, 27, 24, 23, 22])
+_a = PchipInterpolator([0, .33, .67, 1.33, 1.85, 2.5, T_IMP], [.58, .30, .05, .15, 2.0, 14.0, 14.0]); _l = PchipInterpolator([0, .67, 1.33, 1.9, 2.6, T_IMP-.5, T_IMP, T_IMP+2.0, T_IMP+3.5, T_IMP+9, T_IMP+13], [28, 30, 30, 26, 24, 24, 27, 27, 24, 25, 28])
 def cam(t):
     T = Tof(t); s = shell(T); d, r_, z = _o(min(t, T_IMP)); k = ss(t, 1.6, 2.8); w = np.array([wob(t, 5, .6), wob(t, 6, .5), wob(t, 7, .7)]); p = s+DH*d+RT*(r_+.24*math.sin(.95*t+.4)*k)+Z*(z+.05*math.sin(1.3*t)*k); g = s+DH*float(_a(min(t, T_IMP)))+Z*(.10*k-.02); p = p+(RT*w[0]+Z*w[2])*.028*(.25+1.6*k)
     e = t-T_IMP
     if e > -.55:      # 收住：停在车外七八米看命中，火起来再被推远
         q = ss(e, -.55, .10); back = ss(e, CO, CO+1.3); ee = max(0., e); stop = HIT-DH*(6.9+17.5*back)+RT*(-4.7-5.0*back-.30*ee); stop[2] = float(B.land()(stop[0], stop[1]))+1.45+1.5*back; p = p*(1-q)+stop*q; g = g*(1-q)+(HIT+DH*1.6-RT*.25+Z*(.30+3.2*ss(e, CO-.1, CO+1.3)))*q; hit = .040*math.exp(-ee/.35)*(e > 0)+.24*math.exp(-max(0, e-CO)/.5)*(e > CO); p = p+(RT*wob(t*9, 11)+Z*wob(t*9, 12))*hit
     if e > CO+.9:      # 贴着地一路往后退，坦克从两边压过去，再慢慢升起来
-        x = min((e-CO-.9)/9.6, 1.0); r = 1-(1-x)**2.3; back = 24.4+158.0*r; up = 2.95+.4*ss(e, 4, 6)+7.8*ss(e, 6.8, 12.5)**1.15; q = HIT-DH*back+RT*(-9.7+3.5*ss(e, 3, 9)); q[2] = float(B.land()(HIT[0], HIT[1]))+up; k_ = ss(e, CO+.9, CO+2.1); p = p*(1-k_)+q*k_; gg = HIT+DH*(170.0*r)+RT*(4.0*ss(e, 5, 12))+Z*(3.3-13.0*ss(e, 6, 12.4)); g = g*(1-k_)+gg*k_; j = .10+.25*math.exp(-abs(e-5.0)/1.0); p = p+np.array([wob(t*1.6, 21, .5), wob(t*1.6, 22, .4), wob(t*2.2, 23, .6)])*j*k_
+        x = min((e-CO-.9)/9.6, 1.0); r = 1-(1-x)**2.3; back = 24.4+158.0*r; up = 2.95+.4*ss(e, 4, 6)+5.6*ss(e, 6.8, 12.5)**1.15; q = HIT-DH*back+RT*(-9.7+3.5*ss(e, 3, 9)); q[2] = float(B.land()(HIT[0], HIT[1]))+up; k_ = ss(e, CO+.9, CO+2.1); p = p*(1-k_)+q*k_; gg = HIT+DH*(170.0*r)+RT*(4.0*ss(e, 5, 12))+Z*(3.3-13.0*ss(e, 6, 12.4)); g = g*(1-k_)+gg*k_; j = .10+.25*math.exp(-abs(e-5.0)/1.0); p = p+np.array([wob(t*1.6, 21, .5), wob(t*1.6, 22, .4), wob(t*2.2, 23, .6)])*j*k_
     L = float(B.land()(p[0], p[1])); p[2] = max(p[2], L+.55); ro = math.radians(5.5*math.sin(.95*t+1.7)*k*(1-ss(e, -.6, 0))+3.0*(1-ss(t, .3, 1.6))); return shots2.look(p, g, ro), float(_l(min(t, T_IMP+13)))
 class Follow(shots2.Shot):
     _t = 0.0
@@ -84,6 +88,11 @@ class Follow(shots2.Shot):
     def rate(s): h = 1/96; return (Tof(s._t+h)-Tof(s._t-h))/(2*h)
     @rate.setter
     def rate(s, v): pass
+    @property
+    def fstop(s): t = s._t; return None if t > 2.3 else 3.6+14*ss(t, 1.4, 2.3)**2
+    @fstop.setter
+    def fstop(s, v): pass
+    def focus(s, t): return float(np.linalg.norm(shell(Tof(t))-np.array(cam(t)[0].translation)))
 _pf = {}
 def pf():
     if not _pf:
@@ -110,7 +119,7 @@ class Hole:
     def deform(s, a, b): pass
     def look(s, T): e = next(n for n in s.o["hot"].data.materials[0].node_tree.nodes if n.type == "EMISSION"); d = max(0., T-E["Th"]); e.inputs[1].default_value = 60*math.exp(-d/.25)+14*math.exp(-d/1.6); e.inputs[0].default_value = (1.0, .20+.35*math.exp(-d/.12), .03+.16*math.exp(-d/.06), 1)
 def make(cc=700.0):
-    dress(); units = ["C2", "I1", "I2"]+[k for k, *_ in PUSH]+[w[2] for w in WRECK]+shots2.COL
+    dress(); units = ["C2", "I1", "I2"]+[k for k, *_ in LINE]+[k for k, *_ in PUSH]+[w[2] for w in WRECK]+shots2.COL
     S = Follow("follow", TF, N/FPS, cam, units, spp=6, nearr=120, trackr=0, tracks=[], dustk=1.6, extra=lambda st: (rocks(st), [Round(), Hole()])[1]+[st.z10(UN[k].pose) for k in ("Z1", "Z2", "Z3", "Z4")], sun=(math.degrees(AZ)-24.0, 8.0), _mesh=dict(c=at(cc, 0)[:2], az=AZ, fov=6.0, near=5.0, nr=1500, na=1700), far=9000.0, lit=None, own="R9"); shots2.SH["follow"] = S; return S
 def plate():
     S = make(); p = M0+DH*3.0+RT*1.2; p[2] = float(B.land()(p[0], p[1]))+1.95
@@ -130,7 +139,7 @@ def turbfn(fx2):
     return turb
 def comp_patch(nm):
     """合成：自己这一发的炮口火、命中的火光和火星、每辆车的扬尘浓淡，都在这里另画"""
-    import fx2, comp; from scipy.ndimage import zoom; from fx import fire_ramp; turb = turbfn(fx2); FI = [(1.0, .86, .60), (1.0, .55, .22)]; of, oh, ot, od, oshock, oplume, orag = fx2.shotfx, fx2.hitfx, fx2.hot, fx2.dust, fx2.shock, fx2.plume, fx2.ragged; hz = fx2.amb(2, 300, 0.45, mo=40); own = {"R9": .30, **{k: .34 for k, *_ in PUSH}}
+    import fx2, comp; from scipy.ndimage import zoom; from fx import fire_ramp; turb = turbfn(fx2); FI = [(1.0, .86, .60), (1.0, .55, .22)]; of, oh, ot, od, oshock, oplume, orag = fx2.shotfx, fx2.hitfx, fx2.hot, fx2.dust, fx2.shock, fx2.plume, fx2.ragged; hz = fx2.amb(2, 300, 0.45, mo=40); own = {"R9": .30, **{k: .16 for k, *_ in PUSH}}
     fx2.dust = lambda c, u, T, kind=None, dens=1.0, h=None: od(c, u, T, kind, min(dens, own.get(u.uid, 9.0)) if kind is None else dens, h)
     def fine(v, x1, seed, dr, f=3):
         """炮口那团火拉近了看：把前头几米切出来细分，边缘撕碎"""
@@ -163,8 +172,8 @@ def comp_patch(nm):
         fx2.spall(c, T, e["Th"], HIT, n1*1.0+Z*.10, D, e["n"], .9*(.4+.6*near), 1.0, w0, .8)      # 朝外炸开的一朵火星
         fx2.spall(c, T, e["Th"]+.0035, ap(u.hull(e["Th"]), (1.95, L[1]-.1, 1.10)), -n1+Z*.05, -D, e["n"]+7, .55*(.4+.6*near), 1.0, w0, .8); c.fl.append((q-n1*1.2, 1100*math.exp(-(t/.22)**1.4), (1.0, .62, .32)))      # 另一侧也喷出去一束
         if t < 6: fx2.chunks(c, e["Th"], p+n1*.1, 38, 5, 26, 1.9, e["n"]+77, col=(.055, .052, .045), w=.060, up=.35)
-        if d < 5: c.explosion(1+d*30*1.7, p+n1*.4-Z*.6, 2.6, e["n"], sig=.26, alb=(.24, .215, .185), fire=0.0, shadow=.5)
-        if d < .5: fx2.puffs(c, [p+n1*(.15+3.2*(1-math.exp(-d/.05))*x) for x in (.25, .5, .8, 1.1)], np.full(4, d), .16, 5.0, (.40, .37, .33), .55, .9, seed=4)
+        if d < 5: c.explosion(1+d*30*1.7, p+n1*.4-Z*.7, 2.0, e["n"], sig=.09, alb=(.24, .215, .185), fire=0.0, shadow=.5)
+        if d < .5: fx2.puffs(c, [p+n1*(.12+2.2*(1-math.exp(-d/.05))*x) for x in (.25, .5, .8, 1.1)], np.full(4, d), .10, 1.6, (.40, .37, .33), .30, .7, seed=4)
         if u.dead: fx2.hatchfire(c, u, T, e["Th"]+.085, TD-.02)
         shock(c, u, T, e["Th"], e["n"])
     def explosion(c, fr, p, s, seed=0, sig=.8, alb=(.3, .27, .22), fire=0.0, shadow=.5, glow=0.0, cool=1.0, colors=None, base=.5, **k):
@@ -178,7 +187,7 @@ def comp_patch(nm):
         at_ = lambda x: P[int(x)]*(1-(x-int(x)))+P[min(int(x)+1, n-1)]*(x-int(x)); a = t-b; ok = (a > 0) & (a < L)
         if ok.any(): x = np.clip(a[ok]/L[ok], 0, 1)**0.85*(len(fx2.HOT)-1.001); j = x.astype(int); f = (x-j)[:, None]; H_ = fx2.HOT[j]*(1-f)+fx2.HOT[j+1]*f; k = 0.55 if c.S_.rate < 0.5 else 1.0; c.lines(at_(x0)[ok], at_(x1)[ok], H_[:, :3], s[ok]*wk*(0.55+0.45*(1-a[ok]/L[ok]))*1.15, H_[:, 3]*G_[int(x1)][ok]*inten*k, fade=(1.0, 1.0), bias=0.12)
     def thin(k, fk=1.0): return lambda c, f: (lambda v: (setattr(c, "vol", lambda *a, **q: v(*a[:3], a[3]*k, *a[4:], **(dict(q, fire=q["fire"]*fk) if "fire" in q else q))), f(), setattr(c, "vol", v)))(c.vol)
-    def shock(c, u, T, t0, seed=0): thin(.15)(c, lambda: oshock(c, u, T, t0, seed))
+    def shock(c, u, T, t0, seed=0): thin(.085)(c, lambda: oshock(c, u, T, t0, seed))
     def plume(c, u, T, mpx):
         """目标殉爆：跳过模拟开头那个滚圆的球，边缘撕得更碎，火别亮成一片白"""
         if u.uid != "R9" or u.dead[1] != "cook": return oplume(c, u, T, mpx)
@@ -202,7 +211,8 @@ def comp_patch(nm):
         return C.astype(np.float32)
     if nm == "follow": fx2.POST[nm] = post
     else: fx2.POST[nm] = lambda c, C: (cv2.imwrite(os.environ["S"]+"/tex/plate.exr" if False else os.environ["S"]+"/tex/plate.hdr", np.maximum(C[..., ::-1], 0).astype(np.float32)), C)[1]
-    fx2.hot = hot; fx2.shock = shock; fx2.plume = plume; comp.Ctx.explosion = explosion; fx2.shotfx = shotfx; fx2.hitfx = hitfx
+    fx2.fixdepth = lambda M, Z=None: M      # 这段没有灌木；快速运动时逐点的距离是花的，用平均过的那份
+    fx2.idle = lambda *a, **k: None; fx2.hot = hot; fx2.shock = shock; fx2.plume = plume; comp.Ctx.explosion = explosion; fx2.shotfx = shotfx; fx2.hitfx = hitfx
     fx2.AMB[nm] = lambda c: (fx2.arty(c, c.S_.T(c.tl), 1), hz(c)); fx2.OV_[nm] = dict(ex=0.46, beta=0.00012, hs=120.0, scat=0.60, g=0.78, sat=1.12, power=1.42); return fx2
 if __name__ == "__main__":
     m = sys.argv[1]; fl = sys.argv[2]; o = dict(a.split("=") for a in sys.argv[3:]); w = o.get("w", "1920"); spp = o.get("spp", "6"); F = os.environ["FILM"]; tag = "" if w == "1920" else "_"+w; (plate() if m[0] == "p" else make(float(o.get("c", 700)))); nm = "plate" if m[0] == "p" else "follow"; m = m[-1]
