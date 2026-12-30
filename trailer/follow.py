@@ -26,7 +26,7 @@ LIVE = [(120, 17, "I1", 6), (290, -24, "I2", -8)]
 # 收尾压上去的坦克营：（谁, 最后一格在镜头前面几米, 比镜头偏右几米, 速度, 炮塔偏几度）。Dn 是另加的 99A
 PUSH = [("I4", 25, 9.5, 11.8, -12), ("C8", 33, -12, 11.7, 8), ("D1", 43, 20, 11.6, -6), ("C7", 51, -5.8, 11.9, -5), ("I3", 59, -27, 11.6, 14), ("C6", 67, 11, 11.8, 4), ("D2", 77, 34, 11.5, 7), ("C4", 85, -15, 11.9, -10), ("D3", 96, 5.6, 11.7, 3), ("C5", 105, -39, 11.4, 9), ("D4", 113, 22, 11.8, -8), ("D5", 127, -8.5, 11.7, 6), ("D6", 140, 42, 11.5, -4), ("C3", 150, -25, 11.8, 5), ("D7", 163, 10, 11.7, -9), ("C1", 176, -7, 11.6, -7)]
 SHOTS = [("C3", 7*BT), ("C5", 9*BT), ("C4", 11*BT), ("C7", 13*BT), ("C8", 15.5*BT)]      # 边冲边打：（谁, 打中以后第几秒）
-LINE = [("G1", 24, -30, 5, .16), ("G2", 64, -58, -6, .9), ("G3", 68, -95, 9, .035), ("G4", 50, -150, 3, 2.2)]      # 一起开火的友邻：（谁, 沿弹道, 往右, 车头偏几度, 比我们早多少秒开的炮）
+LINE = [("G1", 24, -30, 5, .16), ("G2", 64, -58, -6, .9), ("G3", 68, -95, 9, .065), ("G4", 50, -150, 3, 2.2)]      # 一起开火的友邻：（谁, 沿弹道, 往右, 车头偏几度, 比我们早多少秒开的炮）
 BURST = [(350, -15, .42), (590, 14, .55), (800, -8, .30), (1010, 18, .60), (1240, -9, .36), (1450, 15, .5)]      # 炮弹经过时已经炸开多久
 SHELL = [(4.4, 2016, 36), (6.0, 2044, -56), (7.6, 2000, 62), (9.2, 2072, 30), (10.4, 2022, -52), (11.5, 2090, -20)]      # 收尾时落在坦克旁边的炮弹：（打中以后第几秒, 沿弹道, 往右）
 def waves(ld):
@@ -157,8 +157,9 @@ def comp_patch(nm):
         if v is None: return
         q = fine(v, 5.6, 3, g*60) if D_ < 14 and g < .06 else v; cl = math.exp(-(g/.030)**1.3); c.vol(q, m-np.array([0, 0, z0]), R, .85, tuple(np.array([.16, .11, .08])*cl+np.array([.50, .46, .41])*(1-cl)), fx2.DUSTC, fire=1.5*math.exp(-(g/.040)**1.5), shadow=.8, glow=.05*math.exp(-g/.010), colors=GAS)
         if t < 2.2: c.fl.append((m+d*(.8+2.2*ss(t, 0, 1.3))+Z*.2, 620*math.exp(-(t/.55)**1.5), (1.0, .60, .28))); fx2.glowball(c, m+d*.35, .30, FI[0], 20*math.exp(-(t/.22)**2)); fx2.glowball(c, m+d*1.3, 2.0, FI[1], .16*math.exp(-(t/.50)**2))
-        n = 520; r = np.random.RandomState(8); th = r.rand(n)*6.283; ro = np.abs(r.randn(n))*.24; sx = np.cross(d, Z); sx /= np.linalg.norm(sx); sz = np.cross(sx, d); V = (d+(sx*np.cos(th)[:, None]+sz*np.sin(th)[:, None])*ro[:, None])*(35+430*r.rand(n)**2.2)[:, None]; a = g-r.exponential(.0025, n); ok = (a > 0) & (a < .012+.03*r.rand(n)); q1 = m+V*((1-np.exp(-14*np.maximum(a, 0)))/14)[:, None]; dq = V*((.00010+.00055*r.rand(n)**2)*np.exp(-14*np.maximum(a, 0)))[:, None]      # 没烧完的火药渣：一粒粒亮点往前飞
-        if ok.any() and t < 2.4: c.lines((q1-dq)[ok], q1[ok], np.array([[14, 6.2, 1.7]])*(.15+1.3*r.rand(n)**2)[ok][:, None], (.0014+.0036*r.rand(n)**3)[ok], (1-ss(t, 1.1, 1.9))*np.exp(-a[ok]/.03), bias=.05)
+        n = 900; r = np.random.RandomState(8); th = r.rand(n)*6.283; ro = np.abs(r.randn(n))*.24; sx = np.cross(d, Z); sx /= np.linalg.norm(sx); sz = np.cross(sx, d); V = (d+(sx*np.cos(th)[:, None]+sz*np.sin(th)[:, None])*ro[:, None])*(35+430*r.rand(n)**2.2)[:, None]; a = g-r.exponential(.0025, n); ok = (a > 0) & (a < .012+.03*r.rand(n)); q1 = m+V*((1-np.exp(-14*np.maximum(a, 0)))/14)[:, None]; dq = V*((.00010+.00055*r.rand(n)**2)*np.exp(-14*np.maximum(a, 0)))[:, None]      # 没烧完的火药渣：一粒粒亮点往前飞
+        if ok.any() and t < 2.0:
+            ex = .0005+.0021*r.rand(n)**2; Q = [(m+V*((1-np.exp(-14*np.maximum(a-ex*(1-k/6.0), 0)))/14)[:, None])[ok] for k in range(7)]; h = np.clip(a/.034, 0, 1); I = (7.5*(.10+1.3*r.rand(n)**2.4)*(1-.75*h)*(1-ss(t, .9, 1.9)))[ok]; wd = (.0010+.0030*r.rand(n)**3)[ok]; T_ = np.clip(1.0-.75*h, 0, 1)[ok]; fx2.late_fine(c, lambda: fineline(c, Q, wd, I, T_, (1.0, .72, .36)))
     def shotfx(c, e, T, mpx):
         if e is not E: return of(c, e, T, mpx)
         if c.tl < 3.5 and nm == "follow": ownshot(c, c.tl)

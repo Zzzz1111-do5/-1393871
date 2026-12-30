@@ -9,7 +9,7 @@ D = dict(ev=0.0, con=1.0, sat=0.80, sky=0.45, skyv=0.66, warm=0.5, teal=0.5, hal
 LOOK = dict(day=dict(ev=-0.55, con=1.32, sat=0.74), dusk=dict(ev=-0.25, con=1.22, sat=0.86, sky=0.8, skyv=0.9, warm=0.35), dark=dict(ev=0.0, con=1.05, sat=0.95, sky=1.0, skyv=1.0, warm=0.1, teal=0.2, vig=0.6), sight=dict(ev=-0.35, con=1.20, sat=0.62, sky=1.0, skyv=1.0, warm=0.0, teal=0.15, vig=0.0, hal=0.03, bloom=0.04), storm=dict(ev=-0.85, con=1.42, sat=0.62, sky=0.36, skyv=0.64, teal=0.7))
 def grade(f, look="day", i=0, **k):
     """f：uint8 / float BGR 0～1"""
-    p = dict(D, **LOOK[look], **k); x = (f.astype(np.float32)/255 if f.dtype == np.uint8 else f.astype(np.float32))[..., ::-1]
+    p = {**D, **LOOK[look], **k}; x = (f.astype(np.float32)/255 if f.dtype == np.uint8 else f.astype(np.float32))[..., ::-1]
     if p["sky"] < 1 or p["skyv"] < 1:      # 蓝的那一片：去色、压暗
         mx = x.max(-1); mn = x.min(-1); c = mx-mn; b = np.clip((x[..., 2]-np.maximum(x[..., 0], x[..., 1]*0.92))/np.maximum(mx, 1e-3), 0, 1); m = cv2.GaussianBlur((ss(b, 0.02, 0.22)).astype(np.float32), (0, 0), 2.0)[..., None]; l = (x@LW)[..., None]; x = x*(1-m)+((l+(x-l)*p["sky"])*p["skyv"])*m
     x = np.maximum(x, 0)**2.2*2**p["ev"]*np.array(p["tint"], np.float32); s = cv2.resize(x, (W//4, H//4), interpolation=cv2.INTER_AREA); hi = np.maximum(s-0.55, 0); b1 = cv2.GaussianBlur(hi, (0, 0), 5); b2 = cv2.GaussianBlur(hi, (0, 0), 26); gl = cv2.resize(b1*np.array([1.0, .42, .16], np.float32)*p["hal"]*3+b2*np.array([1.0, .80, .58], np.float32)*p["bloom"]*3, (W, H), interpolation=cv2.INTER_LINEAR); x = x+gl

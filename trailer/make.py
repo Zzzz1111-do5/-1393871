@@ -30,13 +30,15 @@ SHP = {k: prof(k) for k in "b123f"}
 # ---------------------------------------------------------------- 材质
 def piecemat():
     """弹体一种材质管到底。物体颜色四个通道：红 = 多烫，绿 = 车到多高（米/0.6），蓝 = 有没有喷过漆（按位置再算边界），透明 = 红圈压了几成"""
-    m = bpy.data.materials.new("piece"); T, b, out = fresh(m); O = T.n("ShaderNodeTexCoord").outputs["Object"]; P = T.sep(O); y = T.sep(T.n("ShaderNodeNewGeometry").outputs["Position"])[1]; oi = T.n("ShaderNodeObjectInfo"); q = T.sep(oi.outputs["Color"]); al = oi.outputs["Alpha"]; D = lambda k: T.sep(box(T, load(DT+"/rgb.png", "Non-Color"), T.vm("SCALE", O, scale=k)).outputs["Color"]); d1, d2 = D(4.0), D(.84); sm = box(T, load(DT+"/s.png", "Non-Color"), T.vm("SCALE", O, scale=2.2)).outputs["Color"]
+    m = bpy.data.materials.new("piece"); T, b, out = fresh(m); O = T.n("ShaderNodeTexCoord").outputs["Object"]; P = T.sep(O); y = T.sep(T.n("ShaderNodeNewGeometry").outputs["Position"])[1]; oi = T.n("ShaderNodeObjectInfo"); q = T.sep(oi.outputs["Color"]); al = oi.outputs["Alpha"]; rd = oi.outputs["Random"]; Os = T.vm("ADD", O, T.comb(T.mul(rd, 7.3), T.mul(rd, 3.1), T.mul(rd, 5.7)))      # 每一根的花纹都错开
+    D = lambda k: T.sep(box(T, load(DT+"/rgb.png", "Non-Color"), T.vm("SCALE", Os, scale=k)).outputs["Color"]); d1, d2, d3 = D(4.0), D(.84), D(1.9); sm = box(T, load(DT+"/s.png", "Non-Color"), T.vm("SCALE", Os, scale=2.2)).outputs["Color"]
     inv = lambda x: T.m("SUBTRACT", 1.0, x); hot = T.m("MULTIPLY", q[0], T.m("SUBTRACT", 1.12, T.add(T.mul(T.ss(P[2], .22, .60), .22), T.mul(d2[2], .24)))); hot = T.m("MINIMUM", T.m("MAXIMUM", hot, 0.0), 1.0)
     cut = inv(T.ss(T.add(P[2], T.mul(q[1], -.6)), -.0012, .0006)); pt = T.mul(T.ss(T.add(y, T.add(T.mul(T.add(d2[2], -.5), .16), T.mul(T.add(d1[2], -.5), .05))), 6*PI-.40, 6*PI-.24), 1.0); ang = T.m("DIVIDE", T.m("ADD", T.m("ARCTAN2", P[1], P[0]), math.pi), 2*math.pi); bd = T.mul(T.mul(T.ss(P[2], .3835, .3850), inv(T.ss(P[2], .3965, .3980))), T.m("LESS_THAN", ang, al))
     lay = T.m("FRACT", T.mul(P[2], 640.0)); lay = T.m("ABSOLUTE", T.add(lay, -.5)); g = T.m("MULTIPLY_ADD", d2[2], .30, .80)      # 车刀留下的一圈圈细纹
     scale_ = T.mix(T.ss(d2[2], .35, .75), (.045, .040, .038), (.115, .075, .055)); steel = T.vm("SCALE", (.60, .59, .575), scale=T.add(.90, T.mul(lay, .20))); c = T.mix(cut, scale_, steel); c = T.mix(pt, c, T.vm("SCALE", (.040, .052, .030), scale=g)); c = T.mix(bd, c, (.42, .035, .02)); T.L(c, b.inputs["Base Color"])
     met = T.mul(cut, inv(pt)); r = T.add(T.mix(cut, (.62,)*3, (.20,)*3), 0) if False else T.add(T.add(.60, T.mul(cut, -.40)), T.mul(T.mul(pt, cut), .20)); r = T.add(r, T.mul(T.add(sm, -.5), .26)); T.L(T.m("MAXIMUM", T.m("MINIMUM", r, .95), .09), b.inputs["Roughness"]); T.L(T.m("MAXIMUM", met, T.mul(T.mul(d1[1], pt), .5)), b.inputs["Metallic"]); T.L(T.mul(pt, .35), b.inputs["Coat Weight"]); b.inputs["Coat Roughness"].default_value = .06; T.L(T.mul(met, .55), b.inputs["Anisotropic"])
-    pc = inv(T.mul(T.ss(T.add(T.mul(d2[2], .62), T.mul(d1[2], .38)), .42, .74), .85)); e = T.mix(T.ss(hot, .25, .95), (.80, .030, .003), (1.0, .235, .032)); T.L(e, b.inputs["Emission Color"]); T.L(T.mul(T.mul(T.m("POWER", hot, 2.6), pc), 3.1), b.inputs["Emission Strength"])
+    n1 = T.noise(Os, 13.0, 6, .62); n2 = T.noise(Os, 46.0, 5, .6); sk = T.ss(T.add(T.mul(n1, .60), T.add(T.mul(n2, .22), T.mul(d3[2], .24))), .45, .62); pc = inv(T.mul(sk, .95))      # 氧化皮：一片片发暗，裂缝里透着亮
+    e = T.mix(T.ss(hot, .25, 1.0), (.62, .014, .001), (1.0, .150, .012)); T.L(e, b.inputs["Emission Color"]); T.L(T.mul(T.mul(T.m("POWER", hot, 2.8), pc), 4.4), b.inputs["Emission Strength"])
     bp = T.n("ShaderNodeBump"); bp.inputs["Strength"].default_value = .30; bp.inputs["Distance"].default_value = .0012; T.L(T.add(T.mul(T.add(d1[0], T.mul(d2[0], .9)), T.m("SUBTRACT", 1.0, T.mul(cut, .80))), T.mul(T.mul(lay, met), .55)), bp.inputs["Height"]); T.L(bp.outputs[0], b.inputs["Normal"]); m.cycles.emission_sampling = "NONE"; return m
 def neck():
     """弹体口上的螺纹"""
@@ -244,7 +246,7 @@ if __name__ == "__main__":
         cv2.imwrite(sys.argv[2], np.vstack([np.hstack(im[i:i+3]) for i in range(0, len(im), 3)]), [1, 92])
     else:
         A2 = dict(q.split("=") for q in sys.argv[2:] if "=" in q and q[0] != "["); st_ = int(A2.get("step", 2)); d = f"{S_}/take/{A2.get('out', 'a')}"; os.makedirs(d, exist_ok=True); sc, s = build(int(A2.get("w", 1536)), int(A2.get("spp", 8))); mv = s.movers(); hot = [int(round(q*24)) for q in HIT]
-        FL = next((eval(q) for q in sys.argv[2:] if q[0] == "["), None) or [i for i in range(N) if i % st_ == 0 or i == N-1 or any(-4 <= i-h <= 9 for h in hot) and st_ <= 2 or i >= bt(32)*24 and i % max(1, st_//2) == 0]
+        FL = next((eval(q) for q in sys.argv[2:] if q[0] == "["), None) or [i for i in range(N) if i % st_ == 0 or i == N-1 or st_ <= 2 and (any(-4 <= i-h <= 9 for h in hot) or any(a_ <= i/16 <= b_ for a_, b_ in ((2.9, 4.5), (7.7, 9.3), (11.2, 12.9), (17.2, 20.3), (21.1, 23.7), (25.1, 26.9), (30.8, 39.1))))]      # 镜头挪得快的地方一格不落
         for i in FL:
             p = f"{d}/{i:04d}.exr"
             if os.path.exists(p): continue

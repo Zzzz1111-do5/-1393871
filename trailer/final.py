@@ -31,13 +31,13 @@ def seq(kind, i, n):
     if a is None or b is None: j = a if b is None else b; return get(kind, j).astype(np.float32)/255 if j is not None else np.zeros((H, W, 3), np.float32)
     return warp(get(kind, a), get(kind, b), (i-a)/(b-a))
 # ---------------------------------------------------------------- 流水线里飞溅的火花：按那段真实机位算透视、虚实、拖影
+_P = .95; _B = 2/3
 class Sparks:
     """焊机、砂轮甩出来的火花：重力、落地弹一下；离焦的变成一颗颗光斑"""
     # 从几秒到几秒, 在哪儿, 朝哪儿, 多少粒, 初速, 散多开, 重力（负的是往上飘的火星）, 活多久
-    _P = .95; _B = 2/3
     SRC = [(-1.0, 3.0, (x, -1.15, z), (.18, 1.0, .42), 260, 2.6, .50, 9.8, 1.0) for x in (0.0, -.95, -1.9) for z in (.10, .55)]+[(-.8, 3.4, (x, y, .30), (.15, .25, 1.0), 110, .42, .75, -.30, 2.4) for x in (.05, -.9) for y in (-.7, .3)]
     SRC += [(b*_B-.004, b*_B+.030, (.07*math.cos(a), _P+.07*math.sin(a), .035), (math.cos(a), math.sin(a), .38), 330, 4.6, .42, 9.8, .75) for b in (5, 6, 7) for a in np.linspace(0, 6.283, 7)[:-1]]+[(b*_B, b*_B+.25, (.0, _P, .30), (.2, .1, 1.0), 200, .9, 1.2, -.2, 1.6) for b in (5, 6, 7)]
-    SRC += [(b*_B, b*_B+.36, (.012, 3*_P+.0735, .02+.5*((b-12.4)/5)), (.75, .55, .15), 60, 1.5, .55, 9.8, .42) for b in np.arange(12.8, 17.0, .5)]+[(20.5*_B-.004, 20.5*_B+.03, (.075*math.cos(a), 4*_P+.075*math.sin(a), .056), (math.cos(a), math.sin(a), .25), 60, 2.0, .35, 9.8, .4) for a in np.linspace(0, 6.283, 7)[:-1]]
+    SRC += [(b*_B, b*_B+.18, (.012, 3*_P+.0740, .008+.5*ss((b+.12-12.4)/5, .05, .95)), (.75, .55, .22), 30, 1.5, .55, 9.8, .42) for b in np.arange(12.7, 17.0, .25)]+[(20.5*_B-.004, 20.5*_B+.03, (.075*math.cos(a), 4*_P+.075*math.sin(a), .056), (math.cos(a), math.sin(a), .25), 22, 1.6, .35, 9.8, .35) for a in np.linspace(0, 6.283, 7)[:-1]]
     def __init__(s):
         z = np.load(S+"/tex/linecam.npz"); s.M, s.L = z["M"], z["L"]; r = np.random.RandomState(6); P, V, T0, LF, SZ = [], [], [], [], []
         G = []
@@ -68,6 +68,7 @@ def fol(i):
     """跟拍那段：缺的帧用前后两张按光流补（只有粗样会缺）"""
     if folp(i): return cv2.imread(folp(i))
     a = next((j for j in range(i, -1, -1) if folp(j)), None); b = next((j for j in range(i, 464) if folp(j)), None)
+    if SFX and 0 < i < 166 and a is not None and b is not None: return cv2.imread(folp(a if i-a <= b-i else b))      # 粗样里飞得快的地方不硬补，免得出重影
     if a is None or b is None: j = a if b is None else b; return None if j is None else cv2.imread(folp(j))
     return (np.clip(warp(cv2.imread(folp(a)), cv2.imread(folp(b)), (i-a)/(b-a)), 0, 1)*255).astype(np.uint8)
 SP_ = None; _e0 = {}
