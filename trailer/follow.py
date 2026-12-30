@@ -6,7 +6,7 @@ sys.path.insert(0, os.environ["W"]+"/tools/film")
 import bpy, battle as B, shots2, still
 from battle import UN, EV, ap, tr, rx, ry, rz
 from mathutils import Matrix
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator, CubicSpline
 FPS = 24.0; BT = 2/3; T_IMP = 10*BT; N = 34*16      # 全长 34 拍，第 10 拍打中，第 14 拍殉爆
 E = next(e for e in EV if e["who"] == "C2"); M0, HIT = E["muz"].copy(), E["hit"].copy(); RNG = E["range"]; FLY = E["Th"]-E["T"]; D = E["dir"].copy(); DH = np.array([D[0], D[1], 0]); DH /= np.linalg.norm(DH); RT = np.array([DH[1], -DH[0], 0]); TF = E["T"]; AZ = math.atan2(DH[1], DH[0]); Z = np.array([0, 0, 1.0])
 def ss(x, a=0., b=1.): t = min(max((x-a)/(b-a), 0), 1); return t*t*(3-2*t)
@@ -183,6 +183,26 @@ def patchrig(stage):
 def make(cc=700.0):
     dress(); units = ["C2", "I1", "I2"]+[k for k, *_ in LINE]+[k for k, *_ in PUSH]+[w[2] for w in WRECK]+shots2.COL
     S = Follow("follow", TF, N/FPS, cam, units, spp=6, nearr=120, trackr=0, tracks=[], dustk=1.6, extra=lambda st: (rocks(st), [Round(), Hole()])[1]+[st.z10(UN[k].pose) for k in ("Z1", "Z2", "Z3", "Z4")], sun=(math.degrees(AZ)-24.0, 8.0), _mesh=dict(c=at(cc, 0)[:2], az=AZ, fov=6.0, near=5.0, nr=1500, na=1700), far=9000.0, lit=None, own="R9"); shots2.SH["follow"] = S; return S
+# 开火前的机位：跟着炮口走的坐标（往前几米, 往右几米, 离地几米）→（看哪儿：同样的坐标）, 焦距, 歪头；最后一格就是跟飞那段的第一格
+DA = 10*BT
+_A = [(0.0, (-20.5, 5.9, 1.15), (-7.5, .6, 1.35), 40, 1.5), (1.5, (-16.0, 5.7, .80), (-6.6, .4, 1.20), 34, 1.5), (2.9, (-11.2, 5.1, .70), (-4.6, .6, 1.12), 27, 2.5), (4.1, (-7.3, 4.4, 1.05), (-1.9, .30, 1.48), 25, 2.0), (5.2, (-4.1, 2.75, 1.66), (.9, -.02, 1.72), 25, 1.5), (6.1, (-1.80, 1.15, 1.92), (2.3, -.24, 1.72), 27, .5), (DA, (-.60, .43, 1.90), (2.20, -.39, 1.67), 28, 0)]
+_at = np.array([k[0] for k in _A]); _ap, _ag = (CubicSpline(_at, np.array([k[i] for k in _A]), bc_type=((1, np.array(e0)), (1, np.array(e1)))) for i, e0, e1 in ((1, (2.2, -.35, -.25), (1.9, -.45, .0)), (2, (.3, 0, -.1), (.6, -.3, -.1)))); _al = PchipInterpolator(_at, [k[3] for k in _A]); _ar = PchipInterpolator(_at, [k[4] for k in _A])
+def acam(t):
+    T = TF-DA+t; m, _ = UN["C2"].muzzle(T); q = ss(t, DA-.8, DA); P, g = _ap(t), _ag(t); w = np.array([wob(t*2.2, 41), wob(t*2.2, 42), wob(t*2.6, 43)]); p = m+DH*P[0]+RT*P[1]; o = m+DH*g[0]+RT*g[1]; lz = lambda v: float(np.mean([B.land()(v[0]+DH[0]*d, v[1]+DH[1]*d) for d in (-1.2, 0, 1.2)])); k = ss(t, 3.6, 5.4); gm = float(B.land()(m[0], m[1])); p[2] = lz(p)*(1-k)+(m[2]-1.80)*k+P[2]; o[2] = lz(o)*(1-k)+(m[2]-1.80)*k+g[2]
+    sh = (.020+.030*ss(t, .8, 3.2)*(1-ss(t, 4.4, 6.0)))*(1-q); p = p+(RT*w[0]+DH*w[1]*.5+Z*w[2])*sh; o = o+(RT*wob(t*3.1, 44)+Z*wob(t*3.1, 45))*sh*2.2; p[2] = max(p[2], float(B.land()(p[0], p[1]))+.50); return shots2.look(p, o, math.radians(float(_ar(t)))), float(_al(t))
+class Appr(Follow):
+    def T(s, t): s._t = t; return TF-DA+min(t, DA-1e-4)
+    @property
+    def rate(s): return 1.0
+    @rate.setter
+    def rate(s, v): pass
+    @property
+    def fstop(s): return 5.6-2.0*ss(s._t, 5.6, DA)
+    @fstop.setter
+    def fstop(s, v): pass
+    def focus(s, t): return float(np.linalg.norm(UN["C2"].muzzle(TF-DA+t)[0]+DH*float(_ag(t)[0])*.7+RT*.6-np.array(acam(t)[0].translation))) if t < 5.4 else 1.6*(1-ss(t, 5.4, DA))+.95*ss(t, 5.4, DA)
+def appr():
+    S = make(-45.0); Q = Appr("appr", TF-DA, DA, acam, S.units, spp=6, nearr=120, trackr=30, tracks=[], dustk=1.6, extra=S.extra, sun=S.sun, _mesh=dict(c=at(-45, -12)[:2], az=AZ, fov=6.0, near=2.0, nr=1700, na=1900), far=9000.0, lit=None, own="R9"); shots2.SH["appr"] = Q; return Q
 def plate():
     S = make(); p = M0+DH*3.0+RT*1.2; p[2] = float(B.land()(p[0], p[1]))+1.95
     class P(shots2.Shot):
@@ -201,7 +221,7 @@ def turbfn(fx2):
     return turb
 def comp_patch(nm):
     """合成：自己这一发的炮口火、命中的火光和火星、每辆车的扬尘浓淡，都在这里另画"""
-    import fx2, comp; pickw(); from scipy.ndimage import zoom; from fx import fire_ramp; from comp import fineline, forks; turb = turbfn(fx2); FI = [(1.0, .86, .60), (1.0, .55, .22)]; of, oh, ot, od, oshock, oplume, orag = fx2.shotfx, fx2.hitfx, fx2.hot, fx2.dust, fx2.shock, fx2.plume, fx2.ragged; hz = fx2.amb(2, 300, 0.45, mo=40); own = {"R9": .30, **{k: .16 for k, *_ in PUSH}}
+    import fx2, comp; pickw(); from scipy.ndimage import zoom; from fx import fire_ramp; from comp import fineline, forks; turb = turbfn(fx2); FI = [(1.0, .86, .60), (1.0, .55, .22)]; of, oh, ot, od, oshock, oplume, orag = fx2.shotfx, fx2.hitfx, fx2.hot, fx2.dust, fx2.shock, fx2.plume, fx2.ragged; hz = fx2.amb(2, 300, 0.45, mo=40); own = {"R9": .30, "C2": .55, **{k: .16 for k, *_ in PUSH}}
     fx2.dust = lambda c, u, T, kind=None, dens=1.0, h=None: od(c, u, T, kind, min(dens, own.get(u.uid, 9.0)) if kind is None else dens, h)
     def fine(v, x1, seed, dr, f=3):
         """炮口那团火拉近了看：把前头几米切出来细分，边缘撕碎"""
@@ -376,15 +396,14 @@ def comp_patch(nm):
         if t < 1.2: C = C+(9.0*math.exp(-(t/.075)**2)+.55*math.exp(-t/.20))*np.array([1.0, .84, .60], np.float32)
         return C.astype(np.float32)
     if nm == "follow": fx2.POST[nm] = post
+    elif nm == "appr": fx2.POST[nm] = lambda c, C: C.astype(np.float32)
     else: fx2.POST[nm] = lambda c, C: (cv2.imwrite(os.environ["S"]+"/tex/plate.exr" if False else os.environ["S"]+"/tex/plate.hdr", np.maximum(C[..., ::-1], 0).astype(np.float32)), C)[1]
     oinit = comp.Ctx.__init__
     def isblast(t): return T_IMP+CO-.03 < t < T_IMP+CO+1.15 or T_IMP+LD-.5 < t < T_IMP+LD+.12
     def init(s, *a, **k):
-        oinit(s, *a, **k); fast = 2.3 < CUR[0] < T_IMP+.12; M = s.dist if fast or comp.RAW is None or comp.RAW.shape != s.dist.shape else (comp.RAW*comp.MF).astype(np.float32); blast = isblast(CUR[0]); kn = 13 if fast or blast else 5; K = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)) if blast else np.ones((kn, kn), np.uint8); N_ = cv2.erode(M, K); G = cv2.dilate(M, K); e = G > N_*1.06+.4; cap = 60.0 if blast else 9e9; M1 = np.minimum(M, np.maximum(cap, N_*4)) if blast else M; G1 = cv2.dilate(M1, K) if blast else G; q = np.where(e, np.clip((M1-N_)/np.maximum(G1-N_, 1e-3), 0, 1), 0).astype(np.float32)      # 远山和天差着好几倍距离，直接按平均距离算会把远山当成「一半是零件」，轮廓外多出一圈黑：六十米以外都算远
-        if blast:      # 零件飞得快、一格里抹开一长条：几成前面几成后面是几个采样估的，全是颗粒。拿去过噪的画面当参照把它理顺（导向滤波），边缘跟着画面走
-            K2 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)); n2, g2 = cv2.erode(M1, K2), cv2.dilate(M1, K2); p_ = np.where(e, q, np.where(g2 > n2*1.06+.4, np.clip((M1-n2)/np.maximum(g2-n2, 1e-3), 0, 1), 0)).astype(np.float32); I_ = np.log1p(np.maximum(s.C, 0)@np.array([.3, .59, .11], np.float32)*4).astype(np.float32); bx = lambda x: cv2.boxFilter(x, -1, (13, 13)); mi, mp = bx(I_), bx(p_); a_ = (bx(I_*p_)-mi*mp)/(bx(I_*I_)-mi*mi+4e-4); q = np.where(e, np.clip(bx(a_)*I_+bx(mp-a_*mi), 0, 1), 0).astype(np.float32); q = np.where(q > .97, 1.0, np.where(q < .03, 0, q)).astype(np.float32)
-        s.edge = (q, np.where(e, G, M).astype(np.float32)); s.dist = np.where(e, N_, M).astype(np.float32); s.S = np.where(G > .975*comp.MF, np.where(e, q, 1.0), 0).astype(np.float32); s.world = None
+        oinit(s, *a, **k); fast = 2.3 < CUR[0] < T_IMP+.12; M = s.dist if fast or comp.RAW is None or comp.RAW.shape != s.dist.shape else (comp.RAW*comp.MF).astype(np.float32); kn = 13 if fast else 5; K = np.ones((kn, kn), np.uint8); N_ = cv2.erode(M, K); G = cv2.dilate(M, K); e = G > N_*1.06+.4; q = np.where(e, np.clip((M-N_)/np.maximum(G-N_, 1e-3), 0, 1), 0).astype(np.float32); s.edge = (q, np.where(e, G, M).astype(np.float32)); s.dist = np.where(e, N_, M).astype(np.float32); s.S = np.where(G > .975*comp.MF, np.where(e, q, 1.0), 0).astype(np.float32); s.world = None
         t = CUR[0]; full = (t > 6.0 or t < 2.3) and not os.environ.get("HALF"); s.half = 1 if full or s.W <= 1000 else 2; s.dl = s.dist if s.half == 1 else cv2.erode(s.dist, np.ones((3, 3), np.uint8))[::2, ::2]
+        if isblast(CUR[0]) and CUR[1] is not None and s.half == 1: split(s, CUR[1])
     import fx
     def ground(c):
         """哪些像素是地面：比那一点的地形高出十几厘米的就不是。原来按车的方盒子抠，方盒子的边会在地上切出一道竖线"""
@@ -394,24 +413,32 @@ def comp_patch(nm):
             c.gmask = cv2.GaussianBlur(cv2.erode(m, np.ones((3, 3), np.uint8)), (0, 0), 1.6)
         return c.gmask
     fx.ground = ground
-    CUR = [0.0]; ocompose = fx2.compose
-    def compose(S, t, q, i): CUR[0] = t; return ocompose(S, t, q, i)
+    CUR = [0.0, None]; ocompose = fx2.compose
+    def compose(S, t, q, i):
+        CUR[0] = t if nm != "appr" else -1.0; CUR[1] = None
+        if isblast(t):
+            from pic import rexr; w = q["M"].shape[1]; CUR[1] = next(v for k, v in rexr(f"{os.environ['FILM']}/r2/{nm}{'' if w == 1920 else '_%d' % w}/{i:04d}.exr").items() if "Depth" in k).squeeze().astype(np.float32)
+        return ocompose(S, t, q, i)
+    def split(s, Z_):
+        """零件乱飞的那几十格：一件东西在一格里能抹开四五十个像素。每个像素只存了一次命中的真深度，在附近数一数几成打中近处的零件、几成打中后面，两层各取自己的距离"""
+        Z1 = np.minimum(Z_*np.sqrt(1+(s.X*s.tx)**2+(s.Y*s.ty)**2), comp.MF).astype(np.float32); hp = UN["R9"].hull(s.t)[:3, 3]; D0 = float(np.linalg.norm(hp-s.ro))+7.0; sg = 2.6*s.W/1536; g = lambda x: cv2.GaussianBlur(x.astype(np.float32), (0, 0), sg)
+        near = (Z1 < D0).astype(np.float32); al = g(near); I_ = np.log1p(np.maximum(s.C, 0)@np.array([.3, .59, .11], np.float32)*4).astype(np.float32); bx = lambda x: cv2.boxFilter(x, -1, (9, 9)); mi, mp = bx(I_), bx(al); a_ = (bx(I_*al)-mi*mp)/(bx(I_*I_)-mi*mi+2e-3); al = np.clip(bx(a_)*I_+bx(mp-a_*mi), 0, 1)
+        x = np.clip((al-.12)/.76, 0, 1); q = (1-x*x*(3-2*x)).astype(np.float32); lz = np.log(np.maximum(Z1, .05)); wn, wf = g(near), g(1-near); N_ = np.exp(g(lz*near)/np.maximum(wn, 1e-4)); F_ = np.exp(g(lz*(1-near))/np.maximum(wf, 1e-4)); M = s.dist; pn, pf = q < .02, q > .98
+        N_ = np.where(wn > 1e-3, N_, M); F_ = np.where(wf > 1e-3, F_, M); sk = g((Z1 > .9*comp.MF).astype(np.float32))/np.maximum(wf, 1e-3); s._S = (np.where(pf, 1.0, np.where(pn, 0, q))*np.clip(sk, 0, 1)*(wf > 1e-3)).astype(np.float32); q = np.where(pn | pf, 0, q).astype(np.float32); s.dist = np.where(pf, F_, N_).astype(np.float32); s.edge = (q, np.where(pf | pn, s.dist, F_).astype(np.float32)); s.dl = s.dist
     orun = comp.Ctx.run_vols
     def run_vols(s, haze):
         """零件乱飞那几十格：轮廓一圈里的烟、火、雾，按前面、后面各算一遍再混（引擎出单张大图的那条路），别的格照旧"""
         if not isblast(CUR[0]) or s.half != 1: return orun(s, haze)
-        rf = comp.Ctx.refine; comp.FINE[0] = 1; comp.Ctx.refine = lambda s, q: None
+        s.S = getattr(s, "_S", s.S); rf = comp.Ctx.refine; comp.FINE[0] = 1; comp.Ctx.refine = lambda s, q: None
         try: return orun(s, haze)
         finally: comp.FINE[0] = 0; comp.Ctx.refine = rf
-    comp.Ctx.run_vols = run_vols; oload = comp.load
-    def load(p, far=900.0, CM=None):
-        C, D_, Sk = oload(p, far, CM); return C, D_, (cv2.GaussianBlur(Sk, (0, 0), 1.6*Sk.shape[1]/1536) if T_IMP+CO-.03 < CUR[0] < T_IMP+CO+1.15 else Sk)
-    comp.load = load; comp.Ctx.__init__ = init; fx2.compose = compose
+    comp.Ctx.run_vols = run_vols
+    comp.Ctx.__init__ = init; fx2.compose = compose
     fx2.fixdepth = lambda M, Z=None: M      # 这段没有灌木；快速运动时逐点的距离是花的，用平均过的那份
     fx2.idle = lambda *a, **k: None; fx2.hot = hot; fx2.shock = shock; fx2.plume = plume; comp.Ctx.explosion = explosion; fx2.shotfx = shotfx; fx2.hitfx = hitfx
     fx2.AMB[nm] = lambda c: (fx2.arty(c, c.S_.T(c.tl), 1), hz(c)); fx2.OV_[nm] = dict(ex=0.46, beta=0.00012, hs=120.0, scat=0.60, g=0.78, sat=1.12, power=1.42, grain=0.0); return fx2
 if __name__ == "__main__":
-    m = sys.argv[1]; fl = sys.argv[2]; o = dict(a.split("=") for a in sys.argv[3:]); w = o.get("w", "1920"); spp = o.get("spp", "6"); F = os.environ["FILM"]; tag = "" if w == "1920" else "_"+w; (plate() if m[0] == "p" else make(float(o.get("c", 700)))); nm = "plate" if m[0] == "p" else "follow"; m = m[-1]
+    m = sys.argv[1]; fl = sys.argv[2]; o = dict(a.split("=") for a in sys.argv[3:]); w = o.get("w", "1920"); spp = o.get("spp", "6"); F = os.environ["FILM"]; tag = "" if w == "1920" else "_"+w; (plate() if m[0] == "p" else appr() if m[0] == "a" else make(float(o.get("c", 700)))); nm = {"p": "plate", "a": "appr"}.get(m[0], "follow"); m = m[-1]
     if m == "r":
         import stage; from stage import rgb; patchrig(stage)
         def retry(sc, go, good, what):

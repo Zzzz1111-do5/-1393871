@@ -1,4 +1,4 @@
-"""总装：一块钢料变成炮弹 → 合盖全黑 → 炮管外侧 → 开火、跟飞、打中、殉爆、炮塔飞起来砸下来、全景 → 黑场。整条只有一镜，两处接头藏在黑场和炮口强光里。结尾默认不放任何名字（TITLE=1 才接片名那段）。
+"""总装：一块钢料变成炮弹 → 合盖全黑 → 追着冲锋的 99A 到炮口 → 开火、跟飞、打中、殉爆、炮塔飞起来砸下来、全景 → 黑场。整条只有一镜，两处接头藏在黑场和炮口强光里。结尾默认不放任何名字（TITLE=1 才接片名那段）。
 EW=1920 python final.py [起拍 止拍 输出.mp4]      EW 可以小一点先看个大概"""
 import os, sys, glob, math, subprocess, multiprocessing as mp, numpy as np, cv2
 S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone, hall, hy, film; from look2 import grade, warp, W, H; import look2
@@ -62,6 +62,13 @@ class Sparks:
             else:
                 r = coc[k]/4; e = I[k]*min(1.0, w[k])*max(w[k], .7)/(4*r)*.16; t_ = tuple(float(v) for v in col[k]*e); q = p/2; cv2.line(L2, tuple(int(v) for v in q[K//2]*16), tuple(int(v) for v in q[-1]*16), t_, max(1, int(round(2*r))), cv2.LINE_AA, 4)
         L2 = cv2.GaussianBlur(L2, (0, 0), 3.4*W/1920); o = L1+cv2.resize(L2, (W, H), interpolation=cv2.INTER_LINEAR); return o+cv2.GaussianBlur(L1, (0, 0), 3.2*W/1920)*.8+cv2.GaussianBlur(L1, (0, 0), 20*W/1920)*1.3
+def app(i, nm="appr", n=160):
+    """开火前追车那段：缺的格用前后两张按光流补（只有粗样会缺）"""
+    P = lambda j: next((q for q in (f"{S}/f/c2/{nm}_{FW}/{j:04d}.png", f"{S}/f/c2/{nm}_{FW}/{j:04d}.jpg") if os.path.exists(q)), None)
+    if P(i): return cv2.imread(P(i))
+    a = next((j for j in range(i, -1, -1) if P(j)), None); b = next((j for j in range(i, n) if P(j)), None)
+    if a is None or b is None: j = a if b is None else b; return None if j is None else cv2.imread(P(j))
+    return (np.clip(warp(cv2.imread(P(a)), cv2.imread(P(b)), (i-a)/(b-a)), 0, 1)*255).astype(np.uint8)
 _f = {}
 def folp(i): p = f"{S}/f/c2/follow_{FW}/{i:04d}"; return next((q for q in (p+".png", p+".jpg") if os.path.exists(q)), None)
 def fol(i):
@@ -86,7 +93,8 @@ def frame(n):
         if n >= DARK-3: f = f*(DARK-n)/4
         return grade(np.clip(f, 0, 1), "dark", n, grain=.0065, con=1.10)
     if n < GL0: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
-    if n < FO0: k = (n-GL0)/160; return grade(fit(seq("b", n-GL0, 160)), "dusk", n, ev=-.05-.20*ss(k, .5, 1), vig=.9, grain=.0085)
+    if n < FO0:      # 全黑里天光一点点透进来：先亮的是天和沙尘，再是车
+        i = n-GL0; g = app(i); g = np.zeros((H, W, 3), np.float32) if g is None else fit(g); x = ss(i, 3, 40); g = np.clip(g**2.2*(x**2.0)*(1+.9*math.exp(-((i-34)/11)**2)), 0, 4); g = (g/(1+np.maximum(g-.75, 0)*.8))**(1/2.2); return grade(np.clip(g, 0, 1), "dusk", n, grain=.0075)
     if n < BLK:
         g = fol(n-FO0); return grade(fit(g), "dusk", n, grain=.0075) if g is not None else np.zeros((H, W, 3), np.float32)
     if not TITLE: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
