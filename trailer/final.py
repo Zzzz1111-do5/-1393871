@@ -1,8 +1,8 @@
-"""总装：一块钢料变成炮弹 → 合盖全黑 → 追着冲锋的 99A 到炮口 → 开火、跟飞、打中、殉爆、炮塔飞起来砸下来、全景 → 黑场。整条只有一镜，两处接头藏在黑场和炮口强光里。结尾纯黑底、白色平面字 SABOT，不加任何效果。
+"""总装：一块钢料变成炮弹 → 合盖全黑 → 追着冲锋的 99A 到炮口 → 开火、跟飞、打中、殉爆、炮塔飞起来砸下来、全景 → 黑场。整条只有一镜，两处接头藏在黑场和炮口强光里。结尾是 SABOT 五个钢字从烧红冷成黑钢（title2.py）；TITLE=flat 换成纯黑底白色平面字。
 EW=1920 python final.py [起拍 止拍 输出.mp4]      EW 可以小一点先看个大概"""
 import os, sys, glob, math, subprocess, multiprocessing as mp, numpy as np, cv2
 S = os.environ["S"]; sys.path.insert(0, S+"/code"); from pic import rexr, aces, tone, hall, hy, film; from look2 import grade, warp, W, H; import look2
-BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 776, 49*16, 59*16, 93*16, 100*16; NA = 47*16; NF = 34*16; FW = os.environ.get("FW", "1536"); SFX = os.environ.get("SFX", "")      # SFX=_p：用粗样那批小图
+BT = 2/3; B16 = 16; LINE0, DARK, GL0, FO0, BLK, END = 2*16, 776, 49*16, 59*16, 93*16, 102*16; NA = 47*16; NF = 34*16; FLAT = os.environ.get("TITLE") == "flat"; END = 100*16 if FLAT else END; FW = os.environ.get("FW", "1536"); SFX = os.environ.get("SFX", "")      # SFX=_p：用粗样那批小图
 def ss(x, a=0., b=1.): t = min(max((x-a)/(b-a), 0), 1); return t*t*(3-2*t)
 def fit(f):
     """放大到成片尺寸，补一点锐度；出来都是 0～1"""
@@ -20,7 +20,7 @@ def get(kind, i):
         E = rexr(p); C = E["C"]
         if kind == "b": q = tone(C)
         elif kind == "a": q = film(hall(C, next(v for n_, v in E.items() if "Mist" in n_).squeeze(), hy(i/24)))**(1/2.2)
-        else: q = aces(C*1.15)**(1/2.2)
+        else: q = film(C)**(1/2.2)
         _c[k] = (np.clip(q, 0, 1)[..., ::-1]*255+.5).astype(np.uint8)
     return _c[k]
 def seq(kind, i, n):
@@ -78,6 +78,14 @@ def fol(i):
     if SFX and 0 < i < 166 and a is not None and b is not None: return cv2.imread(folp(a if i-a <= b-i else b))      # 粗样里飞得快的地方不硬补，免得出重影
     if a is None or b is None: j = a if b is None else b; return None if j is None else cv2.imread(folp(j))
     return (np.clip(warp(cv2.imread(folp(a)), cv2.imread(folp(b)), (i-a)/(b-a)), 0, 1)*255).astype(np.uint8)
+def embers(t):
+    """片名边上飘起来的火星：细，慢，忽明忽暗，越飘越红，三秒里慢慢灭掉"""
+    r = np.random.RandomState(12); n = 70; t0 = .25+1.9*r.rand(n)**1.3; lf = 1.0+2.0*r.rand(n); x0 = .24+.54*r.rand(n); y0 = .60-.22*r.rand(n); vx = r.randn(n)*.012+.010; vy = .055+.10*r.rand(n); ph = r.rand(n)*6.28; sz = np.clip(r.lognormal(0, .45, n), .5, 2.4)*W/1920; o = np.zeros((H, W, 3), np.float32); a = t-t0; ok = (a > 0) & (a < lf)
+    for k in np.where(ok)[0]:
+        h = a[k]/lf[k]; e = (1-h)**1.5*min(a[k]*8, 1)*(.7+.3*math.sin(t*23+ph[k]))*1.5; P = []
+        for u in (a[k]-.02, a[k]+.02): P.append(((x0[k]+vx[k]*u+.012*math.sin(u*2.6+ph[k]))*W, (y0[k]-vy[k]*u*(1-.12*u))*H))
+        cv2.line(o, tuple(int(v*16) for v in P[0]), tuple(int(v*16) for v in P[1]), (float(.06*e*(1-h)), float(.38*e*(1-.6*h)), float(1.0*e)), max(1, int(round(sz[k]))), cv2.LINE_AA, 4)
+    return o+cv2.GaussianBlur(o, (0, 0), 5*W/1920)*1.4 if ok.any() else o
 _w = {}
 def word(s="SABOT", cap=.150, track=.34):
     """片名：白字，平的。cap 字高占画面高的几成，track 字距占字高的几成；四倍大小画好再缩，边缘干净"""
@@ -105,7 +113,8 @@ def frame(n):
         i = n-GL0; g = app(i); g = np.zeros((H, W, 3), np.float32) if g is None else fit(g); x = ss(i, 3, 40); g = np.clip(g**2.2*(x**2.0)*(1+.9*math.exp(-((i-34)/11)**2)), 0, 4); g = (g/(1+np.maximum(g-.75, 0)*.8))**(1/2.2); return grade(np.clip(g, 0, 1), "dusk", n, **WAR)
     if n < BLK:
         g = fol(n-FO0); return grade(fit(g), "dusk", n, **WAR) if g is not None else np.zeros((H, W, 3), np.float32)
-    b = (n-BLK)/16; k = ss(b, 1.0, 1.19)*(1-ss(b, 5.6, 6.1)); return word()*k      # 黑一拍，字切出来，停五拍，收掉
+    if FLAT: b = (n-BLK)/16; k = ss(b, 1.0, 1.19)*(1-ss(b, 5.6, 6.1)); return word()*k      # 黑一拍，字切出来，停五拍，收掉
+    i = n-BLK; f = fit(seq("t", i, 144)); g = f**2.2+embers(i/24); return grade(np.clip(g/(1+np.maximum(g-.7, 0)*.7), 0, 1)**(1/2.2), "dark", n, vig=.4, grain=.0065, con=1.08)
 def work(a):
     lo, hi, out = a; cv2.setNumThreads(1); q = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "24", "-i", "-", "-c:v", "libx264", "-preset", "slow" if W >= 1900 else "veryfast", "-crf", "12" if W >= 1900 else "17", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
     for n in range(lo, hi): q.stdin.write((np.clip(frame(n), 0, 1)*255+.5).astype(np.uint8).tobytes())
