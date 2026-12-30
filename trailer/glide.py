@@ -31,8 +31,8 @@ if __name__ == "__main__":
         while len(im) % 3: im.append(np.zeros_like(im[0]))
         cv2.imwrite(sys.argv[2], np.vstack([np.hstack(im[i:i+3]) for i in range(0, len(im), 3)]), [1, 92])
     else:
-        d = f"{S_}/take/b"; os.makedirs(d, exist_ok=True); sc, s = build(1536, 8)
-        for i in [i for i in range(N) if i % 2 == 0 or i == N-1]:
+        A_ = dict(q.split("=") for q in sys.argv[2:]); st_ = int(A_.get("step", 2)); d = f"{S_}/take/{A_.get('out', 'b')}"; os.makedirs(d, exist_ok=True); sc, s = build(int(A_.get("w", 1536)), int(A_.get("spp", 8)))
+        for i in [i for i in range(N) if i % st_ == 0 or i == N-1]:
             p = f"{d}/{i:04d}.exr"
             if os.path.exists(p): continue
             for o in s.mv: o.animation_data_clear()

@@ -19,8 +19,8 @@ if __name__ == "__main__":
         while len(im) % 2: im.append(np.zeros_like(im[0]))
         cv2.imwrite(sys.argv[2], np.vstack([np.hstack(im[i:i+2]) for i in range(0, len(im), 2)]), [1, 92])
     else:
-        d = f"{S_}/take/t"; os.makedirs(d, exist_ok=True); sc, s = build_t(1536, 14)
-        for i in [i for i in range(NT_) if i % 3 == 0 or i == NT_-1 or i < 8]:
+        A2 = dict(q.split("=") for q in sys.argv[2:]); st_ = int(A2.get("step", 3)); d = f"{S_}/take/{A2.get('out', 't')}"; os.makedirs(d, exist_ok=True); sc, s = build_t(int(A2.get("w", 1536)), int(A2.get("spp", 14)))
+        for i in [i for i in range(NT_) if i % st_ == 0 or i == NT_-1 or i < 8]:
             p = f"{d}/{i:04d}.exr"
             if os.path.exists(p): continue
             s.pose(i/24); sc.cycles.seed = i; r = sc.render.image_settings; r.file_format = "OPEN_EXR"; r.color_depth = "16"; sc.render.filepath = p+".tmp.exr"; t0 = time.time(); bpy.ops.render.render(write_still=True); os.replace(p+".tmp.exr", p); print("渲 t", i, NT_, round(time.time()-t0, 1), flush=True)

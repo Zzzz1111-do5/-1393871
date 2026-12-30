@@ -26,12 +26,17 @@ def rumble(d, f=42, seed=0): return flt(noise(d, seed), 22, f*2.4)*3.2
 # ================================================================ 一　流水线（1.33～22 秒）
 L0 = 2*BT; V = .62; T0 = (9.7+.6)/V      # 和 line.py 一样
 hum = add(rumble(23.5, 40, 3)*.5, sum(np.sin(2*math.pi*f*T(23.5)+f)*a for f, a in ((50, .20), (100, .16), (150, .07), (200, .05), (300, .03)))*.25); put("fac", env(hum, [(0, 0), (3, .8), (20.8, 1), (21.9, .9), (22.02, 0)]), 0, -17)
-R = np.random.RandomState(4); an = [9.6, 10.4, 13.6, 14.6, 15.4]
-for i, t in enumerate((.10, .62, 1.33)): put("hit", hit1("Blacksmith", an[i], 1.6, .55, hp=60), t, (-13, -15, -8)[i], (-.3, .35, 0)[i], rv=("huge", -9))      # 黑里头几声铁响，带出火花
+R = np.random.RandomState(4)
+# 炉子：黑里头先听见火在吼，越来越近，炉口一亮全涌出来；镜头跟着弹体走远，火声跟着退
+fr_ = add(rs(rec("roaring_fire")[:, int(14*SR):int(23*SR)], .72)[:, :int(12*SR)], flt(noise(12, 71), 45, 420)*2.6); fr_ = env(pk(fr_), [(0, 0), (.9, .55), (1.33, 1.0), (3.5, .85), (6.5, .34), (9.5, .10), (12, 0)]); put("fac", fr_, 0, -8, -.15, rv=("steel", -15)); put("fac", whoosh(1.5, 60, 2400, 72, .82, .14), .12, -6, -.1); put("hit", hit1("Blacksmith", 15.4, 1.8, .45, hp=45), L0, -7, 0, rv=("huge", -9))
+for i in range(150):      # 火星子噼啪、氧化皮往下掉
+    t = .5+5.5*R.rand()**1.6; f = R.uniform(1800, 7600); d = R.uniform(.008, .05); put("fac", fade(flt(noise(d, 900+i, 1)[0], f*.7, f*1.4)*np.exp(-T(d)/(d*.3))*5, .0005, .004), t, -23+R.uniform(-7, 5), R.uniform(-.7, .5), rv=("steel", -12))
+for i in range(26):      # 钢一路冷下来，叮叮地缩
+    t = L0+3.0+6.0*R.rand(); f = R.uniform(1500, 4200); d = .5; put("fac", fade((np.sin(2*math.pi*f*T(d))+.5*np.sin(2*math.pi*f*2.76*T(d)))*np.exp(-T(d)/.07), .0005, .05)*.4, t, -26+R.uniform(-6, 3), R.uniform(-.8, .8), rv=("steel", -8))
 def zap(d, seed):
     """电焊、火花"""
     r = np.random.RandomState(seed); n = int(d*SR); x = flt(r.randn(2, n).astype(np.float32), 2500, None); g = np.repeat((r.rand(n//140+1) > .55)*r.rand(n//140+1), 140)[:n]; return env(x*g.astype(np.float32)*.5+np.sign(np.sin(2*math.pi*100*T(d)))[:n]*g.astype(np.float32)*.05, [(0, 0), (.02, 1), (d*.7, .7), (d, 0)])
-for t, d, g, p in ((.15, .55, -20, -.4), (1.30, 1.1, -15, .3), (4.1, .8, -21, -.6), (7.3, .7, -23, .6), (18.7, .5, -24, -.5)): put("fac", zap(d, int(t*10)), t, g, p, rv=("steel", -11))
+for t, d, g, p in ((18.7, .5, -26, -.5),): put("fac", zap(d, int(t*10)), t, g, p, rv=("steel", -11))
 roll = cut("Metallic_crank", 9, 9.5, .8, hp=90, lp=5200, fi=.5, fo=.8); roll2 = cut("Bulldozer_Driving", 12, 20, .62, hp=60, lp=1500, fi=1.5, fo=.6)
 for i in range(3): put("fac", roll, L0+i*7.4, -19, (-.25, .2, 0)[i], rv=("steel", -14))
 put("fac", env(roll2, [(0, 0), (2, 1), (17.4, 1), (17.9, .15), (20, 0)]), L0, -20)
@@ -40,8 +45,8 @@ for i in range(60):      # 一枚接一枚滑过去：瓷实的小碰撞
     t = L0+i*.36/V*.5+R.uniform(-.03, .03)
     if t > L0+T0: break
     x = clk = hit1("Misc_metal_hitting", (23.8, 26.3, 28.4, 29.4, 32.1, 34.4)[R.randint(6)], .35, R.uniform(1.1, 1.7), hp=400); put("fac", x, t, -27+R.uniform(-3, 2), R.uniform(-.8, .8), rv=("steel", -10))
-B0 = L0+(6.4+.6)/V; bo = env(add(flt(noise(3.4, 8), 70, 900)*2.2, cut("roaring_fire", 30, 3.4, .8, lp=2600, fi=.6, fo=.8)*.6), [(0, 0), (1.5, 1), (2.0, 1), (3.4, 0)]); put("fac", bo, B0-1.7, -13, 0, rv=("steel", -15)); put("fac", whoosh(1.2, 120, 2600, 5), B0-.65, -15, .3)      # 过漆房
-S0 = L0+(8.2+.6)/V; put("hit", hit1("Large_hard_metal_crash", .05, 1.2, .62, hp=40), S0-.04, -13, -.2, rv=("steel", -9)); put("hit", sub(120, 40, .6, .12, .03), S0-.02, -11); put("fac", env(flt(noise(.9, 9), 1800, 9000), [(0, 1), (.15, .5), (.9, 0)]), S0+.10, -23, -.3)      # 压红圈
+B0 = L0+(6.4+.6)/V; bo = env(add(flt(noise(3.4, 8), 70, 900)*2.2, cut("roaring_fire", 30, 3.4, .8, lp=2600, fi=.6, fo=.8)*.6), [(0, 0), (1.5, 1), (2.0, 1), (3.4, 0)]); put("fac", bo, B0-1.7, -21, 0, rv=("steel", -15)); sp_ = env(flt(noise(2.8, 88), 2200, 12000)*2.4+flt(noise(2.8, 89), 500, 1800)*.8, [(0, 0), (.25, .8), (1.3, 1.0), (2.3, .8), (2.8, 0)]); put("fac", sp_, B0-1.4, -14, .1, rv=("steel", -13)); put("fac", whoosh(1.2, 220, 5200, 5), B0-.65, -17, .3)      # 过漆房
+S0 = L0+(8.2+.6)/V; put("hit", hit1("Large_hard_metal_crash", .05, 1.2, .62, hp=40), S0-.04, -21, -.2, rv=("steel", -9)); put("fac", env(flt(noise(.7, 90), 300, 2600), [(0, 0), (.1, .8), (.55, .7), (.7, 0)]), S0-.35, -21, -.1); put("hit", sub(120, 40, .6, .12, .03), S0-.02, -17); put("fac", env(flt(noise(.9, 9), 1800, 9000), [(0, 1), (.15, .5), (.9, 0)]), S0+.10, -23, -.3)      # 压红圈
 C0 = L0+T0; put("hit", hit1("Heavy_metal_objets", 1.6, 1.0, .85, hp=50), C0+.05, -12, .1, rv=("steel", -9)); put("fac", env(sum(np.sin(2*math.pi*f*T(1.6)*(1+.10*np.sin(T(1.6)*1.4)))*a for f, a in ((188, .5), (376, .3), (752, .18), (1130, .08)))[None].repeat(2, 0).astype(np.float32), [(0, 0), (.12, 1), (1.35, .8), (1.6, 0)]), C0+.15, -25, 0, rv=("steel", -12))      # 夹住、吊起
 put("fac", cut("Steel_girders", 13.2, 1.5, .8, hp=80, lp=4000, fi=.1), C0+.6, -21, -.2, rv=("steel", -11)); put("hit", hit1("Metal_barrel_being", 5.4, 1.3, .42, hp=35, lp=900), C0+2.20, -9, 0, rv=("steel", -13)); put("hit", sub(90, 38, .7, .14, .03), C0+2.20, -10); put("hit", hit1("Misc_metal_hitting", 28.4, .8, .8, hp=200), C0+2.42, -17, .2, rv=("steel", -10))      # 落进木箱、松开
 LID = 33*BT; put("hit", hit1("Metal_barrel_being", 6.8, 2.2, .30, hp=28, lp=1400), LID-.03, -1.5, 0, rv=("huge", -11)); put("hit", sub(110, 31, 1.6, .40, .05), LID-.03, -3); put("fac", cut("Steel_girders", 23.7, .9, .9, hp=120, lp=3000, fi=.2), LID-.95, -20, 0)      # 合盖
