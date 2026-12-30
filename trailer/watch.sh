@@ -4,7 +4,7 @@
 n() { ls "$1" 2>/dev/null | grep -v "tmp\|part" | grep -c "$2"; }
 while true; do
   a=$(n $S/take/a exr); b=$(n $S/f/c2/appr_1536 png); t=$(n $S/take/t exr); r=$(n $S/f/r2/follow_1536 exr); c=$(n $S/f/c2/follow_1536 png)
-  [ $a -ge 599 ] && [ $r -ge 544 ] && [ $c -ge 544 ] && [ $b -ge 160 ] && { echo "全部渲完"; break; }
+  [ $a -ge 599 ] && [ $r -ge 544 ] && [ $c -ge 544 ] && [ $b -ge 160 ] && [ $(n $S/take/t exr) -ge 73 ] && { echo "全部渲完"; break; }
   pgrep -f "$S/master.sh" > /dev/null || (setsid nohup $S/master.sh > /dev/null 2>&1 &)
   pgrep -f "$S/comp.sh" > /dev/null || (setsid nohup $S/comp.sh > /dev/null 2>&1 &)
   [ $(( $(date +%s)-t0 )) -gt ${1:-6900} ] && { echo "到时间了"; break; }

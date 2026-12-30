@@ -9,3 +9,4 @@ python3 follow.py ar "list(range(0,160))" w=1536 spp=6 >> $S/test/fr_ap.log 2>&1
 while [ ! -e $S/hit.ok ]; do sleep 10; done
 $S/fr.sh "list(range(150,544))" 2050 hit; say 命中和收尾底图完
 $S/fr.sh "list(range(72,150))" 900 b; say 跟飞底图完
+python3 title2.py r w=1536 spp=10 step=2 >> $S/test/title_r.log 2>&1; say 片名完
