@@ -12,6 +12,11 @@ def fit(f):
     g = cv2.resize(f, (W, H), interpolation=cv2.INTER_LANCZOS4); return np.clip(g+(g-cv2.GaussianBlur(g, (0, 0), 1.1))*.42, 0, 1)
 WOK = os.path.exists(S+"/take/w.ok") and not SFX      # 装箱那段换了真木料重渲的一批（take/w，从 494 格起），齐了才用
 def tp(kind, i): return f"{S}/take/w/{i:04d}.exr" if WOK and kind == "a" and i >= 494 else f"{S}/take/{kind}{SFX}/{i:04d}.exr"
+def aa(f):
+    """战场那两段轮廓上的锯齿：找出边的走向，顺着边抹一两个像素，横着不动，细节不糊"""
+    f = f.astype(np.float32)/255 if f.dtype == np.uint8 else f; k = f.shape[1]/1536; L = f@np.array([.114, .587, .299], np.float32); gx, gy = cv2.Sobel(L, cv2.CV_32F, 1, 0)/4, cv2.Sobel(L, cv2.CV_32F, 0, 1)/4; b = lambda x: cv2.GaussianBlur(x, (0, 0), 1.7*k); xx, yy, xy = b(gx*gx), b(gy*gy), b(gx*gy); s = xx+yy; d = np.sqrt((xx-yy)**2+4*xy*xy); u = lambda x, a, c: (lambda q: q*q*(3-2*q))(np.clip((x-a)/(c-a), 0, 1)); w = u(np.sqrt(s), .025, .075)*u(d/(s+1e-6), .35, .75); th = .5*np.arctan2(2*xy, xx-yy)+np.pi/2; X, Y = np.meshgrid(np.arange(L.shape[1], dtype=np.float32), np.arange(L.shape[0], dtype=np.float32)); cx, cy = np.cos(th).astype(np.float32)*k, np.sin(th).astype(np.float32)*k; o = f*.28
+    for r, g in ((1.1, .22), (2.3, .14)): o += g*(cv2.remap(f, X+cx*r, Y+cy*r, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)+cv2.remap(f, X-cx*r, Y-cy*r, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
+    return f+(o-f)*w[..., None].astype(np.float32)
 _c = {}
 def get(kind, i):
     k = (kind, i)
@@ -120,9 +125,9 @@ def frame(n):
         return grade(np.clip(f, 0, 1), "dark", n, grain=.0065, con=1.10)
     if n < GL0: return grade(np.zeros((H, W, 3), np.float32), "dark", n)
     if n < FO0:      # 全黑里天光一点点透进来：先亮的是天和沙尘，再是车
-        i = n-GL0; g = app(i); g = np.zeros((H, W, 3), np.float32) if g is None else fit(g); x = ss(i, 3, 40); g = np.clip(g**2.2*(x**2.0)*(1+.9*math.exp(-((i-34)/11)**2)), 0, 4); g = (g/(1+np.maximum(g-.75, 0)*.8))**(1/2.2); return grade(np.clip(g, 0, 1), "dusk", n, **WAR)
+        i = n-GL0; g = app(i); g = np.zeros((H, W, 3), np.float32) if g is None else fit(aa(g)); x = ss(i, 3, 40); g = np.clip(g**2.2*(x**2.0)*(1+.9*math.exp(-((i-34)/11)**2)), 0, 4); g = (g/(1+np.maximum(g-.75, 0)*.8))**(1/2.2); return grade(np.clip(g, 0, 1), "dusk", n, **WAR)
     if n < BLK:
-        g = fol(n-FO0); return grade(fit(g), "dusk", n, **WAR) if g is not None else np.zeros((H, W, 3), np.float32)
+        g = fol(n-FO0); return grade(fit(aa(g)), "dusk", n, **WAR) if g is not None else np.zeros((H, W, 3), np.float32)
     if FLAT: b = (n-BLK)/16; k = ss(b, 1.0, 1.19)*(1-ss(b, 5.6, 6.1)); return word()*k      # 黑一拍，字切出来，停五拍，收掉
     i = n-BLK; f = fit(seq("t", i, 144)); g = f**2.2+embers(i/24); return grade(np.clip(g/(1+np.maximum(g-.7, 0)*.7), 0, 1)**(1/2.2), "dark", n, vig=.4, grain=.0065, con=1.08)
 def work(a):

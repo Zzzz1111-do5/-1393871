@@ -416,9 +416,13 @@ def comp_patch(nm):
             lz = np.log(Z1); b_ = 1-ob; wf = g(b_); N_ = np.exp(g(lz*ob)/np.maximum(o_, 1e-5)); F_ = np.exp(g(lz*b_)/np.maximum(wf, 1e-5)); sk = np.clip(g(sky)/np.maximum(wf, 1e-5), 0, 1); zone = (o_ > 2e-3) & (wf > 2e-3)
             qm = np.clip((M-N_)/np.maximum(F_-N_, 1e-2), 0, 1); mx = zone & (qm > .06) & (qm < .94) & (F_ > N_*1.04); w = cv2.dilate(cv2.distanceTransform(cv2.morphologyEx(mx.astype(np.uint8), cv2.MORPH_CLOSE, ones(3)), cv2.DIST_L2, 3).astype(np.float32), ones(15)); wd = np.clip((cv2.GaussianBlur(w, (0, 0), 2.0)/k_-1.8)/1.6, 0, 1)
             I_ = np.log1p(np.maximum(s.C, 0)@np.array([.3, .59, .11], np.float32)*4).astype(np.float32); bx = lambda x: cv2.boxFilter(x, -1, (9, 9)); mi, mp = bx(I_), bx(o_); a_ = (bx(I_*o_)-mi*mp)/(bx(I_*I_)-mi*mi+2e-3); al = np.clip(bx(a_)*I_+bx(mp-a_*mi), 0, 1); x = np.clip((al-.05)/.90, 0, 1); qb = 1-(x*x*(3-2*x)*.5+x*.5)
-            qo = qm*(1-wd)+qb*wd; pure = (wf <= 2e-3); qo = np.where(o_ > 2e-3, np.where(pure, 0, qo), 1); far = (o_ <= 2e-3) | (qo > .985); near = ~far & (qo < .015); e = ~far & ~near
+            Lm = np.maximum(s.C, 0)@np.array([.3, .59, .11], np.float32); n1_, f1_ = cv2.erode(ob, ones(3)), cv2.erode(b_, ones(3)); sg2 = 3.4*k_; g2 = lambda x: cv2.GaussianBlur(x.astype(np.float32), (0, 0), sg2); gn, gf = g2(n1_), g2(f1_); Ln, Lf = g2(Lm*n1_)/np.maximum(gn, 1e-5), g2(Lm*f1_)/np.maximum(gf, 1e-5); cf = np.abs(Lf-Ln)/(Lf+Ln+.03); cf = np.clip((cf-.35)/.30, 0, 1)*np.clip((np.minimum(gn, gf)-2e-3)/6e-3, 0, 1); df_ = Lf-Ln; qc = np.clip((Lm-Ln)/np.where(np.abs(df_) < 1e-3, 1e-3, df_), 0, 1)
+            qo = qm*(1-wd)+qb*wd; qo = qo*(1-cf)+qc*cf; s.lum = (Ln, Lf, np.minimum(gn, gf) > 2e-3); pure = (wf <= 2e-3); qo = np.where(o_ > 2e-3, np.where(pure, 0, qo), 1); far = (o_ <= 2e-3) | (qo > .985); near = ~far & (qo < .015); e = ~far & ~near
             q = np.where(e, qo, np.where(near, 0, q)); D = np.where(e, N_, np.where(near, np.minimum(M, N_*1.05), D)); Fa = np.where(e, F_, np.where(near, D, Fa)); S_ = np.where(e, qo*sk, np.where(near, 0, np.where(far & zone, sk, S_))); D = np.where(far & zone, F_, D); q = np.where(far & zone, 0, q); Fa = np.where(far & zone, F_, Fa)
         s.dist = D.astype(np.float32); s.edge = (np.where(q < .015, 0, q).astype(np.float32), Fa.astype(np.float32)); s._S = s.S = S_.astype(np.float32); s.half = 1; s.dl = s.dist; s.world = None; s.ter = (o_ <= 2e-3) | (far & zone) if ob.any() else np.ones(M.shape, bool); CUR[2] = s; CUR[3] = None; s.ob = ob; s.z1 = Z1; s.hs = hs
+        if CUR[4] is not None:
+            A_, Nz = CUR[4]; W_ = np.array([.3, .59, .11], np.float32); E_ = (np.maximum(s.C, 0)@W_)/np.maximum(A_@W_, .03); gr = (Nz > .8) & (s.dist < 90) & (ob < .5); s.lit = None
+            if gr.sum() > 2000: E_ = cv2.GaussianBlur(np.minimum(E_, np.percentile(E_[gr], 99)).astype(np.float32), (0, 0), 1.6*k_)/float(np.percentile(E_[gr], 90)); x_ = np.clip((E_-.30)/.50, 0, 1); s.lit = np.where(ob > .5, 1, .22+.78*x_*x_*(3-2*x_)).astype(np.float32)
         fast = 2.3 < CUR[0] < T_IMP+.1; tf = (s.ter & (s.dist < 900)).astype(np.float32); bl = lambda x: cv2.GaussianBlur(x, (0, 0), (2.6 if fast else 1.0)*k_); s.dist = s.dl = np.where(tf > 0, np.exp(bl(np.log(s.dist)*tf)/np.maximum(bl(tf), 1e-3)), s.dist).astype(np.float32)      # 地面的距离有采样噪点，流沙和影子会跟着花，先抹匀
     import volren as V; oshadow = V.shadow
     def shadow(cam, depth, v, pos, yaw, sun, sig, world):
@@ -429,7 +433,17 @@ def comp_patch(nm):
             tm = c.ter if depth is c.dl else np.ones(depth.shape, bool); ok = tm & (depth < 900); w2 = world.copy(); w2[ok, 2] = B.land()(world[ok, 0], world[ok, 1])+.04; tf = (tm & (depth < 10500)).astype(np.float32); sg = (6.0 if 2.3 < CUR[0] < T_IMP+.1 else 1.7)*c.W/1536; bl = lambda x: cv2.GaussianBlur(x, (0, 0), sg); CUR[3] = (world, w2, tf, bl, np.maximum(bl(tf), 1e-3))
         _, w2, tf, bl, dn = CUR[3]; a = oshadow(cam, depth, v, pos, yaw, sun, sig, w2)
         return a if a.min() > .985 else np.where(tf > 0, bl(a*tf)/dn, a).astype(np.float32)
-    V.shadow = shadow
+    V.shadow = shadow; orender = V.render
+    def render(cam, depth, *a, **k):
+        c = CUR[2]; r = orender(cam, depth, *a, **k)
+        if CUR[1] is None or c is None or getattr(c, "lum", None) is None: return r
+        if depth is c.dl: CUR[5] = r; return r
+        r1 = CUR[5]
+        if r is None or r1 is None or r1[1] != r[1]: return r
+        x0, y0, x1, y1 = r[1]; z = (slice(y0, y1), slice(x0, x1)); e = c.edge[0][z]; m = (e > .02) & c.lum[2][z]
+        if not m.any(): return r
+        Ln, Lf = c.lum[0][z][m], c.lum[1][z][m]; e_ = e[m]; w = e_*Lf/np.maximum((1-e_)*Ln+e_*Lf, 1e-6); q = r[0].copy(); h_, w_ = m.shape; f_, n_ = q[:h_, :w_, 3][m], r1[0][:h_, :w_, 3][m]; o = q[:h_, :w_, 3]; o[m] = n_+w/e_*(f_-n_); return q, r[1]
+    V.render = render
     def init(s, *a, **k):
         oinit(s, *a, **k)
         if CUR[1] is None: s.half = 1; s.dl = s.dist; s.world = None; return      # 只渲天的那一格
@@ -455,11 +469,11 @@ def comp_patch(nm):
         o = c.C.copy(); oblow(c, *a, **k); d = c.C-o; g = ground(c); bl = lambda x: cv2.GaussianBlur(x, (0, 0), 7.0*c.W/1536); c.C = (o+bl(d)/np.maximum(bl(g), 1e-2)[..., None]*g[..., None]).astype(np.float32)
     for q in (fx, fx2):
         if hasattr(q, "blow"): q.blow = blow
-    CUR = [0.0, None, None, None]; ocompose = fx2.compose
+    CUR = [0.0, None, None, None, None, None]; ocompose = fx2.compose
     def compose(S, t, q, i):
-        CUR[0] = t if nm != "appr" else -1.0; CUR[1:] = [None, None, None]
+        CUR[0] = t if nm != "appr" else -1.0; CUR[1:] = [None]*5
         if nm != "plate":
-            from pic import rexr; w = q["M"].shape[1]; CUR[1] = next(v for k, v in rexr(f"{os.environ['FILM']}/r2/{nm}{'' if w == 1920 else '_%d' % w}/{i:04d}.exr").items() if "Depth" in k).squeeze().astype(np.float32)
+            CUR[4] = (q["A"], q["N"][..., 2]); from pic import rexr; w = q["M"].shape[1]; CUR[1] = next(v for k, v in rexr(f"{os.environ['FILM']}/r2/{nm}{'' if w == 1920 else '_%d' % w}/{i:04d}.exr").items() if "Depth" in k).squeeze().astype(np.float32)
         return ocompose(S, t, q, i)
     def split(s, Z_):
         """零件乱飞的那几十格：一件东西在一格里能抹开四五十个像素。每个像素只存了一次命中的真深度，在附近数一数几成打中近处的零件、几成打中后面，两层各取自己的距离"""
