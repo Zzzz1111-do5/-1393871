@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——导入的原模型贴图没出来时的底色
 --   Studio「导入 3D」时网格和贴图分开上传：贴图没传上去、还在审核或者被拒，零件就是一块白的（导入器把零件颜色设成白色，等贴图盖上）；
 --   没贴图的材质导入器也不一定把颜色带过来。这里按 ImportedTint（tools/models/tint.py：每块零件原贴图按面积取样的平均色 × 材质底色）补：
@@ -16,6 +17,7 @@ do
 end
 
 local state = {}   -- [零件名] = "wait" / "ok" / "bad"
+local badHooks = {}   -- 贴图加载失败时通知（Scenery：叶片贴图出不来就换零件拼的树——上平均色的叶片卡片是一整片实心）
 local live = {}    -- [零件名] = { [复制出来的零件] = true }（弱引用）：等检查结果的
 local bad = {}     -- [模型键] = 贴图没出来的块数
 local reportAt = nil
@@ -67,6 +69,7 @@ local function check(name, src)
     local set = live[name]
     live[name] = nil
     if failed then
+      for _, fn in ipairs(badHooks) do pcall(fn, name) end
       local c = DATA[name]
       local col = Color3.fromRGB(c[1], c[2], c[3])
       for p in pairs(set or {}) do
@@ -97,6 +100,10 @@ function Tint.fix(p, src)
   end
   return p
 end
+
+-- 某块零件的贴图加载失败时叫一声（fn(零件名)）
+function Tint.onBad(fn) table.insert(badHooks, fn) end
+function Tint.testBad(name) for _, fn in ipairs(badHooks) do pcall(fn, name) end end   -- 测试用：当作这块贴图加载失败
 
 -- 有没有这块零件的平均色（调用方没贴图时自己上色用）
 function Tint.color(name)

@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——地图里的载具生成点（车场、停机位）
 --   守方：营地车场（南面一排地面载具、北面直升机停机坪）、机场停机坪（据点 D 在守方手里才能用）
 --   攻方：登陆平台（舰队前面浮在海上的大平台；两侧水面是地面载具的生成点：车站在气垫艇上，自己开去哪个海滩都行）、
@@ -17,7 +18,6 @@ function Depots.init(G)
   local Config, Map = G.Config, G.Map
   local VD = require(RS:WaitForChild("VehDefs"))
   local AD = require(RS:WaitForChild("AirDefs"))
-  local SD = require(RS:WaitForChild("ShipDefs"))
   local V, CF, RGB, MAT = Vector3.new, CFrame.new, Color3.fromRGB, Enum.Material
   local now = os.clock
 
@@ -26,7 +26,7 @@ function Depots.init(G)
   local SOUTH, NORTH = V(0, 0, 1), V(0, 0, -1)
   local USE_R = 14   -- 离终端柱多近才能生成（按键的距离 9 格，服务器宽一点）
 
-  local function defOf(id) return VD.get(id) or AD.get(id) or SD.get(id) end
+  local function defOf(id) return VD.get(id) or AD.get(id) end
   local function models(team, cat)
     local out = {}
     for _, id in ipairs(Config.TeamVehicles(team, cat)) do   -- 两边的型号都有（Config.CrossVehicles；舰艇还是各用各的）
@@ -113,6 +113,55 @@ function Depots.init(G)
     end
     -- 沙海（用户 11-24：「军事基地应该在一起」「固定两边都在双方各自固定位置出生」）：两边主基地一样——车场一排地面车位（基地坐标横着排、
     --   车头朝战场、终端柱在车尾）、三个直升机坪、自己跑道上四个飞机召唤位（终端柱在跑道靠营区那边）；据点 D 的空军基地不再出飞机
+    -- 赤桥雪谷（12-19）：出车位照图上给的表（Map.PADS：每边两处车场，各一排地面车位、一个直升机位；车头朝 BASES[side].fx / fz），
+    --   每个位记着是第几处（zone）——出击页选了哪处就从哪处出（Tech.lua padFor），电脑车挑离目标近的那处（AIVeh.lua）。
+    --   两处的位一处一个地交错排：谁也没选的时候（照表里的先后挑空位）两处轮着出
+    if Map.PADS then
+      for _, team in ipairs({ "atk", "def" }) do
+        local HB = Map.BASES[team]
+        local fwd = V(HB.fx or 0, 0, HB.fz or HB.face or 1)
+        local gl = groundIds(team)
+        local L2, W2 = biggest(gl)
+        local PD = Map.PADS[team]
+        local byZone, nz = {}, 0
+        for _, q in ipairs(PD.veh) do
+          byZone[q.zone] = byZone[q.zone] or {}
+          table.insert(byZone[q.zone], q)
+          nz = math.max(nz, q.zone)
+        end
+        local i = 1
+        while true do
+          local any = false
+          for zi = 1, nz do
+            local q = byZone[zi] and byZone[zi][i]
+            if q then
+              any = true
+              local pos = V(q.x, surface(q.x, q.z), q.z)
+              addPad({ team = team, vid = gl[1], vids = gl, summon = true, kind = "veh", base = CFrame.lookAt(pos, pos + fwd),
+                term = V(q.x - fwd.X * (L2 / 2 + 4), 0, q.z - fwd.Z * (L2 / 2 + 4)), r = 12, size = V(W2 + 2, 0, L2 + 2), zone = q.zone })
+            end
+          end
+          if not any then break end
+          i += 1
+        end
+        local hh = models(team, "heli")
+        for _, q in ipairs(PD.heli) do
+          if #hh == 0 then break end
+          local pos = V(q.x, surface(q.x, q.z), q.z)
+          addPad({ team = team, vid = hh[1], vids = hh, summon = true, kind = "air", base = CFrame.lookAt(pos, pos + fwd),
+            term = V(q.x - fwd.X * 26, 0, q.z - fwd.Z * 26 + 14), r = 24, size = V(30, 0, 30), heli = true, zone = q.zone })
+        end
+        -- 固定翼：空中出生（Map.AIR_START），这里只留一个记号位（终端柱不摆：战雷式里看不见）
+        local jets = models(team, "jet")
+        if #jets > 0 then
+          local a = HB.airSpawn
+          local pos = V(a.x, surface(a.x, a.z), a.z)
+          addPad({ team = team, vid = jets[1], vids = jets, summon = true, kind = "air", base = CFrame.lookAt(pos, pos + fwd),
+            term = V(a.x, 0, a.z + 20), r = 30, size = V(40, 0, 60) })
+        end
+      end
+      return
+    end
     if Map.BASES then
       local F = Map.FOB
       for _, team in ipairs({ "atk", "def" }) do
@@ -438,6 +487,45 @@ function Depots.init(G)
     return true, d
   end
 
+  local airStartN = 0   -- 空中出生的第几架（左右错开）
+  -- 固定翼空中出生的第 n 架出在哪（阿哈加尔 12-01「算了不要机场了」「飞机召唤状态直接飞过来就行」）：自己一侧后方 AS.back 格、离地 AS.h 格
+  --   （轰炸机 AS.hBomber；12-01「召唤的位置离战场太近了」挪远、抬高，见 MapHoggar.lua；按海拔给的照海拔：12-01 夜 1600 米），
+  --   机头朝战场、带 0.8 倍军推最大速度（同试驾的空中出生），几架一起出时左右错开。返回 位置、朝哪边（±1）、速度
+  local function airStart(team, d, n)
+    local AS = Map.AIR_START
+    local B = Map.BASES[team]
+    local face = B.face or 1
+    local bx = B.x + ((n % 5) - 2) * (AS.spread or 600)
+    local bz = B.z - face * (AS.back or 14000)
+    local fwd = V(0, 0, face)
+    if B.fx then   -- 东西向的图（赤桥雪谷）：往自己一侧的后方退、左右错开都按朝战场的那个向量算
+      fwd = V(B.fx, 0, B.fz)
+      local off = ((n % 5) - 2) * (AS.spread or 600)
+      bx = B.x - B.fx * (AS.back or 14000) - B.fz * off
+      bz = B.z - B.fz * (AS.back or 14000) + B.fx * off
+    end
+    local h = (d and d.bomber and AS.hBomber) or AS.h or 1800
+    local gy = Map.height(bx, bz)
+    local alt = (d and d.bomber and AS.altBomber) or AS.alt   -- 按海拔给的；没给的照旧离地 h
+    return V(bx, alt and math.max(alt, gy + 1200) or (gy + h), bz), fwd, ((d and d.vMil) or 200) * 0.8
+  end
+  local function airStartOk(P, p, d)
+    return Map.AIR_START ~= nil and Map.BASES ~= nil and Map.BASES[P.team] ~= nil and not p.heli and not (d and d.heli) and G.spawnAircraftAir ~= nil
+  end
+  -- 这个出车位下一辆 vid 出在哪、朝哪、带多快、是不是在空中（进图前先加载：Tech.lua deployVeh 把这个地方告诉客户端，
+  --   它盖着加载画面先把那一带铺好——用户 12-01 深夜「我进地图前 先让地图预加载好再进去」）；同下面 spawnAt 真出车时的算法
+  function G.padSpawnView(P, p, vid)
+    local d = defOf(vid or p.vid)
+    if p.kind == "air" then
+      if airStartOk(P, p, d) then
+        local pos, fwd, spd = airStart(P.team, d, (airStartN or 0) + 1)
+        return pos, fwd, spd, true
+      end
+      local c = p.base.Position
+      return V(c.X, surface(c.X, c.Z) + ((d and d.gearH) or 5), c.Z), p.base.LookVector, 0, false
+    end
+    return p.base.Position, p.base.LookVector, 0, false
+  end
   local function spawnAt(P, p, load, vid, fuel, mods)
     -- R 币解锁的机型（B-2 199 R 币；Config.Passes）：没买的不给生成（客户端列表里画着锁、点了是购买框）
     local want = vid or p.vid
@@ -459,9 +547,16 @@ function Depots.init(G)
     P.padT = now() + 2
     local e
     if p.kind == "air" then
-      local c = p.base.Position
-      local pos = V(c.X, surface(c.X, c.Z) + d.gearH, c.Z)
-      e = G.spawnAircraft and G.spawnAircraft(P.team, vid, CFrame.lookAt(pos, pos + p.base.LookVector), load, P, fuel)
+      if airStartOk(P, p, d) then
+        -- 固定翼直接在空中出来（见上面 airStart）
+        airStartN = (airStartN or 0) + 1
+        local pos, fwd, spd = airStart(P.team, d, airStartN)
+        e = G.spawnAircraftAir(P.team, vid, CFrame.lookAt(pos, pos + fwd), load, P, fuel, spd)
+      else
+        local c = p.base.Position
+        local pos = V(c.X, surface(c.X, c.Z) + d.gearH, c.Z)
+        e = G.spawnAircraft and G.spawnAircraft(P.team, vid, CFrame.lookAt(pos, pos + p.base.LookVector), load, P, fuel)
+      end
     elseif p.kind == "ship" then
       e = G.spawnShip and G.spawnShip(P.team, p.vid, p.base, P)
     else

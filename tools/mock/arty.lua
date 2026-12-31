@@ -17,7 +17,7 @@ G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 G.Config.Round.prep = 4   -- 准备阶段缩短（测的不是它）
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8101, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]
@@ -139,20 +139,21 @@ for k in pairs(cats) do cl[#cl + 1] = k end
 table.sort(cl)
 check(C.ownXrayOn() and grp >= 5 and hls >= grp, "按住 X：按类别分组上色（" .. table.concat(cl, " ") .. "），每组一个 Highlight")
 check(cats.X_crew and cats.X_engine and cats.X_ammo, "乘员、发动机、弹药都有")
-check(R.services.Players.LocalPlayer.PlayerGui:FindFirstChild("OwnXrayLegend") ~= nil, "屏幕上有图例")
+check(me.PlayerGui:FindFirstChild("OwnXrayLegend") ~= nil, "屏幕上有图例")   -- 测试脚本不在客户端跑：Players.LocalPlayer 是 nil，用进服的那个玩家
 T.key(T.Enum.KeyCode.X, false)
 R.run(0.2)
 check(not C.ownXrayOn() and R.workspace:FindFirstChild("OwnXray") == nil, "松开 X 恢复原样")
-R.as("client", function() C.driveToggleSight() end)
+-- 直瞄的瞄准镜（自行火炮选着榴弹炮时 Shift 是进炮兵视角，不是开镜：直接开镜）
+R.as("client", function() C.driveSetSight(true) end)
 R.run(0.3)
 local inSight = C.drive and C.drive.sight
 T.key(T.Enum.KeyCode.X, true)
 R.run(0.3)
-check(inSight and C.ownXrayOn() and not C.drive.sight, "瞄准镜里按住 X：退到车外看得见")
+check(inSight and C.ownXrayOn() and not C.drive.sight and not C.artyOn(), "瞄准镜里按住 X：退到车外看得见（没进炮兵视角）")
 T.key(T.Enum.KeyCode.X, false)
 R.run(0.3)
-check(C.drive and C.drive.sight, "松开回到瞄准镜里")
-R.as("client", function() C.driveToggleSight() end)
+check(C.drive and C.drive.sight and not C.artyOn(), "松开回到瞄准镜里")
+R.as("client", function() C.driveSetSight(false) end)
 R.run(0.3)
 R.as("client", function() C.wtMapToggle(true) end)
 R.run(0.3)
@@ -169,16 +170,23 @@ for _, it in pairs(TT.byKey) do
   local g = WM.fcsGen(it)
   if g then
     okGen = okGen + 1
-    if it.year < 1965 then check(g == 0, it.key .. " 1965 年以前没有火控计算机") end
+    -- WtMods.GEN_FIX 照真车改过的不算（11-27：M60 / M60A1 有 M17 合像测距仪 + 机械弹道计算机——M60A1 是 M16，一说 M19E1；M13 是 M48 的——第 1 代）
+    if it.year < 1965 and not WM.GEN_FIX[it.key] then check(g == 0, it.key .. " 1965 年以前没有火控计算机") end
   end
 end
 check(okGen >= 10, "有坦克炮的车都定了火控是哪一代（" .. okGen .. " 辆）")
 local m1 = TT.byKey.us_m1a2 or TT.byKey.us_m1a1
 if m1 then
+  -- 12-04：改装照战雷那辆车的改装表——没有「火控升级」那三级了；火控是哪一代看激光测距仪 / 测距仪研究了没有（WtMods.fx 的 gen）
   local L = WM.list(m1)
-  local nF = 0
-  for _, m in ipairs(L) do if m.key == "fcs1" or m.key == "fcs2" or m.key == "fcs3" then nF = nF + 1 end end
-  check(nF == 3, m1.key .. " 的改装树里有三级火控升级（" .. nF .. "）")
+  local nF, lrf = 0, nil
+  for _, m in ipairs(L) do
+    if m.key == "fcs1" or m.key == "fcs2" or m.key == "fcs3" then nF = nF + 1 end
+    if m.fx and m.fx.lrf then lrf = m.key end
+  end
+  check(nF == 0 and lrf ~= nil, m1.key .. " 的改装树：没有三级火控升级，有激光测距仪那一项（" .. tostring(lrf) .. "）")
+  local g0, g1 = WM.fx(m1, {}).gen, WM.fx(m1, WM.all(m1)).gen
+  check(g0 ~= nil and g1 ~= nil and g0 <= 1 and g1 > g0, string.format("%s 原厂没有激光测距：火控第 %s 代；装满：第 %s 代", m1.key, tostring(g0), tostring(g1)))
   local P0, P3 = WM.fcsParams(WM.fcsGen(m1), 0), WM.fcsParams(WM.fcsGen(m1), 3)
   check(P3.sig < P0.sig and P3.rangeT < P0.rangeT and P3.lead >= P0.lead, "升满三级：测距快、散布小、提前量更好")
 end

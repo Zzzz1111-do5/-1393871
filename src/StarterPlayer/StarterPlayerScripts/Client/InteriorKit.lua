@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——载具内饰的零件库（Interior.lua、InteriorDefs.lua 用）
 --   用户 11-21：所有载具一比一还原内饰和里面所有功能性的东西（屏幕等），对标 Steel Beasts，要拿去拍电影
 --   · 坐标一律用真实的米（1 米 = 2.8 格，和 VehDefs 一样）；挂在「组」上：根组 hull（车体，原点在炮塔座圈中心、座圈平面上，不随炮塔转）、
@@ -191,7 +192,7 @@ function B:placard(g, w, h, cf, text, opt)
   l.BackgroundTransparency = 1
   l.Text = text
   l.TextColor3 = opt.fg or RGB(20, 20, 18)
-  l.Font = opt.font or Enum.Font.BuilderSansBold
+  l.Font = opt.font or Enum.Font.Roboto
   l.TextScaled = true
   l.TextWrapped = true
   l.Parent = sg
@@ -299,7 +300,7 @@ function B:screen(g, w, h, cf, page, opt)
         t.BackgroundTransparency = 1
         t.Text = label
         t.TextColor3 = RGB(190, 236, 214)
-        t.Font = Enum.Font.BuilderSansBold
+        t.Font = Enum.Font.Roboto
         t.TextScaled = true
         t.Parent = lg
         local st = Instance.new("UIStroke")   -- 触摸格的细边框（玻璃上画的，不是实体键）
@@ -329,7 +330,7 @@ function B:screen(g, w, h, cf, page, opt)
           t.BackgroundTransparency = 1
           t.Text = label
           t.TextColor3 = opt.keyFg or RGB(176, 214, 255)
-          t.Font = Enum.Font.BuilderSansBold
+          t.Font = Enum.Font.Roboto
           t.TextScaled = true
           t.Parent = lg
           table.insert(self.softkeys, { part = key, label = label, screen = s, side = side, idx = i, col = key.Color })
@@ -354,7 +355,7 @@ function B:screen(g, w, h, cf, page, opt)
         t.BackgroundTransparency = 1
         t.Text = label
         t.TextColor3 = RGB(226, 230, 222)
-        t.Font = Enum.Font.BuilderSansBold
+        t.Font = Enum.Font.Roboto
         t.TextScaled = true
         t.Parent = lg
         table.insert(self.softkeys, { part = key, label = label, screen = s, side = side, idx = i, col = key.Color })
@@ -444,7 +445,7 @@ function B:keyCap(g, s, cf, w, h, label, style, opt)
     l.Position, l.Size = UDim2.fromScale(x, y), UDim2.fromScale(sw, sh)
     l.Text = t
     l.TextColor3 = col
-    l.Font = Enum.Font.BuilderSansBold
+    l.Font = Enum.Font.Roboto
     l.TextScaled = true
     l.TextXAlignment = align or Enum.TextXAlignment.Center
     l.Parent = lg

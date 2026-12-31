@@ -26,7 +26,7 @@ if MAPID then   -- 先进人、选图（同 sands.lua）
   R.run(0.5)
 end
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 me = me or T.join("P1", 8101, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]
@@ -38,7 +38,7 @@ G.pushOne(P)
 R.run(1)
 local C = T.C
 if C.menuShown and C.menuShown() then C.menuEnter() end
-T.actAs(me, "deploy", "rifle", "camp")
+T.actAs(me, "deploy", "rifle", "base")   -- 11-28：「camp」现在的默认图上没有（人没出生、上不了车），同 ammofire 用两边的基地
 R.run(1.5)
 local RS = R.services.ReplicatedStorage
 local VD = R.require(RS:FindFirstChild("VehDefs"))
@@ -142,8 +142,11 @@ R.as("client", function() C.driveLase() end)
 R.run(0.1)
 check(st.fcs.R ~= nil and math.abs(st.fcs.R - trueR) < 12, string.format("激光测距 %s 米（实际 %.0f 米）", tostring(st.fcs.R), trueR))
 for _ = 1, 8 do aimAt(tc) R.run(0.4) end   -- 等炮塔、炮到位（超高角）
-check(#T.texts(string.format("%04d", st.fcs.R or 0)) > 0 and #T.texts(BAL.AMMO[st.fcs.am].sym) > 0,
-  string.format("镜下沿显示测的距离 %04d、弹种 %s", st.fcs.R or 0, BAL.AMMO[st.fcs.am].sym))
+-- 12-27 起是真镜子（SightArt.lua）：测的距离自动装定，镜子下沿的读数走到这个数（写成什么样 gunsight.lua 查）
+do
+  local A = C.gunSight.art.state()
+  check(A.on and st.fcs.R ~= nil and math.abs(A.rv - st.fcs.R) < 1, string.format("镜子的读数走到测的距离（%s / 装定 %s）", tostring(A.rv), tostring(st.fcs.R)))
+end
 local se = st.fcsSE or 0
 check(se > 0.0015 and se < 0.012, string.format("超高角 %.2f 密位（%.3f°）", se * 1000, math.deg(se)))
 
@@ -160,20 +163,31 @@ local function sample()
     if q.Z < -1 then table.insert(track.pts, { x = q.X / -q.Z, y = q.Y / -q.Z, d = -q.Z / S }) end
   end
 end
+local lastShell = nil   -- 打出去的这一发（服务器 G.launch 那一刻记下：打中了它就从 G.shots 里收走了，事后翻不到）
+do
+  local launch0 = G.launch
+  G.launch = function(sh, ...)
+    local r = launch0(sh, ...)
+    if type(sh) == "table" and sh.kind == "shell" then lastShell = r or sh end
+    return r
+  end
+end
 local function shoot(wantAmmo)
   local hp0 = tgt.hp
+  local hits0 = G.wtHits or 0   -- 战雷式伤害：没击毁的命中不扣车的血（伤的是乘员、模块），按命中次数认
   local nShots = #G.shots
+  lastShell = nil
   R.as("client", function() C.driveTryFire() end)
   R.run(1 / 60)
-  local s = G.shots[#G.shots]
-  local v0 = s and s.vel.Magnitude / S or 0
+  local s = lastShell or G.shots[#G.shots]
+  local v0 = s and s.vel and s.vel.Magnitude / S or 0
   for _ = 1, 260 do
     R.run(1 / 60)
     sample()
-    if tgt.hp < hp0 then break end
+    if tgt.hp < hp0 or (G.wtHits or 0) > hits0 then break end
   end
   R.run(0.3)
-  return tgt.hp < hp0, v0, nShots
+  return tgt.hp < hp0 or (G.wtHits or 0) > hits0, v0, nShots
 end
 local pathDump = TEST_ARGS:match("dump=(%S+)")   -- 把镜里看到的曳光弹路线写成 JSON（画图看）
 local dumped = {}
@@ -204,13 +218,31 @@ print("③ 测了距开炮（穿甲弹）")
 tgt.hp = 1e6   -- 靶车打不坏（几发都打同一辆）
 check(st.fcs.am == BAL.GUN.gun120[1] or VEH ~= "m1a2", "默认弹种 " .. tostring(st.fcs.am))
 local hit, v0 = shoot()
+-- 钢针（用户 11-28「钢针打出去的效果跟尾烟要有区别」）：M829A3 打出去炮口外面弹托三瓣飞开、弹芯细（不冒烟）
+local sab = lastShell and lastShell.sab
+check(sab == "fs", "服务器认得这是钢针（尾翼稳定脱壳穿甲弹，sab = " .. tostring(sab) .. "）")
+check(C.fxSabotSeen ~= nil and C.fxSabotSeen >= 3, "炮口外面弹托三瓣飞开（" .. tostring(C.fxSabotSeen) .. " 瓣）")
+-- 用户 11-28「然后钢针打出去的尾烟也改成战雷那样的」：后面拖一道细的淡白烟线（Trail），不是导弹那样一团团的烟
+check(C.fxDartTrails ~= nil and C.fxDartTrails >= 1, "钢针后面拖一道细的淡白尾迹（" .. tostring(C.fxDartTrails) .. " 条）")
 check(math.abs(v0 - BAL.AMMO[st.fcs.am].v0) < 30, string.format("服务器打出去 %.0f 米 / 秒（%s 初速 %d）", v0, BAL.AMMO[st.fcs.am].name, BAL.AMMO[st.fcs.am].v0))
 check(hit, "打中了靶车（剩 " .. math.floor(tgt.hp) .. "）")
 local midAp = report("穿甲弹")
 
 print("④ Q 换破甲弹（M830），测距再打")
-T.tap(Enum.KeyCode.Q)
-R.run(0.1)
+-- 第一发（M829A3）把靶车打毁了（战雷式伤害：弹药殉爆，血量锁不住）：原地换一辆新的——原来接着打残骸，炮弹从残骸里穿过去，这一段一直不过
+if not tgt.alive then
+  G.removeEnt(tgt)
+  R.run(0.3)
+  tgt = G.newVehicle("atk", "ztz99a", G.vehBaseAt(tdef, pick.tx, pick.tz, side))
+  R.run(0.6)
+  tgt.hp = 1e6
+  tc = tgt.root.CFrame.Position + V3(0, 0.6, 0)
+end
+for _ = 1, 6 do   -- Q 一下下轮着换（12-04：弹药表照战雷那辆车——M830、M829A2、M830A1、M829A3、M908；首发弹是 M829A3）
+  T.tap(Enum.KeyCode.Q)
+  R.run(0.1)
+  if st.fcs.am == "m830" then break end
+end
 check(st.fcs.am == "m830", "Q 换成 " .. tostring(st.fcs.am))
 for _ = 1, 17 do aimAt(tc) R.run(0.4) end   -- 换了弹种要重新装填（6 秒多）
 R.as("client", function() C.driveLase() end)
@@ -222,7 +254,11 @@ local midHeat = report("破甲弹")
 if midAp and midHeat then check(midHeat > midAp * 1.4, string.format("破甲弹弹道更弯：中段比瞄准线高 %.2f 密位（穿甲弹 %.2f）", midHeat * 1000, midAp * 1000)) end
 
 print("⑤ 不测距（战斗瞄准距离）打远处")
-for _ = 1, 3 do T.tap(Enum.KeyCode.Q) R.run(0.05) end   -- 换回穿甲弹（多用途、高爆多用途、穿甲）
+for _ = 1, 6 do   -- 换回穿甲弹（Q 一下下轮着换：多用途、高爆多用途、金属射流弹……，换到为止）
+  if st.fcs.am == "m829a3" then break end
+  T.tap(Enum.KeyCode.Q)
+  R.run(0.05)
+end
 check(st.fcs.am == "m829a3", "又换回 " .. tostring(st.fcs.am))
 st.fcs.R, st.fcs.laseT = nil, nil
 for _ = 1, 17 do aimAt(tc) R.run(0.4) end
@@ -236,16 +272,28 @@ else
   check(true, "靶车不够远（" .. math.floor(trueR) .. " 米），战斗瞄准距离照样打得中")
 end
 check(tgt.hp <= hpB, "（剩 " .. math.floor(tgt.hp) .. "）")
-print("⑥ SEPv2 的第四种弹：M1028 霰弹（没有弹药数据链，没有 AMP）")
-for _ = 1, 3 do T.tap(Enum.KeyCode.Q) R.run(0.05) end   -- 穿甲 → 破甲 → 多用途 → 霰弹
-check(st.fcs.am == "m1028", "Q 换到 " .. tostring(st.fcs.am))
-for _ = 1, 17 do aimAt(tc) R.run(0.4) end
-local nb, ns0 = 0, #G.shots
-local bs0 = G.botShot
-G.botShot = function(...) nb = nb + 1 return bs0(...) end
-R.as("client", function() C.driveTryFire() end)
-R.run(0.2)
-G.botShot = bs0
-check(nb == BAL.AMMO.m1028.pellets and #G.shots == ns0, string.format("霰弹打出去一锥 %d 道弹丸，没有飞炮弹（%d 发）", nb, #G.shots - ns0))
+print("⑥ 弹药表照战雷那辆车（M1A2 SEP V2）：Q 轮一圈五种，没有霰弹、金属射流弹")
+do
+  local seen, order = {}, {}
+  for _ = 1, 8 do
+    local k = C.driveNextAm(st.d.weapons[1]) or st.fcs.am   -- 12-27：膛里装好了的，Q 换的是下一发
+    if not seen[k] then seen[k] = true order[#order + 1] = k end
+    T.tap(Enum.KeyCode.Q)
+    R.run(0.05)
+  end
+  local n = 0
+  for _ in pairs(seen) do n = n + 1 end
+  check(n == 5 and seen.m830 and seen.m829a2 and seen.m830a1 and seen.m829a3 and seen.m908 and not seen.m1028 and not seen.jet120,
+    "Q 轮到的弹：" .. table.concat(order, "、"))
+  for _ = 1, 20 do R.run(0.4) end   -- 等装填
+  lastShell = nil
+  local nb, bs0 = 0, G.botShot
+  G.botShot = function(...) nb = nb + 1 return bs0(...) end
+  T.remoteAs(me, "Drive", { op = "fire", w = "gun120", am = "m1028", dir = P.vehicle.root.CFrame.LookVector, ty = P.vehicle.ty or 0, gp = P.vehicle.gp or 0 })
+  R.run(0.1)
+  G.botShot = bs0
+  check(nb == 0 and lastShell ~= nil and lastShell.w and lastShell.w.ammo ~= "m1028",
+    "绕过客户端要打霰弹：服务器不认（打出去的是 " .. tostring(lastShell and lastShell.w and lastShell.w.ammo) .. "，弹丸 " .. nb .. " 道）")
+end
 check(#R.errors == 0, "全程没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

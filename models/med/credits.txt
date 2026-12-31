@@ -1,0 +1,20 @@
+「铁冠」（Iron Crown）模型素材来源
+==================================
+
+本文件夹的 .glb 是 tools/med/men.py、tools/med/horse.py 用下面这些素材拼、改、烘出来的（士兵拼装、程序生成的盔甲 / 头盔、兵器摆放、骨架精简、贴图烘焙都是自己做的）：
+
+全部来自 Quaternius（https://quaternius.com），许可证 CC0 1.0（公有领域，不要求署名；这里照样写上）：
+  - Universal Base Characters（人体、头发）
+  - Modular Character Outfits - Fantasy（农夫、游侠服装）
+  - Medieval Weapons Pack（剑、矛、盾、弓、箭、匕首）
+  - Universal Animation Library、Universal Animation Library 2（动作；src/ReplicatedStorage/MedAnim.lua 由它们 + tools/med/anim.py 新做的动作转来）
+  - Farm Animals（马）
+下载的都是作者自己设成免费的那一档（itch.io 上最低价 0 的 Standard 版）。
+
+文件：
+  levy_a.glb / levy_b.glb      民兵矛手（棉甲、壶盔 / 布帽、长矛、圆盾）
+  maa_a.glb / maa_b.glb        披甲步兵（锁甲、罩袍、护鼻盔 / 壶盔、剑、鸢盾）
+  archer_a.glb / archer_b.glb  长弓手（游侠皮甲、兜帽 / 布帽、长弓、箭袋）
+  knight.glb                   骑士（锁甲、罩袍、平顶大盔、骑枪、鸢盾）
+  lord.glb                     主帅（带冠大盔、披风、剑）
+  horse.glb                    战马（马衣、钢面甲、马鞍）

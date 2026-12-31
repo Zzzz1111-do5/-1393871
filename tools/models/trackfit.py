@@ -7,7 +7,7 @@
 #   · 轮廓 = 履带最高处以下这些点的凸包（下段、诱导轮、主动轮、上段）；简化成二三十个点
 #   python3 -I tools/models/trackfit.py tools/models models/veh <输出 lua> [核对图目录]
 #   输出 src/ReplicatedStorage/TrackLoops.lua：TL[模型键] = { xi, xo, top, pts = { z1, y1, z2, y2, … } }（格，原点车底中心，−Z 朝前，同 ImportedMeta）
-import json, os, sys
+import json, os, re, sys
 import numpy as np
 
 sys.path.insert(0, sys.argv[1])
@@ -17,16 +17,48 @@ GLB_DIR, OUT = sys.argv[2], sys.argv[3]
 REVIEW = sys.argv[4] if len(sys.argv) > 4 else None
 # 履带车的原模型（轮式车、牵引炮、固定阵地不要）
 KEYS = ['t72b3', 't80u', 't90m', 't64', 'ztz96', 'ztz99a2', 'm1a1', 'm1a1i', 'm1a2dc', 'leo1', 'leo2a6', 'leo2a7v', 'leclerc', 'm60a3',
-        'type74', 'type10', 'kitera', 'm551', 'm2a3', 'bmp1', 'bmp2', 'm109', 'pzh2000', 'm270', 'gepard', 'm163', 't625', 'type59']
+        'type74', 'type10', 'kitera', 'm551', 'm2a3', 'bmp1', 'bmp2', 'm109', 'pzh2000', 'm270', 'gepard', 'm163', 't625', 'type59', 't3485', 'mbt70', 'su100', 'marder',
+        'bmpt', 'zbd04g',   # 11-29：BMPT（原来漏了：履带不转）、04 式改
+        'pz3j', 'pz4h', 'tiger1', 'sherman', 'm26', 't34m42', 'kv1', 'chiha', 'chinu', 't26']   # 12-16 二战的坦克
 # 个别车自动找的上沿不对：手工给（格，离车底）
-TOP_FIX = {}
+TOP_FIX = {'bmpt': 3.2}   # 11-29 BMPT：侧裙、爆反把上面一段挡住了，自动找不到上沿（同底盘 T-90 的履带上沿在主动轮顶上，约 3.2 格）
+TOP_FIX.update({'m26': 3.9, 't26': 2.9, 't34m42': 2.8})   # 12-16：M26（托带轮和上面一段连成一片，没有空档）、T-26（上面一段前高后低，取中）自动找不到上沿；
+#   T-34（没有托带轮，上面一段直接压在大负重轮顶上）自动的量到了车体侧翼底下（3.5）。都是侧视加刻度线的点图里量的
+# 12-16：认出来的履带块里混着别的零件（减面后按段切的块：T-34 的天线、KV-1 / 九七式车尾的零件），外轮廓被拉歪——不藏原来的履带、不用外轮廓
+NO_LOOP = {'t34m42', 'kv1', 'chiha', 'm26'}   # M26：Body_2 里连着负重轮，外轮廓下半截斜着穿过负重轮
 # 上面一段量到了挡泥板 / 车体上（核对图里看的）：这几辆只画下面一段
-NO_TOP = {'m109', 'm163', 'm60a3', 't90m', 'type74'}
+NO_TOP = {'m109', 'm163', 'm60a3', 't90m', 'type74', 'bmpt'}
+
+
+META = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'ImportedMeta.lua')
+_meta_txt = None
+
+
+def meta_off(key):
+    """ImportedMeta 里这个模型的整车偏移 off（12-11 第七十六包：M270 的原模型整车偏右 1.1 格，游戏里 VehModels 挪回车中心——
+       量履带也先挪回来：这里按「左右对称、量右边那条」量，不挪的话两边的履带板都偏出去 1.1 格）。没有就是 0"""
+    global _meta_txt
+    if _meta_txt is None:
+        _meta_txt = open(META, encoding='utf-8').read() if os.path.exists(META) else ''
+    i = _meta_txt.find('\n    %s = { ' % key)
+    if i < 0:
+        return np.zeros(3)
+    line = _meta_txt[i + 1:_meta_txt.find('\n', i + 1)]
+    head = line[:line.find('parts = {')] if 'parts = {' in line else line
+    m = re.search(r'[{ ]off = \{ ([-\d.]+), ([-\d.]+), ([-\d.]+) \}', head)
+    return np.array([float(m.group(1)), float(m.group(2)), float(m.group(3))]) if m else np.zeros(3)
+
+
+def shifted(ms, off):
+    if np.any(off != 0):
+        for m in ms:
+            m.P = m.P + off
+    return ms
 
 
 def cloud(key):
     J, BIN = glbio.read_glb(os.path.join(GLB_DIR, key + '.glb'))
-    ms = [m for m in glbio.meshes(J, BIN) if '__Body' in m.node or '__W' in m.node]
+    ms = shifted([m for m in glbio.meshes(J, BIN) if '__Body' in m.node or '__W' in m.node], meta_off(key))
     if not ms:
         return None
     P = np.concatenate([m.P for m in ms])
@@ -145,10 +177,10 @@ def simplify_open(pl, tol=0.05):
 #   还要分「纯履带」和「履带里还带着别的」：自己侧视填满后往里缩 1 格的那片，纯履带是空的（量过的 20 来块全是 0%；
 #     履带板本身连诱导齿侧视有 0.6 格厚，缩得少了会误伤），勒克莱尔的块带着六个负重轮的胎圈（99%）、10 式的带着侧裙板（22%）——
 #     这种不能藏（藏了负重轮少一圈、侧裙板没了），只能盖住
-def belt_parts(J, BIN, xi, xo, tlen):
+def belt_parts(J, BIN, xi, xo, tlen, off=None):
     from scipy.spatial import ConvexHull
     out = []
-    for m in glbio.meshes(J, BIN):
+    for m in shifted(glbio.meshes(J, BIN), off if off is not None else np.zeros(3)):
         P = m.P[np.unique(m.idx.reshape(-1))]
         if len(P) < 40:
             continue
@@ -329,15 +361,16 @@ for key in KEYS:
     i0 = min(range(len(poly)), key=lambda i: (poly[i][0], poly[i][1]))   # 最前（z 最小）
     i1 = max(range(len(poly)), key=lambda i: (poly[i][0], -poly[i][1]))  # 最后
     # 凸包是逆时针（z 往右、y 往上）：从最前往后走下面那半条
-    chain, i = [poly[i0]], i0
-    while i != i1:
-        i = (i + 1) % len(poly)
-        chain.append(poly[i])
-    if np.mean([p[1] for p in chain]) > half * 0.6:   # 走反了（走的是上面那半条）
-        chain, i = [poly[i0]], i0
+    def walk(step):
+        ch, i = [poly[i0]], i0
         while i != i1:
-            i = (i - 1) % len(poly)
-            chain.append(poly[i])
+            i = (i + step) % len(poly)
+            ch.append(poly[i])
+        return ch
+    # 两个方向各走一条，取平均高度低的那条（下半条）。12-16：原来只走一条、平均高度超过「一半高度 × 0.6」就算走反了——
+    #   M26 上沿 3.9（负重轮大、托带轮高）时下半条两头弧上的点多，平均也超过了，翻成了上面那条（一根横线）
+    ca, cb = walk(1), walk(-1)
+    chain = ca if np.mean([p[1] for p in ca]) <= np.mean([p[1] for p in cb]) else cb
     chain = simplify_open(chain)
     zc0, zc1 = float(low[:, 2].min()), float(low[:, 2].max())
     poly = chain
@@ -348,7 +381,9 @@ for key in KEYS:
     # 单独的履带块：游戏里藏起来，整圈按它们的外轮廓
     J_, BIN_ = glbio.read_glb(os.path.join(GLB_DIR, key + '.glb'))
     pz = [p[0] for p in poly]
-    belts = belt_parts(J_, BIN_, xi, xo, max(pz) - min(pz))
+    belts = belt_parts(J_, BIN_, xi, xo, max(pz) - min(pz), meta_off(key))
+    if key in NO_LOOP:
+        belts = []
     pure = [(nm, m) for nm, m, ok in belts if ok]
     use = pure or [(nm, m) for nm, m, ok in belts]
     loopC = None
@@ -395,7 +430,8 @@ for key in KEYS:
         os.makedirs(REVIEW, exist_ok=True)
         im.save(os.path.join(REVIEW, key + '.png'))
 
-lines = ['-- 履带轮廓（tools/models/trackfit.py 从原模型量的，别手改）：客户端 Tracks.lua 照它套一圈会转的履带板',
+lines = ['--!optimize 2',
+         '-- 履带轮廓（tools/models/trackfit.py 从原模型量的，别手改）：客户端 Tracks.lua 照它套一圈会转的履带板',
          '--   TL[模型键] = { xi 履带内边, xo 外边（|x|，左右对称）, top 上面一段的高度, z0 / z1 上面一段画到哪（前、后）,',
          '--     pts = { z1, y1, z2, y2, … } 下面一段：车头那头 → 贴地 → 车尾那头的折线（格，原点车底中心，−Z 朝前）,',
          '--     原模型履带是单独的块的（大多数）：trk = { 块名… } 游戏里套上履带板时把它们藏起来（不然看着是两副履带）；',

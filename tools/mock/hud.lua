@@ -126,20 +126,30 @@ check(not T.visible(ring) and not T.visible(find("AirCenter")), "平显收起来
 local belly = st.cf:PointToObjectSpace(cam.CFrame.Position)
 check(belly.Y < 0 and math.abs(belly.X) < 1, string.format("镜头在机腹下面（机身坐标 %.1f, %.1f, %.1f）", belly.X, belly.Y, belly.Z))
 local em = find("EoMode")
-check(em and em.Text:find(C.T("eo.tv"), 1, true), "左上写着模式：" .. tostring(em and em.Text))
+-- 12-02 起一进去是热成像白热（用户「处理敌载具 路面就用灰色吧 这样看得清」）：车辆高亮、DayNight 把光照压平（地面整片灰）
+check(em and em.Text:find(C.T("eo.whot"), 1, true), "左上写着模式（一进去热成像白热）：" .. tostring(em and em.Text))
+do
+  local Lt = R.services.Lighting
+  local hl0 = cam:FindFirstChild("EoHeat")
+  check(hl0 and hl0.Enabled and Lt.EnvironmentDiffuseScale == 0 and Lt.Brightness <= 0.5,
+    string.format("热成像：车辆高亮、地面压成均匀的灰（太阳 %.2f、天光反照 %.2f）", Lt.Brightness, Lt.EnvironmentDiffuseScale))
+end
 local yaw0, aim0 = st.eoYaw, st.aimYaw
 R.mouseDelta = R.Vector2.new(120, 60)
 R.run(0.1)
 check(st.eoYaw ~= yaw0 and st.aimYaw == aim0, string.format("鼠标只转吊舱（吊舱 %.2f → %.2f，飞机航向 %.2f 不变）", yaw0, st.eoYaw, st.aimYaw))
 T.tap(Enum.KeyCode.Z)
 R.run(1)
-check(st.zoom == 4 and cam.FieldOfView < 30, string.format("Z 变焦 4×（视场 %.0f°；再按 12×、30×，用户：光电要看得远一点）", cam.FieldOfView))
-T.tap(Enum.KeyCode.V)
+-- （12-01 起一进光电就是 4 倍，Z 一档档 4 → 8 → 16 → 30：见 eoview.lua；原来这里查的是 1 → 4 倍）
+-- 12-06 夜照战雷：变焦键在这一型光学的最小、最大倍率之间跳（范围按机型，C.podZr）
+local zr = C.podZr()
+check(st.zoom == zr[2] and cam.FieldOfView < 70 / zr[2] + 2, string.format("Z 变焦：最小 %s 倍 → 最大 %s 倍（现在 %s 倍，视场 %.1f°）", tostring(zr[1]), tostring(zr[2]), tostring(st.zoom), cam.FieldOfView))
+T.tap(Enum.KeyCode.B)   -- 战雷「热成像配色」：白热 ↔ 黑热（V 是热成像 ↔ 电视）
 R.run(0.2)
 local cc = R.services.Lighting:FindFirstChild("EoCC")
 local hl = cam:FindFirstChild("EoHeat")
-check(st.eoMode == 2 and cc and cc.Enabled and hl and hl.Enabled, "V 切到热成像白热（画面调色、实体高亮）")
-check(em.Text:find(C.T("eo.whot"), 1, true) ~= nil, "模式字跟着变：" .. em.Text)
+check(st.eoMode == 2 and cc and cc.Enabled and hl and hl.Enabled and hl.FillColor.R < 0.1, "B 切到热成像黑热（画面调色、实体压黑）")
+check(em.Text:find(C.T("eo.bhot"), 1, true) ~= nil, "模式字跟着变：" .. em.Text)
 local v = C.views and C.views[e.model]
 local hidden = v and v.M and v.M.plist[1] and v.M.plist[1].LocalTransparencyModifier == 1
 check(hidden, "自己的飞机藏起来（不挡吊舱）")
@@ -148,6 +158,7 @@ check(hint and hint.Text:find("P", 1, true) and hint.Text:find("V", 1, true), "�
 T.tap(Enum.KeyCode.P)
 R.run(1)
 check(not st.eo and not T.visible(find("EoView")) and not cc.Enabled and not hl.Enabled, "再按 P 回到平显，调色、高亮关掉")
+check(R.services.Lighting.Brightness > 0.5, string.format("出了吊舱光照回来（太阳 %.2f）", R.services.Lighting.Brightness))
 check(v and v.M.plist[1].LocalTransparencyModifier == 0, "自己的飞机又看得见了")
 check(cam.FieldOfView > 60, string.format("视场回来了（%.0f°）", cam.FieldOfView))
 
@@ -211,17 +222,28 @@ if js and foe then
   -- 雷达屏是扫描的（E 11-24 战雷式雷达屏）：波束扫过目标才截获，最多一个扫描周期；等的时候敌机一直摆在正前方
   T.runUntil(function()
     foe.root.CFrame = js.cf * CF(60, 20, -700)
+    if not js.lock and w and w.seeker == "radar" and C.radarHas and C.radarHas(js, foe.model) then   -- 雷达弹照战雷手动锁（11-27）：屏上有了它，R 选中、Alt+F 锁定
+      T.tap(Enum.KeyCode.R)
+      T.tap(Enum.KeyCode.Y)   -- Y 锁定（原来 Alt+F）
+    end
     return js.lock ~= nil
   end, 4)
   check(js.lock ~= nil and w and w.kind == "aam", "锁着前方的 A-10（" .. tostring(js.wl[js.wi]) .. "）")
   local lm = find("LockMark")
+  -- 等的时候敌机一直跟着飞机摆在前面（off：相对机头的位置）：一直在飞的目标。原来只摆一下、敌机就停在半空——
+  --   脉冲多普勒雷达对停着不动（视线上没速度）的目标本来就置零看不见：这一段几条原来是靠「摆一下」那一跳算出来的假速度才过的
+  --   （11-27 审查：G.velTrack 停了很久以后的一跳不再算速度）
+  local function holdFoe(t, off)
+    for _ = 1, math.max(1, math.floor(t * 30 + 0.5)) do
+      foe.root.CFrame = js.cf * (off or CF(60, 20, -700))
+      R.run(1 / 30)
+    end
+  end
   if js.lock and lm then   -- 战雷式锁定（用户 11-23）：细的绿方框、框上型号、右边距离和接近速度
-    js.lockT = 0.5 * (w.lockTime or 1)
-    R.run(1 / 60)
+    -- 12-05 照战雷：没有「锁定进度」——雷达跟上了、导引头看得见就是锁上（原来这里先看半截进度）
     local box = lm:FindFirstChildOfClass("UIStroke")
-    check(T.visible(lm) and lm:GetAttribute("Locked") == false and math.abs((lm:GetAttribute("Progress") or 0) - 0.5) < 0.1,
-      string.format("锁定中：目标上的方框（进度 %.2f），还没锁上", lm:GetAttribute("Progress") or -1))
-    R.run((w.lockTime or 1) * 0.6)
+    holdFoe(0.3)
+    check(T.visible(lm), "目标上有方框")
     local nm, rg = lm:FindFirstChild("TargetName"), lm:FindFirstChild("TargetRange")
     check(lm:GetAttribute("Locked") == true and box ~= nil and box.Transparency < 0.5, "锁上了：方框常亮")
     check(nm ~= nil and nm.Text ~= "" and rg ~= nil and rg.Text:match("%d") ~= nil,
@@ -241,31 +263,28 @@ if js and foe then
     -- 被雷达锁定告警（战雷的 RWR，A 11-24）：雷达弹锁着敌机，客户端半秒报一次服务器（服务器转告被锁那架的飞行员）；
     --   自己被锁：屏幕上「被雷达锁定！」
     if lm:GetAttribute("Seeker") == "radar" then
-      R.run(0.6)
+      holdFoe(0.6)
       check(jet.lockPingT ~= nil, "雷达弹锁着敌机：报给了服务器（服务器转告被锁的那架）")
     end
     R.as("server", function() G.R.Drive:FireClient(me, { op = "rwrLock", by = foe.id, full = true }) end)
     local seen = false
     for _ = 1, 20 do   -- 字一闪一闪的（亮七成）：看 0.6 秒里出没出现过
-      R.run(1 / 30)
+      holdFoe(1 / 30)
       if #T.texts(C.T("air.radarLock")) > 0 then seen = true end
     end
     check(js.rwrLockT ~= nil and seen, "被敌机雷达锁着：屏幕上写「被雷达锁定！」")
     js.rwrLockT = nil
-    foe.root.CFrame = js.cf * CF(60, 20, -700)   -- 上面多飞了一秒多：敌机摆回正前方
-    R.run(0.3)
+    holdFoe(0.3)   -- 敌机在正前方
     check(box and box.Color.G > 0.8 and box.Color.R < 0.6, "在离轴角里：框是绿的")
-    foe.root.CFrame = js.cf * CF(520, 20, -640)   -- 往右偏 39°（霹雳-15 离轴角 22°、跟踪 48°）
-    R.run(0.3)
-    check(js.lock ~= nil and js.lock.out == true and lm:GetAttribute("InCone") == false and box.Color.R > 0.9 and box.Color.G > 0.7 and box.Color.B < 0.4,
+    holdFoe(0.3, CF(520, 20, -640))   -- 往右偏 39°（霹雳-15 离轴角 22°、跟踪 48°）
+    check(js.lock ~= nil and js.lock.out == true and lm:GetAttribute("InCone") == false and box.Color.R > 0.8 and box.Color.G > 0.6 and box.Color.B < 0.45,
       "出了导弹的离轴角：锁还在、框变黄")
     local function stores() local n = 0 for i, v in ipairs(js.stores or {}) do n = n + v end return n end
     local s0 = stores()
     T.tap(Enum.KeyCode.F)
-    R.run(0.3)
+    holdFoe(0.3, CF(520, 20, -640))
     check(stores() == s0, string.format("这时按 F 不发射（挂载 %d → %d）", s0, stores()))
-    foe.root.CFrame = js.cf * CF(60, 20, -700)
-    R.run(0.3)
+    holdFoe(0.3)
     check(js.lock ~= nil and not js.lock.out and box.Color.G > 0.8 and box.Color.R < 0.6, "回到离轴角里：框变回绿的")
   end
   -- N：夜视 → 热成像 → 关（不用光电吊舱）

@@ -1,3 +1,4 @@
+--!optimize 2
 -- 自动生成（tools/weapons/optics.mjs），别手改：M1A2 SEPv2 车长显示单元的机壳和屏框（本项目，自制（照用户发来的钢铁猛兽截图量的比例，tools/weapons/gen_cdus.mjs 程序生成））的网格和底色贴图
 --   没在 Studio 导入 models/optics/ip_cdus.glb 时，客户端用 EditableMesh / EditableImage 现生成（贴图缩小、调色板压缩；法线、粗糙度贴图不带）
 --   parts[块名] = { n 顶点数, t 三角形数, b 包围盒（顶点按它量化成 16 位）, pos / nrm（每个 8 位）/ uv（16 位，范围 ub）/ idx（16 位）, col 底色, tex = { w, h, pal 调色板, px 每像素的色号 } }

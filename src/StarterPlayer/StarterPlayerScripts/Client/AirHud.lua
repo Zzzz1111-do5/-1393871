@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——开飞机的界面（用户 11-19：「飞机操作界面也改成参考这个」，给了几张手机空战游戏的截图；
 --   之后要求形状、光晕都照截图）。布局、形状、比例、光晕照截图做，图都是自己画的（HudIcons：每架飞机原模型拍的平涂侧影、六边形、弹的图标、
 --   机头的全息标记……），配色跟开坦克的界面一套（绿色全息）：
@@ -32,7 +34,7 @@ function AirHud.init(G)
   local HOLO, TXT, MUTE, INK = TH.C.HUD, TH.C.TEXT, TH.C.MUTE, TH.C.BG   -- 全息绿（用户 11-21：蓝色全部改成绿色，原来青色 110, 226, 240）
   local YEL, BAD = TH.C.WARN, TH.C.BAD
   local METAL, METAL_EDGE, METAL_ICON = RGB(138, 146, 152), RGB(200, 206, 210), RGB(226, 230, 232)
-  local BOLD, MONO = Enum.Font.BuilderSansBold, Enum.Font.RobotoMono
+  local BOLD, MONO = Enum.Font.Roboto, Enum.Font.RobotoMono
   local WHITE = Color3.new(1, 1, 1)
   local mobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
 
@@ -270,11 +272,19 @@ function AirHud.init(G)
   A.aim.Visible = false
   A.aim.Size = UDim2.fromOffset(18, 18)   -- 战雷的提前量小圈
   -- 战雷式鼠标瞄准的小圈（Fly.lua 的 info.maim：鼠标想去的方向；飞机往这里追，机头的「+」跟过来）：白色细圈、中间一个点
-  A.maim = round(frame(gui, UDim2.fromOffset(22, 22), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
+  --   12-05 晚（用户「所有准心」）：照战雷官方维基的截图量——直径 40 像素（1080 高）的灰白细圈、半透明、中间没有点（原来 22 像素 + 中心点）
+  A.maim = round(frame(gui, UDim2.fromOffset(40, 40), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
   A.maim.Name = "MouseAim"
-  stroke(A.maim, WHITE, 1.4, 0.15)
-  round(frame(A.maim, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), WHITE, 0.15, V2(0.5, 0.5)))
+  stroke(A.maim, Color3.fromRGB(232, 232, 228), 1.5, 0.3)
+  A.maimScale = Instance.new("UIScale")
+  A.maimScale.Parent = A.maim
   A.maim.Visible = false
+  -- 直升机机头炮塔真朝着的那一点（Fly.lua 的 info.gunAt）：一个小十字——炮塔随动追鼠标环，追上了叠在圈中间
+  A.gunX = frame(gui, UDim2.fromOffset(14, 14), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
+  A.gunX.Name = "GunCross"
+  frame(A.gunX, UDim2.fromOffset(14, 2), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  frame(A.gunX, UDim2.fromOffset(2, 14), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  A.gunX.Visible = false
   -- 战雷式机炮提前量（Fly.lua 的 info.lead：敌机的提前量点，炮弹飞过去的时间里它飞到哪、炮弹往下掉多少都算上）：琥珀色小圈 + 中心点，
   --   旁边写距离；机头的「+」压上去开炮就打得中（战雷的固定机炮顺着机头打，不再自动黏住目标）
   A.lead = round(frame(gui, UDim2.fromOffset(18, 18), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
@@ -362,6 +372,114 @@ function AirHud.init(G)
     end
   end
 
+  ---------------------------------------------------------------- 正下方：动作栏（12-02 用户「飞机下面可以选择的ui栏做出来 要跟战雷一样」）
+  --   一排方格：格子上面一小条写按键，格子里是弹的图标（解不出图标时写短名），右下角剩几发；选着的那格绿框、底子带一点绿，打光了数字变红
+  local SLOT = mobile and 40 or 48
+  A.bar = frame(gui, UDim2.fromOffset(10, SLOT + 20), UD2(0.5, 0, 1, -12), INK, 1, V2(0.5, 1))
+  A.bar.Name = "AirActionBar"
+  A.bar.Visible = false
+  A.slots = {}
+  local function slotBtn(i)
+    local b = { box = frame(A.bar, UDim2.fromOffset(SLOT, SLOT), UD2(0, 0, 1, 0), RGB(16, 20, 24), 0.35, V2(0, 1)) }
+    b.box.Name = "Slot" .. i
+    b.st = stroke(b.box, WHITE, 1, 0.72)
+    b.tab = frame(b.box, UDim2.new(1, 0, 0, 16), UD2(0, 0, 0, -18), RGB(16, 20, 24), 0.35)
+    b.key = label(b.tab, "", UD2(1, 0, 1, 0), UD2(0, 0, 0, 0), 12, TXT, BOLD)
+    b.key.Name = "Key"
+    b.icon = img(b.box, "Icon", UDim2.fromOffset(SLOT - 14, SLOT - 14), UD2(0.5, 0, 0.5, -3), V2(0.5, 0.5), METAL_ICON, 0)
+    b.short = label(b.box, "", UD2(1, -4, 0, 14), UD2(0.5, 0, 0.5, -5), 10, METAL_ICON, BOLD, V2(0.5, 0.5))
+    b.cnt = label(b.box, "", UD2(1, -4, 0, 12), UD2(1, -3, 1, -2), 11, TXT, BOLD, V2(1, 1), Enum.TextXAlignment.Right)
+    b.cnt.Name = "Count"
+    -- 功能格（起落架、雷达、吊舱……，FuncIcons.lua）：格子下沿写功能名，图标是画出来的
+    b.lab = label(b.box, "", UD2(1, -2, 0, 11), UD2(0.5, 0, 1, -2), 9, METAL_ICON, BOLD, V2(0.5, 1))
+    b.lab.Name = "FuncName"
+    b.lab.Visible = false
+    return b
+  end
+  -- 12-03 用户「载具工具列表显示不全 飞机要能显示所有按键的功能」「像选择武器挂载的那样有图标」「而且要在武器的那一排」：
+  --   武器格、热诱弹后面接着这架飞机的功能格（G.FUNC_KEYS.air），一格一个图标 + 按键 + 名字；开着的那格绿框。屏幕窄放不下整排缩小。
+  --   12-03 再改（「图标太多 只把用得上留住 参考战雷」「图标给3d化」）：只留悬停、雷达、吊舱、副油箱、跟踪导弹（这架有、用得上的才有），
+  --   图标是立体图（FuncIcons.lua）
+  local barScale = Instance.new("UIScale")
+  barScale.Parent = A.bar
+  local FN_GAP = 10   -- 武器组和功能组之间多空一点
+  function A.barStep(items, show)
+    A.bar.Visible = show and #items > 0
+    if not A.bar.Visible then return end
+    local n = #items
+    while #A.slots < n do A.slots[#A.slots + 1] = slotBtn(#A.slots + 1) end
+    local nW = 0
+    for i = 1, n do if not items[i].fn then nW = i end end
+    if A.barN ~= n or A.barNW ~= nW then
+      A.barN, A.barNW = n, nW
+      local x = 0
+      for i, b in ipairs(A.slots) do
+        b.box.Visible = i <= n
+        if i <= n then
+          if i == nW + 1 and nW > 0 then x += FN_GAP end
+          b.box.Position = UD2(0, x, 1, 0)
+          x += SLOT + 4
+        end
+      end
+      A.bar.Size = UDim2.fromOffset(math.max(0, x - 4), SLOT + 20)
+    end
+    barScale.Scale = math.min(1, (cam.ViewportSize.X * 0.96) / math.max(1, A.bar.Size.X.Offset))
+    for i = 1, n do
+      local it, b = items[i], A.slots[i]
+      if it.fn then   -- 功能格
+        local on = it.on == true
+        b.key.Text = it.key
+        b.cnt.Text = ""
+        b.box:SetAttribute("Wid", "fn:" .. it.fn)
+        b.box:SetAttribute("Sel", on)
+        b.st.Color, b.st.Thickness, b.st.Transparency = on and HOLO or WHITE, on and 2 or 1, on and 0 or 0.72
+        b.box.BackgroundColor3 = on and RGB(26, 60, 36) or RGB(16, 20, 24)
+        b.icon.Visible, b.short.Visible = false, false
+        if b.fnName ~= it.fn then
+          if b.fni then b.fni:Destroy() end
+          b.fni = G.funcIcon and G.funcIcon(b.box, it.fn, SLOT - 22) or nil
+          if b.fni then b.fni.Position = UD2(0.5, 0, 0.5, -4) end
+          b.fnName = it.fn
+        end
+        if b.fni then
+          b.fni.Visible = true
+          G.funcIconColor(b.fni, on and WHITE or METAL_ICON, on and 0 or 0.1)
+        end
+        b.lab.Text, b.lab.Visible = it.label or "", true
+        b.lab.TextColor3 = on and WHITE or METAL_ICON
+      else   -- 武器格、热诱弹
+      if b.fni then b.fni.Visible = false end
+      b.lab.Visible = false
+      local sel = it.sel == true
+      local empty = (it.n or 0) <= 0
+      b.key.Text = it.key
+      b.cnt.Text = tostring(it.n or 0)
+      b.cnt.TextColor3 = empty and BAD or TXT
+      b.box:SetAttribute("Wid", it.wid or "flare")
+      b.box:SetAttribute("Sel", sel)
+      b.st.Color, b.st.Thickness, b.st.Transparency = sel and HOLO or WHITE, sel and 2 or 1, sel and 0 or 0.72
+      b.box.BackgroundColor3 = sel and RGB(26, 60, 36) or RGB(16, 20, 24)
+      local kind = it.flare and "flare" or ((it.w and it.w.kind) or "agm")
+      local key = (KIND_ICON[kind] or "wAgm") .. (empty and "#g" or "")
+      local ok
+      if b.icon:GetAttribute("Pic") == key then
+        ok = true
+      else   -- 立体弹图（打光了换去色的那张）；解不出退回白色图标
+        ok = G.actionPicOn and G.actionPicOn(b.icon, KIND_ICON[kind] or "wAgm", empty) or false
+        if ok then
+          b.icon:SetAttribute("Pic", key)
+        else
+          ok = setIcon(b.icon, KIND_ICON[kind] or "wAgm")
+          b.icon.ImageColor3 = empty and RGB(120, 100, 98) or (sel and WHITE or METAL_ICON)
+        end
+      end
+      b.icon.Visible = ok
+      b.short.Visible = not ok
+      if not ok then b.short.Text = it.flare and "X" or T("aw." .. it.wid) end
+      end
+    end
+  end
+
   ---------------------------------------------------------------- 热成像（白热）
   local irGui = Instance.new("ScreenGui")
   irGui.Name = "AirIr"
@@ -443,8 +561,11 @@ function AirHud.init(G)
     A.hp.Text = string.format('<font color="#%s">%d</font>/%d', hex(col), math.max(0, math.floor(info.hp + 0.5)), math.floor(info.mx + 0.5))
     if A.iconId ~= d.id then
       A.iconId = d.id
-      local ok = art(A.icon, "air_" .. d.id)
-      local ic = ok and G.hudIcon and G.hudIcon("air_" .. d.id)
+      -- 借同族原模型的型号（AH-64A / D、AH-64DJ 借 AH-64E，MH-60L DAP、UH-60JA 借 UH-60）没有自己的侧影：用它借的那一型的
+      local key = "air_" .. d.id
+      if d.like and not (G.hudIcon and G.hudIcon(key)) then key = "air_" .. d.like end
+      local ok = art(A.icon, key)
+      local ic = ok and G.hudIcon and G.hudIcon(key)
       if ic then   -- 按图的长宽比缩进 156 × 52 的框（扁的飞机满宽、高的直升机满高）
         local kk = math.min(156 / ic.w, 52 / ic.h)
         A.icon.Size = UDim2.fromOffset(ic.w * kk, ic.h * kk)
@@ -520,8 +641,15 @@ function AirHud.init(G)
     end
     hsg.Enabled = showHolo
     -- 机炮提前量：一个小圈（不转），锁着目标时一根细线连到目标（战雷）
-    A.maim.Visible = pilot and info.maim ~= nil
-    if info.maim then A.maim.Position = info.maim end
+    -- 直升机的鼠标环、机炮准星由战雷式平显画（WtFlight.lua：绿色细圈 + 落在弹着点上的方框准星，12-03）；这里只在那一套关着时画
+    local heliWt = G.wtFlightOn == true and info.d ~= nil and info.d.kind == "heli"
+    A.maim.Visible = pilot and info.maim ~= nil and not heliWt
+    if info.maim then
+      A.maim.Position = info.maim
+      A.maimScale.Scale = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+    end
+    A.gunX.Visible = pilot and info.gunAt ~= nil and not heliWt
+    if info.gunAt then A.gunX.Position = info.gunAt end
     A.lead.Visible = pilot and info.lead ~= nil
     if info.lead then
       A.lead.Position = info.lead
@@ -546,7 +674,7 @@ function AirHud.init(G)
       A.lockBox.Color = col
       A.lkName.Text = lk.name or ""
       local m = (lk.dist or info.lockDist or 0) / 2.8
-      A.lkDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+      A.lkDist.Text = lk.sun and "" or ((m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5)))   -- 导引头咬着太阳：没有距离
       A.lkVc.Text = lk.vc and string.format("%d m/s", math.floor(lk.vc + 0.5)) or ""
       A.lkName.TextColor3, A.lkDist.TextColor3, A.lkVc.TextColor3 = col, col, col
       if ir then   -- 红外：导引头圈从机头滑到目标上，锁上了收小一点套住目标
@@ -623,12 +751,22 @@ function AirHud.init(G)
       A.card.Visible = not pilot
       root.Visible = false
       A.hexBar.Visible = false
+      local all = items
+      if pilot and not mobile and G.FUNC_KEYS and not st.eo and not st.bsight then   -- 武器格后面接着功能格（同一排）
+        local okF, fk = pcall(G.FUNC_KEYS.air, st)
+        if okF and fk and #fk > 0 then
+          all = table.clone(items)
+          for _, f in ipairs(fk) do all[#all + 1] = f end
+        end
+      end
+      A.barStep(all, pilot and not mobile)   -- 战雷式：正下方一排动作栏
       hsg.Enabled = false
       A.boreFall.Visible = false
       A.lock.Visible, A.seek.Visible, A.leadLine.Visible, A.aim.Visible = false, false, false, false
       G.wtFlightStep(st, info)
     else
       A.card.Visible = true
+      A.bar.Visible = false
     end
   end
 

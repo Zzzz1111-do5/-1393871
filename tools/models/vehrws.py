@@ -21,6 +21,22 @@ META = 'src/ReplicatedStorage/ImportedMeta.lua'
 TRI_MAX = 19500
 
 SPEC = {
+    # 59 式 / 69-II 式炮塔顶上的 54 式 12.7 毫米高射机枪（Codex 11-30 的 ec15f12「Animate Type 54 roof guns on Type 59 and Type 69-II」
+    #   量的框、转轴、枪口；12-01 夜搬进来——用户「别的合并进来了吗」）：原模型里枪身和枪架整个烘焙在 Turret_1 里、枪管朝 +Z（朝后收着）。
+    #   框是这个游戏的 GLB 坐标（格）；yaw：拆出来的两组绕底座转轴转半圈，朝 −Z（车头）归位。
+    #   和 Codex 原来的做法不同的一处：切过的炮塔不改名（他改成 TurretMg_1 + rws.required：没重新导入的旧地点整辆车退回零件拼的），
+    #   照这个文件别的车的办法留 c0 / s0——没重新导入时照旧画原模型（机枪不动），重新导入 type59.glb 以后机枪能转
+    'type59': {
+        'split': [
+            {'from': 'Turret', 'to': 'Rws', 'x': [2.0, 2.65], 'y': [6.08, 6.23], 'z': [0.35, 0.85]},
+            {'from': 'Turret', 'to': 'RwsGun', 'x': [2.04, 3.50], 'y': [6.03, 6.90], 'z': [-0.90, 3.90]},
+            {'from': 'Turret', 'to': 'Rws', 'x': [1.60, 2.65], 'y': [5.80, 7.25], 'z': [-0.65, 0.90]},
+        ],
+        'yaw': 180,
+        # （Codex 原来还写了 mk = 'manual'：在这棵树里 mk 是「原模型上没有机枪、游戏里拼一挺」——原模型的枪已经拆出来了，写上会叠两挺；
+        #   同 T-80U、74 式这些拆出原枪的：只写 keep（并列机枪留着，第 3 栏是车顶重机枪））
+        'rws': {'p': [2.325, 6.13, 0.65], 'g': [2.325, 6.535, 0.65], 'muz': 3.106, 'keep': True},
+    },
     # M1A1：车长指挥塔（座圈、观察镜、竖着的舱盖）+ 前沿枪架上的 M2
     'm1a1': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [1.15, 1.95], 'y': [8.10, 9.00], 'z': [-4.75, 0.35]},
                        {'from': 'Turret', 'to': 'Rws', 'x': [0.35, 3.15], 'y': [7.25, 9.60], 'z': [-2.95, 2.65]}],
@@ -31,7 +47,42 @@ SPEC = {
               'rws': {'p': [1.75, 6.55, -0.38], 'g': [1.70, 7.45, -1.90], 'muz': 3.55}},
     # 99A2：原模型车顶没有机枪——车长舱口座圈上拼一挺手动的 12.7 毫米重机枪（用户 11-21 晚：照真车加回；并列机枪也留着）
     'ztz99a2': {'rws': {'p': [1.75, 6.78, -0.30], 'g': [1.75, 7.38, -0.75], 'muz': 2.45, 'mk': 'manual'}},
+    # 04 式改（11-29）：炮塔顶右边的 12.7 毫米遥控武器站——机枪（机匣、枪管、顶盖）挪到 RwsGun，座圈、枪架、弹链、瞄准头挪到 Rws
+    #   （原模型 glTF 量的：座圈中心 (−0.575, 2.32, −0.86)、机枪俯仰轴 (−0.575, 3.0, −0.92)、枪口 z 0.41 米；按转换报告的 src 换成格）
+    'zbd04g': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [1.15, 2.07], 'y': [7.98, 8.82], 'z': [-0.80, 4.30]},
+                         {'from': 'Turret', 'to': 'Rws', 'x': [0.48, 2.68], 'y': [6.42, 9.26], 'z': [1.90, 4.30]}],   # 座圈前面那个舱盖（z 2 以前）留在炮塔上
+               'rws': {'p': [1.61, 6.49, 2.90], 'g': [1.61, 8.40, 3.07], 'muz': 3.72}},
     # 15 式：扫描模型，车顶左边的遥控武器站和炮塔顶连成一片——去掉，原处拼一个
+    # 11-29（用户「机枪不会旋转」）：m1a1i（11-24 换的带内饰 M1A1）、T-90M 转换时机枪已经拆成 RwsGun，元数据没写转轴，机枪焊在车体上。
+    #   只补转轴（按 GLB 量的：M1A1 的 M2 枪管 x 1.53、y 8.45，机匣前端 z −2.2、枪口 z −4.53；T-90M 的「科尔德」枪管 x 1.08、y 8.0，枪口 z 0.02、机匣 z 1.3～3.7），
+    #   底座转轴放在枪架正下方（原地转，不绕指挥塔甩一圈压进炮塔顶）
+    #   keep：真车上另有一挺并列机枪——型号表里并列机枪留着、车顶重机枪另加一栏（不是把并列机枪换掉）
+    'm1a1i': {'rws': {'p': [1.53, 8.05, -1.50], 'g': [1.53, 8.30, -1.60], 'muz': 2.95, 'keep': True}},
+    't90m': {'rws': {'p': [1.20, 7.55, 2.40], 'g': [1.08, 7.98, 2.20], 'muz': 2.25, 'keep': True}},
+    # 11-30（用户 11-29「部分坦克机枪动不了」）：车顶机枪烘焙在炮塔里的几型，照上面的办法拆出来（框按 GLB 量的，格；都 keep：真车上另有并列机枪）
+    #   豹 2A6：装填手舱口座圈左边的 MG3（枪口 z −2.44、枪托 z 1.43），枪架在 z 0.3
+    'leo2a6': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [-2.40, -1.75], 'y': [7.60, 8.50], 'z': [-2.80, 1.60]}],
+               'rws': {'p': [-2.12, 7.40, 0.30], 'g': [-2.12, 7.90, 0.30], 'muz': 2.74, 'keep': True}},
+    #   豹 2A7V：装填手舱口的 MG3，挂在座圈左边伸出来的枪架（z −0.5）上
+    'leo2a7v': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [-2.75, -2.30], 'y': [7.60, 8.40], 'z': [-3.00, 1.15]}],
+                'rws': {'p': [-2.49, 7.45, -0.50], 'g': [-2.49, 7.95, -0.50], 'muz': 2.25, 'keep': True}},
+    #   M60A3：车长 M19 指挥塔整个转（Rws：圆顶、观察窗），M85 的枪管从圆顶正面伸出来（RwsGun，自己俯仰）
+    'm60a3': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [1.05, 2.25], 'y': [7.90, 8.70], 'z': [-4.60, -2.00]},
+                        {'from': 'Turret', 'to': 'Rws', 'x': [-0.35, 3.30], 'y': [7.30, 9.40], 'z': [-2.20, 1.90]}],
+              'rws': {'p': [1.53, 7.45, -0.13], 'g': [1.53, 8.22, -1.60], 'muz': 2.81, 'keep': True}},
+    #   T-80U：车长指挥塔右边的 NSVT「悬崖」12.7 毫米（连右边的弹箱），立柱顶上的球头在 z −1.3
+    #   枪架、右边的弹箱、瞄准镜（落到 y 6.25 以下的）挪到 Rws：跟着枪一起转，不焊在炮塔上
+    't80u': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [2.35, 4.10], 'y': [6.25, 7.25], 'z': [-5.60, -0.30]},
+                       {'from': 'Turret', 'to': 'Rws', 'x': [2.00, 4.20], 'y': [5.85, 7.60], 'z': [-2.20, -0.30]}],
+             'rws': {'p': [2.75, 6.30, -1.30], 'g': [2.75, 6.85, -1.30], 'muz': 3.91, 'keep': True}},
+    #   10 式：车长舱口前的 M2（连两边弹箱、枪架），立柱在 z −1.85
+    'type10': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [-0.45, 1.50], 'y': [7.55, 8.60], 'z': [-5.30, -0.40]}],
+               'rws': {'p': [0.60, 7.65, -1.85], 'g': [0.60, 8.20, -1.90], 'muz': 3.25, 'keep': True}},
+    #   74 式：车顶的 M2（连两边弹箱）+ 枪下面的托架一起俯仰；立柱（z −1.56～−1.12）只跟着转
+    'type74': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [-1.25, 1.00], 'y': [6.55, 7.35], 'z': [-4.55, -0.25]},
+                         {'from': 'Turret', 'to': 'RwsGun', 'x': [-0.10, 0.50], 'y': [6.15, 6.70], 'z': [-2.90, -1.50]},
+                         {'from': 'Turret', 'to': 'Rws', 'x': [-0.10, 0.50], 'y': [6.15, 7.00], 'z': [-1.60, -1.05]}],
+               'rws': {'p': [0.18, 6.25, -1.34], 'g': [0.17, 6.98, -1.45], 'muz': 2.89, 'keep': True}},
 }
 
 
@@ -124,8 +175,11 @@ def write_chunk(J, out, g, name, node=None):
     nd = {'name': name, 'mesh': len(J['meshes']) - 1, 'translation': [float(x) for x in c]}
     if node is None:
         J['nodes'].append(nd)
-        J['nodes'][0].setdefault('children', []).append(len(J['nodes']) - 1)
         node = len(J['nodes']) - 1
+        if 'children' in J['nodes'][0] or 'mesh' not in J['nodes'][0]:   # mdl2glb 的：一个根节点挂着所有块
+            J['nodes'][0].setdefault('children', []).append(node)
+        else:   # blveh.py 的（11-29 04 式改）：没有根节点，场景直接列着每一块
+            J['scenes'][J.get('scene', 0)]['nodes'].append(node)
     else:
         J['nodes'][node] = nd
     return node, c, hi - lo
@@ -228,17 +282,33 @@ def run(key, log=print):
             continue
         if not k.any():
             J['nodes'][c['ni']] = {'name': 'V_%s__%s' % (key, c['name'])}   # 空节点（下面从父节点里拿掉）
-            parts.pop(c['name'], None)
+            # 整块都拆走了：元数据里留着、标 old——用户还没在 Studio 里重新导入时这块（连着没拆的机枪）照旧画；重新导入以后 Studio 里没有这块，自然不画
+            parts[c['name']]['old'] = True
             gone[c['name']] = True
             continue
         g = sub(c, k)
         _, cc, ss = write_chunk(J, out, g, 'V_%s__%s' % (key, c['name']), node=c['ni'])
+        # 原来的中心、大小留一份（c0 / s0）：用户还没在 Studio 里重新导入这个 GLB 时，Studio 里还是没拆过的旧块——
+        #   客户端（VehModels）看到没有拆出来的 RwsGun 块，就按旧的中心、大小摆，不把旧块拉成新块的大小（变形）
+        parts[c['name']].setdefault('c0', parts[c['name']]['c'])
+        parts[c['name']].setdefault('s0', parts[c['name']]['s'])
         parts[c['name']]['c'] = [round(float(x), 3) for x in cc]
         parts[c['name']]['s'] = [round(float(x), 3) for x in ss]
     if gone:
-        J['nodes'][0]['children'] = [i for i in J['nodes'][0]['children'] if 'mesh' in J['nodes'][i]]
+        if 'children' in J['nodes'][0]:
+            J['nodes'][0]['children'] = [i for i in J['nodes'][0]['children'] if 'mesh' in J['nodes'][i]]
+        else:   # blveh.py 的：场景直接列着每一块
+            sc = J['scenes'][J.get('scene', 0)]
+            sc['nodes'] = [i for i in sc['nodes'] if 'mesh' in J['nodes'][i]]
     # 拆出来的部件：按材质分块，一块不超过 TRI_MAX
     for grp, subs in moved.items():
+        if sp.get('yaw'):   # 原模型里收着（朝后）的机枪：绕底座转轴转过来朝前
+            a = np.deg2rad(sp['yaw'])
+            rotation = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+            origin = np.array(sp['rws']['p'])
+            for piece in subs:
+                piece['P'] = (piece['P'] - origin) @ rotation.T + origin
+                piece['N'] = piece['N'] @ rotation.T
         bym = {}
         for s in subs:
             bym.setdefault(s['mat'], []).append(s)

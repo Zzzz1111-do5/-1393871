@@ -1,0 +1,12 @@
+{
+ "_说明": "tools/models/lidclose.py 的规则：原模型做成开着的舱盖转回关着（用户 11-29「坦克的盖子不要打开」）。box、hinge 在 glb 的世界坐标里量（tools/models/hatchmeasure.py、HatchDefs 的舱口位置），deg 负的是往前合上",
+ "m1a1i": {
+  "part": "V_m1a1i__Turret_2",
+  "rename": "V_m1a1i__TurretL_2",
+  "box": [0.45, 2.6, 7.2, 9.6, 1.7, 2.5],
+  "stand": 7.85,
+  "hinge": [7.64, 1.95],
+  "deg": -90,
+  "shift": [0, -0.26, 0]
+ }
+}

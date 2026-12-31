@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——会转的履带（用户 11-25「坦克履带也要能动」；11-26「坦克履带动画也有 bug」重写）
 --   原模型的履带和车身是同一块网格、贴图在 Roblox 里又不能滚动，所以在原来的履带外面套一圈履带板，按左右履带的速度绕着走：
 --   · 轮廓从原模型量好（tools/models/trackfit.py → ReplicatedStorage.TrackLoops）：下面一段（车头那头 → 贴地 → 车尾那头，含前后弧的下半截）、
@@ -10,7 +12,7 @@
 --     ④ 车速原来按带悬挂晃动的车身算（车身颠、点头也算成在走，停着履带也来回抖）：现在按没加晃动的车底位置算，再稍微平滑、太小的当 0
 --   · 上面一段量不准的几辆（TrackLoops 里 z0 = nil，量到了挡泥板）：后弧、上面一段、前弧上的板藏着，只露下面一段
 --   · 下面一段往后走、上面一段往前走（相对车身），贴地那几块相对地面不动——同真车；转向时外侧快、内侧慢，原地转向一边往前一边往后
---   · 省事：离镜头 220 格以内、最多 8 辆才画；远了、车毁了就藏起来不动
+--   · 省事：离镜头 160 格以内、最多 6 辆才画（12-12 从 220 格、8 辆收紧）；远了、车毁了就藏起来不动
 --   · 11-26（用户「履带 bug 是坦克同时有两副履带，一副会动」）：大多数原模型的履带本来就是单独的块（TrackLoops 的 trk），
 --     原来履带板只是叠在它外面，板与板之间留着缝、拐角处和它差着一点，露出底下那副不动的——看着就是两副。
 --     现在套上履带板时把原来那几块藏起来（Transparency = 1；离远了、让出槽位、车毁了放回来），整圈照这几块侧视的外轮廓（loop）走；
@@ -32,8 +34,10 @@ function Tracks.init(G)
   local TH = 0.28      -- 板厚
   local IN = TH / 2 - 0.035   -- 板中心比轮廓往里收多少（板外表面比原履带外面高出 0.035 格：藏不掉的原履带被整个盖住，不打架闪烁）
   local LINK = 0.97    -- 板长占节距多少：连成一整条，只留一道细缝看得出一节一节（原来 0.74，板缝里露出底下不动的原履带）
-  local RANGE = 220
-  local MAXN = 8
+  -- 12-12 用户「有点卡」：会转的履带板一辆 60～80 块、每帧都摆——范围从 220 格收到 160 格、最多 8 辆收到 6 辆（再远看不出板在转，
+  --   原履带照样在，只是不转）
+  local RANGE = 160
+  local MAXN = 6
   local FREE_T = 2     -- 藏起来超过几秒放掉槽位
   local STEAL = 40     -- 槽位满了：比我远这么多格的那辆让给我
   local DS = 0.1       -- 一圈加密的步长（格）
@@ -191,9 +195,17 @@ function Tracks.init(G)
     end)
     return S
   end
+  -- 两个 CFrame 差不多一样（同 View.lua：位置差不到 0.0005 格、朝向差不到约 0.04°）
+  local function sameCF(a, b)
+    if a == nil or b == nil then return a == b end
+    local dp = a.Position - b.Position
+    if dp:Dot(dp) > 2.5e-7 then return false end
+    return a.LookVector:Dot(b.LookVector) > 0.9999998 and a.UpVector:Dot(b.UpVector) > 0.9999998
+  end
   local function hideAll(S)
     if not S.shown then return end
     S.shown = false
+    S.putH = nil   -- 再露出来时一定重摆（透明度也要重设）
     S.hidT = now()
     for i, p in ipairs(S.parts) do
       if S.vis[i] then p.Transparency = 1 S.vis[i] = false end
@@ -266,6 +278,9 @@ function Tracks.init(G)
     -- 左转（yawRate > 0）右边那条是外侧，走得快
     if not brk[1] then S.s[1] = (S.s[1] + (f - y * sh.xm) * dt) % sh.total end   -- 左
     if not brk[2] then S.s[2] = (S.s[2] + (f + y * sh.xm) * dt) % sh.total end   -- 右
+    -- 停着不动（两边履带都没走、断没断没变、车身没挪）：板已经摆好了，这一帧不重摆（11-27 M3 丝滑：停着对狙时每辆省 100 多块）
+    if S.putH and S.s[1] == S.ps1 and S.s[2] == S.ps2 and brk[1] == S.pb1 and brk[2] == S.pb2 and sameCF(hullF, S.putH) then return end
+    S.putH, S.ps1, S.ps2, S.pb1, S.pb2 = hullF, S.s[1], S.s[2], brk[1], brk[2]
     local N, ds, Z, Y, NZ, NY, VIS = sh.N, sh.ds, sh.z, sh.y, sh.nz, sh.ny, sh.vis
     local n = 0
     for side = 1, 2 do
@@ -295,6 +310,7 @@ function Tracks.init(G)
     workspace:BulkMoveTo(S.parts, S.cfs, Enum.BulkMoveMode.FireCFrameChanged)
   end
   G.tracksActive = function() return active, nActive end   -- 测试用
+  G.tracksLimits = function() return RANGE, MAXN end   -- 测试用：多远以内、最多几辆
 end
 
 return Tracks

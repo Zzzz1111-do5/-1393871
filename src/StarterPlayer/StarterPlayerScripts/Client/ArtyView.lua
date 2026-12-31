@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——炮兵视角（用户 11-25：「部分远火高射形载具 更新一下要有坦克世界那种 可以把视角放到射程范围内的任何位置
 --   但是对于敌载具的视野是要受限于我方信息的 然后 可以在目标点像截图这样在地面有一个3d的散步圈 然后 如果我目标标定移动很快的话
 --   这个圈会变大 然后慢慢变小这样」）
@@ -23,7 +24,7 @@ function ArtyView.init(G)
   local me = Players.LocalPlayer
   local cam = workspace.CurrentCamera
   local M = 2.8   -- 1 米多少格
-  local function L(zh, en) return (G.lang == "en") and en or zh end
+  local function L(zh, en) return G.L(zh, en) end   -- 多语言（11-28）：按现在的语言查
 
   local A = { on = false, aim = nil, h = 620, yaw = 0, bloom = 1, hidden = {}, seenAt = 0 }
   local folder = nil
@@ -91,8 +92,7 @@ function ArtyView.init(G)
   local relT = lab("Reload", UDim2.new(0.5, 0, 0.5, 46), Vector2.new(0.5, 0), TH.S.small, TH.F.bold, TH.C.TEXT)
   local hintT = lab("Hint", UDim2.new(0.5, 0, 1, -118), Vector2.new(0.5, 1), TH.S.small, TH.F.bold, TH.C.TEXT)
   hintT.Size = UDim2.fromOffset(760, 24)
-  hintT.Text = L("炮兵视角 · 鼠标挪瞄准点 · 滚轮升降 · 左键开火 · Shift 退出 · 敌车只显示全队发现的",
-    "Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown")
+  hintT.Text = L("[左键] 开火    [Shift] 退出", "[LMB] Fire    [Shift] Exit")   -- 12-06「ai感强」：原来一整行操作说明
   local cross = Instance.new("Frame")   -- 正中一个小点（瞄准点在屏幕中间）
   cross.Name = "Dot"
   cross.Size = UDim2.fromOffset(4, 4)
@@ -209,8 +209,8 @@ function ArtyView.init(G)
     local ay = groundY(ax, az)
     A.aim = V(ax, 0, az)
     local aimPt = V(ax, ay, az)
-    -- 散布圈（同服务器 Armor.lua：基础 scatter + 距离的 1%；圈 = 基础 × (0.5 + 1.5 × 胀开的程度)）
-    local base = (w.scatter or 10) + dist * 0.01
+    -- 散布圈（同服务器 Armor.lua：基础 scatter + 距离的 1%（GPS 火箭弹 scatterK 0.2%）；圈 = 基础 × (0.5 + 1.5 × 胀开的程度)）
+    local base = (w.scatter or 10) + dist * (w.scatterK or 0.01)
     local speedPx = (A.move or 0) / math.max(dt, 1e-3)   -- 瞄准点每秒挪了多少格
     A.move = 0
     local drive = math.abs(st.speed or 0) / math.max(st.d.speed or 1, 1)
@@ -229,17 +229,25 @@ function ArtyView.init(G)
     -- 弹道弧线：炮口 → 瞄准点，抛物线（榴弹炮高、火箭弹低一点）
     local mz = st.muzzle and st.muzzle() or (p0 + V(0, st.d.H, 0))
     local apex = dist * ((w.mag or 1) > 1 and 0.22 or 0.34)
+    -- 火箭炮（M270，12-11 第七十五包）：照服务器同一条弧线画（VehDefs.rocketPath：出箱方向按射程抬到 mlrsElev、末段往下扎），飞行时间也照它
+    local rP, rTf
+    if w.rkt then
+      local h = V(aimPt.X - mz.X, 0, aimPt.Z - mz.Z)
+      h = (h.Magnitude > 1) and h.Unit or V(-math.sin(A.yaw), 0, -math.cos(A.yaw))
+      local el = math.rad(VD.mlrsElev(w, dist))
+      rP, rTf = VD.rocketPath(mz, h * math.cos(el) + V(0, math.sin(el), 0), aimPt)
+    end
     for i = 1, ARC_N do
       local u = i / (ARC_N + 1)
-      local p = mz:Lerp(aimPt, u) + V(0, 4 * apex * u * (1 - u), 0)
+      local p = rP and VD.rocketAt(rP, 1, 0, u) or (mz:Lerp(aimPt, u) + V(0, 4 * apex * u * (1 - u), 0))   -- xb = 0：按曲线参数均匀取点
       local b = seg(arc, i, RGB(250, 250, 245), 0.25 + 0.5 * u)
       b.Shape = Enum.PartType.Ball
       local s = wth * 0.9
       b.Size = V(s, s, s)
       b.CFrame = CF(p)
     end
-    -- 字：飞行时间（同服务器 Armor.lua：flight + 距离 / 700）、距离、装填
-    local tof = (w.flight or 6) + dist / 700
+    -- 字：飞行时间（同服务器 Armor.lua：flight + 距离 / 700；火箭弹按它那条弧线的总时间）、距离、装填
+    local tof = rTf or ((w.flight or 6) + dist / 700)
     tofT.Text = string.format(L("%.1f 秒", "%.1f s"), tof)
     distT.Text = string.format(L("%d 米", "%d m"), math.floor(dist / M + 0.5))
     tofT.TextColor3, distT.TextColor3 = col, col

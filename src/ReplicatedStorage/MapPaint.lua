@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——地图的「卫星图」：按 Map.lua 的高度、材质一个像素一个像素算颜色（客户端 MapUI 用 EditableImage 画小地图、部署地图）
 --   用户 11-19：右上角小地图显示内容更精细、颜色更暗淡、更拟真（原来是按高度分几档的色块，110 × 110 格）
 --   · 海：按水深从浅滩的灰绿到深海的墨蓝，海底的起伏也带一点阴影；岸边一圈浅色的浪
@@ -45,22 +46,28 @@ do
   LX, LY, LZ = LX / l, LY / l, LZ / l
 end
 
+local RUNWAYS = { "AIRFIELD", "AFIELD2" }   -- 12-02：原来每个像素现建这张表（一块细节块一万六千次）
 local function runwayAt(Map, x, z)
-  for _, k in ipairs({ "AIRFIELD", "AFIELD2" }) do
+  for _, k in ipairs(RUNWAYS) do
     local A = Map[k]
     if A and A.len and math.abs(x - A.x) <= A.len / 2 and math.abs(z - A.z) <= (A.wid or 90) / 2 then return true end
   end
   return false
 end
 
--- 沙漠图（沙海）：底色照它的 Map.COLORS 压暗（卫星图那样）；没有的材质用沙色
-local DCOL = {}
+-- 有自己一套地形颜色的图（沙海 DESERT、雪山 SNOW）：底色照它的 Map.COLORS 压暗（卫星图那样）；没有的材质用沙色 / 雪色
+--   用户 11-29「小地图为什么是绿色的」：雪山原来走草地那套，雪、冰川都不在 COL 里，全画成了草绿
+local DCOL = {}   -- [地图表][材质名] = 颜色（换了图各算各的）
 local function desertCol(Map, m)
-  local c = DCOL[m]
+  local t = DCOL[Map]
+  if not t then t = {} DCOL[Map] = t end
+  local c = t[m]
   if c then return c end
-  local c3 = Map.COLORS and (Map.COLORS[m] or Map.COLORS.Sand)
-  c = c3 and { c3.R * 255 * 0.74, c3.G * 255 * 0.74, c3.B * 255 * 0.74 } or COL.Sand
-  DCOL[m] = c
+  local fb = Map.SNOW and "Snow" or "Sand"
+  local c3 = Map.COLORS and (Map.COLORS[m] or Map.COLORS[fb])
+  local k = Map.SNOW and 0.8 or 0.74   -- 雪原压暗少一点（不然一片灰）
+  c = c3 and { c3.R * 255 * k, c3.G * 255 * k, c3.B * 255 * k } or COL.Sand
+  t[m] = c
   return c
 end
 
@@ -72,6 +79,12 @@ local function guessMat(Map, y, slope)
     if y > 60 then return "Limestone" end
     if y < 10 then return "Salt" end
     return "Sand"
+  end
+  if Map.SNOW then   -- 雪山：陡坡露出岩石，很高的地方是冰川，别的都是雪（同 MapSnow.material）
+    if slope > 1.35 then return "Slate" end
+    if slope > 0.8 then return "Rock" end
+    if y > 1600 then return "Glacier" end
+    return "Snow"
   end
   if y < 2.2 then return "Sand" end
   if slope > 1.15 * HK / K then return (y > 120 * HK) and "Slate" or "Rock" end
@@ -132,10 +145,12 @@ function MapPaint.paint(Map, P, r0, r1, buf)
           else
             m = guessMat(Map, y, slope)
           end
-          if Map.DESERT then c = desertCol(Map, m) else c = COL[m] or COL.Grass end
-          if P.detail and Map.flatW and m ~= "Sand" and not Map.DESERT and Map.flatW(x, z) > 0.92 then c = PAD end
+          if Map.DESERT or Map.SNOW then c = desertCol(Map, m) else c = COL[m] or COL.Grass end
+          if P.detail and Map.flatW and m ~= "Sand" and not Map.DESERT and not Map.SNOW and Map.flatW(x, z) > 0.92 then c = PAD end
         end
         R, Gc, B = c[1], c[2], c[3]
+        -- 摆上去的大石头（阿哈加尔第三版 Map.ROCKS）：地图上画成深色的点——开坦克看地图找得到掩体
+        if Map.rockAt and Map.rockAt(x, z, step * 0.5) then R, Gc, B = R * 0.52, Gc * 0.47, B * 0.44 end
         if c == COL.Grass or c == COL.LeafyGrass then   -- 高处的草偏灰
           local k = smooth(60, 420, y) * 0.4
           R, Gc, B = R + (HIGH[1] - R) * k, Gc + (HIGH[2] - Gc) * k, B + (HIGH[3] - B) * k

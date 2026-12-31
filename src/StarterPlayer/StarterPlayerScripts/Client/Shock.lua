@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——震荡（用户 11-23「这个游戏按你想的来弄」：近处爆炸要有被震到的感觉，跟战地、使命召唤一样）
 --   爆炸离得近（杀伤半径 r 的三倍多一点以内，Fx.lua 的 boom 调 G.concuss）：
 --   · 耳鸣（SoundLib.earRing，自带淡出）——离得越近越响；
@@ -61,13 +62,17 @@ function Shock.init(G)
     if m < 0.005 and S.flash < 0.01 then
       if not idle then
         idle = true
-        if blur then blur.Size = 0 end
-        if cc then cc.Brightness, cc.Saturation, cc.Contrast = 0, 0, 0 end
+        -- 震完了把两个后期关掉（11-27 M3 丝滑：原来只把大小、亮度归零，第一次近处爆炸以后一直开着，每帧白画两遍全屏）
+        if blur then blur.Size = 0 blur.Enabled = false end
+        if cc then cc.Brightness, cc.Saturation, cc.Contrast = 0, 0, 0 cc.Enabled = false end
       end
       return
     end
-    idle = false
     ensure()
+    if idle then
+      idle = false
+      blur.Enabled, cc.Enabled = true, true
+    end
     blur.Size = 2 + 14 * math.max(m, S.flash * 0.8)
     cc.Brightness = 0.32 * S.flash
     cc.Saturation = -0.45 * m

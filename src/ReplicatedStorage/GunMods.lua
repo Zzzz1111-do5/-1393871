@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——改枪（用户 11-20：「做一整套改枪系统，对标三角洲行动」；服务器、客户端共用）
 --   每把枪几个改装位：枪口、瞄具、前握把、弹匣、战术（狙击枪只有枪口）；每个位几样配件，配件是 Sketchfab 上 CC-BY 的原模型
 --   （tools/weapons/optics.json → OpticsMeta / OpticMesh / models/optics/<键>.glb），第一人称、第三人称、改枪界面装的都是它

@@ -1,0 +1,16 @@
+# 第三十五包（12-02）用户发的十个防空车 / 侦察车模型：新加的车、炮、导弹的名字（型号、代号本身不翻：HQ-17、FK-1000、MIM-146 ADATS、AIM-120C、QW-2）
+PGZ-09 SPAAG⟫PGZ-09 自走対空砲⟫PGZ-09 대공 자주포⟫ЗСУ PGZ-09⟫Flakpanzer PGZ-09⟫AA automoteur PGZ-09⟫Antiaéreo autopropulsado PGZ-09⟫Antiaéreo autopropulsado PGZ-09
+PGZ-95 SPAAG⟫PGZ-95 自走対空砲⟫PGZ-95 대공 자주포⟫ЗСУ PGZ-95⟫Flakpanzer PGZ-95⟫AA automoteur PGZ-95⟫Antiaéreo autopropulsado PGZ-95⟫Antiaéreo autopropulsado PGZ-95
+@veh.hq17⟫HQ-17 地対空ミサイル車⟫HQ-17 지대공 미사일 차량⟫ЗРК HQ-17⟫Flugabwehrraketensystem HQ-17⟫Véhicule SAM HQ-17⟫Vehículo SAM HQ-17⟫Veículo SAM HQ-17
+@vw.shq17⟫HQ-17 地対空ミサイル⟫HQ-17 지대공 미사일⟫ЗУР HQ-17⟫Flugabwehrrakete HQ-17⟫Missile sol-air HQ-17⟫Misil tierra-aire HQ-17⟫Míssil terra-ar HQ-17
+FK-2000 Gun-Missile AA⟫FK-2000 砲・ミサイル複合対空車⟫FK-2000 포·미사일 복합 대공차⟫ЗРПК FK-2000⟫Flak-Raketen-System FK-2000⟫AA canon-missile FK-2000⟫Antiaéreo cañón-misil FK-2000⟫Antiaéreo canhão-míssil FK-2000
+M42 Duster SPAAG⟫M42 ダスター 自走対空砲⟫M42 더스터 대공 자주포⟫ЗСУ M42 «Дастер»⟫Flakpanzer M42 Duster⟫AA automoteur M42 Duster⟫Antiaéreo autopropulsado M42 Duster⟫Antiaéreo autopropulsado M42 Duster
+ADATS SAM⟫ADATS 対空・対戦車ミサイル車⟫ADATS 대공·대전차 미사일 차량⟫ЗРК ADATS⟫Flugabwehrsystem ADATS⟫Véhicule SAM ADATS⟫Vehículo SAM ADATS⟫Veículo SAM ADATS
+NASAMS Launcher⟫NASAMS 発射機⟫NASAMS 발사대⟫Пусковая установка NASAMS⟫NASAMS-Startgerät⟫Lanceur NASAMS⟫Lanzador NASAMS⟫Lançador NASAMS
+40 mm Bofors ×2⟫40 mm ボフォース機関砲 ×2⟫40 mm 보포스 기관포 ×2⟫40-мм «Бофорс» ×2⟫40-mm-Bofors ×2⟫Bofors de 40 mm ×2⟫Bofors de 40 mm ×2⟫Bofors de 40 mm ×2
+25 mm AA gun ×4⟫25 mm 対空機関砲 ×4⟫25 mm 대공 기관포 ×4⟫25-мм зенитная пушка ×4⟫25-mm-Flak ×4⟫Canon AA de 25 mm ×4⟫Cañón AA de 25 mm ×4⟫Canhão AA de 25 mm ×4
+30 mm AA gun ×2⟫30 mm 対空機関砲 ×2⟫30 mm 대공 기관포 ×2⟫30-мм зенитная пушка ×2⟫30-mm-Flak ×2⟫Canon AA de 30 mm ×2⟫Cañón AA de 30 mm ×2⟫Canhão AA de 30 mm ×2
+FK-1000 SAM⟫FK-1000 地対空ミサイル⟫FK-1000 지대공 미사일⟫ЗУР FK-1000⟫Flugabwehrrakete FK-1000⟫Missile sol-air FK-1000⟫Misil tierra-aire FK-1000⟫Míssil terra-ar FK-1000
+AIM-120C (surface-launched)⟫AIM-120C（地上発射）⟫AIM-120C (지상 발사)⟫AIM-120C (наземный пуск)⟫AIM-120C (bodengestartet)⟫AIM-120C (tir depuis le sol)⟫AIM-120C (lanzado desde tierra)⟫AIM-120C (lançado do solo)
+QW-2 SAM⟫QW-2 地対空ミサイル⟫QW-2 지대공 미사일⟫ЗУР QW-2⟫Flugabwehrrakete QW-2⟫Missile sol-air QW-2⟫Misil tierra-aire QW-2⟫Míssil terra-ar QW-2
+FIM-92 Stinger⟫FIM-92 スティンガー⟫FIM-92 스팅어⟫FIM-92 «Стингер»⟫FIM-92 Stinger⟫FIM-92 Stinger⟫FIM-92 Stinger⟫FIM-92 Stinger

@@ -61,7 +61,7 @@ H.run(2)
 check(PD.alive, "守方在营地出生了")
 print("① 改装出车")
 H.goPad(G, def, pads[1])
--- 用户 11-22：「坦克我能选择在哪个地方贴爆反」——这辆只在首上贴（侧裙板是原车自带的，拆不掉）；「坦克不要弄哪个机枪」——没有机枪、没有车顶武器这一位
+-- 用户 11-22：「坦克我能选择在哪个地方贴爆反」——这辆只在首上贴（侧裙板是原车自带的，拆不掉）；车顶武器这一位没选（没有加特林）
 act(def, "padSpawn", pads[1].id, { aps = "hk", era = "gl" }, "m1a2")
 H.run(1)
 local eA = nil
@@ -70,7 +70,7 @@ check(eA ~= nil, "按改装生成了一辆 M1A2")
 if not eA then H.summary() process.exit(1) end
 check(eA.def.mods and eA.def.mods.aps == "hk" and eA.def.mods.era == "gl+sk" and eA.def.mods.roof == nil, "改装：" .. tostring(eA.model:GetAttribute("Mods")))
 check(eA.aps and eA.aps.n == 4 and eA.model:GetAttribute("Aps") == 4, "主动防御 4 发")
-check(#eA.def.weapons == 1 and eA.def.weapons[1] == "gun120", "只有主炮，没有机枪：" .. table.concat(eA.def.weapons, ", "))
+check(eA.def.weapons[1] == "gun120" and table.find(eA.def.weapons, "hmg") ~= nil, "主炮 + 车长遥控武器站的 12.7 毫米（11-28 夜坦克机枪开回来）：" .. table.concat(eA.def.weapons, ", "))
 local base0 = VD.get("m1a2")
 local zl = TM.eraZones("m1a2")
 local wantSpd = base0.speed * 0.97 * (1 + TM.ZSPD * (#zl - 2))

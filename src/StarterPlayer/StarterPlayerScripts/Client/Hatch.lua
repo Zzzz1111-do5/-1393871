@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——地面车的舱盖、车门、跳板开合，车长探出舱口，上车的人爬上车钻进舱口 / 从尾门走进去
 --   （用户 11-24：「坦克舱门开合动画」「进入载具的动画」「坦克要有精细的roblox人物有不同的动画来负责干不同的活」
 --    「你记得按照现实中不同坦克的舱门开合模式去做哈」）
@@ -11,7 +13,7 @@
 --   · 上车：有人坐上来（Driver / Pass 变了）时，按那个人刚才站的地方做一个小人——走到车边、两手扒着车体爬上去、
 --     走到驾驶员舱口、扶着舱圈钻进去；乘客走到车尾、顺着跳板 / 跨进尾门弯腰钻进去（服务器那边人已经藏起来坐好了，这里只是画给大家看）
 --   · 飞机：停在地上有人登机（Driver 变成玩家）——座舱左边靠一架登机梯，飞行员小人走过去、顺着梯子爬上去、跨进座舱坐下
---     （座舱盖停机时本来就开着：Fly.lua 的 can；直升机没有梯子，踩着机身踏板钻进左边舱门）；放完梯子撤掉、换回模型自己的飞行员
+--     （座舱盖 12-01 起全程关着：AirModels 的 canopy；直升机没有梯子，踩着机身踏板钻进左边舱门）；放完梯子撤掉、换回模型自己的飞行员
 --   · 260 格以内才建、320 格外收掉；自己坐在车里（车内视角、瞄准镜）时这辆车外面的这些都不画
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -21,6 +23,9 @@ local Hatch = {}
 function Hatch.init(G)
   local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
   local HD = require(RS:WaitForChild("HatchDefs"))
+  local Config = require(RS:WaitForChild("Config"))
+  -- 地面车的舱盖开不开（Config.Hatch.open，用户 11-29「坦克的盖子不要打开」：默认一直关着）
+  local function hatchOpen() local h = Config.Hatch return h ~= nil and h.open == true end
   local Kit = nil   -- InteriorKit（小人）：第一次要用时再拿
   local function clamp(x, a, b) return x < a and a or (x > b and b or x) end
   local function smooth(u) u = clamp(u, 0, 1) return u * u * (3 - 2 * u) end
@@ -578,6 +583,9 @@ function Hatch.init(G)
           end
           s.drv = drv
         end
+      elseif v.kind == "veh" and v.model and v.hullF and not hatchOpen() then
+        -- 舱盖一直关着（用户 11-29「坦克的盖子不要打开」）：看到的是原模型自己关着的舱盖，这里什么都不做（也不每帧读属性）
+        if st[em] ~= nil then drop(em) end
       elseif v.kind == "veh" and v.model and v.hullF then
         local dist = (v.hullF.Position - camPos).Magnitude
         local s = st[em]
@@ -632,6 +640,8 @@ function Hatch.init(G)
             local p1 = v.M and v.M.parts[1] and v.M.parts[1][1]
             local okL, ltm = pcall(function() return p1.LocalTransparencyModifier end)   -- 测试台里没设过的属性读不出来
             local hide = (okL and type(ltm) == "number" and ltm > 0.5) and true or false
+            -- 自己举着望远镜（车长的眼睛就在舱口上）：探出来的车长、掀开的舱盖正挡在镜头跟前——也藏
+            if G.drive and G.drive.em == em and G.drive.binoc then hide = true end
             if hide ~= s.hide then
               s.hide = hide
               for _, x in ipairs(s.folder:GetDescendants()) do

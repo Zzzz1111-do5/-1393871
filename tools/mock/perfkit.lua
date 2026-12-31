@@ -95,6 +95,19 @@ return function(T)
     end
     top(byKind, 24, "每帧操作（哪边 操作 类）：")
     top(byLine, 30, "每帧操作最多的代码行：")
+    do   -- 射线：每秒多少条、平均多长，按代码行（模拟器的射线比真的慢几百倍、计时里扣掉了——这里单列，长射线在真 Roblox 里也不便宜）
+      local cnt, len = {}, {}
+      for k, v in pairs(ops) do
+        local sd, kind, where = k:match("^(%S+)\t(.-)\t(.*)$")
+        if kind == "raycast" then cnt[sd .. "  @" .. where] = (cnt[sd .. "  @" .. where] or 0) + v
+        elseif kind == "raylen" then len[sd .. "  @" .. where] = (len[sd .. "  @" .. where] or 0) + v end
+      end
+      local rr = {}
+      for k, v in pairs(cnt) do rr[#rr + 1] = { k = k, v = v, L = (len[k] or 0) / math.max(v, 1) } end
+      table.sort(rr, function(a, b) return a.v * a.L > b.v * b.L end)
+      print("    射线（按条数 × 平均长度排）：")
+      for i = 1, math.min(14, #rr) do print(string.format("    %7.1f 条/秒  平均 %6.0f 格  %s", rr[i].v / (n / 30), rr[i].L, rr[i].k)) end
+    end
     local net, tot = {}, 0
     for k, v in pairs(byKind) do
       if k:find("bytes") then net[#net + 1] = { k = k, v = v } tot = tot + v end

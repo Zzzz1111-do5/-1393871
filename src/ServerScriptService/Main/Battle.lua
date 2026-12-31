@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场——战场氛围（服务器）。用户 11-18：「按照 3A 游戏的标准把这款游戏做到惊艳，自由发挥，参考战雷、战地」（夜晚照旧锁定）
 --   1. 弹坑（战地那种越打越烂的地面）：炮弹、火箭弹、导弹、炸弹在地上炸，地形上炸出一个浅碗形的坑，坑里、坑边烧成焦土（Mud）。
 --      坑口半径 = 杀伤半径（splash）× 按种类的系数（Config.Battle.crater.k；航炮、手雷、高炮空炸不挖）；坑深不到坑口半径的三分之一、最多 maxDepth 格
@@ -70,6 +72,15 @@ function Battle.init(G)
     end
   end
 
+  -- 地表皮上的焦痕（赤桥雪谷，见 crater 里）：最近六十处，写在 workspace 属性 VpScorch 上——「第几局:一共几个:x,z,r;x,z,r;…」
+  local scorch, scorchN, scorchGen = {}, 0, 0
+  local function scorchSync()
+    local t = {}
+    for i, c in ipairs(scorch) do t[i] = string.format("%.0f,%.0f,%.1f", c.x, c.z, c.rc) end
+    pcall(function() workspace:SetAttribute("VpScorch", (#t > 0) and (scorchGen .. ":" .. scorchN .. ":" .. table.concat(t, ";")) or "") end)
+  end
+  G.scorchList = function() return scorch, scorchN end   -- 测试用
+
   -- 爆炸后看要不要挖（G.onExplode：Ents.lua 的 G.explode 调；Forts.lua 也挂在上面，串起来）
   local function crater(pos, w)
     if not w or dug >= (CR.max or 240) then return end
@@ -83,6 +94,8 @@ function Battle.init(G)
     if s < 1.2 then return end                                     -- 水里、水边
     if pos.Y - s > math.max(3, rc * 0.8) then return end            -- 半空炸
     if (Map.slope and Map.slope(x, z) or 0) > 0.42 then return end  -- 陡坡（球会切进坡里）
+    -- 赤桥雪谷用 codex 的工程时（workspace 属性 VpGround）：体素地形上面另铺着一层带地表图的网格（Map.skinCovers 的范围），见下面
+    local skinOn = Map.skinCovers ~= nil and Map.skinCovers(x, z) and workspace:GetAttribute("VpGround") == true
     local h = math.min(rc * (CR.depth or 0.34), CR.maxDepth or 5.5)
     if s - h < 0.6 then h = s - 0.6 end                             -- 坑底不低于海面（海边的坑没水灌进来，看着怪）
     if h < 1 then return end
@@ -97,8 +110,22 @@ function Battle.init(G)
       local dd = gap * (o.rc + rc)
       if dx * dx + dz * dz < dd * dd then return end
     end
+    for _, o in ipairs(scorch) do
+      local dx, dz = o.x - x, o.z - z
+      local dd = gap * (o.rc + rc)
+      if dx * dx + dz * dz < dd * dd then return end
+    end
     if blocked(x, s, z, rc) then return end
     dug += 1
+    -- 上面铺着带地表图的网格的地方：看得见的地面是那层网格，体素在它下面——挖了也看不见，车倒会陷进看不见的坑里。
+    --   这儿不挖：只记一笔，客户端（VermilionView.lua）照 workspace 属性 VpScorch 在地上画焦痕
+    if skinOn then
+      table.insert(scorch, { x = x, z = z, rc = rc })
+      scorchN += 1
+      while #scorch > 60 do table.remove(scorch, 1) end
+      scorchSync()
+      return
+    end
     table.insert(queue, { x = x, z = z, s = s, rc = rc, h = h, t = now() })
   end
   G.crater = crater
@@ -144,6 +171,12 @@ function Battle.init(G)
     table.clear(craters)
     table.clear(queue)
     dug = 0
+    if #scorch > 0 or scorchN > 0 then
+      table.clear(scorch)
+      scorchN = 0
+      scorchGen += 1
+      scorchSync()
+    end
     if #list > 0 and World.writeChunk then task.spawn(restore, list) end
   end)
 
@@ -219,7 +252,13 @@ function Battle.init(G)
     local burn, fall = IL.burn or 32, IL.fall or 2.6
     local okW, wind = pcall(function() return workspace.GlobalWind end)
     if not okW or typeof(wind) ~= "Vector3" or wind.Magnitude < 0.1 then wind = V(2.2, 0, 1.1) end
-    G.fx({ k = "illum", o = o, p = p, t = workspace:GetServerTimeNow(), fl = fl, burn = burn, fall = fall, w = V(wind.X, 0, wind.Z) * 0.6, by = by })
+    -- 挂着伞顺风飘：原来按风 ×0.6、烧 32 秒——11-27 每张图设了全局风（LightLooks.WIND：雪山 12 格/秒、钢城 5.4）以后，
+    --   雪山上要飘出两百三十格、钢城一百格，飘离要照的据点（据点半径 80）。改成风 ×0.15（再乘原来的四分之一），整段烧完最多飘 60 格：
+    --   雪山 58 格、沙海 45、钢城 26，看得出在飘，落点还在据点边上
+    local drift = V(wind.X, 0, wind.Z) * 0.15
+    local dmax = 60 / math.max(burn, 1)
+    if drift.Magnitude > dmax then drift = drift.Unit * dmax end
+    G.fx({ k = "illum", o = o, p = p, t = workspace:GetServerTimeNow(), fl = fl, burn = burn, fall = fall, w = drift, by = by })
     table.insert(alive, { die = now() + fl + burn })
     fired += 1
     return true
@@ -354,6 +393,7 @@ function Battle.init(G)
     b.ruin = makeRuin(b)
     local ci = b.m:GetAttribute("CityIdx")   -- 钢城的楼（MapCity.lua）：塌了以后电脑车的视线不再算它（Map.lineClear）
     if ci and Map.BLD_DOWN then Map.BLD_DOWN[ci] = true end
+    if G.onBldDown then G.try("房子塌了", G.onBldDown, b.m, true) end   -- 赤桥雪谷用 codex 的工程时：他给这一件摆的零件跟着收掉（VermilionBuild.lua）
   end
   G.collapseBuilding = collapse   -- 测试用
 
@@ -393,6 +433,7 @@ function Battle.init(G)
         b.m.Parent = b.parent
         if b.ruin then b.ruin:Destroy() end
         b.down, b.ruin = false, nil
+        if G.onBldDown then G.try("房子立回去", G.onBldDown, b.m, false) end
       end
       if b.fire then
         b.fire = false
@@ -425,21 +466,28 @@ function Battle.init(G)
     if stormAcc < 0.5 then return end
     stormAcc = 0
     local R = G.round
+    -- 这张图自己的天气（Map.STORM，同 Config.Battle.storm 的几项，另有 kmax 最大多大、every 隔多久再来一场）：
+    --   雾冠河谷（12-21）是雨林里的阵雨——一局里隔几分钟来一阵，一两分钟就过去，雨不大（kmax 0.4：不打闪）
+    local C = Map.STORM or ST
     if R and R.phase == "battle" and stormRound ~= R.n then
       stormRound = R.n
-      if math.random() < (ST.chance or 0.85) then
-        local at, du = ST.at or { 150, 420 }, ST.dur or { 150, 230 }
+      if math.random() < (C.chance or 0.85) then
+        local at, du = C.at or { 150, 420 }, C.dur or { 150, 230 }
         storm = { t0 = now() + rnd(at[1], at[2]), dur = rnd(du[1], du[2]) }
       end
     end
     local k = 0
     if storm then
       local u = now() - storm.t0
-      local ramp = ST.ramp or 25
+      local ramp = C.ramp or 25
       if u > 0 and u < storm.dur then
-        k = math.clamp(math.min(u / ramp, (storm.dur - u) / ramp), 0, 1)
+        k = math.clamp(math.min(u / ramp, (storm.dur - u) / ramp), 0, 1) * (C.kmax or 1)
       elseif u >= storm.dur then
         storm = nil
+        if C.every and R and R.phase == "battle" then
+          local du = C.dur or { 150, 230 }
+          storm = { t0 = now() + rnd(C.every[1], C.every[2]), dur = rnd(du[1], du[2]) }
+        end
       end
     end
     setStormK(k)
@@ -473,8 +521,10 @@ function Battle.init(G)
     local ch = P.char or P.pl.Character
     local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
     local from = hrp and (hrp.CFrame.Position + Vector3.new(0, 1.6, 0)) or nil   -- 眼睛的高度
+    -- kid：凶手坐的那辆 / 那架（实体号）——阵亡镜头（DeathFx.lua）跟完自己的残骸转去看它；飞机被击落原来没有这个，转不过去（用户 11-27「5秒后 再自动切换到敌视角」）
+    local kid = (K and K.vehicle and K.vehicle.alive and K.vehicle.id) or (killer.bot and killer.bot.e and killer.bot.e.id) or nil
     G.msg(P.pl, "killcam", { p = pos, from = from, name = killer.name, d = from and (pos - from).Magnitude or nil,
-      uid = K and K.pl and K.pl.UserId or nil })
+      uid = K and K.pl and K.pl.UserId or nil, kid = kid })
   end
 
   G.onFrame(function(dt)

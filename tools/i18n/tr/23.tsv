@@ -1,0 +1,27 @@
+# 挂核弹的飞机出击全场警报、出击页的核弹标识；穿深表头、名牌上的穿深；资料卡装甲查看器鼠标指着的那一块（用户 11-28 夜）
+# 列：英文原文⟫日⟫韩⟫俄⟫德⟫法⟫西⟫葡
+⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠⟫⚠ 敵の核爆撃機が離陸 ⚠⟫⚠ 적 핵폭격기 이륙 ⚠⟫⚠ ВРАЖЕСКИЙ ЯДЕРНЫЙ БОМБАРДИРОВЩИК В ВОЗДУХЕ ⚠⟫⚠ FEINDLICHER ATOMBOMBER IN DER LUFT ⚠⟫⚠ BOMBARDIER NUCLÉAIRE ENNEMI EN VOL ⚠⟫⚠ BOMBARDERO NUCLEAR ENEMIGO EN EL AIRE ⚠⟫⚠ BOMBARDEIRO NUCLEAR INIMIGO NO AR ⚠
+{1} is carrying a nuke · shoot it down before it launches⟫{1} が核を搭載 · 発射前に撃墜せよ⟫{1}이(가) 핵을 탑재 · 발사 전에 격추하라⟫{1} несёт ядерный заряд · собейте его до пуска⟫{1} trägt eine Atomwaffe · vor dem Abschuss abfangen⟫{1} transporte une arme nucléaire · abattez-le avant le tir⟫{1} lleva un arma nuclear · derríbalo antes del lanzamiento⟫{1} leva uma arma nuclear · abata-o antes do lançamento
+☢ Friendly nuclear bomber airborne⟫☢ 味方の核爆撃機が出撃⟫☢ 아군 핵폭격기 출격⟫☢ Наш ядерный бомбардировщик в воздухе⟫☢ Eigener Atombomber in der Luft⟫☢ Bombardier nucléaire allié en vol⟫☢ Bombardero nuclear aliado en el aire⟫☢ Bombardeiro nuclear aliado no ar
+{1} is carrying a nuke · escort it⟫{1} が核を搭載 · 護衛せよ⟫{1}이(가) 핵을 탑재 · 호위하라⟫{1} несёт ядерный заряд · прикройте его⟫{1} trägt eine Atomwaffe · Geleitschutz geben⟫{1} transporte une arme nucléaire · escortez-le⟫{1} lleva un arma nuclear · escóltalo⟫{1} leva uma arma nuclear · escolte-o
+Nuke⟫核搭載⟫핵 탑재⟫Ядерн.⟫Atom⟫Nucléaire⟫Nuclear⟫Nuclear
+Penetration (0 / 500 / 1000 / 2000 m)⟫貫徹力（0 / 500 / 1000 / 2000 m）⟫관통력 (0 / 500 / 1000 / 2000 m)⟫Бронепробиваемость (0 / 500 / 1000 / 2000 м)⟫Durchschlag (0 / 500 / 1000 / 2000 m)⟫Pénétration (0 / 500 / 1000 / 2000 m)⟫Penetración (0 / 500 / 1000 / 2000 m)⟫Penetração (0 / 500 / 1000 / 2000 m)
+Pen {1} mm⟫貫徹 {1} mm⟫관통 {1} mm⟫Пробит. {1} мм⟫Durchschl. {1} mm⟫Pén. {1} mm⟫Pen. {1} mm⟫Pen. {1} mm
+Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness⟫ドラッグで回転、ホイールでズーム · 色は装甲 · カーソルを当てるとその部分の厚さ⟫드래그로 회전, 휠로 확대 · 색은 장갑 · 커서를 올리면 그 부분의 두께⟫Тяните для вращения, колесо — масштаб · цвет = броня · наведите на лист, чтобы увидеть толщину⟫Ziehen zum Drehen, Mausrad zum Zoomen · Farbe = Panzerung · über eine Platte fahren für ihre Dicke⟫Glisser pour tourner, molette pour zoomer · couleur = blindage · survolez une plaque pour son épaisseur⟫Arrastra para girar, rueda para zoom · color = blindaje · pasa el cursor por una placa para ver su espesor⟫Arraste para girar, roda para zoom · cor = blindagem · passe o cursor numa placa para ver a espessura
+Upper front plate⟫車体上部正面⟫차체 상부 전면⟫Верхний лобовой лист⟫Obere Frontplatte⟫Plaque frontale supérieure⟫Placa frontal superior⟫Placa frontal superior
+Turret⟫砲塔⟫포탑⟫Башня⟫Turm⟫Tourelle⟫Torreta⟫Torre
+Hull⟫車体⟫차체⟫Корпус⟫Wanne⟫Caisse⟫Casco⟫Casco
+ front⟫正面⟫ 전면⟫ — лоб⟫ Front⟫ avant⟫ frontal⟫ frontal
+ side⟫側面⟫ 측면⟫ — борт⟫ Seite⟫ flanc⟫ lateral⟫ lateral
+ side (front)⟫側面前部⟫ 측면 전방⟫ — борт (передняя часть)⟫ Seite (vorn)⟫ flanc (avant)⟫ lateral (delantero)⟫ lateral (frente)
+ rear⟫後部⟫ 후면⟫ — корма⟫ Heck⟫ arrière⟫ trasero⟫ traseira
+ roof⟫上面⟫ 상면⟫ — крыша⟫ Dach⟫ toit⟫ techo⟫ teto
+ (mantlet)⟫（防盾）⟫ (방순)⟫ (маска орудия)⟫ (Blende)⟫ (masque)⟫ (mantelete)⟫ (mantelete)
+ (turret ring)⟫（ターレットリング付近）⟫ (포탑 링 부근)⟫ (погон башни)⟫ (Turmdrehkranz)⟫ (couronne de tourelle)⟫ (anillo de torreta)⟫ (anel da torre)
+Armor ⟫装甲 ⟫장갑 ⟫Броня ⟫Panzerung ⟫Blindage ⟫Blindaje ⟫Blindagem 
+ mm⟫ mm⟫ mm⟫ мм⟫ mm⟫ mm⟫ mm⟫ mm
+(vs HEAT)⟫（対HEAT）⟫(대 HEAT)⟫(против КС)⟫(gegen HEAT)⟫(contre HEAT)⟫(contra HEAT)⟫(contra HEAT)
+(vs KE)⟫（対運動エネルギー弾）⟫(대 운동에너지탄)⟫(против БОПС)⟫(gegen KE)⟫(contre flèche)⟫(contra KE)⟫(contra KE)
+Angle ⟫入射角 ⟫입사각 ⟫Угол ⟫Winkel ⟫Angle ⟫Ángulo ⟫Ângulo 
+effective ⟫実質 ⟫유효 ⟫привед. ⟫effektiv ⟫effectif ⟫efectivo ⟫efetivo 
+ · class estimate⟫ · 同クラス車両からの推定⟫ · 동급 차량 기준 추정⟫ · оценка по классу⟫ · Schätzung nach Klasse⟫ · estimation par classe⟫ · estimación por clase⟫ · estimativa por classe

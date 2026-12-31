@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——内饰里各块屏幕的页面（SurfaceGui），由 Interior.lua 按实时数据刷新
 --   热像（CITV、驾驶员视觉增强器、炮长面板的小窗）：没有第二台摄像机，按地形高度图一列列算山脊线（软件渲染），
 --     车、人按真实位置投到画面上（白热 / 黑热）；遮挡也按地形算——看得见什么就是什么
@@ -10,7 +11,7 @@ local UD2 = UDim2.new
 local V3 = Vector3.new
 local PI = math.pi
 local FONT = Enum.Font.RobotoMono
-local FONTB = Enum.Font.BuilderSansBold
+local FONTB = Enum.Font.Roboto
 local function clamp(x, a, b) return x < a and a or (x > b and b or x) end
 
 ---------------------------------------------------------------- 画图的小工具（像素坐标）
@@ -628,11 +629,13 @@ P.gcdp = function(s, env, zh)
   s.onKey = function(k, act)
     k = canon(k)
     if k == "MAIN" or k == "ADJUST" or k == "BSGT" then st.page = (st.page == k) and nil or k
-    elseif k == "AMMO" then
+    elseif k == "AMMO" then   -- 下一种：这门炮现在没有的那一类跳过（act.ammo 返回 false；11-27 二审：M1 一族的炮没有 MPAT / CAN）
       local idx = 1
       for i, a in ipairs(LIST) do if a[1] == st.ammo then idx = i end end
-      st.ammo = LIST[idx % #LIST + 1][1]
-      act.ammo(st.ammo)
+      for j = 1, #LIST do
+        local nx = LIST[(idx + j - 1) % #LIST + 1][1]
+        if act.ammo(nx) ~= false then st.ammo = nx break end
+      end
     elseif k == "RANGE" then st.manRange = ((st.manRange or 0) + 100) % 4100
       if st.manRange == 0 then st.manRange = nil end
     elseif k == "LRF" then st.last = not st.last
@@ -733,9 +736,11 @@ P.ccp = function(s, env, zh)
     elseif k == "CCP CLR" then
       if st.entry ~= "" then st.entry = ""
       else act.range(nil) st.msg, st.msgT = L("MAN RANGE CLEARED", "手动距离已清"), os.clock() end
-    elseif k == "AMMO" then   -- 弹种选择开关：SABOT → HEAT → MPAT → CAN
+    elseif k == "AMMO" then   -- 弹种选择开关：SABOT → HEAT → MPAT → CAN（这门炮现在没有的那一类跳过：act.ammo 返回 false）
       local i = table.find(AM, st.sym) or 1
-      act.ammo(AM[i % #AM + 1])
+      for j = 1, #AM do
+        if act.ammo(AM[(i + j - 1) % #AM + 1]) ~= false then break end
+      end
     elseif k == "SABOT" or k == "HEAT" or k == "MPAT" or k == "CAN" then act.ammo(k)
     elseif k == "LRF" then act.lase()
     elseif k == "FCS" then st.fcs = st.fcs % 3 + 1 act.fcsMode(st.fcs)
@@ -884,13 +889,14 @@ P.gcdp2 = function(s, env, zh)
       if dg == 4 then act.bore(-0.05, 0) elseif dg == 6 then act.bore(0.05, 0)
       elseif dg == 8 then act.bore(0, 0.05) elseif dg == 2 then act.bore(0, -0.05)
       elseif dg == 0 then act.bore(nil, nil) say(L("BORESIGHT ZEROED", "校炮偏差归零"))
-      elseif dg == 1 or dg == 3 then   -- 这种弹的战斗瞄准距离减 / 加 50 米
-        local key = BAL and BAL.PANEL[st.am]
-        local bs0 = key and BAL.AMMO[key] and BAL.AMMO[key].bs or 1000
+      elseif (dg == 1 or dg == 3) and st.amKey then   -- 这种弹的战斗瞄准距离减 / 加 50 米
+        -- 按火控现在装定的那发（11-27 二审：原来按面板写死的 SEPv2 那发 BAL.PANEL[符号]——M1 一族别的型号、M829A1 系的炮改的是 M829A3 那一项，
+        --   对正在打的弹不起作用；射流弹的符号查不到，键是 nil 还会报错）
+        local key = st.amKey
+        local bs0 = BAL and BAL.AMMO[key] and BAL.AMMO[key].bs or 1000
         act.bsRange(key, (st.bsR or bs0) + ((dg == 3) and 50 or -50))
-      elseif dg == 5 then
-        local key = BAL and BAL.PANEL[st.am]
-        act.bsRange(key, nil)
+      elseif dg == 5 and st.amKey then
+        act.bsRange(st.amKey, nil)
         say(L("BATTLESIGHT RANGE DEFAULT", "战斗瞄准距离恢复默认"))
       elseif isClr then st.page = nil end
       return
@@ -899,8 +905,8 @@ P.gcdp2 = function(s, env, zh)
       local MENU = { "AMMO", "RANGE", "ADJUST", "LRF", "FCS", "BSGT", "MRS", "BIT" }
       if MENU[dg] then st.page = nil k = MENU[dg] dg = nil end
     elseif st.page == "AMMO" and dg and AM[dg] then
-      act.ammo(AM[dg])
-      say(L("INDEXED ", "已选 ") .. AM[dg])
+      if act.ammo(AM[dg]) ~= false then say(L("INDEXED ", "已选 ") .. AM[dg])
+      else say(L("NO ", "没有 ") .. AM[dg] .. L(" ROUND", " 弹")) end   -- 这门炮现在没有这一类（没研究、没带、打不了）
       st.page = nil
       return
     end
@@ -925,9 +931,11 @@ P.gcdp2 = function(s, env, zh)
     end
     if k == "MAIN" then st.page = (st.page == "MAIN") and nil or "MAIN"
     elseif k == "AMMO" then
-      if st.page == "AMMO" then   -- 弹种页里再按：下一种
+      if st.page == "AMMO" then   -- 弹种页里再按：下一种（这门炮现在没有的那一类跳过）
         local i = table.find(AM, st.am) or 1
-        act.ammo(AM[i % #AM + 1])
+        for j = 1, #AM do
+          if act.ammo(AM[(i + j - 1) % #AM + 1]) ~= false then break end
+        end
       else st.page = "AMMO" end
     elseif k == "RANGE" then st.page, st.entry = "RANGE", ""
     elseif k == "ADJUST" then st.page = (st.page == "ADJUST") and nil or "ADJUST"
@@ -948,6 +956,7 @@ P.gcdp2 = function(s, env, zh)
     for name, pg in pairs(pages) do pg.f.Visible = st.page == name end
     local am = BAL and d.fcsAm and BAL.AMMO[d.fcsAm]
     st.am = (am and am.sym) or st.am
+    st.amKey = am and d.fcsAm or nil   -- 火控现在装定的那发（调整页改它的战斗瞄准距离）
     st.bsR = d.bsR
     if d.gunEye and not st.page then
       local thermal = d.sightMode == 3 or d.sightMode == 4
@@ -1006,8 +1015,7 @@ P.gcdp2 = function(s, env, zh)
       pages.RANGE.set({ L("ENTER 4 DIGITS (METERS)", "打四位数（米）"), "", "      " .. st.entry .. string.rep(blink and "_" or " ", 4 - #st.entry), "",
         L("ENT  APPLY     CLR  DELETE", "ENT 装定     CLR 删除"), L("RANGE 100 - 5000", "范围 100～5000") })
     elseif st.page == "ADJUST" then
-      local key = BAL and BAL.PANEL[st.am]
-      local bs0 = key and BAL.AMMO[key] and BAL.AMMO[key].bs or 0
+      local bs0 = am and am.bs or 0   -- 火控现在装定的那发（同上面调整页的键）
       pages.ADJUST.set({
         string.format(L("BORESIGHT AZ  %+.2f MIL", "校炮 方向  %+.2f 密位"), d.bore and d.bore[1] or 0),
         string.format(L("BORESIGHT EL  %+.2f MIL", "校炮 高低  %+.2f 密位"), d.bore and d.bore[2] or 0),
@@ -1147,7 +1155,7 @@ P.citv = function(s, env, zh)
     Ln(sym, c[1], c[2], c[1] + c[3] * aw, c[2], 1.5, G, 7)
     Ln(sym, c[1], c[2], c[1], c[2] + c[4] * ah, 1.5, G, 7)
   end
-  local mag = Tx(sym, "3X", W * 0.78, H * 0.09, W * 0.19, H * 0.09, 15, GT, Enum.TextXAlignment.Right, Enum.Font.BuilderSansExtraBold, 8)
+  local mag = Tx(sym, "3X", W * 0.78, H * 0.09, W * 0.19, H * 0.09, 15, GT, Enum.TextXAlignment.Right, Enum.Font.Roboto, 8)
   local modeT = Tx(sym, "", W * 0.03, H * 0.04, W * 0.5, H * 0.07, 9, GT, nil, FONTB, 8)
   -- 下面黑底的数据框：箭头、弹种、距离
   local dw, dh = W * 0.26, H * 0.11
@@ -1220,7 +1228,7 @@ P.citv = function(s, env, zh)
   return function(d)
     st.mode = d.citvMode or st.mode
     st.rel = d.citvRel or st.rel
-    local pal = (st.pol == "BLK") and PAL.GRNB or PAL.GRN
+    local pal = (st.pol == "BLK") and PAL.BLK or PAL.WHT   -- 12-02 起不用绿色热像（用户「统一成黑白那种」）
     if st.mode == "GPS LOS" and d.gunEye then
       th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or ((d.zoomTxt == "10X") and 7 or 20), pal = pal, ents = d.ents, Map = env.Map, range = 4000 })
     elseif d.citvEye then
@@ -1718,7 +1726,7 @@ P.ibas = function(s, env)
   return function(d)
     st.d = d
     if d.gunEye then
-      th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or 17, pal = (d.pol == "BLK") and PAL.GRNB or PAL.GRN, ents = d.ents, Map = env.Map, range = 4000 })
+      th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or 17, pal = (d.pol == "BLK") and PAL.BLK or PAL.WHT, ents = d.ents, Map = env.Map, range = 4000 })
     end
     top.Text = string.format("IBAS  FLIR  %s  %s", (d.pol == "BLK") and "BLK" or "WHT", d.zoomTxt or "")
     rng.Text = d.range and string.format("%04d M", math.floor(d.range)) or "---- M"
@@ -2251,6 +2259,67 @@ P.f22_eng = mfd("eng", { "eng", "tsd", "radar", "pfd", "sms" }, NAVY)
 --   上排键换页（FCR 雷达、HSD 水平态势、SMS 外挂、FUEL 发动机燃油、FLT 飞行），下排 RNG 换雷达 / 态势的量程
 P.f16l = mfd("radar", { "radar", "sa", "sms", "eng", "pfd" })
 P.f16r = mfd("sms", { "sms", "sa", "radar", "eng", "pfd" })
+
+-- F-117A（12-19，原模型的座舱：仪表板上左右两块多功能显示器、正中一块大的红外搜索跟踪显示器、下面中间一块小的）：
+--   · 左右两块（真机 OCIP 以后的霍尼韦尔彩色多功能显示器）：左边默认飞行（真机规定左边那块必须留着主飞行数据）、右边默认水平态势；
+--     显示器两边的键换页（FLT 飞行、HSD 水平态势、SMS 外挂、ENG 发动机燃油、TSD 战术态势）——这架飞机没有雷达，没有雷达页
+--   · 正中（IRADS 传感器显示器，真机是一块约 12 英寸的单色显像管）：机头的前视红外 / 机腹的下视红外看到的热像——
+--     P 键的光电画面稳在哪一点 / 跟着哪辆车，这里就对着哪儿（没稳的时候看机头前下方）；视线压到机头下面 25° 以上自动从前视换成下视
+--     （真机：目标从机头底下过去的时候画面自动交接，轻轻跳一下）；十字线、四个角、距离、激光、视场都叠在画面上
+--   · 下面那块小的：备份飞行显示（姿态、空速、高度）
+P.f117l = mfd("pfd", { "pfd", "sa", "sms", "eng", "tsd" })
+P.f117r = mfd("sa", { "sa", "sms", "eng", "pfd", "tsd" })
+P.f117d = function(s, env, zh) return P.sfd(s, env, zh) end
+P.irads = function(s, env, zh)
+  local W, H = s.px.X, s.px.Y
+  local R = s.root
+  R.ClipsDescendants = true
+  local th = Screens.thermal(R, W, H, { cols = 40 })
+  local G = RGB(200, 255, 200)
+  local cx, cy = W / 2, H / 2
+  -- 十字线（中间留空）、跟踪框的四个角
+  local gap, arm = W * 0.035, W * 0.16
+  F(R, cx - gap - arm, cy - 1, arm, 2, G, 0, 6)
+  F(R, cx + gap, cy - 1, arm, 2, G, 0, 6)
+  F(R, cx - 1, cy - gap - arm, 2, arm, G, 0, 6)
+  F(R, cx - 1, cy + gap, 2, arm, G, 0, 6)
+  local corners = {}
+  local bw, bh = W * 0.1, H * 0.1
+  for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+    local x0, y0 = cx + c[1] * bw, cy + c[2] * bh
+    table.insert(corners, F(R, math.min(x0, x0 - c[1] * bw * 0.45), y0 - 1, bw * 0.45, 2, G, 0, 6))
+    table.insert(corners, F(R, x0 - 1, math.min(y0, y0 - c[2] * bh * 0.45), 2, bh * 0.45, G, 0, 6))
+  end
+  local top = Tx(R, "", 6, 4, W - 12, 14, 12, G, nil, FONTB, 8)
+  local fov = Tx(R, "", W - 96, 4, 90, 14, 12, G, Enum.TextXAlignment.Right, FONTB, 8)
+  local los = Tx(R, "", 6, 20, W - 12, 12, 11, G, nil, FONT, 8)
+  local rng = Tx(R, "", 6, H - 18, W * 0.5, 14, 12, G, nil, FONTB, 8)
+  local lsr = Tx(R, "", W * 0.5, H - 18, W * 0.5 - 6, 14, 12, G, Enum.TextXAlignment.Right, FONTB, 8)
+  local trk = Tx(R, "", 6, H - 34, W - 12, 14, 12, G, nil, FONTB, 8)
+  return function(d)
+    local f = d.eoDir
+    if not (d.eoEye and f) then
+      top.Text = zh and "红外  待机" or "IRADS  STBY"
+      return
+    end
+    local up = (math.abs(f.Y) > 0.985) and (d.fwd or Vector3.zAxis) or Vector3.yAxis   -- 几乎垂直往下看的时候「上」取机头方向
+    local r = f:Cross(up).Unit
+    th.render({ eye = d.eoEye, f = f, r = r, u = r:Cross(f), hfov = d.eoFov or 12, pal = PAL.WHT, ents = d.ents, Map = env.Map, range = 4500 })
+    -- 视线相对机头压了多少度：25° 以上是机腹那个转塔（下视红外）
+    local dep = d.fwd and math.deg(math.acos(math.clamp(f:Dot(d.fwd), -1, 1))) or 0
+    local dlir = dep > 25
+    top.Text = (zh and "红外  " or "IRADS  ") .. (dlir and (zh and "下视" or "DLIR") or (zh and "前视" or "FLIR")) .. (zh and "  白热" or "  WHT")
+    fov.Text = ((d.eoFov or 12) < 6) and (zh and "窄视场" or "NFOV") or (zh and "宽视场" or "WFOV")
+    los.Text = string.format(zh and "俯角 %2d°  方位 %03d°" or "DEP %2d  BRG %03d", math.floor(math.deg(math.asin(math.clamp(-f.Y, -1, 1))) + 0.5),
+      math.floor(math.deg(math.atan2(f.X, -f.Z)) % 360 + 0.5) % 360)
+    rng.Text = d.eoRng and string.format(zh and "距离 %.1f 公里" or "RNG %.1f KM", d.eoRng / 1000) or (zh and "距离 ----" or "RNG ----")
+    lsr.Text = d.laser and (zh and "激光 照射" or "LASER FIRING") or (zh and "激光 待发" or "LASER ARMED")
+    lsr.TextColor3 = (d.laser and (d.t or 0) * 3 % 1 < 0.6) and RGB(255, 120, 90) or G
+    trk.Text = (d.eoMode == "POINT") and (zh and "跟踪 目标" or "TRACK  POINT") or ((d.eoMode == "AREA") and (zh and "跟踪 地面点" or "TRACK  AREA") or (zh and "随动" or "SLAVED  FWD"))
+    for _, c in ipairs(corners) do c.Visible = d.eoMode ~= nil end
+  end
+end
+P.f117c = P.irads
 
 -- 一块宽屏分几个窗口（F-35 的「门户」、歼-20 / 歼-35 / 歼-16 的大屏）：areas = { { 起点, 宽（占屏宽几成）, 页面, 标题, 底色 }, … }，
 --   map[键] = { 第几个窗口, 页面 }；每个窗口顶上一条窄标题（门户的名字），窗口之间一道暗缝；没在 map 里的键交给第一个窗口自己的页面

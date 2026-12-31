@@ -8,6 +8,7 @@ local check = T.check
 local RS = R.services.ReplicatedStorage
 
 local G = T.boot()
+G.allowInfantry = true   -- 这个测试让人以步兵出生、站在圈里（战雷式不许当步兵出去：Round.lua 认这个开关）
 G.fortsHold = true
 G.Config.Bots.minPerTeam = 0
 G.aiVehOff = true
@@ -172,14 +173,27 @@ local h1 = hum2 and hum2.Health or 0
 check(h1 < h0, string.format("辐射区里 3 秒：血 %.0f → %.0f", h0, h1))
 put(foe2, 3000)
 
-print("⑨ 客户端：核爆摆出来，过一会儿全收掉")
+print("⑨ 客户端：核爆摆出来（用户 11-28 夜「核弹爆炸要有更大的效果哈」：整个放大一倍），过一会儿全收掉")
 local nAct = C.nukeActive()
 local fx = R.services.Workspace:FindFirstChild("NukeFx")
 check(nAct == 1 and fx and #fx:GetChildren() > 40, string.format("核爆在画（%d 个零件）", fx and #fx:GetChildren() or 0))
 local e0 = #R.errors
-R.run(100)
+local d1 = C.nukeDbg and C.nukeDbg()
+print(string.format("   爆后不久：火球半径 %.0f 格", d1 and d1.fb or -1))
+check(d1 and d1.fb >= 500, "火球半径五百格以上（原来三百）")
+R.run(55)
+local d2 = C.nukeDbg and C.nukeDbg()
+print(string.format("   一分钟：云头半径 %.0f 格、离地 %.0f 格，烟柱 %.0f 格，底浪推到 %.0f 格", d2 and d2.Rc or -1, d2 and d2.hc or -1, d2 and d2.stem or -1, d2 and d2.base or -1))
+check(d2 and d2.Rc >= 1200 and d2.hc >= 3000 and d2.base >= 2000, "蘑菇云头半径一千二以上、升到三千格以上，底浪推到两千格以上（原来七百、一千八、一千二）")
+local capBig = false
+for _, x in ipairs(fx:GetChildren()) do
+  local m = x:FindFirstChildOfClass("SpecialMesh")
+  if m and m.Scale.X > 1.01 then capBig = true end
+end
+check(capBig, "云头比零件上限 2048 格还大：用球形网格放大")
+R.run(80)
 nAct = C.nukeActive()
-check(nAct == 0, "九十多秒后收掉了")
+check(nAct == 0, "两分多钟后收掉了")
 check(fx and #fx:GetChildren() == 0, "零件都删了（剩 " .. tostring(fx and #fx:GetChildren()) .. " 个）")
 check(#R.errors == e0, "没有新的报错（" .. (#R.errors - e0) .. "）")
 for i = e0 + 1, math.min(e0 + 6, #R.errors) do print("    " .. R.errors[i]:sub(1, 300)) end

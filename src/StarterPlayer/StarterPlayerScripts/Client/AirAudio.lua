@@ -1,10 +1,11 @@
+--!optimize 2
 -- 开飞机的提示音、告警音（用户 11-24：「把开飞机的各种 ui 声音做成战雷」）
 --   · 红外弹（seeker = "ir"）的导引头声：没锁上是低沉发毛的嗡嗡声（「咕噜」）；锁定进度往上走，音调跟着升；锁上是尖的长音；
 --     锁着但目标出了离轴角（菱形变黄）又回到嗡嗡
 --   · 雷达弹：锁的过程一下一下轻的「嘀」，锁上「嘀嘀」两声；空对地弹、制导炸弹锁上「嘀」一声
 --   · 导弹来袭（服务器的 rwr）：急促的「嘀嘀嘀」；被敌机雷达锁着（服务器的 rwrLock，A 加的）：一下一下高的「嘀」、锁上两短一停；失速：喇叭一样的「嘟——嘟——」；拉起（离地近还在往下掉）：高低两个音来回换；
 --     油不多：隔几秒「叮——咚」；发动机熄火：隔一会儿低沉的「当」
---   · 放热诱弹「嘭嘭」两声；打中敌人「叮」；打下来往上走的两声；自己挨打金属的「当」；起落架收放时液压的嗡嗡、到位「咔」一声
+--   · 放热诱弹「嘭嘭」两声；打中敌人、打下来的声音在 KillFx.lua（12-02 起和地面同一套真录音）；自己挨打金属的「当」；起落架收放时液压的嗡嗡、到位「咔」一声
 --   音源：SoundLib 的 1000 赫兹纯音（toneSine 正弦、toneSquare 方波、toneSaw 锯齿波），PlaybackSpeed 调音高（1 = 1000 赫兹）；
 --     哪个没载上那几样就不响（屏幕上的告警字照旧）
 --   Fly.lua 每帧调 G.airAudioStep(dt, a)，下飞机调 G.airAudioOff()，一次性的事调 G.airAudioEvent(名字)
@@ -87,11 +88,18 @@ function M.init(G)
         shot({ id = EXP, vol = 0.32, s = { 2.3, 2.7 }, reg = { 0.02, 0.22 }, eq = { -4, 2, 2 } })
         task.delay(0.07 + i * 0.07, function() shot({ id = TICK, vol = 0.35, s = { 0.9, 1.0 } }) end)
       end
-    elseif name == "hit" then   -- 打中敌机：清脆的「叮」
-      if not realShot("metalHit", 1.6, 0.32) then shot({ id = TICK, vol = 0.6, s = { 3.0, 3.1 } }) end
-    elseif name == "kill" then   -- 打下来：往上走的两声
-      beep(1320, 0.09, 0.30)
-      beep(1760, 0.18, 0.30, 0.10)
+    elseif name == "hit" or name == "kill" then
+      -- 打中敌机 / 打下来：12-02 起和地面一样由 KillFx.lua 放（真录音叠的「啪」+「叮」、击毁那一套）——Play.lua 的 G.hitMarker 先调 KillFx 再到这里，
+      --   原来这里再叠一声「叮」、打下来两声正弦波「嘀嘀」（用户 12-02「击中和击杀音效太ai了」）；没有 KillFx 才照旧
+      if G.killFxMark then return end
+      if name == "hit" then
+        if not realShot("metalHit", 1.6, 0.32) then shot({ id = TICK, vol = 0.6, s = { 3.0, 3.1 } }) end
+      else
+        beep(1320, 0.09, 0.30)
+        beep(1760, 0.18, 0.30, 0.10)
+      end
+    elseif name == "switch" then   -- 拨开关（激光照射器开 / 关）：一声轻的「嗒」
+      shot({ id = TICK, vol = 0.4, s = { 1.5, 1.6 } })
     elseif name == "damaged" then   -- 自己挨打：金属的「当」+ 一声闷响
       if not realShot("metalHit", 0.85, 0.9) then shot({ id = TICK, vol = 0.9, s = { 0.6, 0.65 } }) end
       shot({ id = EXP, vol = 0.35, s = { 1.5, 1.7 }, reg = { 0.0, 0.25 }, eq = { 6, 0, -10 } })
@@ -110,13 +118,20 @@ function M.init(G)
     local busy = a.rwr and 0.5 or 1   -- 导弹来袭时别的声音让一让
 
     -- ① 红外导引头：嗡嗡（方波，压掉高音、加点失真，音量一抖一抖）→ 锁上尖的长音（正弦）
+    -- 照战雷（用户 11-28 夜「以及各种音效」）：导引头开着、小圈里没目标——低低的、轻的嗡嗡（搜索）；目标进了小圈（截获中）——
+    --   一下子响起来、变尖，越接近锁上越尖；锁上——尖的长音。原来选上红外弹就一直是响的嗡嗡（有没有目标一个样）
     local growlV, lockV, gHz = 0, 0, 320
     if isIR then
-      if locked then
+      if a.seek == "off" or a.seek == "warm" then
+        -- 导引头关着 / 还在冷却（12-05 照战雷官方文档）：没声音；冷却完了才开始嗡嗡
+      elseif locked then
         lockV = 0.30 * busy
+      elseif a.hasTgt then
+        growlV = 0.27 * busy
+        gHz = 380 + 300 * prog + (a.out and 120 or 0)
       else
-        growlV = 0.24 * busy
-        gHz = 290 + 360 * prog + (a.out and 140 or 0)
+        growlV = 0.09 * busy
+        gHz = 240
       end
     end
     local g = set("growl", "toneSquare", growlV, gHz + math.sin(t * 31) * 7 + math.sin(t * 13) * 5)

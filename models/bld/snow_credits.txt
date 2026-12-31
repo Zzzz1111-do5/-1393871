@@ -1,5 +1,6 @@
 雪山的写实房子（models/bld/snow.glb）——都是 Sketchfab 上 CC-BY-4.0 授权的模型（http://creativecommons.org/licenses/by/4.0/），
 改动：按真高缩放、换成 Roblox 的格、按材质切块（有的减了面）、贴图缩到最长边 1024；游戏里按地块的大小可能再整体缩放。
+11-29 又减了一次面（tools/models/slim_glb.py：先合并共面的三角形，再压到每座最多 12000 个、至少留原来的四成；名字、贴图、位置不变）——下面每座写的「减面到多少」是这之前的数。
 
 · 旧木棚：Old wooden barn，作者 mitin41401（https://sketchfab.com/models/4887c7e3de244a9db3eb5b4974418b1b），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024
 · 红谷仓：Red Barn，作者 volvor（https://sketchfab.com/models/906b74a1b8d7443eb66545dcc8a1b1c7），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024

@@ -54,7 +54,8 @@ for f in sorted(glob.glob(os.path.join(src, 'pic_*.png'))):
     pics[name] = encode(f)
 alias_veh = {k: 'veh_' + v for k, v in GLB.items() if 'veh_' + v in pics}
 alias_air = {k: 'air_' + v for k, v in AIR.items() if 'air_' + v in pics}
-L = ['-- 自动生成（tools/models/vehpics.py），别手改：科技树、机库阵容卡上的写实车图（用户 11-25「主页和科技树的载具图用实拍图吧 然后角度要像战雷那样」）——',
+L = ['--!optimize 2',   # 大表：Luau 优化级别（原来每次生成完手加，12-16 收进生成器）
+     '-- 自动生成（tools/models/vehpics.py），别手改：科技树、机库阵容卡上的写实车图（用户 11-25「主页和科技树的载具图用实拍图吧 然后角度要像战雷那样」）——',
      '--   原模型自己的贴图、PBR 材质，从左前方三分之四、俯视约 20° 拍（车头朝画面左下，同战雷科技树），透明背景；',
      '--   pics[图] = { p = 调色板（base64，每色 RGBA 4 字节，第 i 色是索引 i）, d = 像素（base64：0 后面一个字节 = 连续几个透明像素，否则 = 调色板第几色）}',
      '--   veh / air：VehDefs / AirDefs 的型号 → 图（同族的型号共用一个模型、一张图）；客户端 HudArt.lua G.vehPic 解成 EditableImage',

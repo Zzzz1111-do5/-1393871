@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——步兵武器（背包里的工具）：发武器（按兵种）、开火（服务器校验射速、弹匣、备弹、射程、拿着的是不是这把）、
 --   枪：射线判定，爆头加成；火箭筒 / 手雷 / 防空导弹：飞行中的弹（Ents）；迫击炮：点地面，几秒后落下；急救包；扳手修车；
 --   炸药包（放下、再用一次引爆）；破障器材（探雷、排雷、剪铁丝网，逻辑在 Forts）；望远镜：标记敌人给全队看，呼叫炮火覆盖
@@ -331,6 +333,12 @@ function Weapons.init(G)
 
   local params = RaycastParams.new()
   params.FilterType = Enum.RaycastFilterType.Exclude
+  -- 枪弹、车上的机枪（直射判定）：打战雷式的车照真外形（12-01，Ents.lua G.castThrough）——车的命中盒里的空当（炮塔旁边、车体顶上……）
+  --   子弹接着往后飞，打得着后面的人；打在装甲板上的位置是那块板的（爆反、栅栏按它找）。params 的排除表调用的地方先设好
+  local function cast(o, v, ignore, w)
+    if G.castThrough then return G.castThrough(o, v, params, ignore, w) end
+    return workspace:Raycast(o, v, params)
+  end
 
   local function src(P) return { P = P, team = P.team, name = P.pl.DisplayName } end
 
@@ -423,7 +431,7 @@ function Weapons.init(G)
       s0.wid = id
       for _ = 2, w.pellets do
         local d2 = spreadDir(aimDir, w.spread * (mode == "ads" and (w.adsK or 1) or 1))
-        local r2 = workspace:Raycast(origin, d2 * w.range, params)
+        local r2 = cast(origin, d2 * w.range, { char }, w)
         local rw2 = G.rewindShot and G.rewindShot(P, origin, d2, w.range, r2)
         local h2 = (rw2 and rw2.pos) or (r2 and r2.Position) or (origin + d2 * w.range)
         G.fx({ k = "gun", w = id, a = muzzleOf(tool, head), b = h2, by = P.pl.UserId, q = w.quiet, t = P.team, h = surfOf(rw2, r2), pel = true })
@@ -432,7 +440,8 @@ function Weapons.init(G)
         elseif r2 and r2.Instance then G.hitThing(r2.Instance, w, dmg2, s0, w.head, r2.Position) end
       end
     end
-    local res = workspace:Raycast(origin, dir * w.range, params)
+    params.FilterDescendantsInstances = { char }
+    local res = cast(origin, dir * w.range, { char }, w)
     -- 按现在的位置没打中人 / 车：按他屏幕上那一刻的位置再判一次（Rewind.lua，延迟补偿）
     local rw = G.rewindShot and G.rewindShot(P, origin, dir, w.range, res)
     local hit = (rw and rw.pos) or (res and res.Position) or (origin + dir * w.range)
@@ -681,13 +690,31 @@ function Weapons.init(G)
     G.spotFrom(P, e.root.Parent or e.root, { Position = from }, aim, W)
   end
 
+  -- 载具里标记敌人（用户 11-27「如果发现了敌载具可以进行全队标记 你仿照战雷就行」）：开车 / 开飞机 / 开船时按中键（WtComms.lua），
+  --   准星方向一个窄锥里、看得见的敌人标给全队（屏幕上红菱形跟着它、小地图上红点）。原点在自己的车 / 飞机上（服务器算，不用客户端给的），
+  --   地面车 / 船 Config.VehMark（2 公里），飞机 / 直升机 Config.VehMarkAir（6 公里）；试驾时也能标训练场的靶子
+  G.ACT.vmark = function(P, aim)
+    if typeof(aim) ~= "Vector3" or aim.X ~= aim.X then return end
+    local e = P.remote or P.vehicle
+    if not P.alive or not e or not e.alive or not e.root then return end
+    if not G.round or (G.round.phase ~= "battle" and not e.testDrive) then return end
+    local W = (e.air and Config.VehMarkAir) or Config.VehMark or { range = 5600, cone = 3, spotTime = 15, cd = 2 }
+    local t = now()
+    P.cd = P.cd or {}
+    if t < (P.cd.vmark or 0) then return end
+    P.cd.vmark = t + W.cd
+    local o = e.root.Position + Vector3.new(0, ((e.def and e.def.H) or 4) * 0.5, 0)
+    local n = G.spotFrom(P, e.model or e.root, { Position = o }, aim, W)
+    if n == 0 then G.msg(P.pl, "bad", "ui.markNone") end
+  end
+
   -- 每半秒把还在标记期里的敌人位置发给那一队
   task.spawn(function()
     while true do
       task.wait(0.5)
       local t = now()
       for team, S in pairs(spotted) do
-        local out = {}
+        local out, ids = {}, {}   -- ids[i]：第 i 个是哪个实体（客户端把红菱形挂在那辆车上跟着走；人是 false）
         for key, till in pairs(S) do
           if till < t then
             S[key] = nil
@@ -701,11 +728,14 @@ function Weapons.init(G)
               local e = G.entById[key]
               if e and e.alive then pos = e.root.CFrame.Position end
             end
-            if pos then table.insert(out, pos) else S[key] = nil end
+            if pos then
+              table.insert(out, pos)
+              ids[#out] = (string.sub(key, 1, 1) ~= "p") and key or false
+            else S[key] = nil end
           end
         end
         for pl, Q in pairs(G.P) do
-          if Q.team == team then G.R.Fx:FireClient(pl, { { k = "spots", list = out } }) end
+          if Q.team == team then G.R.Fx:FireClient(pl, { { k = "spots", list = out, ids = ids } }) end
         end
       end
     end
@@ -726,21 +756,134 @@ function Weapons.init(G)
     if dir.Magnitude < 1 then return end
     dir = spreadDir(dir.Unit, deg or w.spread)
     params.FilterDescendantsInstances = ignore or {}
-    local res = workspace:Raycast(from, dir * (w.range or 500), params)
+    local res = cast(from, dir * (w.range or 500), ignore, w)
     -- 真人在操作（车上的机枪、工事、舰炮）：和步枪一样做延迟补偿（Rewind.lua）；机器人、没人管的工事照旧
     local P = srcInfo and srcInfo.P
     local rw = P and G.rewindShot and G.rewindShot(P, from, dir, w.range or 500, res)
     local hit = (rw and rw.pos) or (res and res.Position) or (from + dir * (w.range or 500))
     local B = srcInfo and srcInfo.bot
+    -- s：车上、工事上机枪的声音类别（VehDefs 的 snd，客户端 Fx.lua G.gunSnd 接成连发）；by：真人开的车上的机枪（srcInfo.own，Armor.lua）——
+    --   他自己的客户端开火那一刻已经本地画了曳光、放了声音（Drive.lua），回来的这一发跳过（原来又在枪口响一遍）
     G.fx({ k = "gun", w = w.fx or "rifle", a = from, b = hit, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,   -- ent：哪个小兵开的（客户端画后坐、枪口焰）
-      h = surfOf(rw, res) })
+      h = surfOf(rw, res), s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil })
     if G.treeRay then G.treeRay(from, hit, w) end   -- 钢城：车上的机枪、工事打在树干上（Trees.lua）
+    G.shotDir = dir   -- 这一枪的方向（打在带爆反的车上：Era.lua G.eraChip 顺着它找打中的那块）
     if rw then
       G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
+      G.shotDir = nil
       return (rw.e and rw.e.root) or rw.part, rw.pos
     end
     if res and res.Instance then G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position) end
+    G.shotDir = nil
     return res and res.Instance or nil, res and res.Position or nil   -- 打中了什么、打在哪（机器人、工事用来判断是不是被墙挡着）
+  end
+
+  -- 车上的机枪（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：照真弹道（Ballistics.mgAt：
+  --   初速、阻力、重力，飞满 1500～2000 米）。ex、ey：散布（真人开的车由他的客户端随好、画好曳光再发过来；没给就这里随）。
+  -- 12-06 夜（用户「现在机枪弹道不太真实 不太还原」）：原来开火那一刻就把整条弹道一次打完、当场扣血——一千米外的人在曳光还没飞到时
+  --   就已经倒了，跑动的目标也不用打提前量。战雷里子弹真的在飞：现在每颗弹按它自己的时间往前推（每 0.05 秒一段，顺着弧线打射线），
+  --   飞到了才算打中；真人开的照样做延迟补偿（每一段按他屏幕上那一刻的位置再判一次：Rewind.lua）。
+  --   客户端照 a、u、m 自己沿同一条弧线画曳光、算落点（不再发终点：服务器开火时也不知道），tr：这一发是不是曳光弹
+  --   （默认弹带里几发一颗，VehDefs.wOf 的 trc；由开火的地方按这挺枪打了第几发算）。opt = { tr = 是不是曳光弹, vid = 开火的车（客户端照它排除车身） }
+  local BAL = require(RS:WaitForChild("Ballistics"))
+  local mgFly = {}       -- 在飞的机枪弹
+  local MG_DT = 0.05     -- 每颗弹多久往前推一段
+  local MG_CAP = 800     -- 同时在飞的上限：超了把最早的那颗当场一次飞完（原来那样）
+  G.mgFlying = function() return #mgFly end   -- 测试用
+
+  local function mgHit(b, res, rw, hitP)
+    local w, srcInfo = b.w, b.src
+    if G.treeRay then G.treeRay(b.p0, hitP, w) end   -- 钢城：车上的机枪、工事打在树干上（Trees.lua）
+    G.shotDir = b.u   -- 这一枪的方向（打在带爆反的车上：Era.lua G.eraChip 顺着它找打中的那块）
+    if rw then
+      G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
+      b.hit, b.hitP = (rw.e and rw.e.root) or rw.part, rw.pos
+    elseif res and res.Instance then
+      G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position)
+      b.hit, b.hitP = res.Instance, res.Position
+    end
+    G.shotDir = nil
+  end
+
+  -- 往前推到这颗弹自己的 tEnd 秒：一小段一小段（最长 0.12 秒，弦和弧差不到半格）顺着弧线打射线；打中了 / 飞完了返回 true
+  local function mgAdvance(b, tEnd)
+    tEnd = math.min(tEnd, b.tMax)
+    local P = b.src and b.src.P
+    while b.t < tEnd - 1e-4 do
+      local t1 = math.min(tEnd, b.t + 0.12)
+      local pb = BAL.mgAt(b.p0, b.u, b.m, t1)
+      local d = pb - b.a
+      local L = d.Magnitude
+      if L > 1e-3 then
+        params.FilterDescendantsInstances = b.ignore or {}
+        local res = cast(b.a, d, b.ignore, b.w)
+        -- 延迟补偿：这一段按现在的位置没打中人 / 车，按他屏幕上那一刻的位置再判（往回推的量同步枪：画面晚的 + 网络延迟）
+        local rw = (P and G.rewindShot) and G.rewindShot(P, b.a, d / L, L, res) or nil
+        if rw or (res and res.Instance) then
+          mgHit(b, res, rw, (rw and rw.pos) or res.Position)
+          return true
+        end
+      end
+      b.a, b.t = pb, t1
+    end
+    return b.t >= b.tMax - 1e-4
+  end
+
+  G.onFrame(function()
+    local n = #mgFly
+    if n == 0 then return end
+    local t = now()
+    local i = 1
+    while i <= #mgFly do
+      local b = mgFly[i]
+      local done = false
+      if t >= b.nextT then
+        b.nextT = t + MG_DT
+        local ok, r = pcall(mgAdvance, b, t - b.t0)
+        if not ok then
+          G.reportError("机枪弹", r)
+          done = true
+        else
+          done = r
+        end
+      end
+      if done then
+        mgFly[i] = mgFly[#mgFly]
+        mgFly[#mgFly] = nil
+      else
+        i += 1
+      end
+    end
+  end)
+
+  function G.mgShot(from, dir, w, srcInfo, ignore, wid, ex, ey, opt)
+    if dir.Magnitude < 1e-3 then return end
+    local m = BAL.mgSpec(wid, w)
+    if ex == nil or ey == nil then ex, ey = BAL.mgSpread(m) end
+    local u = BAL.mgDir(dir.Unit, ex, ey)
+    local P = srcInfo and srcInfo.P
+    local B = srcInfo and srcInfo.bot
+    local tr = true
+    if type(opt) == "table" and opt.tr ~= nil then tr = opt.tr == true end
+    G.fx({ k = "gun", w = w.fx or "lmg", a = from, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,
+      s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil,
+      u = u, m = (BAL.MG[wid] and wid) or ((m == BAL.MG.hmg) and "hmg" or "coax"), fly = true,
+      tr = tr or nil, nt = (not tr) or nil,   -- nt：不是曳光弹（客户端不画那道光，只画枪口焰和落点）
+      vid = type(opt) == "table" and opt.vid or nil })
+    if #mgFly >= MG_CAP then   -- 太多了：最早的那颗当场飞完
+      local oi, ot = 1, math.huge
+      for j, x in ipairs(mgFly) do
+        if x.t0 < ot then oi, ot = j, x.t0 end
+      end
+      local old = mgFly[oi]
+      mgFly[oi] = mgFly[#mgFly]
+      mgFly[#mgFly] = nil
+      pcall(mgAdvance, old, old.tMax)
+    end
+    local t = now()
+    mgFly[#mgFly + 1] = { p0 = from, a = from, u = u, m = m, w = w, src = srcInfo, ignore = ignore, t0 = t, t = 0, nextT = t + MG_DT,
+      tMax = BAL.mgTmax(m) }
+    return nil, nil   -- 打没打中要等它飞到（mgHit）
   end
 end
 

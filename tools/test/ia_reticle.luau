@@ -63,7 +63,7 @@ local foe = G.spawnGroundVeh("atk", "ztz99a", CF.lookAt(fp, fp + base.LookVector
 check(foe ~= nil, "前方 160 格放一辆攻方 99A，车头朝我")
 H.run(1)
 local gun = VD.W[st.d.weapons[1]]
-local mg = st.d.weapons[2] and VD.W[st.d.weapons[2]]   -- 主战坦克现在不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）
+local mg = st.d.weapons[2] and VD.W[st.d.weapons[2]]   -- 主战坦克的机枪（VehDefs.TANK_MG：11-22 关过、11-28 夜开回来）
 local r = foe.root.CFrame
 local fc = (r * CF.new(0, 0, -foe.root.Size.Z / 2)).Position
 local function shot(alpha, w)

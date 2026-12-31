@@ -146,6 +146,12 @@ def tri_colors(J, imgs, m):
     col *= np.array(f[:3])
     alpha *= f[3]
     t = pbr.get('baseColorTexture')
+    sg = mat.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness')   # 老式的高光 / 光泽度材质（Sketchfab 转出来的 GLB 常见）：底色在 diffuse 里
+    if t is None and sg:
+        t = sg.get('diffuseTexture')
+        f2 = sg.get('diffuseFactor', [1, 1, 1, 1])
+        col *= np.array(f2[:3])
+        alpha *= f2[3]
     if t is not None and m.UV is not None:
         src = J['textures'][t['index']].get('source')
         im = imgs.get(src)

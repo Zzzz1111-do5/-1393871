@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——坦克驾驶界面的补充（用户 11-19 给了一张手机坦克游戏的截图：「坦克驾驶操作界面改成这样」）
 --   照那张图的布局和感觉做（不照抄它的图标、配色细节）：
 --   · 敌人头顶：看得见的敌方车辆上面一个小牌子（红色的型号名、距离「183 米」），最多 6 个，离得远的、被挡住的不画
@@ -21,7 +23,7 @@ function TankHud.init(G)
   local function T(k, ...) return G.T and G.T(k, ...) or k end
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local CYAN, RED = TH.C.HUD, TH.C.BAD   -- CYAN 现在是全息绿（用户 11-21：蓝色全部改成绿色，名字没改）
-  local MONO, BOLD = Enum.Font.RobotoMono, Enum.Font.BuilderSansBold
+  local MONO, BOLD = Enum.Font.RobotoMono, Enum.Font.Roboto
   local mobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
 
   local gui = Instance.new("ScreenGui")
@@ -208,9 +210,70 @@ function TankHud.init(G)
     s.Color, s.Thickness, s.Transparency = TH.C.TEXT, 1.4, 0.35   -- 小地图的框是导航用的：中性白（统一外观，平显绿只给瞄准、飞行符号）
     s.Parent = edge
     ringStroke = s
-    for _, b in ipairs({ { 0, "0" }, { 90, "90" }, { 180, "180" }, { 270, "270" } }) do
+    for _, b in ipairs({ { 0, "N" }, { 90, "E" }, { 180, "S" }, { 270, "W" } }) do   -- 12-04 照战雷飞行界面的官方截图：字母（原来写 0 / 90 / 180 / 270）
       local a = math.rad(b[1])
-      table.insert(ringLabs, label(ring, b[2], UDim2.fromOffset(30, 12), UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10)), 9, TH.C.MUTE, MONO, V2(0.5, 0.5)))
+      local l = label(ring, b[2], UDim2.fromOffset(30, 12), UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10)), 9, TH.C.MUTE, MONO, V2(0.5, 0.5))
+      l:SetAttribute("Brg", b[1])
+      table.insert(ringLabs, l)
+    end
+  end
+  -- 12-05 战雷式飞机圆图（官方空战截图：半透明灰盘、机头朝上、整盘跟着机头转）：盘里两圈淡淡的距离圈、一个跟着北转的十字，
+  --   外圈每 30° 一根短刻度（正向那四个位置是字母）；字母、刻度、十字每帧按机头方位摆（dialTurn）。只在 G.miniHeadUp 时显示
+  local dial = { ticks = {}, last = nil }
+  do
+    local function circ(k)
+      local f = Instance.new("Frame")
+      f.Size = UDim2.fromOffset(MS * k, MS * k)
+      f.AnchorPoint, f.Position = V2(0.5, 0.5), UD2(0.5, 0, 0.5, 0)
+      f.BackgroundTransparency = 1
+      f.Visible = false
+      f.Parent = ring
+      local c = Instance.new("UICorner")
+      c.CornerRadius = UDim.new(0.5, 0)
+      c.Parent = f
+      local s = Instance.new("UIStroke")
+      s.Color, s.Thickness, s.Transparency = TH.C.TEXT, 1, 0.86
+      s.Parent = f
+      return f
+    end
+    dial.c1, dial.c2 = circ(0.34), circ(0.67)
+    local function bar(len)
+      local f = Instance.new("Frame")
+      f.Size = UDim2.fromOffset(len, 1)
+      f.AnchorPoint, f.Position = V2(0.5, 0.5), UD2(0.5, 0, 0.5, 0)
+      f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel = TH.C.TEXT, 0.84, 0
+      f.Visible = false
+      f.Parent = ring
+      return f
+    end
+    dial.ns, dial.ew = bar(MS - 4), bar(MS - 4)
+    for i = 1, 8 do
+      local brg = ({ 30, 60, 120, 150, 210, 240, 300, 330 })[i]
+      local f = bar(6)
+      f.BackgroundTransparency = 0.35
+      dial.ticks[i] = { f = f, brg = brg }
+    end
+  end
+  local function dialShow(on)
+    if dial.on == on then return end
+    dial.on = on
+    dial.c1.Visible, dial.c2.Visible, dial.ns.Visible, dial.ew.Visible = on, on, on, on
+    for _, t in ipairs(dial.ticks) do t.f.Visible = on end
+    dial.last = nil
+  end
+  local function dialTurn(ah)   -- ah：机头方位（度）；不朝上的时候传 0（字母回到上右下左）
+    if dial.last ~= nil and math.abs(dial.last - ah) < 0.25 then return end
+    dial.last = ah
+    for _, l in ipairs(ringLabs) do
+      local a = math.rad((l:GetAttribute("Brg") or 0) - ah)
+      l.Position = UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10))
+    end
+    if not dial.on then return end
+    dial.ns.Rotation, dial.ew.Rotation = 90 - ah, -ah
+    for _, t in ipairs(dial.ticks) do
+      local a = math.rad(t.brg - ah)
+      t.f.Position = UD2(0.5, math.sin(a) * (MS / 2 - 1), 0.5, -math.cos(a) * (MS / 2 - 1))
+      t.f.Rotation = (t.brg - ah) - 90
     end
   end
   local function ringLook(air)
@@ -236,10 +299,15 @@ function TankHud.init(G)
   selfIc.AnchorPoint, selfIc.Position, selfIc.Size = V2(0.5, 0.5), UD2(0.5, 0, 0.5, 0), UDim2.fromOffset(17, 17)
   selfIc.ZIndex = 23
   selfIc.Visible = false
-  local selfArt, arrowSaved = nil, nil
-  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」
+  local selfArt, arrowSaved, selfKey = nil, nil, nil
+  local arrowRef = nil
+  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」（找到一次记住：开飞机时每帧都要，原来每帧把小地图框里的子元素翻一遍）
+    if arrowRef and arrowRef.Parent == box then return arrowRef end
     for _, c in ipairs(box:GetChildren()) do
-      if c:IsA("TextLabel") and c.Text == "▲" then return c end
+      if c:IsA("TextLabel") and c.Text == "▲" then
+        arrowRef = c
+        return c
+      end
     end
   end
   -- 小地图挪到左下（开坦克）/ 左上（开飞机）变圆 / 恢复
@@ -249,16 +317,44 @@ function TankHud.init(G)
   local AIR_RX = 26
   local function airPos() if G.wtFlightOn then return V2(1, 0), UD2(1, -AIR_RX, 0, AIR_Y) end return V2(0, 0), UD2(0, AIR_X, 0, AIR_Y) end
   local function airRing() if G.wtFlightOn then return UD2(1, -AIR_RX - MS / 2, 0, AIR_Y + MS / 2) end return UD2(0, AIR_X + MS / 2, 0, AIR_Y + MS / 2) end
+  -- 12-04（用户「弄ui」「ui 全部百分百还原」，照战雷的坦克界面）：开坦克时小地图在右下角、方的、固定显示整张战区、带网格坐标
+  --   （Hud.lua 看 G.miniFixed）；原来是左下角一个跟着车走的圆形雷达。开飞机的照旧是圆的（左上 / 战雷式飞行界面在右上）
+  --   大小、边距照官方文档的截图量的（1920 × 1080：图 325 见方，离右边 13、下边 14）：边长 = 屏高的 0.3
+  local tankVpY = nil
+  local function tankBox(box, corner, deco)
+    local H = cam.ViewportSize.Y
+    tankVpY = H
+    local TMS = math.max(180, math.floor(H * 0.3 + 0.5))
+    local mg = math.max(8, math.floor(H * 0.0125 + 0.5))
+    G.wtMiniBox = { w = TMS, m = mg }   -- WtTank 排弹药栏、WtBattle 摆击毁记录看
+    box.AnchorPoint, box.Position = V2(1, 1), UD2(1, -mg, 1, -mg)
+    box.Size = UDim2.fromOffset(TMS, TMS)
+    if corner then corner.CornerRadius = UDim.new(0, 2) end
+    deco(false)
+    G.miniFixed = true
+    G.miniHeadUp, G.miniDialHdg = nil, nil
+  end
+  local function airBox(box, corner, deco)
+    box.AnchorPoint, box.Position = airPos()
+    box.Size = UDim2.fromOffset(MS, MS)
+    if corner then corner.CornerRadius = UDim.new(0.5, 0) end
+    deco(false)
+    G.miniFixed, G.wtMiniBox = nil, nil
+    G.miniHeadUp = G.wtFlightOn == true or nil   -- 战雷式飞行界面：机头朝上的灰盘（Hud.lua 摆亮点时跟着转）
+  end
   local function dock(on, air)
     if mobile then on = false end
     air = on and air == true
-    if on and docked and air ~= dockAir then   -- 坦克 ↔ 飞机：只换位置
+    if on and docked and air ~= dockAir then   -- 坦克 ↔ 飞机：换位置、形状
       local box = G.hudParts and G.hudParts.miniBox
       if box then
-        if air then box.AnchorPoint, box.Position = airPos() else box.AnchorPoint, box.Position = V2(0, 1), UD2(0, 26, 1, -26) end
+        local corner = box:FindFirstChildOfClass("UICorner")
+        local function deco0() end
+        if air then airBox(box, corner, deco0) else tankBox(box, corner, deco0) end
       end
       dockAir = air
-      ring.Position = air and airRing() or UD2(0, 26 + MS / 2, 1, -26 - MS / 2)
+      ring.Position = airRing()
+      ring.Visible = air
       ringLook(air)
       return
     end
@@ -278,24 +374,26 @@ function TankHud.init(G)
     if on then
       saved = { a = box.AnchorPoint, p = box.Position, s = box.Size, r = corner and corner.CornerRadius,
         rr = G.hudLayout and G.hudLayout.radarRight, sq = squad and squad.Visible }
-      if air then box.AnchorPoint, box.Position = airPos() else box.AnchorPoint, box.Position = V2(0, 1), UD2(0, 26, 1, -26) end
-      box.Size = UDim2.fromOffset(MS, MS)
+      if air then airBox(box, corner, deco) else tankBox(box, corner, deco) end
       dockAir = air
-      ring.Position = air and airRing() or UD2(0, 26 + MS / 2, 1, -26 - MS / 2)
+      ring.Position = airRing()
       ringLook(air)
-      if corner then corner.CornerRadius = UDim.new(0.5, 0) end
       if G.hudLayout then G.hudLayout.radarRight = false end
       if squad then squad.Visible = false end
-      deco(false)
     elseif saved then
+      G.miniFixed, G.wtMiniBox = nil, nil
+      G.miniHeadUp, G.miniDialHdg = nil, nil
       box.AnchorPoint, box.Position, box.Size = saved.a, saved.p, saved.s
       if corner and saved.r then corner.CornerRadius = saved.r end
       if G.hudLayout then G.hudLayout.radarRight = saved.rr end
       if squad and saved.sq ~= nil then squad.Visible = saved.sq end
-      deco(true)
+      -- 12-04：战雷式对局里（吊舱画面这类小地图退回方框的时候）方框四角的括号、「000°」「1429m」读数不画了——只有老的步兵模式还画
+      deco(not (G.hangarActive and G.hangarActive()))
       dockAir = false
     end
-    ring.Visible = on
+    ring.Visible = on and air   -- 外圈的方位刻度只给圆的（飞机）
+    dialShow(on and air and G.miniHeadUp == true)
+    if not (on and air and G.miniHeadUp == true) then dialTurn(0) end
   end
   G.tankHudDocked = function() return docked end   -- 测试用
   G.airRadarDocked = function() return docked and dockAir end   -- 开飞机、小地图在左上（Coach.lua 把三步卡挪到它下面）
@@ -338,6 +436,10 @@ function TankHud.init(G)
     local air = mode == "air"
     gui.Enabled = true
     dock(true, air)
+    if not air and docked and tankVpY ~= cam.ViewportSize.Y then   -- 窗口大小变了：小地图跟着屏高重算
+      local box = G.hudParts and G.hudParts.miniBox
+      if box then tankBox(box, box:FindFirstChildOfClass("UICorner"), function() end) end
+    end
     local t = os.clock()
     if air then airT = t end
     local side = me:GetAttribute("Side")
@@ -348,17 +450,32 @@ function TankHud.init(G)
       if cone.Parent ~= box then cone.Parent = box end
       if coneArt == nil then coneArt = G.hudIconOn ~= nil and G.hudIconOn(cone, "viewCone") == true end
       local lv = cam.CFrame.LookVector
-      cone.Rotation = math.deg(math.atan2(lv.X, -lv.Z))
+      local nose = st.cf and st.cf.LookVector or lv
+      local noseH = math.deg(math.atan2(nose.X, -nose.Z))
+      -- 机头朝上（G.miniHeadUp）：盘跟着机头转，机头永远朝上，视野扇形是镜头相对机头的方向；不朝上（老的飞行界面）：北朝上
+      local ah = (G.miniHeadUp == true) and noseH or 0
+      G.miniDialHdg = (G.miniHeadUp == true) and noseH or nil
+      dialShow(G.miniHeadUp == true)
+      dialTurn(ah)
+      cone.Rotation = math.deg(math.atan2(lv.X, -lv.Z)) - ah
       cone.Visible = coneArt
       if selfIc.Parent ~= box then selfIc.Parent = box end
-      if selfArt == nil then selfArt = G.hudIconOn ~= nil and G.hudIconOn(selfIc, "radarJet") == true end
-      local nose = st.cf and st.cf.LookVector or lv
-      selfIc.Rotation = math.deg(math.atan2(nose.X, -nose.Z))
+      -- 12-06（用户「飞机小图标太假」）：正中间画自己这架飞机原模型的俯视剪影（AirTop.lua 的 <模型键>/self；直升机带桨盘），
+      --   原来不管开什么都是同一架通用的小飞机（直升机也是）；没有这一型的图退回原来那张
+      local sk = G.airTopKey and st and st.d and G.airTopKey(st.d) or nil
+      local want = sk and (sk .. "/self") or "radarJet"
+      if selfKey ~= want then
+        selfKey = want
+        selfArt = (sk ~= nil and G.airTopOn ~= nil and G.airTopOn(selfIc, want) == true)
+          or (G.hudIconOn ~= nil and G.hudIconOn(selfIc, "radarJet") == true)
+        selfIc.Size = (selfArt and sk) and UDim2.fromOffset(22, 22) or UDim2.fromOffset(17, 17)
+      end
+      selfIc.Rotation = noseH - ah
       selfIc.Visible = selfArt
       local ar = hubArrow(box)
       if ar and selfArt then
         if arrowSaved == nil then arrowSaved = ar.TextTransparency end
-        ar.TextTransparency = 1
+        if ar.TextTransparency ~= 1 then ar.TextTransparency = 1 end
       end
     else
       if cone.Visible then cone.Visible = false end
@@ -374,9 +491,9 @@ function TankHud.init(G)
     -- 三种模式（服务器 Tech.lua 写 workspace 属性 WtMode）：街机 ab 看得见的都标（地面 2500 格内）；历史 rb 只标近处（500 格内）；
     --   全真 sb 一个都不标
     --   用户 11-25「全部都做」①：历史 rb 也不标了（战雷历史模式屏幕上没有敌人名牌，只有侦察标记的红菱形——Fx.lua 的 spots）
-    local wtMode = workspace:GetAttribute("WtMode")
-    local gR = (wtMode == "ab") and 2500 or 1100
-    local tagsOn = wtMode ~= "sb" and wtMode ~= "rb"
+    -- 只有历史（11-27 删了街机、全真）：不画敌人名牌，只有侦察 / 标记的红菱形
+    local gR = 1100
+    local tagsOn = false
     if t - lastScan > 0.25 then
       lastScan = t
       cands = {}
@@ -419,7 +536,10 @@ function TankHud.init(G)
         end
       end
     end
-    for i = n + 1, #tags do tags[i].f.Visible = false end
+    for i = n + 1, #tags do   -- 没用上的牌子收起来（每帧都走：已经收着的不再写）
+      local f = tags[i].f
+      if f.Visible then f.Visible = false end
+    end
     -- 被发现：附近（500 格以内）的敌方车辆、敌方玩家看得见自己；或者刚挨了打
     if lastK and hpK < lastK - 0.001 then hurtT = t end
     lastK = hpK
@@ -487,7 +607,7 @@ function TankHud.init(G)
     -- 爆反还剩几块不显示了（用户 11-19：不要显示爆反了）；装了主动防御的照旧写还剩几发
     local aps = (not air) and em and em:GetAttribute("ApsMax")
     if aps then table.insert(parts, T("vh.aps", em:GetAttribute("Aps") or 0, aps)) end
-    armLine.Text = table.concat(parts, "   ·   ")
+    armLine.Text = table.concat(parts, "    ")
   end
 
   -- 不在开坦克：收起来，小地图放回去

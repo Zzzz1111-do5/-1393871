@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——金币（用户 11-23：「把很多坦克飞机直升机搞成金币解锁吧 然后两边都可以用对方的载具 然后金币 pvp 或者打 pve 来……改枪配件也是需要解锁」）
 --   存档 P.data：coins 金币、ownVeh 买过的载具、ownAtt 买过的配件（"枪.位.配件"）、pve 打通到第几关（Store.lua 读档时调 G.econFromSave）
 --   写在玩家属性上给客户端（召唤点的机型卡片、改枪界面、部署界面）：Coins、OwnVeh（逗号隔开）、OwnAtt、PveCleared
@@ -142,7 +143,7 @@ function Economy.init(G)
       n = math.floor(G.treeRoundRp(P, won) * (E.treeK or 0.5))
     else
       -- PvE 关卡（Pve.lua）：输赢的固定数不发，关卡奖励顶替它（不然反复刷第 1 关比打对战挣得多）
-      local flat = G.pve and 0 or (won and E.win or E.lose)
+      local flat = won and E.win or E.lose
       n = math.floor((P.roundXp or 0) * E.perScore) + flat
     end
     P.roundCoins = n   -- 结算页明细（Tech.lua t.last.coins）

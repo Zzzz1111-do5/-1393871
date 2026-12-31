@@ -15,7 +15,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8411, true)
 T.runUntil(function() return G.round ~= nil end, 30)
 local P = G.P[me]
@@ -58,6 +58,7 @@ local function ride(key)
   T.runUntil(function() return P.alive and P.vehicle ~= nil end, 20)
   R.run(1.5)
   T.runUntil(function() return C.drive ~= nil end, 8)
+  T.runUntil(function() return not (C.aaRadarPower and C.aaRadarPower() == "boot") end, 10, 0.1)   -- 防空车：等开机预热完（12-02）
   local e = P.vehicle
   return e, e and e.def, C.drive
 end
@@ -86,6 +87,13 @@ G.botShot = function(a, b, w, src, ...)
   table.insert(shots, { kind = "gun", w = w, src = src })
   return bot0(a, b, w, src, ...)
 end
+local mg0 = G.mgShot   -- 车上的机枪走 G.mgShot（12-02 起照真弹道；12-06 起子弹在飞）
+if mg0 then
+  G.mgShot = function(a, dir, w, src, ...)
+    table.insert(shots, { kind = "gun", w = w, src = src })
+    return mg0(a, dir, w, src, ...)
+  end
+end
 for _, vk in ipairs({ "brdm2", "type87rcv" }) do
   local e, def, st = ride(KEYS[vk])
   check(e ~= nil and e.def.id == vk and st ~= nil, "坐上了 " .. vk .. "（" .. tostring(e and e.def.id) .. "）")
@@ -98,7 +106,7 @@ for _, vk in ipairs({ "brdm2", "type87rcv" }) do
     fireFor(0.8)
     R.run(0.3)
     local mine = 0
-    for _, s in ipairs(shots) do if s.w == VD.W[w1] or (s.w and s.w.id == w1) then mine = mine + 1 end end
+    for _, s in ipairs(shots) do if s.w == VD.W[w1] or (s.w and (s.w.id == w1 or s.w.base == VD.W[w1])) then mine = mine + 1 end end   -- base：弹带里的一发是武器表的克隆（12-04）
     check(mine >= 2, string.format("%s 的 %s 打出去 %d 发（弹匣 %s → %s）", vk, w1, mine, tostring(mag0), tostring(e.wst[w1] and e.wst[w1].mag)))
   end
 end
@@ -158,5 +166,6 @@ if st then
   conn:Disconnect()
 end
 G.launch, G.botShot = launch0, bot0
+if mg0 then G.mgShot = mg0 end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——回合：分队、部署（装备栏 + 出生点）、出生与复活、据点的占领、阶段与兵力、胜负、得分、结算
 --   一局：准备（Config.Round.prep 秒；阵营进服时自己选，真人多的一边进不去）→ 战斗 → 结算 → 开下一局（不打乱分队，各自留在选的阵营）
 --   分阶段突破（Config.Stages）：同时只能占当前阶段的据点（抢滩 A → 港口 C + 机场 D → 指挥部 E；灯塔岛 B 是第二阶段起开放的侧翼），
@@ -62,10 +63,12 @@ function Round.init(G)
   local MISSION_PTS = { dom = { B = true, C = true, D = true }, conq = { C = true } }
   R.mission = "break"
   local function missionOff(id)
+    if Map.CONQUEST then return false end   -- 赤桥雪谷：图上的三个点都是统治的点（上面那张表是按阿哈加尔的 A～E 写的）
     local set = MISSION_PTS[R.mission]
     return set ~= nil and not set[id]
   end
-  local function conquest() return Map.desert == true or MISSION_PTS[R.mission] ~= nil end
+  -- Map.CONQUEST（12-19《赤桥雪谷》：codex 的图就是三个点 A / B / C、两边对称）：这张图一直是统治——开局中立、两边都能占、据点少的一边掉兵力
+  local function conquest() return Map.desert == true or Map.CONQUEST == true or MISSION_PTS[R.mission] ~= nil end
   G.conquest = conquest
   G.wtMission = function() return R.mission end
   local function isActive(s)
@@ -208,7 +211,6 @@ function Round.init(G)
 
   -- 新来的人先放到真人少的一方（临时的），进服先看选阵营界面：自己选解放军（攻）还是美军（守）
   local function pickTeam()
-    if G.pve then return "atk" end   -- PvE 关卡：真人都在攻方（Pve.lua）
     local a, d = teamCount("atk", true), teamCount("def", true)
     if a < d then return "atk" elseif d < a then return "def" end
     return (math.random() < 0.5) and "atk" or "def"
@@ -217,7 +219,6 @@ function Round.init(G)
   -- 能不能进这一队：不算自己，这一队的真人不比另一队多（人多的一边「人数已满」）
   local function canJoin(P, team)
     if team ~= "atk" and team ~= "def" then return false end
-    if G.pve then return team == "atk" end   -- PvE 关卡：只能进攻方
     local other = (team == "atk") and "def" or "atk"
     local a, b = teamCount(team, true), teamCount(other, true)
     if P.team == team then a -= 1 elseif P.team == other then b -= 1 end
@@ -311,6 +312,9 @@ function Round.init(G)
       local out = {}
       local B = Map.BASES and Map.BASES[team]
       if B then table.insert(out, { id = "base", kind = "base", x = B.camp.x, z = B.camp.z, ok = true }) end
+      -- 12-19：出飞机 / 直升机要的出生点（Tech.lua deployVeh 按 "baseAir" 出人，再挪到召唤位）——原来统治 / 征服的单子里没有这一项，
+      --   飞机在这两种任务里一出就是「出生点不可用」
+      if B and B.airSpawn then table.insert(out, { id = "baseAir", kind = "base", x = B.airSpawn.x, z = B.airSpawn.z, ok = true }) end
       local best, bd = nil, math.huge
       for _, p in ipairs(Map.POINTS) do
         local s = points[p.id]
@@ -414,6 +418,10 @@ function Round.init(G)
     if HB and (sp.id == "base" or sp.id == "baseAir") then   -- 沙海：自己主基地的固定出生位；广场上朝战场，机场边朝跑道
       local s = fixedSpot(sp.id == "base" and HB.spawns or HB.airSpawns)
       local p = V(s.x, Map.ground(s.x, s.z) + 3.5, s.z)
+      if HB.fx then   -- 东西向的图（赤桥雪谷）：基地朝战场的方向是个向量
+        local k = (sp.id == "base") and 1 or -1
+        return CFrame.lookAt(p, p + V(HB.fx * k, 0, HB.fz * k))
+      end
       return CFrame.lookAt(p, p + V(0, 0, (sp.id == "base") and HB.face or -HB.face))
     end
     if sp.kind == "fleet" then
@@ -464,6 +472,7 @@ function Round.init(G)
     elseif sp.kind == "base" then   -- 征服：自己基地的营地，面朝战场（中线）
       local B = Map.BASES and Map.BASES[P.team]
       local p = standAt(sp.x, sp.z, 45)
+      if B and B.fx then return CFrame.lookAt(p, p + V(B.fx, 0, B.fz)) end
       return CFrame.lookAt(p, p + V(B and B.face or 1, 0, 0))
     elseif sp.kind == "rally" or sp.kind == "staging" then   -- 守方前线集结点、攻方攻击出发阵地：面朝据点
       local p = standAt(sp.x, sp.z, 25)
@@ -771,7 +780,8 @@ function Round.init(G)
   -- 部署：装备栏（{ primary, launcher, gadget, throw }；老的兵种名也认）和出生点
   -- after：生出来以后接着做的（只有服务器自己调的时候给：科技树出击 Tech.lua 用它把人塞进车里；客户端发过来的参数里不会有函数）
   function G.ACT.deploy(P, choice, spawnId, after)
-    if R.phase ~= "battle" and R.phase ~= "prep" and not (R.phase == "queue" and P.testDeploy) then return end   -- 匹配中只能试驾（Tech.lua 置 P.testDeploy）
+    -- 匹配中只能试驾（Tech.lua 置 P.testDeploy）；试驾什么阶段都行（11-28：训练场开服就建，战场的图还没定、还没开局时主界面就能试驾）
+    if R.phase ~= "battle" and R.phase ~= "prep" and not P.testDeploy then return end
     if P.alive or now() < (P.canDeployAt or 0) then return end
     -- 战雷式（Config.Wt.noInfantry）：不能当步兵出去，只能从机库的出击阵容里挑车（Tech.lua deployVeh 自己调这里、带 after）
     if (Config.Wt or {}).noInfantry and type(after) ~= "function" and not G.allowInfantry then
@@ -784,10 +794,12 @@ function Round.init(G)
     --   原来准备阶段守方机场（af3）不在 PREP_OK 里、有的任务里机场出生点不在单子上，试驾飞机全被「出生点不可用」拦下
     local test = P.testDeploy == true
     P.testDeploy = nil
+    local testCF = test and P.testSpawnCF or nil   -- 试驾：人直接生在训练场（Tech.lua 给的位置；战场的出生点还没有也行）
+    P.testSpawnCF = nil
     local sp = nil
-    local list = spawnList(P.team, P)
+    local list = testCF and {} or spawnList(P.team, P)
     for _, s in ipairs(list) do if s.id == spawnId then sp = s end end
-    if test and not sp then sp = list[1] end
+    if test and not sp then sp = list[1] or (testCF and { id = "test", kind = "test", ok = true }) end
     if not sp or (not sp.ok and not test) then G.msg(P.pl, "bad", "ui.spawnBlocked") return end
     -- 准备阶段：后方、自己的据点和集结点；登陆艇也能上（艇在海上等着，开战一起冲滩）；不能先跳伞
     local PREP_OK = { fleet = true, cv = true, barge = true, af2 = true, camp = true, point = true, rally = true, beach = true, redbase = true, base = true }   -- redbase：沙海的前进基地；base：沙漠风暴两边的基地
@@ -795,11 +807,12 @@ function Round.init(G)
     if test then   -- 试驾不看兵力
     elseif P.team == "atk" and R.phase == "battle" and (R.tickets or 1) <= 0 then G.msg(P.pl, "bad", "ui.noTickets") return end   -- 兵力打光：攻方不能再出生
     if not test and conquest() and P.team == "def" and R.phase == "battle" and (R.ticketsDef or 1) <= 0 then G.msg(P.pl, "bad", "ui.noTickets") return end   -- 征服：守方也按兵力
+    if not test then P.playedRound = R.n end
     P.lastChoice = choice   -- 快速部署照上次的装备
     P.role = kit.role
     P.kit = kit
     P.spawnId = spawnId
-    P.spawnCF = spawnCF(P, sp)
+    P.spawnCF = testCF or spawnCF(P, sp)
     P.after = (type(after) == "function") and after or nil
     if sp.kind == "beach" and G.boardBoat then
       P.spawnCF, P.after = G.boardBoat(P, sp.beach)
@@ -815,19 +828,21 @@ function Round.init(G)
   function G.ACT.pickMap(P, id)
     if type(id) ~= "string" then return end
     P.wantMap = id
+    -- 一张图一个服务器（Places.lua，用户 11-28）：这张图有自己的地点就传送过去（训练场服务器里点哪张都传：这里不打对战）；
+    --   没有自己地点的图在训练场里点，传回起始服务器（那边投票）
+    if G.teleport and G.placeFor and G.placeRole ~= id then
+      if G.placeFor(id) and G.teleport(P, id, { map = id }) then return end
+      if G.placeRole == "range" and G.placeFor("all") and G.teleport(P, "all", { map = id }) then return end
+    end
     if not G.mapId and G.voteMap and G.voteMap(P.pl, id) then
       G.pushAll()
       return
     end
-    -- 这个服务器在打 PvE 关卡（Pve.lua）：只有自己一个人 → 退出关卡、改打对战重新开一局；有别人在打 → 加入他们
-    if G.pve and G.mapId then
-      if G.pveRealN and G.pveRealN() <= 1 and G.pveExit then
-        G.pveExit()
-        G.msg(P.pl, "info", "pve.left")
-        G.roundStart()
-        return
-      end
-      G.msg(P.pl, "info", "pve.joined", G.pve.n)
+    -- 图已经定了、点的是另一张（用户 11-28 晚「然后目前没法切地图」：原来这一票什么也不做）：换过去——有自己地点的传送、
+    --   没有的开个新服务器传过去，Studio 里提示重新开始（Places.lua G.switchMap）
+    if G.mapId and id ~= G.mapId and G.switchMap then
+      G.switchMap(P, id)
+      return
     end
     G.pushOne(P)
   end
@@ -874,6 +889,15 @@ function Round.init(G)
   function G.addScore(P, n)
     P.score += n
     P.roundXp = (P.roundXp or 0) + n
+  end
+  -- 车 / 飞机被毁，里面的人跟着没了：照 hurtChar 记伤害来源（谁打的、击杀），打不死的（不在开战阶段——训练场随时能试驾；倒地）直接判死。
+  --   原来只调 hurtChar：试驾场不是开战阶段，hurtChar 一下不打，人卡在「活着、没车」——回不了机库、也试驾不了下一辆
+  --   （用户 11-27「我坠机能不能自动返回主页」；bounds.lua 量出来的）
+  function G.killCrew(char, src)
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return end
+    pcall(G.hurtChar, char, 1e5, src)
+    if hum.Parent and hum.Health > 0 then hum.Health = 0 end
   end
   -- 打伤一个玩家的角色（武器、爆炸、机器人都走这里）：src = { P 打人的玩家 / name 名字（机器人）, team }
   function G.hurtChar(char, amt, src, part)
@@ -965,9 +989,11 @@ function Round.init(G)
   local function countIn(s)
     local a, d = 0, 0
     local who = {}
-    local r2 = CC.r * CC.r
+    -- 地面的圆、载具和角色用同一条边界。
+    local radius = (Map.pointR and Map.pointR(s.id)) or Map.POINT_R or CC.r   -- Map.pointR：这个点现在的圈（赤桥雪谷：桥断了 B 的圈放大到两岸桥头）
+    local r2 = radius * radius
     for _, P in pairs(G.P) do
-      if P.alive and P.char and not P.downed then   -- 倒地的不算占领人数
+      if P.alive and P.char and not P.downed and not P.inTest then
         local hrp = P.char:FindFirstChild("HumanoidRootPart")
         local hum = P.char:FindFirstChildOfClass("Humanoid")
         if hrp and hum and hum.Health > 0 and not (G.inVeh(P) and (P.vehicle.air or P.vehicle.sea)) then
@@ -975,6 +1001,7 @@ function Round.init(G)
           local dx, dz = p.X - s.x, p.Z - s.z
           if dx * dx + dz * dz < r2 and math.abs(p.Y - s.y) < CC.height then
             if P.team == "atk" then a += 1 else d += 1 end
+            P.captureZone = s.id
             table.insert(who, P)
           end
         end
@@ -982,7 +1009,7 @@ function Round.init(G)
     end
     local ra, rd = a, d
     if G.countAt then
-      local ba, bd = G.countAt(s.x, s.z, s.y, CC.r)
+      local ba, bd = G.countAt(s.x, s.z, s.y, radius)
       a += ba
       d += bd
     end
@@ -1003,7 +1030,7 @@ function Round.init(G)
   -- 这一阶段打完了：进下一阶段（补兵力、重新计时、战线前移：出生点、机器人都跟着走）；最后一个阶段打完攻方赢
   local function stageCleared()
     if R.stage >= #STAGES then
-      finish("atk")
+      finish("atk", "objectives")
       return
     end
     R.stage += 1
@@ -1118,6 +1145,7 @@ function Round.init(G)
   end
 
   local function capStep(dt)
+    for _, P in pairs(G.P) do P.captureZone = nil end
     if conquest() then conqStep(dt) conqBleed(dt) return end
     for _, p in ipairs(Map.POINTS) do
       local s = points[p.id]
@@ -1128,7 +1156,7 @@ function Round.init(G)
         local old = s.prog
         -- PvP（用户：进攻方登陆过快，这是 PvP，不要让 AI 带领节奏）：机器人只算 CC.botW 个人；攻方有真人在服务器上时，
         --   圈里没有攻方真人就不涨——机器人自己占不下来，节奏跟着真人走（攻方全是机器人时照样能慢慢占）
-        local needReal = teamCount("atk", true) > 0
+        local needReal = ((G.matchOn and G.matchOn()) and G.matchPlayers("atk") or teamCount("atk", true)) > 0
         local effA = ra + (a - ra) * (CC.botW or 1)
         if a > d and (not needReal or ra > 0) then
           s.prog = math.min(1, s.prog + capRate(effA - d) * dt)
@@ -1154,10 +1182,13 @@ function Round.init(G)
 
   local function clearChars()
     for _, P in pairs(G.P) do
-      if P.char and P.char.Parent then P.char:Destroy() end
-      P.char, P.alive, P.vehicle = nil, false, nil
-      P.canDeployAt = 0
-      pcall(function() P.pl.Character = nil end)   -- 测试台（Lune）不能把引用属性设成 nil
+      -- 在训练场试驾的不动（11-28：训练场开服就建，主界面就能试驾——投票定图、开局的时候人还在训练场里开着车，原来一开局就被清回机库）
+      if not P.inTest then
+        if P.char and P.char.Parent then P.char:Destroy() end
+        P.char, P.alive, P.vehicle = nil, false, nil
+        P.canDeployAt = 0
+        pcall(function() P.pl.Character = nil end)   -- 测试台（Lune）不能把引用属性设成 nil
+      end
     end
   end
 
@@ -1170,13 +1201,15 @@ function Round.init(G)
     R.queueEnds = nil
     -- 匹配（用户 11-26「点开战先匹配，匹配一分钟后人不够就补人机」，WtMatch.lua）：战雷式对局先是「匹配中」，有人点开战起算一分钟，到点开准备阶段
     if G.matchOn and G.matchOn() then R.phase = "queue" end
-    R.winner = nil
+    R.winner, R.endReason, R.mvp = nil, nil, nil
+    R.outT, R.outSeen, R.emptyT = nil, nil, nil
+    bleedAcc.atk, bleedAcc.def = 0, 0
     R.stage, R.stageAt, R.overtimeEnds = 1, now(), nil
     -- 昼夜（用户 11-25 昼夜更替；开服时 World.lighting 记了 DayT0）：用户 11-26「所有地图开局默认白天」——每局开局拨回 Config.DayNight.start（早上），
     --   之后照 48 分钟一天往下走；PvE 关卡（G.pve）照关卡自己的钟点（Pve.lua 的 apply 在开局前后改 DayT0 / DayFix），这里不动
     do
       local DN = Config.DayNight or {}
-      if DN.perRound and not DN.lockNight and not G.pve then
+      if DN.perRound and not DN.lockNight and not DN.lockDay then
         pcall(function()
           local DC = require(game:GetService("ReplicatedStorage"):WaitForChild("DayClock"))
           workspace:SetAttribute("DayFix", nil)
@@ -1185,7 +1218,9 @@ function Round.init(G)
       end
     end
     -- ⑱ 这一局的任务：战雷式纯载具对战、沙海上按 突破 → 统治 → 征服 轮着来
-    if G.wtGroundOnly and G.wtGroundOnly() and (Map.id == "sands" or Map.id == "city" or Map.id == "snow") then
+    if Map.CONQUEST then
+      R.mission = "dom"   -- 一直是统治的图（赤桥雪谷）：界面上的任务名写「统治」
+    elseif G.wtGroundOnly and G.wtGroundOnly() and Map.id == "hoggar" then
       R.missionI = ((R.missionI or 0) % #MISSIONS) + 1
       R.mission = MISSIONS[R.missionI]
     else
@@ -1200,10 +1235,10 @@ function Round.init(G)
     clearChars()
     for _, P in pairs(G.P) do
       P.kills, P.deaths, P.score, P.caps, P.roundXp = 0, 0, 0, 0, 0
+      P.captureZone, P.playedRound, P.treeQueued = nil, nil, nil
       P.wtKillRp = nil   -- 击毁加成的研究点（WtMatch.lua）：每局重算
     end
     G.emit("roundStart")
-    if R.mission ~= "break" or (G.wtGroundOnly and G.wtGroundOnly()) then G.msgAll("info", "wtm.mission", { k = "wtm.mi." .. R.mission }) end
     G.pushAll()
   end
 
@@ -1216,13 +1251,14 @@ function Round.init(G)
     R.stageAt = now()
     -- 兵力：开局的数 + 每个真人攻方多给一点（人多的服打得久）
     local TK = Config.Tickets or {}
-    R.tickets = (TK.start or 200) + (TK.perReal or 0) * teamCount("atk", true)
+    local players = (G.matchOn and G.matchOn()) and G.matchPlayers("atk") or teamCount("atk", true)
+    R.tickets = (TK.start or 200) + (TK.perReal or 0) * players
     R.ticketsMax = R.tickets
     if conquest() then
       R.tickets, R.ticketsDef, R.ticketsMax = TK.conquest or 800, TK.conquest or 800, TK.conquest or 800
-      if G.pveTickets then G.pveTickets(R) end   -- PvE 关卡：两边的兵力按关卡（Pve.lua）
       R.endsAt = now() + (RC.conquest or 2400)
-      G.msgAll("center", "ui.conquestStart")
+      -- 载具对局把任务名放进准备倒计时，开局不再叠一条横幅。
+      if not (G.wtGroundOnly and G.wtGroundOnly()) then G.msgAll("center", "ui.conquestStart") end
       G.pushAll()
       return
     end
@@ -1242,23 +1278,38 @@ function Round.init(G)
   end
   G.on("died", function(P) if not P.inTest then ticketLoss(P.team) end end)   -- 试驾场（Tech.lua）里阵亡不扣兵力
   G.on("botDied", function(B) ticketLoss(B.team) end)
+  -- 电脑车被打掉（12-02 晚，测试员对照战雷、用户转来：「电脑车阵亡不扣票，也不算击杀」——原来 botDied 没有地方发）：
+  --   扣它那一队的兵力；真人打掉的记一次击杀（车里坐着真人的那一下由真人阵亡那边记，这里不重复）
+  G.on("entDied", function(e, src)
+    if not e or not e.ai or e.driver or e.cat == "inf" or e.cat == "fort" or e.noScore or e.testDrive then return end
+    if e.team == "atk" or e.team == "def" then ticketLoss(e.team) end
+    local K = src and src.P
+    if K and K.pl and G.P[K.pl] == K and K.team ~= e.team then K.kills += 1 end
+  end)
 
-  finish = function(winner)
+  -- 退回机库的参战者保留已得的成绩。只在机库浏览或试驾的人不参与本局结算。
+  local function participated(P)
+    return not (G.matchOn and G.matchOn()) or P.match == R.n or P.playedRound == R.n
+  end
+  finish = function(winner, reason)
     if R.phase == "end" then return end
+    R.outT, R.outSeen = nil, nil
     R.phase = "end"
-    R.winner = winner
+    R.winner, R.endReason = winner, reason
     R.nextAt = now() + RC.results
     local best = nil
-    if G.pveFinish then G.try("PvE 结算", G.pveFinish, winner) end   -- PvE 关卡：打通的奖励、进度（Pve.lua），先于存档
     for _, P in pairs(G.P) do
-      G.addScore(P, (P.team == winner) and Config.Score.win or Config.Score.lose)
-      if not best or P.score > best.score then best = P end
-      if G.awardCoins then G.try("结算金币", G.awardCoins, P, P.team == winner) end   -- 先发金币再存档（Economy.lua）
-      if G.treeAward then G.try("结算研究点", G.treeAward, P, P.team == winner) end   -- 科技树研究点（Tech.lua），也在存档前
-      if G.awardXp then G.try("结算经验", G.awardXp, P, P.team == winner) end
+      if participated(P) then
+        local won = P.team == winner
+        G.addScore(P, won and Config.Score.win or Config.Score.lose)
+        if not best or P.score > best.score then best = P end
+        if G.awardCoins then G.try("结算金币", G.awardCoins, P, won) end
+        if G.treeAward then G.try("结算研究点", G.treeAward, P, won) end
+        if G.awardXp then G.try("结算经验", G.awardXp, P, won) end
+      end
     end
     R.mvp = best and best.pl.DisplayName or nil
-    G.msgAll("center", (winner == "atk") and "ui.win.atk" or "ui.win.def")
+    -- 结算页按当前任务和实际结束原因显示结果，避免重复播报突破战文案。
     G.emit("roundEnd", winner)
     G.pushAll()
   end
@@ -1266,6 +1317,26 @@ function Round.init(G)
 
   function G.roundStep(dt)
     local t = now()
+    -- 战雷式对局（匹配）：这一局的真人都走了（「退出战斗」、掉线）——电脑车自己打下去没人看，白占服务器（用户 11-28 晚「现在太卡了」），
+    --   战场那张雪山图也一直被这一局占着、主界面试驾只能退回训练场区块（「为什么训练场现在还是没有雪山地图」，Tech.lua chooseRM）：
+    --   收掉这一局（车、残骸照开局那样清掉），回到匹配中
+    if (R.phase == "prep" or R.phase == "battle") and G.matchOn and G.matchOn() then
+      local any = false
+      for _, Q in pairs(G.P) do
+        if Q.match == R.n and Q.pl and Q.pl.Parent then any = true break end
+      end
+      if any then
+        R.emptyT = nil
+      else
+        R.emptyT = (R.emptyT or 0) + dt
+        if R.emptyT >= 5 then
+          R.emptyT = nil
+          print("[全面大战场] 这一局的真人都走了：收掉，回到匹配中")
+          G.roundStart()
+          return
+        end
+      end
+    end
     if R.phase == "queue" then   -- 匹配中：匹配够了（WtMatch.lua 的 queueStep）开准备阶段，排着的人坐进自己点的车
       if G.queueStep and G.queueStep(t) then
         R.phase = "prep"
@@ -1277,18 +1348,41 @@ function Round.init(G)
       if t >= R.prepEnds then startBattle() end
     elseif R.phase == "battle" then
       capStep(dt)
+      if R.phase ~= "battle" then return end
+      -- 一方没车可出就输（12-02 晚，测试员对照战雷、用户转来：「一方没车可出也不判负」）：场上没有这一队活着的车 / 飞机、
+      --   这一队的真人谁也出不了车了（G.wtCanSpawnAny：阵容用完、SP 不够）、电脑车也派完了（G.aiVehCanSpawn）——连着 12 秒（给在机库里挑车的人留时间）
+      if G.matchOn and G.matchOn() and G.wtCanSpawnAny then
+        R.outT = R.outT or { atk = 0, def = 0 }
+        for _, team in ipairs({ "atk", "def" }) do
+          local alive = false
+          for _, e in ipairs(G.vehicles or {}) do
+            if e.alive and e.team == team and not e.testDrive then alive = true break end
+          end
+          if not alive then
+            for _, P in pairs(G.P) do
+              if P.team == team and P.pl and P.match == R.n and not P.inTest
+                and ((P.alive and P.vehicle) or G.wtCanSpawnAny(P)) then alive = true break end
+            end
+          end
+          if alive then R.outSeen = R.outSeen or {} R.outSeen[team] = true end   -- 这一局这一队上过场（一直没人、没电脑车的那一队不算输：测试台、空服）
+          if not alive and G.aiVehCanSpawn and not G.aiVehOff and G.aiVehCanSpawn(team) then alive = true end
+          R.outT[team] = (alive or not (R.outSeen and R.outSeen[team])) and 0 or (R.outT[team] + dt)
+        end
+        if R.outT.atk >= 12 and R.outT.def < 12 then finish("def", "reserves") return
+        elseif R.outT.def >= 12 and R.outT.atk < 12 then finish("atk", "reserves") return end
+      end
       if conquest() then   -- 征服：哪边兵力先扣光哪边输；时间到兵力多的赢
-        if (R.tickets or 1) <= 0 then finish("def")
-        elseif (R.ticketsDef or 1) <= 0 then finish("atk")
-        elseif t >= R.endsAt then finish(((R.tickets or 0) >= (R.ticketsDef or 0)) and "atk" or "def") end
+        if (R.tickets or 1) <= 0 then finish("def", "tickets")
+        elseif (R.ticketsDef or 1) <= 0 then finish("atk", "tickets")
+        elseif t >= R.endsAt then finish(((R.tickets or 0) >= (R.ticketsDef or 0)) and "atk" or "def", "time") end
       elseif R.phase == "battle" and ((R.tickets or 1) <= 0 or t >= R.endsAt) then   -- 兵力扣光、这一阶段时间到：守方赢
         local active = false   -- 有据点正在被占（攻方人多、进度在涨）：加时
         for _, s in pairs(points) do if isActive(s) and s.prog > 0 and s.atk > s.def then active = true end end
         if active then
           R.overtimeEnds = R.overtimeEnds or (t + RC.overtime)
-          if t >= R.overtimeEnds then finish("def") end
+          if t >= R.overtimeEnds then finish("def", "overtime") end
         else
-          finish("def")
+          finish("def", R.overtimeEnds and "overtime" or (R.tickets <= 0 and "tickets" or "time"))
         end
       end
     elseif R.phase == "end" then
@@ -1318,9 +1412,11 @@ function Round.init(G)
   local function boardState()
     local list = {}
     for _, P in pairs(G.P) do
-      local row = { n = P.pl.DisplayName, id = P.pl.UserId, t = P.team, k = P.kills, d = P.deaths, s = P.score, c = P.caps, r = P.role, rk = P.rank or 1 }
-      if G.wtBoard then G.wtBoard(P, row) end   -- 战雷式结算：击毁地面 vk、击落 ak、攒的 SP（WtMatch.lua）
-      table.insert(list, row)
+      if participated(P) then
+        local row = { n = P.pl.DisplayName, id = P.pl.UserId, t = P.team, k = P.kills, d = P.deaths, s = P.score, c = P.caps, r = P.role, rk = P.rank or 1 }
+        if G.wtBoard then G.wtBoard(P, row) end
+        table.insert(list, row)
+      end
     end
     if G.botBoard then for _, b in ipairs(G.botBoard()) do table.insert(list, b) end end
     if G.aiBoard then for _, b in ipairs(G.aiBoard()) do table.insert(list, b) end end   -- 电脑开的车（用户 11-26「人机的分数也要出现在记分板」，AIVeh.lua）
@@ -1334,27 +1430,40 @@ function Round.init(G)
     return {
       phase = R.phase, left = math.max(0, math.floor(left + 0.5)), ot = R.overtimeEnds and math.max(0, math.floor(R.overtimeEnds - t + 0.5)) or nil,
       points = pointsState(), nAtk = teamCount("atk"), nDef = teamCount("def"), winner = R.winner, mvp = R.mvp, round = R.n,
+      mission = R.mission, endReason = R.endReason,
       stage = R.stage, stages = #STAGES, stageId = STAGES[R.stage] and STAGES[R.stage].id, tickets = R.tickets, ticketsMax = R.ticketsMax,
       ticketsDef = conquest() and R.ticketsDef or nil, mode = conquest() and "conquest" or "assault",
       -- 地图还没定（等第一个玩家选）：当成「好了」，主菜单、选地图界面才出得来；定了以后照常报生成进度
       progress = (G.worldReady or not G.mapId) and 1 or (G.worldProgress or 0),
       map = G.mapId,   -- 这个服务器在打哪张图（还没定是 nil：选地图界面上三张都能投）
-      pve = G.pve and G.pve.n or nil,   -- PvE 关卡：第几关（Pve.lua）
       mapReady = G.worldReady == true,
       vote = G.mapVoteState and G.mapVoteState() or nil,   -- 还在投票：{ n = 各张票数, left = 还剩几秒（第一票投出后才有）, voters, players }
       queue = G.queueState and G.queueState() or nil,   -- 匹配中：{ n 排了几个人, need 凑满几个, left 还剩几秒, wait }（WtMatch.lua）
     }
   end
+  -- 这一局算他的（匹配进来 / 半路加入：P.match 是这一局的局号）、在准备 / 战斗阶段：机库是局内选车页（下面 personal 的 C.pick），
+  --   局内不能试驾（Tech.lua testDrive 按这个拦；同战雷的出击页）
+  function G.inMatch(P)
+    return P.match ~= nil and P.match == R.n and (R.phase == "prep" or R.phase == "battle")
+  end
   local function personal(P, C)
     local t = now()
     C.team = P.team
     C.round = R.n
+    if R.phase == "end" then
+      C.returnToHangar = G.matchOn and G.matchOn()
+      C.showResults = not C.returnToHangar or P.match == R.n
+    end
+    if R.phase == "battle" and P.alive and not P.inTest and not P.downed and P.captureZone and G.pointActive(P.captureZone) then
+      C.captureZone = P.captureZone
+    end
     C.picked = P.picked == true
     C.queued = P.queued   -- 匹配中：自己排着的那一辆（科技树的键；没排是 nil）
     -- 局内选车（用户 11-26：匹配完进局，再在局内的界面选载具；车毁了回到这个界面）：这一局算他的（匹配进来 / 半路加入）、现在没车 →
     --   客户端机库（TechUI.lua）就是选车页：主按钮「出击」、多一个「退出战斗」、先选中匹配时点的那一辆（pickPref）
-    local inMatch = P.match ~= nil and P.match == R.n and (R.phase == "prep" or R.phase == "battle") and not P.testDeploy
+    local inMatch = G.inMatch(P) and not P.testDeploy
     C.pick = (inMatch and not P.vehicle) or nil
+    C.inMatch = inMatch or nil   -- 这一局算他的（准备阶段坐在车里等开战：客户端 G.wtHold 锁住开车、起飞，WtBattle 正中倒计时）
     C.pickPref = C.pick and P.pickPref or nil
     C.myVote = (not G.mapId and G.mapVotes and G.mapVotes[P.pl]) or nil   -- 自己投的哪张（选地图界面高亮）
     C.rAtk, C.rDef = teamCount("atk", true), teamCount("def", true)   -- 选阵营界面：两边各有几个真人、能不能进
@@ -1401,7 +1510,7 @@ function Round.init(G)
     setTeam(P, pickTeam())
     -- 只开车的对局（Config.Wt.noInfantry）：进服按人数自动分队，不再弹「选择阵营」那一页（两张固定装备的阵营卡跟机库的科技树对不上，
     --   用户 11-25：「整个游戏风格极其割裂……四不像」）
-    if (Config.Wt or {}).noInfantry and not G.pve then P.picked = true end
+    if (Config.Wt or {}).noInfantry then P.picked = true end
     pl.CharacterAdded:Connect(function(char) G.try("出生", onCharacter, P, char) end)
     if G.gunPublish then G.try("改枪属性", G.gunPublish, P) end   -- 改枪（Gunsmith.lua）：读档前先按默认写上，部署界面一进来就有
     if G.loadData then task.spawn(function() G.try("读档", G.loadData, P) end) end

@@ -16,7 +16,8 @@ local AIR = TEST_ARGS:match("air=(%w+)") or "j20"
 -- canopy=noedit：没开 Mesh / Image API（EditableMesh 拼不成）；canopy=imp：同时假装导入了光滑座舱盖 models/optics/ip_canopy.glb
 --   （用户 11-24 晚：「目前飞机驾驶舱玻璃都是多边形 第一人称看非常难受」）
 local CANOPY = TEST_ARGS:match("canopy=(%w+)")
-local US = { f35 = true, f22 = true, f16 = true, f15 = true, f14 = true, a10c = true, ah64e = true, uh60 = true, ch47 = true, b2 = true }
+local US = { f35 = true, f22 = true, f16 = true, f15 = true, f14 = true, a10c = true, ah64e = true, uh60 = true, ch47 = true, b2 = true, f117 = true }
+local NOPAD = { f117 = true }   -- 只在科技树里的（老模式的召唤位没有它）：直接在本方战斗机的停机位上生成
 local side = US[AIR] and "def" or "atk"
 -- imp=1：假装 Studio 里导入了这型飞机的原模型（照 ImportedAir 元数据摆一套同名的 MeshPart，开服时收进 Imported），走原模型那条路
 local IMP = nil
@@ -42,7 +43,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8101, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]
@@ -62,7 +63,7 @@ local cam = R.workspace.CurrentCamera
 
 print("① 召唤 " .. AIR .. "、坐上，V 进座舱")
 local pad = T.pad(AIR)
-check(pad ~= nil, "有能召唤 " .. AIR .. " 的召唤位")
+check(pad ~= nil or NOPAD[AIR] == true, pad and ("有能召唤 " .. AIR .. " 的召唤位") or (AIR .. " 只在科技树里：直接生成在停机位上"))
 local e
 if pad then
   T.usePad(me, pad)
@@ -228,14 +229,14 @@ local keys = cur.b.softkeys
 check(#keys >= 10, "屏幕边有 " .. #keys .. " 个带字的按键")
 local want = nil
 -- 没有雷达的（A-10C）按左边那块的 DSMS，查它换成外挂页
-local KW = cur.spec.noRadar and { DSMS = true } or { RDR = true, ["雷达"] = true, FCR = true }
+local KW = cur.spec.noRadar and { DSMS = true, SMS = true } or { RDR = true, ["雷达"] = true, FCR = true }   -- SMS：F-117A（12-19）
 local PW = cur.spec.noRadar and { "^STORES", "^外挂" } or { "^RDR", "^雷达" }
 for _, k in ipairs(keys) do
   if KW[k.label] then want = k break end
 end
 if want then
-  -- 看过去：直升机头跟着镜头方向；固定翼（用户 11-21：WASD 飞、没有准心）按住 Alt 用鼠标转头，中间小点对准按键
-  if not cur.spec.heli then T.key(Enum.KeyCode.LeftAlt, true) end
+  -- 看过去：直升机头跟着镜头方向；固定翼（用户 11-21：WASD 飞、没有准心）按住 C 用鼠标转头（原来按 Alt，用户 11-29「不要用到alt建」），中间小点对准按键
+  if not cur.spec.heli then T.key(Enum.KeyCode.C, true) end
   for _ = 1, 60 do   -- 每帧按眼睛现在的位置重算
     local dir = (want.part.Position - cam.CFrame.Position).Unit
     if cur.spec.heli then fst.camYaw, fst.camPitch = math.atan2(-dir.X, -dir.Z), math.asin(dir.Y)
@@ -277,8 +278,8 @@ if want then
     end
   end
   check(radar, "按「" .. want.label .. "」：这块屏换成" .. (cur.spec.noRadar and "外挂" or "雷达") .. "页面")
-  if not cur.spec.heli then T.key(Enum.KeyCode.LeftAlt, false) end
-else check(false, cur.spec.noRadar and "找到 DSMS 键" or "找到雷达键") end
+  if not cur.spec.heli then T.key(Enum.KeyCode.C, false) end
+else check(false, cur.spec.noRadar and "找到 DSMS / SMS 键" or "找到雷达键") end
 local lk0 = fst.cf.LookVector
 fst.aimYaw, fst.aimPitch = math.atan2(-lk0.X, -lk0.Z), 0
 if cur.spec.heli then fst.camYaw, fst.camPitch = math.atan2(-lk0.X, -lk0.Z), 0 end

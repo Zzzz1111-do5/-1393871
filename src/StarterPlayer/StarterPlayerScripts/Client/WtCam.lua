@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——观战（用户 11-25「全部都做」⑮：战雷里被打掉以后能看队友）
 --   机库（TechUI）开着的时候顶上一个「观战队友」：点了机库收起（TechUI 的 G.hangarSet 问 G.wtSpectating），镜头跟着一个
 --   活着、有真人开的队友的车 / 飞机（← → 换人）；Esc 或「回机库」回去；自己出击了自动停。被打掉那一下的击杀镜头在 DeathFx.lua
@@ -10,7 +11,7 @@ function WtCam.init(G)
   local me = Players.LocalPlayer
   local RGB, UD2, V3 = Color3.fromRGB, UDim2.new, Vector3.new
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD = Enum.Font.BuilderSansBold
+  local BOLD = Enum.Font.Roboto
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "WtCam"
@@ -94,7 +95,7 @@ function WtCam.init(G)
     local alive = S and S.alive
     local hangar = G.hangarActive and G.hangarActive() and not alive and S and (S.phase == "battle" or S.phase == "prep")
       and not (G.deathFxOn and G.deathFxOn())
-    if on and (alive or not hangar) then stop() end
+    if on and (alive or not hangar or G.preload) then stop() end   -- G.preload：进图前先加载（TestLoad.lua），镜头要摆到出生点
     specBtn.Visible = (hangar and not on and not G.hangarHasSpec) == true   -- 开局还没有 S 时 hangar 是 nil（给 Visible 赋 nil 会报错）；机库顶上有「观战」就不画这个
     backBtn.Visible = on
     info.Visible = on
@@ -115,7 +116,7 @@ function WtCam.init(G)
     local pl = Players:GetPlayerByUserId(em:GetAttribute("Driver"))
     local tk = em:GetAttribute("TreeKey")
     local vn = tk and T("tree." .. tk) or T("veh." .. tostring(em:GetAttribute("Model") or ""))
-    info.Text = T("wt.specOn", ((pl and pl.DisplayName) or "?") .. " · " .. vn)
+    info.Text = T("wt.specOn", ((pl and pl.DisplayName) or "?") .. "    " .. vn)
   end)
 end
 

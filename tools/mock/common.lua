@@ -18,9 +18,30 @@ function T.boot()
   R.verbose = TEST_ARGS:match("%f[%w]v%f[%W]") ~= nil
   -- 地图（11-26 起游戏默认是钢城）：老测试的坐标都是按沙海写的，照旧开沙海；测钢城的测试在 boot 前设 T.mapName = "city"
   R.workspace:SetAttribute("MapName", T.mapName or "sands")
+  -- 玩法（12-07 起默认建国 rts）：老测试都是测载具对战的——默认 wt；测建国的在 boot 前设 T.rts = true
+  R.workspace:SetAttribute("GameMode", T.rts and "rts" or (T.med and "med") or "wt")
+  if T.mapIds then R.workspace:SetAttribute("MapIds", T.mapIds) end   -- 选地图那一列（11-28 晚钢城收起来以后只剩雪山：测投票、换图的设「city,snow」）
+  -- 训练场开服就建（11-28，init.server.lua）：不测训练场地形的测试在跑服务器脚本以前就关掉它的地形（不然开服先写十几秒训练场的体素）
+  R.workspace:SetAttribute("RangeTerrainOff", not T.rangeTerrain)
+  -- 阿哈加尔的远处地形网格（Client/HoggarFar.lua）：模拟器里算几百块网格要几分钟，别的测试用不着——测它的测试在 boot 前设 T.farMesh = true
+  R.workspace:SetAttribute("FarMeshOff", not T.farMesh)
+  -- 一张图一个服务器（Places.lua，11-28）：测某一种服务器（训练场 range、某张图）的测试在 boot 前设 T.placeRole
+  if T.placeRole then R.workspace:SetAttribute("PlaceRole", T.placeRole) end
+  -- 开服脚本跑之前先摆点东西（假装导入过的模型：tools/mock/hoggar.lua rocks=1）：测试在 boot 前设 T.preBoot = function() … end
+  if T.preBoot then T.preBoot() end
   for _, s in ipairs(T.scripts.server) do R.runScript(s, "server") end
   R.run(0.5)
   T.G = R.Gs.server
+  -- 建国：上下文是 { Config, rts = S }，下面那些载具对战的开关都不用
+  if T.rts then
+    T.S = T.G and (T.G.rts or (T.G.newMatch and T.G))   -- 模拟器记的是最后一个 init 的上下文（子模块的 S）
+    return T.G
+  end
+  -- 铁冠（中世纪，第八十八包）：上下文 { Config, med = S }
+  if T.med then
+    T.S = T.G and (T.G.med or (T.G.newBattle and T.G))
+    return T.G
+  end
   -- 战雷式「玩家不步行」（Config.Wt.noInfantry，11-25）：老测试都是先当步兵出生再上车，默认照旧能当步兵；测机库、科技树的测试在 boot 前设 T.wtMode = true
   if not T.wtMode then T.G.allowInfantry = true end
   -- 匹配（11-26，WtMatch.lua）：老测试都是开服就进准备阶段——默认关着，测匹配的测试在 boot 前设 T.matchMode = true
@@ -123,6 +144,20 @@ function T.texts(pattern, pl)
     if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and visible(d) and (not pattern or d.Text:find(pattern)) then out[#out + 1] = d.Text end
   end
   return out
+end
+-- 一个控件上看得见的字（自己的 + 里面各行的，空格连着）：12-27 起按钮的字在里面的 Label 上
+function T.say(o)
+  if not o then return "" end
+  local t = {}
+  local function add(x)
+    local c = x.ClassName
+    if (c == "TextLabel" or c == "TextButton" or c == "TextBox") and x.Text ~= "" and x:GetAttribute("Icon") == nil then   -- 图标也是字形，不算
+      t[#t + 1] = x.Text
+    end
+  end
+  add(o)
+  for _, d in ipairs(o:GetDescendants()) do add(d) end
+  return table.concat(t, " ")
 end
 function T.press(b)
   R.as("client", function()
