@@ -15,7 +15,9 @@
 
 - `boom.py`：炸飞的每一件怎么飞、怎么落（底图和合成都从这里取位置）
 - 总装 `final.py`，配乐 `score4.py`，音效 `sfx4.py`，混音 `mix5.py`
-- 正片队列 `master.sh`（底图）、`comp.sh`（跟拍段的烟火合成）、`pack.sh`（装箱段换木料后单独重渲到 `take/w`，齐了总装才用），`watch.sh` 看着它们：都会跳过已有的帧，断了再跑一遍就接着来；`hit.ok` 有了才渲命中以后
+- 正片队列 `master.sh`（底图）、`comp.sh`（追车和跟拍段的烟火合成）、`pack.sh`（装箱段换木料后重渲到 `take/w`，再把生产线剩下的格子全部真渲），`watch.sh` 看着它们：都会跳过已有的帧，断了再跑一遍就接着来；`hit.ok` 有了才渲命中以后，`w.ok` 有了总装才用新木箱
+- `make_v2.py`：换木料之前的生产线。494 格以前是用它渲的，要补那一段还得用它，背景里的托盘才对得上
+- 总装 `python3 final.py 0 102 成片.mp4`；只改了前半截可以 `python3 asm.py 0 816` 只重拼那几段
 - 粗样：`SFX=_p FW=640 EW=1280 python3 final.py 0 102 粗样.mp4`
 - 片尾另有一版纯黑底白色平面字：`TITLE=flat python3 final.py 93 100 片尾.mp4`
 - 备料：`get.py` 下 ambientCG / Poly Haven 的贴图，`detail.py` 算近景细节图，`shellpf.py` 存一枚成品给跟拍用，`linecam.py` 存生产线机位给火花用；录音 `ialist.py` `iaget.py`（USC / archive.org，CC0）、乐器单音 `iowa.py` `smp.py`（爱荷华大学）
